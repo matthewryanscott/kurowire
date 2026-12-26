@@ -85,7 +85,7 @@ describe("an operator that can't see the grid", () => {
 	});
 	it("is told that it can arrange it, and nobody else is", () => {
 		const told = (who: string) => briefing(sure(deskOf(on, id(who))), "grid");
-		assert.match(told("Boss"), /read where everything is \(layout\)/u);
+		assert.match(told("Boss"), /where things stand \(layout\).*what the person sees now \(views\)/u);
 		assert.doesNotMatch(told("Ann"), /layout|line_up|views/u);
 	});
 	it("puts something on one side of another, and next to that where the place is taken", () => {
