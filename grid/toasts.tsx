@@ -12,6 +12,10 @@ interface Toast {
 	readonly act?: string | undefined;
 	/** Whether it says that something went wrong. */
 	readonly bad?: boolean;
+	/** Of those about one thing only the last is there. */
+	readonly about?: string;
+	/** How long it stays, in milliseconds, where that isn't as usual. */
+	readonly stays?: number;
 }
 export type Say = (text: string, more?: Omit<Toast, "id" | "text">) => void;
 
@@ -26,8 +30,12 @@ export function useToasts() {
 	const say: Say = useCallback(
 		(text, more = {}) => {
 			const id = Date.now() + Math.random();
-			setToasts((all) => [...all.slice(1 - MOST), { id, text, ...more }]);
-			setTimeout(() => close(id), more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long);
+			const { about, bad, undo, stays = undo === undefined && bad !== true ? STAYS.short : STAYS.long } = more;
+			setToasts((all) => {
+				const others = about === undefined ? all : all.filter((toast) => toast.about !== about);
+				return [...others.slice(1 - MOST), { id, text, ...more }];
+			});
+			setTimeout(() => close(id), stays);
 		},
 		[close],
 	);

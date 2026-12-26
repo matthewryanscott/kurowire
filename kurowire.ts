@@ -8,7 +8,20 @@ import { createContext, type PointerEvent, useContext, useMemo, useSyncExternalS
 import { folded } from "./board/names.ts";
 import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
-import type { Agent, Cell, Daemon, GitState, Link, NoteScope, Pin, Sector, Settings, Task, Traffic } from "./shapes.ts";
+import type {
+	Agent,
+	Arranged,
+	Cell,
+	Daemon,
+	GitState,
+	Link,
+	NoteScope,
+	Pin,
+	Sector,
+	Settings,
+	Task,
+	Traffic,
+} from "./shapes.ts";
 import type { BoxStore } from "./stores/boxes.ts";
 import type { CameraStore } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
@@ -32,6 +45,7 @@ export interface Data {
 	readonly settings: Settings;
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
+	readonly arranged: readonly Arranged[];
 }
 
 export type Dialog =

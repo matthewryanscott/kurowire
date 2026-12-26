@@ -9,6 +9,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `take_back`.
 - `tool-sector` `open_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `end_daemon`.
+- `tool-surface` `layout`, `place`, `line_up`, `tidy`, `views`, `show`: [Operators arrange the grid](arranging.md).
 - `tool-outside` `make`, `begin`, `rename`.
 
 ## How to get to it (user POV)

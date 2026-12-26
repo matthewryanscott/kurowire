@@ -14,9 +14,11 @@ import { TopControls } from "./controls/top.tsx";
 import { ZoomControls } from "./controls/zoom.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { handsOf, write } from "./grid/acts.ts";
+import { useArranged } from "./grid/arranged.ts";
 import { useContexts } from "./grid/contexts.ts";
 import { intentHandlers, useKeptFocus } from "./grid/focus.ts";
 import { useGit } from "./grid/git.ts";
+import { useGuided } from "./grid/guided.ts";
 import { useGridKeys } from "./grid/keys.ts";
 import { LargeCard } from "./grid/large.tsx";
 import { useLibrary } from "./grid/library.ts";
@@ -43,6 +45,7 @@ export const GRID_READ = [
 	"settings",
 	"tasks",
 	"traffic",
+	"arranged",
 ] as const;
 
 export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<typeof GridKind, typeof GRID_READ>) {
@@ -82,6 +85,8 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	useSectorView(grid, sector, any, { scene, open: view.open, isBusy });
 	usePresses();
 	useKeptFocus(root, scene);
+	useArranged(grid, data, scene, steps);
+	useGuided(root, read, scene, { view, isBusy, isOpen: dialog !== undefined || focused !== undefined });
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });
 	const follow = useFollowing(scene, drawn.length, acts.fit);
 

@@ -10,7 +10,7 @@ import { NO_INTENT } from "./focus.ts";
 import type { Scene } from "./scene.ts";
 
 /** For how many frames a card asked for is waited for: its grid may only be opening. */
-const PATIENCE = 300;
+export const PATIENCE = 300;
 /** How long the caret is waited for: a conversation may only now be loaded. */
 const CARET = 6000;
 
@@ -70,6 +70,18 @@ export function viewOf(scene: Scene) {
 		}
 	};
 
+	/** Unfolds the crews that any of `ids` went out of sight with. */
+	const unfold = (ids: readonly string[]): void => {
+		const over = foldedCrews().filter((operator) =>
+			now()
+				.crews.get(operator)
+				?.some((each) => ids.includes(each)),
+		);
+		if (over.length > 0) {
+			foldCrews(over, false);
+		}
+	};
+
 	/** Shows sector `to`, and `at` on it when given. */
 	const show = (to: string, at?: string): void => {
 		setFocused(undefined);
@@ -83,10 +95,7 @@ export function viewOf(scene: Scene) {
 			return;
 		}
 		// Folded away, it comes back with those it is folded with.
-		const over = foldedCrews().filter((id) => now().crews.get(id)?.includes(at) === true);
-		if (over.length > 0) {
-			foldCrews(over, false);
-		}
+		unfold([at]);
 		// One in a cell is read there.
 		const cell = agentAt(at)?.cell ?? undefined;
 		if (cell !== undefined) {
@@ -99,15 +108,7 @@ export function viewOf(scene: Scene) {
 
 	/** Shows a cell, with the crews unfolded that its agents went out of sight with. */
 	const showCell = ({ id, sector }: Data["cells"][number]): void => {
-		const inIt = membersOf(now().data, id);
-		const over = foldedCrews().filter((operator) =>
-			now()
-				.crews.get(operator)
-				?.some((each) => inIt.some((agent) => agent.id === each)),
-		);
-		if (over.length > 0) {
-			foldCrews(over, false);
-		}
+		unfold(membersOf(now().data, id).map((agent) => agent.id));
 		show(sector, id);
 	};
 
@@ -173,5 +174,5 @@ export function viewOf(scene: Scene) {
 		putCaret(id);
 	};
 
-	return { showAll, open, show, showCell, read, write };
+	return { showAll, open, unfold, show, showCell, read, write };
 }

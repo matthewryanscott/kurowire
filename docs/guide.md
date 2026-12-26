@@ -88,6 +88,7 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 | I | Activity |
 | L, ⌘G, ⇧⌘G | Uplink the selection; make it a cell; dissolve |
 | ⇧T, ⇧1, ⇧2, 0 | Tidy up; fit the sector; fit the selection; 100% |
+| ⇧B | Back to where you looked before an operator moved your view |
 | C, ⇧C | Collapse or open what is selected, or every agent |
 | ⇧N | Neon theme on or off |
 | ⌘Z, ⇧⌘Z | Undo, redo |
@@ -120,6 +121,21 @@ work took, and the notes it reads.
   that note; drop an operator on it and that one leads it.
 - **Who leads it** reaches every agent in it, and each of them reaches who leads. An operator can make a cell, give it a
   goal, notes and tasks, and spawn agents into it. Nobody in a cell spawns agents, in it or outside.
+
+## Operators and the layout
+
+An operator can read where everything in a sector stands and arrange it: "put Ann right of Bob", "line the reviewers up in a
+row", "tidy up Core". It can say where a new agent, cell or note goes and how large it is. It can also show you something:
+"show me who works on the login".
+
+- **You can take it back.** The grid says who arranged what, and **⌘Z** undoes it like a step of your own, all that the
+  operator did at one go. What it arranged while you were away is there to undo when you come back. A card you have moved
+  since stays where you put it.
+- **It moves your view only when your hands are free.** While you write, drag, have something open or used the grid in the
+  last half minute, it can only offer: press **Show** when you like. When you have just written to that operator, it needn't
+  wait. It never takes the caret, and **Back** or **⇧B** brings you to where you were.
+- **What it knows of your view** is what you see on the grid at the moment it asks: the sector, the part of it and how close.
+  Nothing of that is kept. If several people have the grid open, it reaches each of them.
 
 ## Notes
 
@@ -215,6 +231,9 @@ left to its role, its brief and you. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `add_note` and `change_note` among them. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
 "low"`) and may change both later. Agents that aren't operators spawn nobody. Its session's own agent-to-agent messaging is switched off while it is on the grid.
+
+With `layout`, `place`, `line_up` and `tidy` an operator arranges a sector, by names or by numbers. With `views` and `show`
+it knows and moves what you see. `at` says where a new agent, cell or note goes.
 
 ## How it is built
 

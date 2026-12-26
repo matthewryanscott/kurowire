@@ -41,6 +41,7 @@ export const COMMANDS = {
 	zoomIn: command("zoom-in", "zoomIn", ["mod+=", "="], REPEATS),
 	zoomOut: command("zoom-out", "zoomOut", ["mod+-", "-"], REPEATS),
 	zoomReset: command("zoom-reset", "zoomReset", ["mod+0", "0"]),
+	viewBack: command("view-back", "viewBack", ["shift+b"]),
 	tidy: command("tidy", "tidy", ["shift+t"]),
 	nextWaiting: command("next-waiting", "nextWaiting", ["."]),
 	nextSector: command("next-sector", "nextSector", ["]"]),

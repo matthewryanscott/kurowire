@@ -25,6 +25,20 @@ function writes(): boolean {
 	return at instanceof HTMLTextAreaElement || (at instanceof HTMLElement && at.isContentEditable);
 }
 
+/** Whether there is something in the field one writes in: it was begun, and isn't sent. */
+export function hasDraft(): boolean {
+	const at = focused();
+	if (at === null || !writes()) {
+		return false;
+	}
+	return (
+		(at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement
+			? at.value
+			: (at.textContent ?? "")
+		).trim() !== ""
+	);
+}
+
 export function useWriting(): boolean {
 	const [writing, setWriting] = useState(writes);
 	useEffect(() => {

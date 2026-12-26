@@ -37,6 +37,7 @@ export const messages = kurowirePlugin.messages({
 		zoomIn: "Kurowire: Zoom in",
 		zoomOut: "Kurowire: Zoom out",
 		zoomReset: "Kurowire: Zoom to 100%",
+		viewBack: "Kurowire: Back to where you looked before an operator moved your view",
 		tidy: "Kurowire: Tidy up the layout",
 		nextWaiting: "Kurowire: Next agent that needs you",
 		nextSector: "Kurowire: Next sector",
