@@ -1,37 +1,40 @@
-// Asks before something is done that no undo brings back: what it does, in plain words, and the way out.
+// Asks before something is done that no undo brings back in full: what it does, in plain words, and the way out. It
+// opens with the keys on Cancel.
 
 import type { ReactNode } from "react";
-import type { Edit } from "../kurowire.ts";
 import styles from "./dialogs.module.css";
-import { Actions, type Context, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Frame, Submit } from "./frame.tsx";
 
 export function Ask({
 	name,
 	title,
 	yes,
-	call,
-	done,
+	ends = true,
+	pending = false,
+	error,
+	onYes,
 	onClose,
 	children,
 }: {
 	readonly name: string;
 	readonly title: string;
-	/** The words on the button that does it. */
+	/** What the button that does it says: what it does, to whom. */
 	readonly yes: string;
-	readonly call: (edit: Edit, context: Context) => Promise<unknown>;
-	/** What the grid says once it is done. */
-	readonly done: string;
+	/** Whether it ends something: its button is red. */
+	readonly ends?: boolean;
+	readonly pending?: boolean;
+	readonly error?: string | undefined;
+	readonly onYes: () => void;
 	readonly onClose: () => void;
 	/** What it does. */
 	readonly children: ReactNode;
 }) {
-	const { pending, error, run } = useCalls(onClose);
 	return (
 		<Frame name={name} onClose={onClose} title={title}>
 			<div className={styles.form}>
-				{children}
+				<div className={styles.explained}>{children}</div>
 				<Actions error={error} onClose={onClose}>
-					<Submit onClick={() => void run(call, { say: done })} pending={pending} semantic="negative">
+					<Submit onClick={onYes} pending={pending} {...(ends ? { semantic: "negative" } : {})}>
 						{yes}
 					</Submit>
 				</Actions>

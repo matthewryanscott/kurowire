@@ -11,6 +11,7 @@ import { type Dialog, useKurowire } from "../kurowire.ts";
 import { isBuiltIn } from "../library.ts";
 import { type Agent, BRIEF_MAX, type Cell, NAME_MAX, type Role } from "../shapes.ts";
 import { newKey } from "../words.ts";
+import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Form, Frame, Submit, sendOnEnter, Toggle, useCalls } from "./frame.tsx";
 
@@ -252,7 +253,7 @@ function Fields({
 	);
 }
 
-/** Offers to keep a role that isn't in the library as it is written here. */
+/** Offers to keep a role that isn't in the library as it is written here; asks before that is in the place of another. */
 function SaveAsRole({
 	draft: { role, brief, operator },
 	roles,
@@ -263,19 +264,38 @@ function SaveAsRole({
 	readonly save: SaveRole;
 }) {
 	const { acts } = useKurowire();
+	const [asking, setAsking] = useState(false);
 	const known = roleOf(role, roles);
 	if (save === undefined || role === "" || known?.brief === brief) {
 		return null;
 	}
+	// One that comes with Kurowire stays as it is: this is another one of its name.
+	const isOwn = known !== undefined && !isBuiltIn(known.id);
 	const keep = async () => {
-		// One that comes with Kurowire stays as it is: this is another one of its name.
-		const isOwn = known !== undefined && !isBuiltIn(known.id);
+		setAsking(false);
 		await save({ id: isOwn ? known.id : `role-${newKey()}`, name: role, brief, operator });
 		acts.say(`${role} saved for every grid`);
 	};
 	return (
-		<button className={shared.textButton} onClick={() => void keep()} type="button">
-			Save “{role}” with this brief for every grid
-		</button>
+		<>
+			<button className={shared.textButton} onClick={() => (isOwn ? setAsking(true) : void keep())} type="button">
+				{isOwn ? `Replace the brief of “${role}” for every grid…` : `Save “${role}” with this brief for every grid`}
+			</button>
+			{asking ? (
+				<Ask
+					name="replace"
+					onClose={() => setAsking(false)}
+					onYes={() => void keep()}
+					title={`Replace the role “${role}”?`}
+					yes="Replace role"
+				>
+					<ul>
+						<li>Every grid offers it with the brief you wrote here, in every project.</li>
+						<li>The brief it had is gone. There is no undo.</li>
+						<li>Agents that have the role keep the brief they have.</li>
+					</ul>
+				</Ask>
+			) : null}
+		</>
 	);
 }

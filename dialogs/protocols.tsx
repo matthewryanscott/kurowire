@@ -8,6 +8,7 @@ import { isBuiltIn, ownFirst } from "../library.ts";
 import styles from "../protocols.module.css";
 import { NAME_MAX, type Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
+import { DeleteSaved } from "./delete.tsx";
 import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
 
 export function ProtocolsDialog({
@@ -64,6 +65,7 @@ function Gallery({
 	const { acts, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const [applying, setApplying] = useState<string>();
+	const [deleting, setDeleting] = useState<Protocol>();
 	const apply = async (id: string) => {
 		setApplying(id);
 		let first: string | undefined;
@@ -83,6 +85,9 @@ function Gallery({
 	};
 	return (
 		<>
+			<p className={shared.muted}>
+				A press puts one in this sector, beside what is there. Its agents wait until you write to one of them.
+			</p>
 			<div className={styles.gallery}>
 				{ownFirst(protocols).map((plan) => (
 					<article className={styles.plan} key={plan.id}>
@@ -99,8 +104,8 @@ function Gallery({
 							<span>{plan.description}</span>
 						</button>
 						{isBuiltIn(plan.id) || onRemove === undefined ? null : (
-							<button className={shared.textButton} onClick={() => onRemove(plan.id)} type="button">
-								Delete
+							<button className={shared.textButton} onClick={() => setDeleting(plan)} type="button">
+								Delete…
 							</button>
 						)}
 					</article>
@@ -111,6 +116,17 @@ function Gallery({
 					Save this sector as one…
 				</Button>
 			</Actions>
+			{deleting === undefined ? null : (
+				<DeleteSaved
+					name={deleting.name}
+					onClose={() => setDeleting(undefined)}
+					onYes={() => {
+						setDeleting(undefined);
+						onRemove?.(deleting.id);
+					}}
+					what="protocol"
+				/>
+			)}
 		</>
 	);
 }

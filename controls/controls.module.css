@@ -55,7 +55,9 @@
 	gap: 12px;
 	max-inline-size: calc(100% - 420px);
 	padding-inline: 12px 6px;
-	min-block-size: 32px;
+	/* As high with its button as without. */
+	box-sizing: border-box;
+	min-block-size: 44px;
 	white-space: nowrap;
 }
 .sectorBar code {
@@ -143,12 +145,27 @@
 }
 
 .stopCard {
-	inline-size: 300px;
-	padding: 14px;
-}
-.stopCard p {
-	margin: 0 0 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	box-sizing: border-box;
+	inline-size: min(400px, calc(100vw - 32px));
+	max-block-size: calc(100vh - 100px);
+	overflow-y: auto;
+	padding: 16px;
 	font: var(--semantic-typography-ui-secondary);
+}
+.stopCard p,
+.stopCard ul {
+	margin: 0;
+	padding: 0;
+}
+.stopCard ul {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-inline-start: 18px;
+	list-style: disc;
 }
 
 :root[data-kurowire-neon] {

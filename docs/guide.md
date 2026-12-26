@@ -75,6 +75,10 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   Ctrl/⌘ and scroll, or pinch, to zoom.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
+- **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
+  projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
+  asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
+  that ends in "…" opens something first and changes nothing by itself.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.
@@ -195,6 +199,9 @@ whom, a sector on which files they work.
 - A sector's folder is beside the project, in `.kurowire/<project>/<branch>`. What git ignores (dependencies, `.env`) is
   copied there so it runs at once; build outputs are not. **Agents there can read what is in `.env`.**
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
+- **Merge…** shows what would be merged, and merges nothing until you say so there. It also closes the sector unless you
+  switch that off, and names whose sessions go to the archive with it.
+- Moving an agent at work to a sector with another folder asks first: it goes on there from its next step.
 - Closing a sector deletes its folder and branch and archives its agents. Work that wasn't merged is kept in git under
   `refs/kurowire/closed/…`; `git branch rescued <that ref>` brings it back.
 - Operators may open and close sectors. Merging is yours, unless you allow it in **⋯ → Grid settings**.

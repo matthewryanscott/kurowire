@@ -8,6 +8,7 @@ import { CORE, type GitState, type Sector } from "../shapes.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
+import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
 
 /** How often the sectors' git state is read again while a dialog about it is open. */
@@ -99,20 +100,33 @@ function Merge({ sector, onClose }: { readonly sector: Sector; readonly onClose:
 					<Input onValueChange={setMessage} placeholder={`Merge ${name}`} value={written} />
 				</Field.Root>
 				<Toggle checked={squash} label="As a single commit" onChange={setSquash} />
-				<Toggle
-					checked={close}
-					hint="Its worktree and branch go, its agents are archived"
-					label="Close the sector after"
-					name="close"
-					onChange={setClose}
-				/>
+				<Toggle checked={close} label="Close the sector after" name="close" onChange={setClose} />
+				{close ? <Closing sector={id} /> : <p className={shared.muted}>The sector stays as it is.</p>}
 				<Actions error={error} onClose={onClose}>
 					<Submit disabled={!isReady(state)} onClick={() => void merge()} pending={pending}>
 						Merge into {into}
+						{close ? " and close" : ""}
 					</Submit>
 				</Actions>
 			</div>
 		</Frame>
+	);
+}
+
+/** What goes with the sector, once its work is in the project's branch. */
+function Closing({ sector }: { readonly sector: string }) {
+	const { data } = useKurowire();
+	const agents = data.agents.filter((agent) => agent.sector === sector);
+	return (
+		<ul className={styles.list}>
+			<li>Its folder and its branch are deleted. The work is in the project's branch by then.</li>
+			<LeaveEnds agents={agents} archive={true} />
+			{agents.length === 0 ? null : (
+				<li>
+					{namesOf(agents)}: {wordsFor(agents).archived}
+				</li>
+			)}
+		</ul>
 	);
 }
 

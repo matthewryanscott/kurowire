@@ -3,6 +3,10 @@
 /** `1 commit`, `2 commits`. */
 export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
+/** `Ann`, `Ann and Bob`, `Ann, Bob and Cy`. */
+export const listed = (names: readonly string[]): string =>
+	names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
 /** What went wrong, as whatever was thrown says it. */
 export const problemOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 

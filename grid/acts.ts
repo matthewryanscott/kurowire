@@ -6,6 +6,7 @@ import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/session
 import { type Acts, type Doing, doing } from "../kurowire.ts";
 import { cellStepsOf } from "./cell-steps.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
+import { leavingStepsOf } from "./leaving-steps.ts";
 import { Pointer, select } from "./pointer.ts";
 import { run, type Scene } from "./scene.ts";
 import { stepsOf } from "./steps.ts";
@@ -16,30 +17,27 @@ export type Hands = ReturnType<typeof handsOf>;
 /** `look`: reads the sectors' git state again. */
 export function handsOf(scene: Scene, look: () => void) {
 	const view = viewOf(scene);
-	const steps = stepsOf(scene, view);
+	const steps = stepsOf(scene);
+	const leaving = leavingStepsOf(scene, view, steps);
 	const cells = cellStepsOf(scene, steps);
 	const layout = layoutOf(scene, view, steps);
-	const pointer = new Pointer(scene, { ...steps, ...cells });
+	const pointer = new Pointer(scene, { ...steps, ...cells, ...leaving });
 	const acts: Acts = {
 		grab: pointer.grab,
 		select: (ids, add) => select(scene, ids, add),
 		open: scene.setDialog,
 		focus: scene.setFocused,
 		show: view.show,
-		remove: (ids, archive) => void steps.remove(ids, archive),
+		remove: leaving.remove,
 		link: (a, b) => void steps.link(a, b),
 		unlink: (a, b) => void steps.unlink(a, b),
-		scope: (id, to, leave) => void steps.setScope(id, to, leave),
-		move: (ids, sector) => void steps.move(ids, sector),
+		scope: (id, to, sure) => void steps.setScope(id, to, sure),
+		move: leaving.move,
 		cell: (ids) => void cells.group(ids),
 		ungroup: (cell) => void cells.ungroup(cell),
 		letOut: (ids) => void cells.leave(scene.now().data.agents.filter(({ id }) => ids.includes(id))),
-		stop: (ids) =>
-			void run(
-				scene,
-				(edit, ctx) => edit.stop({ ids: [...ids] }, ctx),
-				ids.length === 1 ? "Stopped" : `${ids.length} agents stopped`,
-			),
+		stop: (ids) => scene.setDialog({ kind: "stop", ids }),
+		freeze: (frozen) => void freeze(scene, frozen),
 		run: (call, done) => run(scene, call, done),
 		say: (text, undo, act) => scene.say(text, { undo, act }),
 		collapse: layout.collapseCards,
@@ -52,6 +50,14 @@ export function handsOf(scene: Scene, look: () => void) {
 		fit: () => afterDrawing(() => view.showAll()),
 	};
 	return { acts, view, steps, layout, pointer, isBusy: () => pointer.busy, showNext: () => showNext(scene, view) };
+}
+
+/** Holds what the agents send each other, or lets it go on. */
+async function freeze(scene: Scene, frozen: boolean): Promise<void> {
+	const done = await run(scene, (edit, ctx) => edit.setSettings({ frozen }, ctx));
+	if (done && frozen) {
+		scene.say("Frozen: what agents send each other waits");
+	}
 }
 
 /** Shows the next agent that waits for the person, after the one selected. */

@@ -1,21 +1,47 @@
 // The library's own page: the roles and protocols every grid offers, and the way to delete the ones saved here.
 
 import { type ThingViewProps, useAction } from "@earendil-works/pi-roam/v1/web";
+import { useState } from "react";
 import type { LibraryKind } from "./contract.ts";
+import { DeleteSaved } from "./dialogs/delete.tsx";
+import glances from "./glance/glance.module.css";
 import shared from "./kurowire.module.css";
 import styles from "./library.module.css";
 import { isBuiltIn, ownFirst } from "./library.ts";
 import plans from "./protocols.module.css";
 import { Sketch } from "./sketch.tsx";
-import { sure } from "./sure.ts";
 
 export const LIBRARY_READ = ["roles", "protocols"] as const;
+
+const Operator = () => (
+	<span className={glances.role} data-operator="">
+		Operator
+	</span>
+);
+
+interface Deleting {
+	readonly what: "protocol" | "role";
+	readonly id: string;
+	readonly name: string;
+}
 
 export function LibraryScreen({ held }: ThingViewProps<typeof LibraryKind, typeof LIBRARY_READ>) {
 	const { roles, protocols } = held.data;
 	const { edit } = held.can;
 	const action = useAction(held);
+	const [deleting, setDeleting] = useState<Deleting>();
 	const mine = (id: string) => edit !== undefined && !isBuiltIn(id);
+	const remove = async ({ what, id }: Deleting) => {
+		if (edit === undefined) {
+			return;
+		}
+		const { kind } = await action.run((ctx) =>
+			what === "protocol" ? edit.removeProtocol({ id }, ctx) : edit.removeRole({ id }, ctx),
+		);
+		if (kind === "done") {
+			setDeleting(undefined);
+		}
+	};
 	return (
 		<div className={styles.library} data-kurowire-library="">
 			<p className={shared.muted}>
@@ -34,10 +60,10 @@ export function LibraryScreen({ held }: ThingViewProps<typeof LibraryKind, typeo
 						{mine(plan.id) ? (
 							<button
 								className={shared.textButton}
-								onClick={() => action.run((ctx) => sure(edit).removeProtocol({ id: plan.id }, ctx))}
+								onClick={() => setDeleting({ what: "protocol", id: plan.id, name: plan.name })}
 								type="button"
 							>
-								Delete
+								Delete…
 							</button>
 						) : null}
 					</article>
@@ -48,7 +74,7 @@ export function LibraryScreen({ held }: ThingViewProps<typeof LibraryKind, typeo
 				{ownFirst(roles).map((role) => (
 					<li key={role.id}>
 						<strong>
-							{role.name} {role.operator ? <span>Operator</span> : null}
+							{role.name} {role.operator ? <Operator /> : null}
 						</strong>
 						<p className={shared.muted}>
 							{role.brief ||
@@ -57,15 +83,25 @@ export function LibraryScreen({ held }: ThingViewProps<typeof LibraryKind, typeo
 						{mine(role.id) ? (
 							<button
 								className={shared.textButton}
-								onClick={() => action.run((ctx) => sure(edit).removeRole({ id: role.id }, ctx))}
+								onClick={() => setDeleting({ what: "role", id: role.id, name: role.name })}
 								type="button"
 							>
-								Delete
+								Delete…
 							</button>
 						) : null}
 					</li>
 				))}
 			</ul>
+			{deleting === undefined ? null : (
+				<DeleteSaved
+					error={action.error}
+					name={deleting.name}
+					onClose={() => setDeleting(undefined)}
+					onYes={() => void remove(deleting)}
+					pending={action.pending}
+					what={deleting.what}
+				/>
+			)}
 		</div>
 	);
 }

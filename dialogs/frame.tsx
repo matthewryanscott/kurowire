@@ -65,7 +65,8 @@ export function Frame({
 	return (
 		<Modal.Root onOpenChange={onOpenChange} open={true}>
 			<Modal.Portal>
-				<Modal.Backdrop />
+				{/* Over another dialog too: else the two look like one. */}
+				<Modal.Backdrop forceRender={true} />
 				<Modal.Viewport>
 					<Modal.Popup
 						className={wide ? styles.wide : styles.dialog}
