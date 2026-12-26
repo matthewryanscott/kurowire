@@ -31,10 +31,33 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		const at = { sector: side.id, y: 0 };
 		ann = await w.add(
 			"Ann",
-			[says("Two things to fix", "review"), "Read.", says("Fixing", "working", 0.4), sleep(5), "Fixed."],
+			[
+				says("Two things to fix", "review"),
+				"Read.",
+				says("Fixing", "working", 0.4),
+				sleep(5),
+				"Fixed.",
+				says("Which one?", "blocked"),
+				"Asked.",
+				sleep(4),
+				"Taken.",
+			],
 			{ ...at, x: 0 },
 		);
-		const runs = [sleep(6), "Built.", sleep(2), "Once.", sleep(2), "Twice.", sleep(5), "Again."];
+		const runs = [
+			sleep(6),
+			"Built.",
+			sleep(2),
+			"Once.",
+			sleep(2),
+			"Twice.",
+			sleep(5),
+			"Again.",
+			sleep(5),
+			"Beside.",
+			sleep(20),
+			"Moved.",
+		];
 		bob = await w.add("Bob", runs, { ...at, x: 520 });
 		await w.add("Boss", [assign([{ to: "Bob", title: "Build it", details: "x" }]), "Asked.", "Thanks."], {
 			operator: true,
@@ -43,7 +66,7 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 	});
 	after(() => d?.close());
 
-	it("says that work goes on in one that was ready for review, and that it is ready again once nobody is at it", async () => {
+	it("says that work goes on in one that was ready for review, and never again that it is ready, over a reload too", async () => {
 		await h.says(row, "Nobody at work");
 		await w.tell(ann, "Review it");
 		await h.says(row, "Ready to review Two things to fix");
@@ -55,9 +78,17 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		assert.doesNotMatch(await h.words(row), /Ready to review/u);
 		assert.equal(await high(), rests, "the row jumped");
 		await h.shot("sector-at-work");
+		const isOver = async () => {
+			await h.says(now, "Nobody at work");
+			await h.says(row, "Last: Two things to fix");
+			assert.doesNotMatch(await h.words(row), /Ready to review/u);
+			assert.equal(await high(), rests, "the row jumped");
+		};
 		await h.gone(`${row} ${RING}`);
-		await h.says(row, "Ready to review Two things to fix");
-		assert.equal(await high(), rests, "the row jumped");
+		await isOver();
+		await h.page.browser.reload();
+		await h.there(card("Boss"));
+		await isOver();
 	});
 	it("doesn't flicker between a run and the one that follows on it", async () => {
 		await h.js(`(() => {
@@ -101,6 +132,28 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		await h.gone(`${row} ${RING}`);
 		await h.gone(`${group} [aria-label="Working"]`);
 		await h.there(`${row} [data-tone="answered"]`);
+	});
+	it("keeps saying what one needs while another works, and names it in the folded list's tooltip", async () => {
+		await w.tell(ann, "Pick one");
+		await h.there(`${row} [title^="Blocked: Which one?"]`);
+		await h.click('[aria-label="Show the sectors"]');
+		await h.says(row, "Blocked Which one?");
+		await w.tell(bob, "Work beside it");
+		await h.there(`${row} ${RING}`);
+		await h.says(row, "Blocked Which one?");
+		await h.shot("sector-blocked-beside-work");
+		await h.gone(`${row} ${RING}`);
+		await h.says(row, "Blocked Which one?");
+		await w.tell(ann, "The first");
+		await h.says(row, "Last: Which one?");
+	});
+	it("doesn't say for a moment that one works there who was just moved away", async () => {
+		await w.tell(bob, "Work");
+		await h.says(now, "Bob at work");
+		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [bob], sector: "core" }, ctx));
+		// Sooner than what went on is let go of.
+		await nap(700);
+		assert.doesNotMatch(await h.words(now), /Bob/u);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

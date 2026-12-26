@@ -117,13 +117,25 @@ describe("a sector's last report", () => {
 		assert.ok(stands(report("blocked"), rests));
 		assert.equal(stands(report("working"), rests), false);
 	});
-	it("is no longer ready or done while anybody works, whoever said it and whenever that one began", () => {
+	it("is no longer ready or done while anybody works, nor ever again once somebody else was at it", () => {
 		const reviewer = doer("Ann", "answered", { askedAt: 90, answeredAt: 110 });
-		for (const askedAt of [50, 150]) {
-			assert.equal(stands(report("review"), [reviewer, doer("Bob", "working", { askedAt })]), false);
-			assert.equal(stands(report("done"), [reviewer, doer("Bob", "working", { askedAt })]), false);
+		for (const state of ["review", "done"] as const) {
+			const seen = (...doers: Doer[]) => stands(report(state), [reviewer, ...doers]);
+			assert.equal(seen(doer("Bob", "working", { askedAt: 50 })), false);
+			assert.equal(seen(doer("Bob", "working", { askedAt: 150 })), false);
+			assert.equal(seen(doer("Bob", "answered", { askedAt: 170, answeredAt: 170 })), false);
+			assert.equal(seen(doer("Bob", "stopped", { askedAt: 150, answeredAt: 80 })), false);
+			assert.ok(seen(doer("Bob", "stopped", { askedAt: 80, answeredAt: 70 })));
+			assert.ok(seen(doer("New", "idle", { askedAt: 150 })), "one that was only added began nothing");
 		}
 		assert.equal(stands(report("review"), [doer("Ann", "working", { askedAt: 90 })]), false);
+	});
+	it("is over for good once who said it was through with a task it got since", () => {
+		const ann = doer("Ann", "answered", { askedAt: 170, answeredAt: 170 });
+		for (const state of ["review", "done", "blocked"] as const) {
+			assert.equal(stands(report(state), [ann], [given("Boss", "Ann", 150, 170)]), false);
+			assert.ok(stands(report(state), [ann], [given("Boss", "Ann", 90, 170)]), "the one it was at as it said so");
+		}
 	});
 	it("stands with its progress while who said so is at that work, over what its helpers bring back too", () => {
 		const said = report("working", { progress: 0.4 });
@@ -140,14 +152,17 @@ describe("a sector's last report", () => {
 		const ann = doer("Ann", "answered", { askedAt: 90, answeredAt: 110 });
 		for (const askedAt of [50, 150]) {
 			assert.ok(stands(report("blocked"), [ann, doer("Bob", "working", { askedAt })]));
+			assert.ok(stands(report("blocked"), [ann, doer("Bob", "answered", { askedAt, answeredAt: 170 })]));
 		}
 		assert.ok(stands(report("blocked"), [doer("Ann", "working", { askedAt: 90 })]));
 		assert.equal(stands(report("blocked"), [doer("Ann", "working", { askedAt: 150, answeredAt: 110 })]), false);
 	});
-	it("is ready while its author waits for a helper it asked after that, not for one asked before", () => {
-		const ann = doer("Ann", "waiting", { askedAt: 200, answeredAt: 200 });
-		assert.ok(stands(report("review"), [ann], [given("Ann", "Sill", 150)]));
-		const bob = doer("Bob", "waiting", { askedAt: 160, answeredAt: 160 });
-		assert.equal(stands(report("review"), [bob], [given("Bob", "Sill", 150)]), false);
+	it("is ready or blocked while its author waits for a helper, and blocked still as it hears from that one", () => {
+		const waits = doer("Ann", "waiting", { askedAt: 200, answeredAt: 200 });
+		const hears = doer("Ann", "working", { askedAt: 290, answeredAt: 200 });
+		assert.ok(stands(report("review"), [waits], [given("Ann", "Sill", 150)]));
+		assert.ok(stands(report("blocked"), [waits], [given("Ann", "Sill", 90)]));
+		assert.ok(stands(report("blocked"), [hears], [given("Ann", "Sill", 90, 290)]));
+		assert.equal(stands(report("blocked"), [hears]), false);
 	});
 });
