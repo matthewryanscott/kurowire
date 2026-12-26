@@ -1,31 +1,65 @@
-// What the list says of a sector: who in it asks for a look, where its work stands, who is on it and how its branch does.
+// What the list says of a sector: who in it asks for a look, what goes on there, who is on it and how its branch does.
 
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import glances from "../glance/glance.module.css";
 import shared from "../kurowire.module.css";
-import { doing, useKurowire } from "../kurowire.ts";
+import { doing, taskOf, useKurowire } from "../kurowire.ts";
 import { StatusDot } from "../parts/status-dot.tsx";
-import type { GitState, Sector } from "../shapes.ts";
-import { useStatuses } from "../stores/statuses.ts";
+import type { GitState, Report, Sector } from "../shapes.ts";
 import { counted, percent } from "../words.ts";
 import styles from "./rail.module.css";
+import { type Doer, type Story, storyOf } from "./story.ts";
 
-/** How each agent in sector `id` does, and how many ask for a look: `needs` the person, or `fresh` with an answer. */
-function useTones(id: string) {
-	const kurowire = useKurowire();
-	useStatuses(kurowire.statuses);
-	const tones = kurowire.data.agents
-		.filter(({ sector }) => sector === id)
-		.map((agent) => ({ agent, ...doing(kurowire, agent.id) }));
-	return {
-		tones,
-		needs: tones.filter(({ tone }) => tone === "needs" || tone === "failed").length,
-		fresh: tones.filter(({ tone }) => tone === "answered").length,
-	};
+/** Who is in `sector`, and what goes on there: rendered again only when that changes. */
+function useStory({ id: sector, report }: Sector): { readonly doers: readonly Doer[]; readonly story: Story } {
+	const { data, statuses } = useKurowire();
+	// As one text, which is the same while nothing of it changed.
+	const said = useSyncExternalStore(
+		statuses.subscribe,
+		useCallback(() => {
+			const doers = data.agents
+				.filter((agent) => agent.sector === sector)
+				.map(({ id, name }): Doer => {
+					const { answeredAt, touchedAt } = statuses.of(id);
+					const task = taskOf(data.tasks, id)?.title ?? "";
+					return { id, name, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
+				});
+			return JSON.stringify({ doers, story: storyOf(report, doers, data.tasks) });
+		}, [data, statuses, sector, report]),
+	);
+	return useMemo(() => JSON.parse(said) as ReturnType<typeof useStory>, [said]);
 }
 
-/** In a folded list, whether anybody there asks for a look. */
-export function SectorDot({ id }: { readonly id: string }) {
-	const { needs, fresh } = useTones(id);
-	return needs + fresh === 0 ? null : <StatusDot tone={needs > 0 ? "needs" : "answered"} />;
+/** How long what went on stands after its end: a run that follows on the next begins within that. */
+const LINGERS = 1500;
+
+/** `story`, but for a moment longer what it was while somebody worked: so the list doesn't flicker between two runs. */
+function useLingering(story: Story): Story {
+	const [shown, setShown] = useState(story);
+	useEffect(() => {
+		const wait = setTimeout(() => setShown(story), shown.working && !story.working ? LINGERS : 0);
+		return () => clearTimeout(wait);
+	}, [story, shown]);
+	return shown.working && !story.working && story.needs === 0 ? shown : story;
+}
+
+const Ring = () => <span aria-hidden="true" className={`${glances.spinner} ${styles.ring}`} data-kurowire-ring="" />;
+
+/** In a folded list: whether anybody there works, and whether something asks for a look. */
+export function SectorMarks({ sector }: { readonly sector: Sector }) {
+	const { needs, fresh, stands, now, working, waiting } = useLingering(useStory(sector).story);
+	const state = stands ? sector.report?.state : undefined;
+	const [tone] = [
+		...(needs > 0 || state === "blocked" ? ["needs"] : []),
+		...(fresh > 0 || state === "review" || state === "done" ? ["answered"] : []),
+		...(waiting && !working ? ["waiting"] : []),
+	];
+	return (
+		<span className={styles.marks} title={now}>
+			{tone === undefined ? null : <StatusDot tone={tone} />}
+			{working ? <Ring /> : null}
+		</span>
+	);
 }
 
 /** The most agents that are shown as dots. */
@@ -34,26 +68,28 @@ const DOTS = 12;
 /** `naming`: its name is being written, over the place where it stands. */
 export function SectorWords({ sector, naming }: { readonly sector: Sector; readonly naming: boolean }) {
 	const { git } = useKurowire();
-	const { id, kind, report } = sector;
-	const { tones, needs, fresh } = useTones(id);
-	// What it said while it worked says little once nobody does.
-	const old = report?.state === "working" && !tones.some(({ tone }) => tone === "working" || tone === "waiting");
-	const goesOn = report?.state === "working" && !old;
+	const { id, kind } = sector;
+	const { doers, story } = useStory(sector);
+	const { needs, fresh } = story;
 	return (
 		<span className={styles.sectorWords}>
 			<span className={styles.sectorName}>
-				{naming ? null : sector.name}
+				{naming ? null : <span className={styles.goes}>{sector.name}</span>}
 				{needs > 0 ? <b data-tone="needs">{needs}</b> : null}
 				{needs === 0 && fresh > 0 ? <b data-tone="answered">{fresh}</b> : null}
 			</span>
-			<ReportLine old={old} sector={sector} />
-			{goesOn && report.progress !== null ? <Progress share={report.progress} /> : null}
+			<Goings empty={doers.length === 0} sector={sector} story={story} />
 			<span className={styles.sectorFoot}>
 				<span className={styles.dots}>
-					{tones.slice(0, DOTS).map(({ agent, tone, words }) => (
-						<span className={shared.dot} data-tone={tone} key={agent.id} title={`${agent.name}: ${words}`} />
+					{doers.slice(0, DOTS).map((agent) => (
+						<span
+							className={shared.dot}
+							data-tone={agent.tone}
+							key={agent.id}
+							title={`${agent.name}: ${agent.words}`}
+						/>
 					))}
-					{tones.length === 0 ? <span className={shared.muted}>No agents</span> : null}
+					{doers.length === 0 ? <span className={shared.muted}>No agents</span> : null}
 				</span>
 				<GitLine kind={kind} state={git.get(id)} />
 			</span>
@@ -61,37 +97,87 @@ export function SectorWords({ sector, naming }: { readonly sector: Sector; reado
 	);
 }
 
-const STATE_WORDS = { working: "Working", blocked: "Blocked", review: "Ready to review", done: "Done" } as const;
-
-/** Where the work stands, as somebody last said it; of a sector that isn't ready, what it waits for. */
-function ReportLine({ sector: { state, report }, old }: { readonly sector: Sector; readonly old: boolean }) {
+/**
+ * What goes on in a sector, and what was reported there. It has as many lines while somebody works as while nobody does, so
+ * the sectors below stay where they are.
+ */
+function Goings({
+	sector: { state, report },
+	story,
+	empty,
+}: {
+	readonly sector: Sector;
+	readonly story: Story;
+	readonly empty: boolean;
+}) {
+	const shown = useLingering(story);
 	if (state !== "ready") {
 		return <span className={styles.report}>{state === "preparing" ? "Preparing its folder…" : "Closing…"}</span>;
 	}
 	if (report === null) {
-		return null;
+		return empty ? null : <Now story={shown} />;
 	}
-	const { by, text } = report;
+	const { working, needs, stands } = shown;
+	const alone = stands && report.state !== "working" && !working && needs === 0;
+	if (alone) {
+		return (
+			<span className={styles.goings}>
+				<Said alone={true} report={report} stands={true} />
+			</span>
+		);
+	}
+	// It waits for the person: that comes before who works.
+	const isFirst = stands && report.state === "blocked";
 	return (
-		<span
-			className={styles.report}
-			data-old={old ? "" : undefined}
-			data-report={report.state}
-			title={`${by}: ${text}`}
-		>
-			<i>{old ? "Last:" : STATE_WORDS[report.state]}</i> {text}
+		<span className={styles.goings}>
+			{isFirst ? <Said report={report} stands={true} /> : null}
+			<Now story={shown} />
+			{isFirst ? null : <Said report={report} stands={stands} />}
 		</span>
 	);
 }
 
-/** How far it is. Done, a full line would say nothing the words don't. */
-function Progress({ share }: { readonly share: number }) {
-	return share >= 1 ? null : (
-		<span className={styles.progress} data-kurowire-progress="">
-			<span>
-				<span style={{ inlineSize: `${percent(share)}%` }} />
+/** What goes on there now. */
+const Now = ({ story: { now, working, needs } }: { readonly story: Story }) => (
+	<span className={styles.now} data-kurowire-now="" data-needs={needs > 0 ? "" : undefined} title={now}>
+		{working ? <Ring /> : null}
+		<span className={styles.goes}>{now}</span>
+	</span>
+);
+
+const STATE_WORDS = { working: "Working", blocked: "Blocked", review: "Ready to review", done: "Done" } as const;
+
+/** Where the work stands, as somebody last said it; `stands`: it is true still. `alone`: there is room for more of it. */
+function Said({
+	report: { by, text, state, progress },
+	stands,
+	alone = false,
+}: {
+	readonly report: Report;
+	readonly stands: boolean;
+	readonly alone?: boolean;
+}) {
+	// Done, a full line would say nothing the words don't.
+	const share = stands && state === "working" && progress !== null && progress < 1 ? progress : undefined;
+	return (
+		<span
+			className={styles.report}
+			data-alone={alone ? "" : undefined}
+			data-old={stands ? undefined : ""}
+			data-report={state}
+			title={`${by}: ${text}`}
+		>
+			<span className={styles.said}>
+				<i>{stands ? STATE_WORDS[state] : "Last:"}</i> {text}
 			</span>
-			{percent(share)}%
+			{share === undefined ? null : (
+				<span className={styles.progress} data-kurowire-progress="">
+					{percent(share)}%
+					<span className={styles.bar}>
+						<span className={styles.share} style={{ inlineSize: `${percent(share)}%` }} />
+					</span>
+				</span>
+			)}
 		</span>
 	);
 }
