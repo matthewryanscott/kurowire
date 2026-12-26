@@ -6,6 +6,7 @@ The grid is calm by default and neon when asked, in light and dark. Every agent 
 
 - `kuro-face` how an agent does, by its face: on a card, in a cell, from afar, in the finder.
 - `kuro-waits` Kuro on an empty grid: looks at the pointer and at what one writes, and sleeps.
+- `ring` the ring beside "Running" turns around its middle.
 - `maker` whose model an agent runs on, by a mark beside its name.
 - `theme-neon` on, off, kept.
 - `theme-roles` operators told apart by a tag and a tint.
@@ -27,6 +28,7 @@ Preconditions:
 
 - **Faces.** Run `verify prove "says by its look how each agent does"`. Awake before it was asked anything, at work, waiting, glad, asleep. Run `verify prove "has a look of its own for each thing an agent does"`. Run `verify prove "opens its eyes while the card of one that sleeps is pointed at"`. Run `verify prove "stands by each name one can go to, too"`. No two states look the same.
 - **Kuro on an empty grid.** Run `verify prove "waits on an empty grid: it looks at the pointer and at what one writes, and sleeps when left alone"`. Its eyes go where they should.
+- **The ring.** Run `verify prove "has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble"`. Its size has no fraction: WebKit turns another around a point beside its middle.
 - **Whose model.** Run `verify prove "has the mark of who makes its model beside the name, near and far, and none where nobody knows"`. Run `verify prove "know who makes a model by its id, whatever it comes through"`. The mark is there from afar and in a cell.
 - **Neon.** Run `verify prove "wears the neon theme when asked, and takes it off"`. The page's colours change, and back.
 - **What this browser kept.** Run `verify prove "keeps what this browser remembered under the plugin's former name"`. The theme is as it was before 0.11.
