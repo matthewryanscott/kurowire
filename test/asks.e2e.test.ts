@@ -455,6 +455,66 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await w.as(({ edit }, ctx) => edit.closeSector({ id: side.id }, ctx));
 		await over("close", "Somebody closed it meanwhile");
 	});
+	it("says who goes on for a task that is to be taken back, and what became of it meanwhile", async () => {
+		await w.add("Lou", [LONG], { x: 0, y: 0 });
+		await w.add("Mo", [LONG], { x: 520, y: 0 });
+		const kim = [assign([{ to: "Lou", title: "Sub", details: "x" }]), "Waiting for Lou.", "Done without Lou."];
+		await w.add("Kim", kim, { operator: true, x: 1040, y: 0 });
+		const tasks = [
+			{ to: "Kim", title: "Look", details: "x" },
+			{ to: "Mo", title: "Listen", details: "x" },
+		];
+		await w.tell(await w.add("Lead", [assign(tasks), "Asked.", "ok", "ok"], { operator: true, x: 1560, y: 0 }), "Go");
+		await w.settled("tasks", (all) => all.filter(({ state }) => state === "open").length === 3);
+		await h.calm();
+		await h.gridKey("i");
+		const takeBack = async (title: string) => {
+			await h.click(text(`[data-kurowire-task="${title}"] button`, "Take back"));
+			await h.there(dialog("takeBack"));
+		};
+		await takeBack("Look");
+		await h.says(dialog("takeBack"), "What Kim gave to others goes on: “Sub” by Lou");
+		await w.as(async ({ edit }, ctx) => edit.stop({ ids: [(await w.agent("Lou")).id] }, ctx));
+		await h.says(dialog("takeBack"), "Kim answered it meanwhile");
+		await h.key("Escape");
+		await h.gone(dialog("takeBack"));
+		await takeBack("Listen");
+		await w.as(async ({ edit }, ctx) => edit.remove({ ids: [(await w.agent("Mo")).id], archive: true }, ctx));
+		await h.says(dialog("takeBack"), "It ended without an answer meanwhile");
+		assert.equal(await h.count(submit("takeBack")), 0);
+		await h.key("Escape");
+		await h.gone(dialog("takeBack"));
+		await h.gridKey("i");
+		const left = (await w.agents()).map(({ id }) => id);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: left, archive: true }, ctx));
+	});
+	it("keeps an Undo over what is done to others, moved and grouped", async () => {
+		for (const [index, name] of ["Ned", "Pat", "Sue"].entries()) {
+			await w.add(name, ["ok"], { x: 520 * index, y: 0 });
+		}
+		await h.there(card("Sue"));
+		await h.calm();
+		await w.as(({ edit }, ctx) => edit.openSector({ name: "Beside", kind: "shared" }, ctx));
+		await h.see(`${countOf("[data-kurowire-toast]")} === 0`);
+		await remove("Ned");
+		await h.menuOn(head("Pat"));
+		await h.choose("Beside");
+		await h.gone(card("Pat"));
+		await h.click(head("Sue"));
+		await h.gridKey("g", { meta: true });
+		await h.there(CELL);
+		await h.click(onMessage("Ned removed"));
+		await h.there(card("Ned"));
+		const all = await w.agents();
+		assert.equal(
+			named(all, "Pat").sector === "core" || named(all, "Sue").cell === null,
+			false,
+			"another step was undone",
+		);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: all.map(({ id }) => id), archive: true }, ctx));
+		const [cell] = await w.settled("cells", (cells) => cells.length === 1);
+		await w.as(({ edit }, ctx) => edit.dissolveCell({ id: sure(cell).id }, ctx));
+	});
 	it("removes a cell with who joined it while it asked, as it says", async () => {
 		const [gus, hal] = [await w.add("Gus", [LONG]), await w.add("Hal", [LONG])];
 		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Team", members: [gus] }, ctx));

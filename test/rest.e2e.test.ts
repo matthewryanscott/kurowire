@@ -594,6 +594,26 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			}
 			await scopeOf("Style", "grid");
 			await blog.settled("pins", (all) => all.length === 0);
+			// The other way round: it was global, and is made this grid's again.
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.click(submit("scope"));
+			await scopeOf("Style", "global");
+			await h.click(tag("Style"));
+			await pick("grid");
+			await scopeOf("Style", "grid");
+			await h.gridKey("z", { meta: true });
+			await h.says(dialog("scope"), "Every agent on every grid is told of it");
+			await h.click(submit("scope"));
+			await scopeOf("Style", "global");
+			await blog.as(({ edit }, ctx) =>
+				edit.pin({ thing, kind, name: "Style", sector: "core", w: 300, h: 300 }, ctx),
+			);
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.says(dialog("scope"), "a grid in another project");
+			await scopeOf("Style", "global");
+			await h.click(submit("scope"));
+			await scopeOf("Style", "grid");
+			await blog.settled("pins", (all) => all.length === 0);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
