@@ -127,6 +127,8 @@ export interface Acts {
 	) => Promise<boolean>;
 	/** Says it for a moment; `undo`: what its button, `act`, does. */
 	readonly say: (text: string, undo?: () => void, act?: string) => void;
+	/** Says it until it is closed. */
+	readonly keep: (text: string) => void;
 	/** Collapses cards to how their agents do, or opens them again. */
 	readonly collapse: (ids: readonly string[], collapsed: boolean) => void;
 	/** The same for every agent, new ones too. */

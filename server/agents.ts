@@ -5,6 +5,7 @@ import { toldAnew, withChanged, withLink, withoutLink } from "../board/changes.t
 import { checkName, folded } from "../board/names.ts";
 import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
+import { endedByStop } from "../engine.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
 import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
@@ -65,6 +66,7 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				}
 				return { works };
 			}),
+		endedByStop: ({ ids }, ctx) => asked(ctx, async ({ root }) => endedByStop(ids, root)),
 		foldersAfter: ({ ids }, ctx) => asked(ctx, async ({ root }) => foldersAfter(ids, root)),
 		putBack: (args, ctx) => asked(ctx, async (site, actor) => ({ refused: await putBack(site, actor, args) })),
 		adopt: (args, ctx) =>

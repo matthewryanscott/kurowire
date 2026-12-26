@@ -700,6 +700,18 @@ describe("a session that leaves the grid", () => {
 		await assert.rejects(putBack(was.filter(({ id }) => id === bob)), /isn't in this grid's project any more/u);
 	});
 
+	it("isn't brought back by an undo once its session was deleted for good, which says so", async () => {
+		const ann = await w.makeSession("Ann");
+		await putOn({ session: ann, name: "Ann" });
+		const was = await w.agents();
+		await takeOff(ann, true);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.removeWorkspace({ workspace: placeOf(ann) }, ctx);
+		}, context);
+		await assert.rejects(putBack(was), /: Its session was deleted for good$/u);
+	});
+
 	it("isn't named to a person who may not see it, by an undo", async () => {
 		const secret = await w.makeSession("Secret merger", w.pi);
 		const everywhere = await gridIn(w.pi, "Everywhere");

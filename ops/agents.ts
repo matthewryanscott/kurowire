@@ -462,7 +462,11 @@ export async function checkFolders(site: Site, actor: Actor, board: Board, agent
  */
 export async function fetched(site: Site, actor: Actor, session: SessionId): Promise<boolean> {
 	const { grid, place, root } = site;
-	const wasAway = (await stateOf(session, root)) === "archived";
+	const state = await stateOf(session, root);
+	if (state === "gone") {
+		throw invalid("args", "kurowire: its session was deleted for good");
+	}
+	const wasAway = state === "archived";
 	if (wasAway) {
 		await checkMayRestore(place, actor.caller, root);
 		await checkOnNoOther([session], grid, actor.caller, root);

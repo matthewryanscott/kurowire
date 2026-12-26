@@ -41,6 +41,7 @@ export function handsOf(scene: Scene, look: () => void) {
 		freeze: (frozen) => void freeze(scene, frozen),
 		run: (call, done) => run(scene, call, done),
 		say: (text, undo, act) => scene.say(text, { undo, act }),
+		keep: (text) => scene.say(text, { stays: true }),
 		collapse: layout.collapseCards,
 		collapseAll: layout.collapseEvery,
 		foldCrew: layout.foldCrew,

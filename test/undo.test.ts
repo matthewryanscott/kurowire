@@ -117,6 +117,18 @@ describe("a message", () => {
 		store.hold(undefined);
 		assert.deepEqual(texts(store), ["", "D"]);
 	});
+	it("stays until it is closed where what it says is nowhere else, however many come after it", () => {
+		const store = new ToastStore();
+		store.say("Kept at refs/x", { stays: true });
+		for (const text of ["A", "B", "C", "D"]) {
+			store.say(text);
+		}
+		assert.deepEqual(texts(store), ["Kept at refs/x", "D", "B", "C"]);
+		mock.timers.tick(600_000);
+		assert.deepEqual(texts(store), ["Kept at refs/x"]);
+		store.close(store.toasts[0]?.id ?? 0);
+		assert.deepEqual(texts(store), []);
+	});
 	it("gives its room to the next one where there are many", () => {
 		const store = new ToastStore();
 		for (const text of ["A", "B", "C", "D", "E"]) {

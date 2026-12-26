@@ -15,6 +15,8 @@ export interface Toast {
 	readonly act?: string | undefined;
 	/** Whether it says that something went wrong. */
 	readonly bad?: boolean;
+	/** Whether it stays until it is closed: what it says is nowhere else. */
+	readonly stays?: boolean;
 	/** Over: its room is kept. */
 	readonly gone?: boolean;
 }
@@ -36,20 +38,23 @@ export class ToastStore extends Signal {
 	readonly say: Say = (text, more = {}) => {
 		this.#ids += 1;
 		const id = this.#ids;
-		const showing = this.toasts.filter(({ gone }) => gone !== true);
+		const showing = this.toasts.filter(({ gone, stays }) => !(gone === true || stays === true));
 		const oldest = showing.length < MOST ? undefined : showing.reduce((a, b) => (this.#isOlder(b, a) ? b : a));
 		const all = this.toasts.map((toast) => (toast === oldest ? over(toast) : toast));
 		const free = this.#held === undefined ? all.findIndex(({ gone }) => gone === true) : -1;
 		const said = { id, text, ...more };
 		this.#set(free < 0 ? [...all, said] : all.with(free, said));
-		const stays = more.step === undefined && more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long;
+		if (more.stays === true) {
+			return;
+		}
+		const time = more.step === undefined && more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long;
 		setTimeout(() => {
 			if (this.#held === id) {
 				this.#due.add(id);
 			} else {
 				this.close(id);
 			}
-		}, stays);
+		}, time);
 	};
 
 	readonly close = (id: number): void =>

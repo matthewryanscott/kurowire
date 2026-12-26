@@ -19,7 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { runAsServer } from "./as-server.ts";
-import { type Came, cameTo, markOf, type Stand } from "./board/answers.ts";
+import { type Came, cameTo, endsWithStop, markOf, type Stand } from "./board/answers.ts";
 import { nextTime } from "./board/daemons.ts";
 import { agentOf } from "./board.ts";
 import { Queue } from "./contract.ts";
@@ -318,6 +318,30 @@ async function giveAgain(one: Live, root: Root): Promise<void> {
 
 /** What each of `tasks`, all of one taker, came to so far, by its id. */
 async function allCome(tasks: readonly Live[], root: Root): Promise<ReadonlyMap<string, Came>> {
+	const { parts, standOf } = await standsOf(tasks, root);
+	return new Map(tasks.map(({ task }) => [task.id, cameTo(standOf(task), parts, standOf)]));
+}
+
+/** Which of the open tasks of `sessions` end as a person stops them now. */
+export async function endedByStop(sessions: readonly SessionId[], root: Root): Promise<string[]> {
+	const { tasks } = await root.get(KurowireStore, {});
+	const { items } = await tasks.live.page({}, LIVE_MAX, root);
+	const own = Map.groupBy(items.filter(isOpen), ({ task }) => task.to);
+	const all = await Promise.all(
+		sessions.map(async (session) => {
+			const its = own.get(session) ?? [];
+			if (its.length === 0) {
+				return [];
+			}
+			const { parts, standOf } = await standsOf(its, root);
+			return its.filter(({ task }) => endsWithStop(standOf(task), parts, standOf)).map(({ task }) => task.id);
+		}),
+	);
+	return all.flat();
+}
+
+/** How each of `tasks`, all of one taker, stands with it, and the tasks it gave on since, with their answers. */
+async function standsOf(tasks: readonly Live[], root: Root) {
 	const { to } = sure(tasks[0]).task;
 	const store = await root.get(KurowireStore, {});
 	/** What the taker gave on itself since it was given the first of them. */
@@ -348,8 +372,7 @@ async function allCome(tasks: readonly Live[], root: Root): Promise<ReadonlyMap<
 			?.map((request) => stands.get(request))
 			.find((stand) => stand !== undefined);
 	// Read once more: what it gave on before it answered is there now. Its answers weren't asked for, so it is waited for.
-	const parts = await givenOn();
-	return new Map(tasks.map(({ task }) => [task.id, cameTo(standOf(task), parts, standOf)]));
+	return { parts: await givenOn(), standOf };
 }
 
 /** What an agent's answer is when it ended without words. */
