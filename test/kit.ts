@@ -197,7 +197,7 @@ async function thingIn(workspace: WorkspaceId, kind: string, ctx: Root) {
 	return sure((await until(things.list, (list) => list.rows.length > 0, within(`a ${kind}`, ctx))).rows[0]);
 }
 /** What session `id` runs on and where. */
-async function sessionThing(id: SessionId, ctx: Root) {
+export async function sessionThing(id: SessionId, ctx: Root) {
 	const thing = sure(idOf(AgentKind, await thingIn(id, AgentKind.name, ctx)));
 	return ctx.get(AgentKind.contract, { workspace: id, thing });
 }
