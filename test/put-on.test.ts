@@ -366,6 +366,15 @@ describe("a session on a grid", () => {
 		await on(second, ({ edit }, ctx) => edit.adopt({ session: ann, name: "Ann" }, ctx));
 		const back = () => w.as(({ edit }, ctx) => edit.putBack({ agents: removed, pins: [], links: [] }, ctx));
 		await assert.rejects(back(), /Ann is on the grid Second in Shop/u);
+		// One archived there is on it still.
+		const archived = (is: boolean) =>
+			w.link.root(async (ctx) => {
+				const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+				await place.archiveWorkspace({ workspace: placeOf(ann), archived: is }, ctx);
+			}, context);
+		await archived(true);
+		await assert.rejects(back(), /that session is on the grid Second in Shop/u);
+		await archived(false);
 		assert.deepEqual([(await w.agents()).length, (await agentsOn(second)).length], [0, 1]);
 		assert.equal((await fencesOf(ann)).length, 1);
 		await on(second, ({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));

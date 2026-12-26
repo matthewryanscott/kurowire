@@ -50,7 +50,11 @@ export async function checkOnNoOther(
 ): Promise<void> {
 	const [first] = await whereAre(sessions, grid, caller, root);
 	if (first !== undefined) {
-		const { info } = await root.get(Workspace, { workspace: first.session });
-		throw invalid("args", `kurowire: ${info.value.name || "that session"} is ${onGridWords(first)}`);
+		// An archived one can't be asked its name.
+		const name = await root.get(Workspace, { workspace: first.session }).then(
+			({ info }) => info.value.name,
+			() => "",
+		);
+		throw invalid("args", `kurowire: ${name || "that session"} is ${onGridWords(first)}`);
 	}
 }
