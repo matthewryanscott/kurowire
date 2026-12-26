@@ -38,7 +38,7 @@ let server: Awaited<ReturnType<typeof kurowireServer>>;
 let w: World;
 before(async () => {
 	machine = await machineCopy();
-	server = await kurowireServer(machine);
+	server = await kurowireServer({ more: [machine] });
 });
 beforeEach(async () => {
 	w = await world(server.t);

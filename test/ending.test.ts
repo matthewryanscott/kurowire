@@ -1,6 +1,7 @@
 // Whose work an operator may end, by a stop, a dismissal, a close or by taking a task back, and how that is told. No page.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
@@ -8,6 +9,7 @@ import { BACKGROUND_CONTEXT as context, type SessionId, Workspace, withTicks } f
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { callsAnswer } from "@earendil-works/pi-roam/v1/testing";
 import { type Named, PERSON, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
+import { Queue } from "../contract.ts";
 import { workOf } from "../ops/whose.ts";
 import { sure } from "../sure.ts";
 import { runNow } from "../transcript.ts";
@@ -392,9 +394,24 @@ describe("what an operator's stop leaves as it is", () => {
 		assert.equal(await isAtWork(ann), false);
 	});
 
+	it("ends the run that was looked at, and no other", async () => {
+		const id = await boss();
+		const ann = await spawned(id, "Ann");
+		await gives(id, ann);
+		await atWork(ann);
+		const { main } = sure(await w.asServer((root) => workOf(ann, root)));
+		const ends = (first: number) =>
+			w.asServer(async (root) => (await root.get(Queue, { session: ann })).stop({ first, note: "Stop" }, root));
+		assert.equal(await ends(sure(main?.first) + 1), false);
+		assert.ok(await isAtWork(ann));
+		assert.equal(await ends(sure(main?.first)), true);
+		assert.equal(await isAtWork(ann), false);
+	});
+
 	it("ends a run however long it is", async () => {
 		const id = await boss();
 		// More than was ever read to tell what it began with.
+		await writeFile(join(w.folder, "a"), "");
 		const many = callsAnswer(Array.from({ length: 250 }, () => ({ tool: "read", args: { path: "a" } })));
 		const ann = await spawned(id, "Ann", [
 			...Array.from({ length: 13 }, () => many),

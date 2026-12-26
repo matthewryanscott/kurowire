@@ -15,10 +15,11 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `ops/protocols.ts modelOf(id, root).catch()`: a session whose model can't be read while a protocol is saved.
 - `ops/notes.ts .get(Workspace, { workspace: to }).catch()`: Pi's Global place refuses to be opened at all. To who may not put a note there it only says so, and that is proven.
 - `ops/ending.ts stop(agent.id, root).catch()`: a session that can't be stopped by the kill switch, the others still are.
+- `ops/ending.ts callOff(off, root).catch()`: an agent in Pi's archive can't be told that who gave its task was dismissed; it does nothing.
+- `queue.ts stopping.catch()`: a stop that failed in the session; whoever asked for it hears so.
 - `server/tasks.ts callOff(task, root).catch()`: a session that can't be told that its task was taken back; whoever took it back reads so.
 - `server/callers.ts notHere`: Pi takes the tools away from an agent off the grid before this could refuse them (proven: "are told so when a person takes them off the grid while they work").
 - `glance/feed.tsx ended.set()`: a conversation Pi stops showing while its card is collapsed keeps what it said last.
-- `engine.ts .answer({ entries: NEWEST }, root).catch()`: a session archived in the moment it is asked whether it is through; what it said counts.
 - `former.ts untime.value.host, bringOver, ctx).catch()`: grids of before 0.11 that can't be brought over yet; it is reported and tried again.
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
 

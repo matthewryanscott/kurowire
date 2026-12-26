@@ -34,19 +34,19 @@ async function against(claims: Claims, agent: Agent, matters: Iterable<string>):
 	return agent.spawner === claims.me.id || Claims.isMine(who) ? "" : NOT_YOURS;
 }
 
-/** What came of an operator's stop of one agent: the tasks that ended with it, and those it takes up next. */
+/** What came of an operator's stop of one agent: why it wasn't, `""`: it was, and the tasks it takes up next. */
 interface Stop {
 	readonly why: string;
-	readonly on: readonly Task[];
 	readonly queued: readonly Task[];
 }
-const left = (why: string): Stop => ({ why, on: [], queued: [] });
+const left = (why: string): Stop => ({ why, queued: [] });
 
 /**
  * Ends the runs of `agents`, as far as `actor` may: who was stopped, whom it left and why, and the tasks that waited for
- * those stopped, which they take up next. A person's stop is Pi's own: it takes along what waits.
+ * those stopped, which they take up next. The engine ends what they were on, and tells who gave it. A person's stop is
+ * Pi's own: it takes along what waits.
  */
-export async function stopAll({ grid, root }: Site, { operator }: Actor, board: Board, agents: readonly Agent[]) {
+export async function stopAll({ root }: Site, { operator }: Actor, board: Board, agents: readonly Agent[]) {
 	if (operator === null) {
 		const ended = await Promise.all(agents.map(({ id }) => stop(id, root).catch(() => false)));
 		return { stopped: agents.filter((_agent, at) => ended[at]).map(({ name }) => name), left: [], next: [] };
@@ -57,10 +57,6 @@ export async function stopAll({ grid, root }: Site, { operator }: Actor, board: 
 		agents.map(async (agent) => ({ agent, ...(await stopOne(claims, agent, live, root)) })),
 	);
 	const stopped = all.filter(({ why }) => why === "");
-	const tasks = stopped.flatMap(({ on }) =>
-		on.map((task) => over(task, "cancelled", "The agent was stopped while it worked on it.")),
-	);
-	await (await root.get(KurowireStore, {})).putTasks({ grid, tasks, delivered: false }, root);
 	return {
 		stopped: stopped.map(({ agent }) => agent.name),
 		left: all.flatMap(({ agent, why }) => (why === "" ? [] : [{ name: agent.name, why }])),
@@ -100,7 +96,6 @@ async function stopOne(claims: Claims, agent: Agent, live: readonly Task[], root
 	}
 	return {
 		why: "",
-		on: open.filter(({ id }) => on.has(id)),
 		queued: open.filter(({ id }) => work.unread.some((text) => text.startsWith(markOf(id)))),
 	};
 }
@@ -165,15 +160,16 @@ async function againstPuttingAway(claims: Claims, agent: Agent, live: readonly T
 }
 
 /** Takes back what agents `gone`, put away by an operator, had given to others: whoever is at work on it is told. */
-export async function callOffGiven({ grid, root }: Site, gone: readonly string[]): Promise<void> {
+export async function callOffGiven({ root }: Site, gone: readonly string[]): Promise<void> {
 	const given = (await liveTasks(root)).filter(
 		({ from, to, state }) => state === "open" && gone.includes(from) && !gone.includes(to),
 	);
 	const store = await root.get(KurowireStore, {});
 	await inTurn(given, async (task) => {
 		const off = over(task, "cancelled", "Who gave it was dismissed.");
-		await store.putTasks({ grid, tasks: [off], delivered: false }, root);
-		// One in Pi's archive can't be told, and does nothing.
-		await callOff(off, root).catch(() => undefined);
+		if (await store.endTask({ task: off }, root)) {
+			// One in Pi's archive can't be told, and does nothing.
+			await callOff(off, root).catch(() => undefined);
+		}
 	});
 }

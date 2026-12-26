@@ -17,8 +17,7 @@ import { sure } from "../sure.ts";
 import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
-import type { Said } from "../board/answers.ts";
-import { answerTo, markOf, waitsOn } from "../board/answers.ts";
+import { cameTo, type Stand } from "../board/answers.ts";
 import type { NewCell } from "../board/changes.ts";
 import {
 	checkInCell,
@@ -121,41 +120,65 @@ describe("reach", () => {
 });
 
 describe("a task's answer", () => {
-	const ask = (of: string): Said => ({ kind: "input", from: "operator", text: `${markOf(of)} do it`, at: 1 });
-	const input = (from: string | null, text = "x"): Said => ({ kind: "input", from, text, at: 2 });
-	const answer = (text: string): Said => ({ kind: "answer", text });
-	const none = new Set<string>();
-	it("is the first final answer after its input", () => {
-		assert.deepEqual(answerTo([answer("old"), ask("h1"), answer("done"), input(null), answer("else")], "h1", none), {
-			words: "done",
-			heard: null,
-		});
+	/** A run that read something at `at`, and ended with `words`; the next one began at `next`. */
+	const run = (at: number, said: string, next: number | null = null): Stand => ({
+		kind: "answered",
+		at,
+		words: said,
+		entry: at,
+		next,
 	});
-	it("isn't the answer to a message from the same agent before it", () => {
-		const said = [input("operator", "fyi"), answer("ok"), ask("h1"), answer("done")];
-		assert.equal(answerTo(said, "h1", none)?.words, "done");
-	});
-	it("is the one given once its helpers reported, when it had some", () => {
-		const said = [ask("h1"), answer("asked Bob"), input("bob"), answer("all done"), input(null), answer("other")];
-		assert.deepEqual(answerTo(said, "h1", new Set(["bob"])), { words: "all done", heard: null });
-	});
-	it("is of before while it has yet to say something to what a helper brought it", () => {
-		const said = [ask("h1"), answer("asked Bob"), input("bob")];
-		assert.deepEqual(answerTo(said, "h1", new Set(["bob"])), { words: "asked Bob", heard: 2 });
-		// Somebody else's words aren't about this task: its answer stands.
-		assert.deepEqual(answerTo(said, "h1", none), { words: "asked Bob", heard: null });
-	});
-	it("finds a free spot for a card that has a place of its own already, and never looks for good", () => {
-		const there = { ...emptyBoard(0 as EpochMs), agents: [agent("Ann"), agent("Bob", { x: 520 })] };
-		const moving = agent("Cy", { sector: "side" });
-		const spot = freeSpot(there, CORE, moving);
-		assert.ok(!there.agents.some((each) => overlapping(each, { ...moving, ...spot })), JSON.stringify(spot));
-	});
+	/** What a task came to that was read in run `own`, by what its taker gave on: when, and how its answer stands. */
+	const came = (own: Stand | undefined, given: readonly (readonly [number, Stand | undefined])[] = []) =>
+		cameTo(
+			own,
+			given.map(([at, stand]) => ({ at, stand })),
+			({ stand }) => stand,
+		);
+	const words = (of: ReturnType<typeof came>) => (of.kind === "answered" ? of.words : of.kind);
 
-	it("isn't there yet, or was never asked", () => {
-		assert.equal(answerTo([ask("h1")], "h1", none), null);
-		assert.equal(answerTo([answer("x")], "h1", none), undefined);
+	it("is the last word of the run that read it, whatever came after", () => {
+		assert.equal(words(came(run(1, "done", 5))), "done");
+		assert.equal(words(came(run(1, "done", 5), [[6, run(7, "of another's")]])), "done");
+		assert.equal(words(came(run(5, "done"), [[2, { kind: "waits" }]])), "done");
 	});
+	it("is the one given once all its helpers' answers were read, theirs too", () => {
+		const asked = run(1, "asked Bob", 10);
+		assert.equal(words(came(asked, [[2, undefined]])), "waits");
+		assert.equal(words(came(asked, [[2, { kind: "waits" }]])), "waits");
+		assert.equal(words(came(asked, [[2, run(20, "all done")]])), "all done");
+		// Read in another order than given, and one leads to another.
+		const both = [
+			[2, run(30, "all done", 40)],
+			[3, run(20, "one is there", 30)],
+		] as const;
+		assert.equal(words(came(asked, both)), "all done");
+		assert.equal(words(came(asked, [...both, [35, { kind: "waits" }]])), "waits");
+		assert.equal(words(came(asked, [...both, [35, run(50, "now it is")]])), "now it is");
+	});
+	it("never comes once a run for it was stopped or failed, even if another part is still out", () => {
+		const stopped: Stand = { kind: "ended", reason: "aborted", read: false };
+		assert.deepEqual(came(stopped), stopped);
+		const parts = [
+			[2, { kind: "waits" }],
+			[3, stopped],
+		] as const;
+		assert.deepEqual(came(run(1, "asked", 9), parts), { ...stopped, read: true });
+		const left: Stand = { kind: "left", reason: "model_error" };
+		assert.deepEqual(came(left), left);
+		assert.deepEqual(came(run(1, "asked", 9), [[2, left]]), { kind: "ended", reason: "model_error", read: true });
+	});
+	it("isn't there yet, or was never asked", () => {
+		assert.equal(came({ kind: "waits" }).kind, "waits");
+		assert.equal(came(undefined).kind, "unplaced");
+	});
+});
+
+it("finds a free spot for a card that has a place of its own already, and never looks for good", () => {
+	const there = { ...emptyBoard(0 as EpochMs), agents: [agent("Ann"), agent("Bob", { x: 520 })] };
+	const moving = agent("Cy", { sector: "side" });
+	const spot = freeSpot(there, CORE, moving);
+	assert.ok(!there.agents.some((each) => overlapping(each, { ...moving, ...spot })), JSON.stringify(spot));
 });
 
 describe("an id", () => {
@@ -432,23 +455,6 @@ describe("a crew", () => {
 		assert.deepEqual(crewsOf(round).get(id("A")), [id("B")]);
 		assert.equal(awayIn(round, [id("A")]).has(id("B")), true);
 	});
-});
-
-it("lets two agents that wait on each other both finish", () => {
-	const open = [
-		{ id: "1", from: id("A"), to: id("B") },
-		{ id: "2", from: id("B"), to: id("C") },
-	];
-	assert.deepEqual(
-		waitsOn(open, id("B")).map((each) => each.id),
-		["2"],
-	);
-	const round = [...open, { id: "3", from: id("C"), to: id("B") }];
-	assert.deepEqual(waitsOn(round, id("B")), []);
-	assert.deepEqual(
-		waitsOn(round, id("A")).map((each) => each.id),
-		["1"],
-	);
 });
 
 it("keeps names apart, whatever their case", () => {

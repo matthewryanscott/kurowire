@@ -1,67 +1,81 @@
-// What a task came to, read from what its taker said, and whom it still waits for.
+// What a task came to, read from how Pi says its words stand with who has it, and whom an agent waits for.
 
 import type { Task } from "../shapes.ts";
 
-/** Which open tasks keep `session` from being done: those it gave whose taker isn't itself waiting on it. */
-export function waitsOn(open: readonly Pick<Task, "id" | "from" | "to">[], session: string): typeof open {
-	const reaches = (from: string, to: string): boolean => {
-		const seen = new Set<string>();
-		const next = [from];
-		for (let at = next.pop(); at !== undefined; at = next.pop()) {
-			if (at === to) {
-				return true;
-			}
-			if (seen.has(at)) {
-				continue;
-			}
-			seen.add(at);
-			for (const task of open) {
-				if (task.from === at) {
-					next.push(task.to);
-				}
-			}
-		}
-		return false;
-	};
-	// Two agents waiting on each other would wait for good: such a one counts as done with its own part.
-	return open.filter((task) => task.from === session && !reaches(task.to, session));
-}
-
-/** What a transcript says, as a task's end is read from it: inputs and final answers, oldest first. */
-export type Said =
-	| { readonly kind: "input"; readonly from: string | null; readonly text: string; readonly at: number }
-	| { readonly kind: "answer"; readonly text: string };
+/** Which open tasks `session` gave. */
+export const waitsOn = <T extends Pick<Task, "from">>(open: readonly T[], session: string): readonly T[] =>
+	open.filter((task) => task.from === session);
 
 /** What marks a task's input in a transcript. */
 export const markOf = (id: string) => `[Task ${id}]`;
 
-/** What a taker said to a task; `heard`: when it heard from a helper after that, if it has said nothing since. */
-export interface Answer {
-	readonly words: string;
-	readonly heard: number | null;
+/** How something said to an agent stands with it. */
+export type Stand =
+	/** Not read yet, or read in the run that goes on. */
+	| { readonly kind: "waits" }
+	/** Still in its queue though it does nothing: its last run failed or was stopped, for `reason`. */
+	| { readonly kind: "left"; readonly reason: string }
+	/** Its run ended without an answer, or a stop took it out of the queue before it was read. */
+	| { readonly kind: "ended"; readonly reason: string; readonly read: boolean }
+	/** The run that read it, at `at`, ended with `words`, its entry `entry`. `next`: when it read something after that. */
+	| {
+			readonly kind: "answered";
+			readonly at: number;
+			readonly words: string;
+			readonly entry: number;
+			readonly next: number | null;
+	  };
+
+/** What a task came to so far: as its input stands, or as what its helpers' answers led to does. */
+export type Came = Stand | { readonly kind: "unplaced" };
+
+const WAITS: Stand = { kind: "waits" };
+
+/**
+ * How all stands that belongs to a task whose own input stands as `own`: that, and the answers of the tasks its taker gave
+ * on for it (`given`; `back`: how the answer of one stands). For it are those given in the run that read it, and in the
+ * runs that read their answers. What the taker does in other runs, for others, is no part of it.
+ */
+function partsOf<G extends { readonly at: number }>(
+	own: Stand,
+	given: readonly G[],
+	back: (part: G) => Stand | undefined,
+): Stand[] {
+	const parts = new Set<G>();
+	const all = [own];
+	// It grows while it is read.
+	for (const run of all) {
+		if (run.kind === "answered") {
+			const { at, next } = run;
+			for (const part of given.filter(
+				(one) => !parts.has(one) && one.at >= at && (next === null || one.at < next),
+			)) {
+				parts.add(part);
+				all.push(back(part) ?? WAITS);
+			}
+		}
+	}
+	return all;
 }
 
 /**
- * The answer to task `id` in `said`: the first final answer after its input, or, while the taker had others work
- * for it (`helpers`), the answer it gave once it heard from them. `undefined`: no input, `null`: no answer yet.
+ * What a task came to (`partsOf` says by what): it is answered once every part of it was, by what is said then.
+ *
+ * It waits only for tasks given after it was read, so two agents that ask each other both come to an end.
  */
-export function answerTo(said: readonly Said[], id: string, helpers: ReadonlySet<string>): Answer | null | undefined {
-	const start = said.findIndex((one) => one.kind === "input" && one.text.includes(markOf(id)));
-	if (start < 0) {
-		return undefined;
+export function cameTo<G extends { readonly at: number }>(
+	own: Stand | undefined,
+	given: readonly G[],
+	back: (part: G) => Stand | undefined,
+): Came {
+	if (own === undefined) {
+		return { kind: "unplaced" };
 	}
-	let words: string | null = null;
-	let heard: number | null = null;
-	for (const one of said.slice(start + 1)) {
-		if (one.kind === "answer") {
-			[words, heard] = [one.text, null];
-		}
-		// Something else to do once it had answered: what follows isn't about this task.
-		else if (words !== null && !(one.from !== null && helpers.has(one.from))) {
-			break;
-		} else {
-			heard = one.at;
-		}
+	const all = partsOf(own, given, back);
+	const over = all.find((one) => one.kind === "ended" || one.kind === "left");
+	if (over !== undefined) {
+		return over === own ? own : { kind: "ended", reason: over.reason, read: true };
 	}
-	return words === null ? null : { words, heard };
+	const answers = all.filter((one) => one.kind === "answered");
+	return answers.length < all.length ? WAITS : answers.reduce((last, one) => (one.entry > last.entry ? one : last));
 }

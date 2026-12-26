@@ -229,7 +229,7 @@ function wordsOf(entries: readonly Entry[], inputNext: boolean) {
 	return { words, startsWithInput: startsWithInput ?? inputNext };
 }
 
-/** The text of an end that may be none: a step that was broken off is tried again, unless its run is over. */
+/** The text of an end that may be none: a step that was broken off, or said nothing, unless an input follows. */
 const BROKEN = "";
 
 /** What an entry says that counts, or that its run goes on; `undefined`: nothing. */
@@ -246,7 +246,7 @@ function wordOf(entry: Entry): Word | "goes on" | undefined {
 			return "goes on";
 		}
 		const isBroken = stopReason === "aborted" || stopReason === "error";
-		return { id, at, from: null, text: isBroken ? BROKEN : text || "Nothing." };
+		return { id, at, from: null, text: isBroken ? BROKEN : text };
 	}
 	if (role === "toolResult") {
 		return isAborted(entry.data) ? { id, at, from: null, text: BROKEN } : "goes on";

@@ -24,6 +24,7 @@ import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
 import { GridKind } from "../contract.ts";
 import { cardOf, forgetCards, keepCards } from "../dismissed.ts";
+import { endTasksOf } from "../engine.ts";
 import { inTurn } from "../lists.ts";
 import { projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
@@ -358,6 +359,9 @@ export async function remove(
 	const left = await settleEach(
 		agents.map(({ id }) => id),
 		root,
+	);
+	await inTurn(agents, ({ id }) =>
+		endTasksOf(id, root).catch((error) => reportError("kurowire: ending the tasks of who left a grid", error, root)),
 	);
 	if (archive) {
 		await inTurn(agents, (agent) =>

@@ -9,6 +9,7 @@ import {
 	editor,
 	int,
 	KindName,
+	lit,
 	method,
 	nul,
 	num,
@@ -514,7 +515,15 @@ export const Whereabouts = kurowirePlugin.remote("whereabouts", {
 	},
 });
 
-/** What goes on in a session and what waits there, for the server alone (`queue.ts`). */
+/** How something said to an agent stands with it (`Stand` in `board/answers.ts`). */
+const StandNow = union([
+	obj({ kind: lit("waits") }),
+	obj({ kind: lit("left"), reason: str() }),
+	obj({ kind: lit("ended"), reason: str(), read: bool() }),
+	obj({ kind: lit("answered"), at: num(), words: str(), entry: int(), next: union([num(), nul()]) }),
+]);
+
+/** What goes on in a session, what waits to be read there, and what came of what was, for the server alone (`queue.ts`). */
 export const Queue = kurowirePlugin.remote("queue", {
 	version: 1,
 	params: { session: SessionId },
@@ -528,5 +537,7 @@ export const Queue = kurowirePlugin.remote("queue", {
 		 * after `note`. Whether it did.
 		 */
 		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
+		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
+		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},
 });

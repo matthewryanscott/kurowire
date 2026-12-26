@@ -89,14 +89,16 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				const store = await root.get(KurowireStore, {});
 				const found = await store.task({ id }, root);
 				if (found === null || found.grid !== grid || found.task.state !== "open") {
-					throw invalid("args", "kurowire: that task is over already");
+					throw isOver();
 				}
 				const { operator } = actorOf(board, caller, workspace);
 				if (operator !== null && found.task.from !== operator.id) {
 					throw othersTask(agentOf(board, found.task.from)?.name ?? "An agent no longer here");
 				}
 				const task = ended(found.task, "cancelled", "It was taken back before it was answered.");
-				await store.putTasks({ grid, tasks: [task], delivered: false }, root);
+				if (!(await store.endTask({ task }, root))) {
+					throw isOver();
+				}
 				const taker = agentOf(board, task.to);
 				if (taker !== undefined) {
 					await callOff(task, root).catch((error) => {
@@ -145,6 +147,8 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				};
 			}),
 	}) satisfies Partial<Members>;
+
+const isOver = () => invalid("args", "kurowire: that task is over already");
 
 const othersTask = (giver: string) =>
 	forbidden(
