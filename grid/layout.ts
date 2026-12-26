@@ -1,7 +1,8 @@
 // Cards arranged all at once: tidied up, moved by the arrows, collapsed and folded away.
 
+import { tidiedUp } from "../board/arranging.ts";
 import { collapse, collapseAll, foldCrews, readCell, readIn, type Which } from "../collapsed.ts";
-import { overlapping, tidied } from "../geometry.ts";
+import { overlapping } from "../geometry.ts";
 import { NO_INTENT } from "./focus.ts";
 import type { Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
@@ -16,17 +17,11 @@ export function layoutOf(scene: Scene, { showAll }: View, { place }: Steps) {
 	const { boxes, camera, intent, now, say, setHinting, setSelected, stage } = scene;
 
 	const tidy = async (): Promise<void> => {
-		const { agents, links } = now().data;
 		const all = boxes.all();
 		if (all.length < 2) {
 			return;
 		}
-		// A link of an agent in a cell counts as the cell's.
-		const cellOf = new Map<string, string | null>(agents.map(({ id, cell }) => [id, cell]));
-		const at = (id: string) => cellOf.get(id) ?? id;
-		const joins = links.map(({ a, b }) => ({ a: at(a), b: at(b) })).filter(({ a, b }) => a !== b);
-		const operators = new Set<string>(agents.filter(({ operator }) => operator).map(({ id }) => id));
-		const to = tidied(all, joins, operators);
+		const to = tidiedUp(now().data, all);
 		await place(
 			all.map((box) => ({ ...box, ...to.get(box.id) })),
 			all,

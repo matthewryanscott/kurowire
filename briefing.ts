@@ -172,6 +172,40 @@ function pushText({ push, merge }: Desk["may"]): string {
 const sectorLine = ({ name, branch, state, report }: Desk["sectors"][number]): string =>
 	`- ${name}${when(branch !== "", ` (branch ${branch})`)}${when(state !== "ready", `, ${state}`)}${when(report !== "", `: ${report}`)}`;
 
+/** What an operator can do in scripts, by what it is about: each of its tools by name, so that it knows what to look up. */
+function scriptsText({ spawn }: Desk["may"], space: string): string {
+	const lines: readonly (readonly [about: string, words: string])[] = [
+		[
+			"See",
+			"who there is (roster) and what one does now (check); every uplink, cell, note and daemon (overview) and task (tasks); where things stand (layout); the sectors in git (inspect); what the person sees now (views).",
+		],
+		[
+			"Agents",
+			`change, move or dismiss them (change_agent, move_agent, dismiss)${when(spawn, ", bring back one you dismissed (bring_back)")}, stop one you spawned or that is on work you gave (stop), take back a task you gave (take_back).`,
+		],
+		["Uplinks", "between agents, cells and notes (add_uplink, cut_uplink)."],
+		["Cells", "make_cell, change_cell, dissolve_cell."],
+		[
+			"Notes",
+			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note).",
+		],
+		["Sectors", "name one anew, commit what is left in it, close it (change_sector, commit, close_sector)."],
+		[
+			"The layout",
+			"move and size things, by names or by numbers (place), line them up (line_up), lay a sector out anew (tidy); a person can take that back. Show the person something (show).",
+		],
+		["Daemons", "send an agent or you a prompt by the clock (start_daemon, change_daemon, end_daemon)."],
+		[
+			"Protocols",
+			`${when(spawn, "put a saved crew on the grid (protocols, run_protocol), ")}save this one if the person wants it again (save_protocol).`,
+		],
+	];
+	return [
+		`- The rest is in scripts, under \`${space}\` (api("${space}") says how each is used):`,
+		...lines.map(([about, words]) => `  - ${about}: ${words}`),
+	].join("\n");
+}
+
 /** An operator is an agent that can spawn others and arrange the grid: an ability, said as one, with no job in it. */
 function operatorText({ sectors, may }: Desk, space: string): string {
 	const room =
@@ -185,12 +219,12 @@ function operatorText({ sectors, may }: Desk, space: string): string {
 				? `- Spawn agents with ${TOOLS.spawn}: each has the role and the brief you give it, and the sector, cell, model and effort you choose. ${room}`
 				: "- Adding agents is the person's here: if you want another, tell them whom and what for.",
 			`- Open sectors with ${TOOLS.openSector}: each is a grid of its own in this project, ${may.spawn ? "to spawn agents in or move them to" : "to move agents to"}. It can have a git worktree, a branch in a folder of its own, which keeps apart what would get in each other's way: features built at the same time, two attempts at one problem, a risky change. Or it shares the project's folder.`,
-			"- Make cells (make_cell in scripts): agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",
+			"- Make cells: agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",
 			may.merge
-				? "- Merge a sector into the project's branch."
+				? "- Merge a sector into the project's branch (merge_sector, in scripts)."
 				: "- Merging a sector is the person's: you can tell them one is ready.",
 			pushText(may),
-			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster), what one does now (check), and all uplinks, cells, notes, daemons (overview) and tasks (tasks), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, ${when(may.spawn, "bring back one you dismissed (bring_back), ")}stop one you spawned or that is on work you gave (stop), change and dissolve cells, make notes, show ones the project has, and say who sees them (add_note, show_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set and change daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again.`,
+			scriptsText(may, space),
 		].join("\n"),
 		`Sectors now:\n${sectors.map(sectorLine).join("\n")}`,
 	].join("\n\n");

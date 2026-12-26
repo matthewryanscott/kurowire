@@ -11,6 +11,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-whole` `overview` and `tasks`: all of the grid, not only what is one's own.
 - `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `change_daemon`, `end_daemon`.
+- `tool-surface` `layout`, `place`, `line_up`, `tidy`, `views`, `show`: [Operators arrange the grid](arranging.md).
 - `tool-outside` `make`, `begin`, `rename`.
 
 ## How to get to it (user POV)
@@ -49,6 +50,7 @@ Preconditions:
 - **More of it.** Run `verify prove "see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol"`. Run `verify prove "rename: nobody by that name, and who there is"`. The answer names who there is.
 - **Off the grid.** Run `verify prove "are told so when a person takes them off the grid while they work"`. The tool is refused.
 - **Not an operator.** Run `verify prove "an agent that is no operator has none of its tools, and one taken off the grid none at all"`. Run `verify prove "is refused by the server to an agent that is no operator, and changes nothing while the grid is frozen"`. They aren't in its list, and the server refuses each.
+- **What it is told.** Run `verify prove "leave an operator told of each tool it has by its name, and of none that it hasn't"`. With and without what a person keeps to themselves.
 - **From outside.** Run `verify prove "makes a grid of its own and starts a crew it describes: make, begin"`. Run `verify prove "is started by an agent only where it may make sessions itself"`. Run `verify prove "is refused to an agent that makes it in its session, which is told where to make it"`. Run `verify prove "is started by an agent with a crew it describes, each on the model it says"`. The grid is there, its operator told.
 
 ## Gotchas

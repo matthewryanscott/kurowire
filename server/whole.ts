@@ -9,23 +9,16 @@ import { agentOf, type Board, cellOf, membersOf, sectorOf } from "../board.ts";
 import { type Dismissed, dismissedBy } from "../dismissed.ts";
 import { bringBack } from "../ops/bring-back.ts";
 import { changeNote, showThing } from "../ops/shown.ts";
-import type { Site } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import type { Overview, SeenTask } from "../seen.ts";
 import { CORE, type Desk, type Task } from "../shapes.ts";
 import { boardOf, GLOBALS_MAX, KurowireStore, openTasks, TASKS_SHOWN } from "../store.ts";
 import { sure } from "../sure.ts";
-import { actorOf, sessionOfAgent } from "./callers.ts";
-import type { Calls, Members } from "./calls.ts";
+import { sessionOfAgent } from "./callers.ts";
+import { type Calls, type Members, placeOf } from "./calls.ts";
 import { shortTask } from "./state.ts";
 
-export const wholeCalls = ({ grid, caller, workspace, onGrid, asked }: Calls) => {
-	/** Looks at the grid for an operator. A look is allowed while the grid is frozen, too. */
-	const looks = <T>(ctx: Root, fn: (site: Site, board: Board) => Promise<T>) =>
-		onGrid(ctx, (site, board) => {
-			actorOf({ ...board, settings: { ...board.settings, frozen: false } }, caller, workspace);
-			return fn(site, board);
-		});
+export const wholeCalls = ({ grid, caller, workspace, looks, asked }: Calls) => {
 	/** What the calling operator may open of `things`: the names of others aren't told. */
 	const knownOf = async (things: readonly ThingId[], root: Root): Promise<Known> => {
 		const pi = await root.get(Things, {});
@@ -39,7 +32,7 @@ export const wholeCalls = ({ grid, caller, workspace, onGrid, asked }: Calls) =>
 	};
 	return {
 		seeTasks: ({ id }, ctx) =>
-			looks(ctx, async ({ root }, board) => {
+			looks(ctx, async ({ root }, _actor, board) => {
 				const store = await root.get(KurowireStore, {});
 				const open = await openTasks(root);
 				if (id === undefined) {
@@ -53,17 +46,18 @@ export const wholeCalls = ({ grid, caller, workspace, onGrid, asked }: Calls) =>
 				return [seenTask(board, open, found.task)];
 			}),
 		overview: (_args, ctx) =>
-			looks(ctx, async ({ root }, board) => {
+			looks(ctx, async ({ root }, _actor, board) => {
 				const { globals } = await root.get(KurowireStore, {});
 				const all = (await globals.all.page({}, GLOBALS_MAX, root)).items.map(({ thing }) => thing);
 				const known = await knownOf([...board.pins.map(({ thing }) => thing), ...all], root);
 				const { notes } = sure(deskOf(board, sessionOfAgent(caller), all, known));
 				return overviewOf(board, notes, await dismissedBy(sessionOfAgent(caller), grid, root));
 			}),
-		showThing: ({ thing, sector, scope }, ctx) =>
+		showThing: ({ thing, sector, scope, w, h, ...at }, ctx) =>
 			asked(ctx, async (site, actor) => {
 				const where = sector ?? actor.operator?.sector ?? CORE;
-				return { id: (await showThing(site, actor, { thing, sector: where, scope: scope ?? "grid" })).id };
+				const wanted = { thing, sector: where, scope: scope ?? "grid", at: placeOf(at), w, h } as const;
+				return { id: (await showThing(site, actor, wanted)).id };
 			}),
 		bringBack: ({ names }, ctx) =>
 			asked(ctx, async (site, actor) => {

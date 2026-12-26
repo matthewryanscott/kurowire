@@ -62,11 +62,12 @@ export function Shell({
 }) {
 	const { acts, mayEdit, now } = useStill();
 	const { isFar, collapsed, shows } = seen;
+	const kept = useNow(now, (value) => value.kept === id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const card = useRef<HTMLElement>(null);
 	const inView = useInView(card);
-	useReading(id, collapsed, inView && !isFar);
+	useReading(id, collapsed, kept || (inView && !isFar));
 	/** A press anywhere in it selects it, without taking the press from what is under it. */
 	const onDown = (event: PointerEvent) => {
 		// A popup of the card's is drawn elsewhere, though React brings its presses here.

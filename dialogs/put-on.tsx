@@ -18,6 +18,7 @@ import { GridKind } from "../contract.ts";
 import { folders } from "../folders.ts";
 import type { Point } from "../geometry.ts";
 import { useLibrary } from "../grid/library.ts";
+import shared from "../kurowire.module.css";
 import type { Edit } from "../kurowire.ts";
 import { puttingOn } from "../putting-on.ts";
 import { CORE, NAME_MAX, type Sector } from "../shapes.ts";
@@ -81,13 +82,15 @@ export function PutOn({ session, onto, onClose }: Asked) {
 			onClose={onClose}
 			title={`Put ${shortened(known?.name || "a session", TITLE_MAX)} on ${onto === undefined ? "a" : "the"} grid`}
 		>
-			{known === undefined ? null : <Choose known={known} onClose={onClose} onto={onto} session={session} />}
+			{known === undefined ? <Looking /> : <Choose known={known} onClose={onClose} onto={onto} session={session} />}
 		</Frame>
 	);
 }
 
 /** How much of a session's title the dialog's own has room for. */
 const TITLE_MAX = 60;
+
+const Looking = () => <p className={shared.muted}>Looking…</p>;
 
 type Given = Asked & { readonly known: Session };
 
@@ -107,9 +110,11 @@ function Choose(given: Given) {
 		);
 	}
 	if (which === undefined) {
-		return (
+		return found === undefined ? (
+			<Looking />
+		) : (
 			<>
-				{found === undefined ? null : <p>There is no grid you may change, and no place to make one in.</p>}
+				<p>There is no grid you may change, and no place to make one in.</p>
 				<Actions onClose={onClose} />
 			</>
 		);
@@ -261,7 +266,7 @@ function PutOnForm({
 				onPick={({ name, brief, operator }) => change({ role: name, brief, operator })}
 				roles={roles}
 			/>
-			<Actions error={error ?? problem} onClose={onClose}>
+			<Actions error={error ?? problem} holds={true} onClose={onClose}>
 				<Submit disabled={!ready} pending={pending}>
 					{move === undefined ? "Put on grid" : "Move and put on grid"}
 				</Submit>

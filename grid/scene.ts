@@ -55,6 +55,8 @@ export interface Setters {
 	readonly setDialog: Setter<Dialog | undefined>;
 	/** The operator whose crew a press would fold away. */
 	readonly setHinting: Setter<string | undefined>;
+	/** The card that is drawn on wherever the person looks: they write in it. */
+	readonly setKept: Setter<string | undefined>;
 	/** What a drag shows; what is left out stays as it was. */
 	readonly mark: (marks: Partial<Marks>) => void;
 }
@@ -79,10 +81,11 @@ export function useScene(now: Now, set: Setters): Scene {
 	const intent = useRef<Intent>(NO_INTENT);
 	const space = useRef(false);
 	const [scene] = useState((): Scene => {
-		const camera = new CameraStore();
+		const boxes = new BoxStore();
+		const camera = new CameraStore(() => boxes.all());
 		const toasts = new ToastStore();
 		return {
-			boxes: new BoxStore(),
+			boxes,
 			camera,
 			statuses: new StatusStore(),
 			live: new LiveStore(() => camera.moving),

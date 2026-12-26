@@ -23,6 +23,8 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `server/tasks.ts callOff(task, root).catch()`: a session that can't be told that its task was taken back; whoever took it back reads so.
 - `server/callers.ts notHere`: Pi takes the tools away from an agent off the grid before this could refuse them (proven: "are told so when a person takes them off the grid while they work").
 - `glance/feed.tsx ended.set()`: a conversation Pi stops showing while its card is collapsed keeps what it said last.
+- `grid/guided.ts OptionalCallExpression`: a page answers an operator that no longer waits, or a grid that is gone.
+- `lock.ts )).wrote({ thing }, ctx), context).catch()`: a note can't be made larger for what an agent wrote; it is reported.
 - `former.ts untime.value.host, bringOver, ctx).catch()`: grids of before 0.11 that can't be brought over yet; it is reported and tried again.
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
 
@@ -32,6 +34,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `store.ts board.cells.map()`: the same, inside the step to version 2.
 - `former.ts implement`: a grid of before 0.11 answers nobody. It is only there to be read.
 - `grid/view.ts requestAnimationFrame()`: a card that is asked for before the page has drawn it is waited for. On a machine that keeps up it is there already.
+- `grid/guided.ts requestAnimationFrame()`: the same, for a card an operator shows.
 
 ## Not here
 

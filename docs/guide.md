@@ -83,6 +83,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   agent there, or on a cell to join it.
 - **Select:** drag over empty space, or Shift-click. **Look around:** scroll, hold Space and drag, or use the hand.
   Ctrl/⌘ and scroll, or pinch, to zoom.
+- **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as
+  they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
+  are in.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
 - **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
@@ -108,6 +111,7 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 | I | Activity |
 | L, ⌘G, ⇧⌘G | Uplink the selection; make it a cell; dissolve |
 | ⇧T, ⇧1, ⇧2, 0 | Tidy up; fit the sector; fit the selection; 100% |
+| ⇧B | Back to where you looked before an operator moved your view |
 | C, ⇧C | Collapse or open what is selected, or every agent |
 | ⇧N | Neon theme on or off |
 | ⌘Z, ⇧⌘Z | Undo, redo |
@@ -176,6 +180,22 @@ work took, and the notes it reads.
 - **Who leads it** reaches every agent in it, and each of them reaches who leads. An operator can make a cell, give it a
   goal, notes and tasks, and spawn agents into it. Nobody in a cell spawns agents, in it or outside.
 
+## Operators and the layout
+
+An operator can read where everything in a sector stands and arrange it: "put Ann right of Bob", "line the reviewers up in a
+row", "tidy up Core". It can say where a new agent, cell or note goes and how large it is. It can also show you something:
+"show me who works on the login".
+
+- **You can take it back.** The grid says who arranged what, with an **Undo** for all that the operator did at one go. **⌘Z**
+  undoes it like a step of your own. What it arranged while you were away is there to undo when you come back. A card you have moved
+  since stays where you put it.
+- **It moves your view only while you wait for it:** when the last thing you touched was its own card, as after you wrote to
+  it, and nothing else is open. Otherwise it offers: press **Show** when you like.
+- **You keep the caret.** Whatever you type next goes where you were writing, and takes you back there. **Back** and **⇧B**
+  do that too, until you go to another sector yourself.
+- **What it knows of your view** is what you see on the grid at the moment it asks: the sector, the part of it and how close.
+  Nothing of that is kept. If several people have the grid open, it reaches each of them.
+
 ## Notes
 
 A note is a Markdown document of the project. You write in it on the grid, and agents read and edit it with Pi's own document
@@ -189,6 +209,9 @@ tools, all at the same time. The tag beside its name says which agents are told 
 
 - **Change it:** press the tag, or right-click the note. Agents are told from their next step. A new note is for the whole
   grid, one you make from a cell's menu for that cell.
+- **How large it is:** one an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
+  card scrolls. As agents write more in it, it grows as far as there is room around it. Drag its corner, and it stays the
+  size you gave it; undo that, and it grows again. An agent can choose a size too.
 - **A global note** lives in Pi's own Global place, so it also stands at the top of Pi's sidebar. Another grid can show it:
   **N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
 - **Back to one grid:** its document moves back into this project. If grids of other projects show it, Kurowire asks first,
@@ -256,7 +279,8 @@ whom, a sector on which files they work.
   who said so goes on, or somebody reports anew. One gap: write to who reported yourself, and once it is through with that,
   its report shows as true again. A sector folded in Pi's sidebar has its mark too.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
-- **Merge…** shows what would be merged, and merges nothing until you say so there. It also closes the sector unless you
+- **Merge…** shows what would be merged, and merges nothing until you say so there. It looks at git anew first, and its
+  button is off until it has. It also closes the sector unless you
   switch that off, and names whose sessions go to the archive with it.
 - Moving an agent at work to a sector with another folder asks first: it goes on there from its next step.
 - Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that
@@ -276,8 +300,17 @@ whom, a sector on which files they work.
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
 left to its role, its brief and you. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
-and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `change_sector`, `add_note` and `change_note` among them. With `overview` and `tasks` an operator sees all of the grid: every uplink, cell, note, daemon and task, not only its own. `bring_back` puts an agent it dismissed itself on the grid again as it was, unless you had that one back since. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
-"low"`) and may change both later. Agents that aren't operators spawn nobody. Its session's own agent-to-agent messaging is switched off while it is on the grid.
+and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
+
+- **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things
+  stand, and `views` what you see.
+- **Arrange:** `place`, `line_up` and `tidy`, by names or by numbers. `at` says where a new agent, cell or note goes. `show`
+  moves your view.
+- **Change:** `make_cell`, `change_sector`, `add_note`, `show_note` and `change_note`, for example. `bring_back` puts an agent
+  it dismissed itself on the grid again as it was, unless you had that one back since.
+
+An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort: "low"`) and may change both later.
+Agents that aren't operators spawn nobody. An agent's own agent-to-agent messaging is switched off while it is on the grid.
 
 ## How it is built
 

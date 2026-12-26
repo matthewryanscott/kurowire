@@ -1,11 +1,12 @@
 // What an operator does with agents and their uplinks.
 
-import { arr, bool, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, described, invalid, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import { BRIEFED } from "../library.ts";
-import { Brief, Name, Words } from "../shapes.ts";
+import { Brief, Height, Name, Width, Words } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { At, placeOf, sizeOf } from "./arranging.ts";
 import {
 	AgentName,
 	cellIn,
@@ -46,10 +47,19 @@ export const spawnTool = (held: Held): HarnessTool =>
 			effort: opt(Effort),
 			task: opt(described(Words, "Its first task, with everything it needs to know.")),
 			title: opt(described(str({ min: 1, max: 200 }), "The task in a few words.")),
+			at: At,
+			width: opt(Width),
+			height: opt(Height),
 		}),
 		answers: obj({ name: str(), task: str() }),
-		run: async ({ brief, operator, cell, sector, model, effort, task, title, ...who }, { use, desk, ctx, call }) => {
+		run: async (
+			{ brief, operator, cell, sector, model, effort, task, title, at, width, height, ...who },
+			{ use, desk, ctx, call },
+		) => {
 			const { name } = who;
+			if (cell !== undefined && at !== undefined) {
+				throw invalid("args", "kurowire: an agent in a cell is a row of it: leave out `at`, or place the cell");
+			}
 			const { id } = await use.addAgent(
 				{
 					...who,
@@ -58,6 +68,8 @@ export const spawnTool = (held: Held): HarnessTool =>
 					...(cell === undefined ? {} : { cell: cellIn(desk, cell) }),
 					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
 					...wished(model, effort),
+					...placeOf(desk, at),
+					...sizeOf({ width, height }),
 				},
 				ctx,
 			);

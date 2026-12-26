@@ -7,6 +7,7 @@ import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
+import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
@@ -24,5 +25,6 @@ export default defineFacet((host) => {
 	serveSettling(host);
 	serveWhereabouts(host);
 	serveLibrary(host);
+	serveEyes(host);
 	serveGrid(host);
 });
