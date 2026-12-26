@@ -229,6 +229,49 @@ describe("an operator's tools", () => {
 		);
 	});
 
+	it("arrange what comes back as it was: taken off and put back, moved to a sector and back again", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["ok"], { x: 520, y: 0 });
+		const { document } = await runs<{ document: string }>(
+			id,
+			`const made = await grid.add_note({ name: "Plan", text: "Short." }); await grid.place({ items: [{ name: "Ann", at: { x: 3000, y: 200 }, width: 500 }, { name: "Plan", at: { beside: "Ann" } }] }); return made;`,
+		);
+		const { arranged, pins, agents } = {
+			arranged: await w.settled("arranged"),
+			pins: await w.settled("pins"),
+			agents: (await w.agents()).filter((each) => each.id === ann),
+		};
+		const links = (await w.settled("links")).filter(({ a, b }) => [a, b].includes(sure(pins[0]).id));
+		assert.equal(sure(pins[0]).grows, true);
+		const box = ({ x, y, w: wide, h }: { x: number; y: number; w: number; h: number }) => [x, y, wide, h];
+		const isAsItWas = async () => {
+			assert.deepEqual(box(await w.agent("Ann")), [3000, 200, 500, 520]);
+			assert.deepEqual(await w.settled("pins"), pins);
+			assert.deepEqual(await w.settled("arranged"), arranged, "it can't be taken back any more");
+		};
+		await w.as(async ({ edit }, ctx) => {
+			await edit.remove({ ids: [ann, sure(pins[0]).id], archive: true }, ctx);
+			await edit.putBack({ agents, pins, links }, ctx);
+		});
+		await isAsItWas();
+		// It grows on as an agent writes in it, though it was off for a while.
+		const long = "- a point\n".repeat(16);
+		await runs(
+			id,
+			`await tools.pi__markdown_documents__document__write({ document: "${document}", markdown: ${JSON.stringify(long)} });`,
+		);
+		assert.equal(sure((await w.settled("pins"))[0]).h, noteSize(long).h);
+		// As a move and its undo do it.
+		await w.as(async ({ edit }, ctx) => {
+			const { id: side } = await edit.openSector({ name: "Side", kind: "shared" }, ctx);
+			await edit.moveAgents({ ids: [ann], sector: side }, ctx);
+			await edit.moveAgents({ ids: [ann], sector: "core" }, ctx);
+			await edit.place({ boxes: [{ id: ann, x: 3000, y: 200 }] }, ctx);
+		});
+		assert.deepEqual(box(await w.agent("Ann")), [3000, 200, 500, 520]);
+		assert.deepEqual(await w.settled("arranged"), arranged);
+	});
+
 	it("see what people look at, and are told when nobody does: views, show", async () => {
 		const id = await boss();
 		await w.add("Ann", ["ok"]);

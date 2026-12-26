@@ -17,15 +17,18 @@ import {
 	queries,
 	query,
 	reportError,
+	type SessionId,
 	sleep,
 	ThingId,
 	ThingsList,
 	union,
 	until,
+	Workspace,
 	WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { makeThing, OneThing, ServerRuntime, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { runAsServer } from "./as-server.ts";
 import { Board } from "./board.ts";
 import { GridKind, LibraryKind } from "./contract.ts";
@@ -177,6 +180,14 @@ export function serveFormer(host: PluginHost): void {
 	});
 }
 
+/** Whether `session` is on a grid that isn't brought over yet. */
+export async function isOnFormer(session: SessionId, root: Root): Promise<boolean> {
+	const from = await root.get(FormerStore, {});
+	const grids = await whole((at) => from.grids.all.page({}, PAGE, root, at));
+	const rows = await Promise.all(grids.map(({ grid }) => from.board({ grid }, root)));
+	return rows.some((row) => row?.board.agents.some(({ id }) => id === session));
+}
+
 /** Brings over what it can; how much is left. */
 async function bringOver(root: Root): Promise<number> {
 	const things = await root.get(Things, {});
@@ -201,7 +212,7 @@ async function bringOver(root: Root): Promise<number> {
 				things,
 				GridKind,
 				{
-					workspace: row.place,
+					workspace: await placeFor(row.place, root),
 					name,
 					input: {},
 					by: { kind: "plugin", plugin: kurowirePlugin.name },
@@ -223,6 +234,12 @@ async function bringOver(root: Root): Promise<number> {
 		}
 	});
 	return left;
+}
+
+/** Where a grid that was in `place` goes: there, but beside the session one was made in, as none can be in a session now. */
+async function placeFor(place: WorkspaceId, root: Root): Promise<WorkspaceId> {
+	const { kind, parent } = (await root.get(Workspace, { workspace: place })).info.value;
+	return kind === SessionWorkspace.name && parent !== null ? parent : place;
 }
 
 /** Puts the roles and protocols saved there into this library. There they are cleared: what goes later stays gone. */

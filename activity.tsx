@@ -1,6 +1,6 @@
 // The activity: what is under way between the agents, and what went by, newest first. A press goes to the agent.
 
-import { IconButton, SegmentedControl } from "@earendil-works/elanor-react";
+import { Button, IconButton, SegmentedControl } from "@earendil-works/elanor-react";
 import { CloseIcon } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
@@ -95,13 +95,11 @@ function Row({ task }: { readonly task: Task }) {
 				</div>
 			) : null}
 			{open && mayEdit && data.agents.some((agent) => agent.id === task.from) ? (
-				<button
-					className={styles.takeBack}
-					onClick={() => void acts.run((edit, ctx) => edit.takeBack({ id: task.id }, ctx), "Task taken back")}
-					type="button"
-				>
-					Take back
-				</button>
+				<div className={shared.actions}>
+					<Button hierarchy="secondary" onClick={() => acts.open({ kind: "takeBack", task })}>
+						Take back…
+					</Button>
+				</div>
 			) : null}
 		</article>
 	);

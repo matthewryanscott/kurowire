@@ -3,6 +3,7 @@
 import { epochNow } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { GridKind } from "../contract.ts";
+import { recall, settleEach } from "../ops/settling.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
@@ -20,7 +21,18 @@ export function serveGrid(host: PluginHost): void {
 			await (await ctx.get(KurowireStore, {})).start({ grid: thing, place: workspace, at: epochNow() }, ctx);
 		},
 		deleted: async (thing, ctx) => {
-			await (await ctx.get(KurowireStore, {})).drop({ grid: thing }, ctx);
+			const store = await ctx.get(KurowireStore, {});
+			// Its agents' sessions stay, and are off a grid as any other that left one.
+			const row = await store.read({ grid: thing }, ctx);
+			const agents = row?.board.agents ?? [];
+			if (row !== null) {
+				await recall(row, agents, row.board.sectors, ctx).catch(() => undefined);
+			}
+			await store.drop({ grid: thing }, ctx);
+			await settleEach(
+				agents.map(({ id }) => id),
+				ctx,
+			);
 		},
 		implement: (args) => {
 			const calls = callsOf(args);

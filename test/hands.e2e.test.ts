@@ -527,6 +527,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.shot("existing");
 			await h.click(text(`${dialog("existing")} button`, "Dee"));
 			await h.gone(dialog("existing"));
+			await h.click(submit("put-on"));
+			await h.gone(dialog("put-on"));
 			await h.there(card("Dee"));
 		});
 		it("uplinks what is selected, shows what went over it, and cuts it", async () => {
@@ -556,6 +558,11 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(
 				`js:[...document.querySelectorAll(${JSON.stringify(`${dialog("protocols")} article`)})].find((each) => each.textContent.includes("My crew")).querySelector("button:last-child")`,
 			);
+			await h.says(dialog("delete"), "No grid offers it any more, in any project");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			await h.click(text(`${dialog("protocols")} button`, "Delete"));
+			await h.click(submit("delete"));
 			await h.gone('[data-kurowire-protocol="My crew"]');
 		});
 		it("starts a daemon, runs it, holds it and deletes it", async () => {
@@ -572,6 +579,12 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${dialog("daemons")} [aria-label="Tick on"]`);
 			await w.settled("daemons", ([daemon]) => daemon?.on === false);
 			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.says(dialog("delete"), "Tick");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			assert.equal((await w.settled("daemons")).length, 1);
+			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.click(submit("delete"));
 			await w.settled("daemons", (daemons) => daemons.length === 0);
 		});
 		it("freezes the grid and unfreezes it, and the kill switch stops who works", async () => {
@@ -592,6 +605,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-unfreeze]");
 			await w.settled("settings", ({ frozen }) => !frozen);
 			await h.click("[data-kurowire-working]");
+			await h.there(text("li", "Ann is at work. Its run ends"));
 			await h.click(text("button", "Kill switch"));
 			await h.gone("[data-kurowire-working]");
 		});
@@ -646,6 +660,15 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there(sectorRow(name));
 			return named(await w.settled("sectors"), name);
 		};
+		/**
+		 * Opens the merge of sector `name` by its row's menu, which stays where it is. The bar over the grid is of the sector
+		 * before for a moment, and its button moves as git is read: a press on it could miss, or be on the other one.
+		 */
+		const merging = async (name: string) => {
+			await h.click(`[data-kurowire-sector-menu="${name}"]`);
+			await h.choose("Merge…");
+			await h.says(dialog("merge"), `Merge ${name}`);
+		};
 
 		it("opens one that shares the project's folder", async () => {
 			const sector = await open("Shared", () => h.click(text(`${dialog("sector")} button`, "The project's folder")));
@@ -673,8 +696,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				await run(folder, "sh", "-c", `echo ${words} > a.txt`);
 				await run(folder, "git", "commit", "-qam", words);
 			}
-			await h.click("[data-kurowire-merge]");
-			await h.there(dialog("merge"));
+			await merging("Clash");
 			await h.says(dialog("merge"), "would conflict");
 			await h.shot("conflict");
 			assert.match(await h.words(dialog("merge")), /a\.txt/u);
@@ -690,7 +712,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			);
 			const commits = async () => Number(await run(w.folder, "git", "rev-list", "--count", "HEAD"));
 			const had = await commits();
-			await h.click("[data-kurowire-merge]");
+			await merging("Tidy");
 			await h.says(dialog("merge"), "2 commits");
 			await h.click(text(`${dialog("merge")} label`, "As a single commit"));
 			await h.click('[data-kurowire-toggle="close"]');
@@ -720,7 +742,24 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("i");
 			await h.there('[data-kurowire-task="Long job"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
-			await h.click(text("[data-kurowire-activity-panel] button", "Take back"));
+			const takeBack = text("[data-kurowire-activity-panel] button", "Take back");
+			// Every way out leaves the task as it is: Enter too, which stands on Cancel.
+			for (const key of ["Escape", "Enter"]) {
+				await h.click(takeBack);
+				await h.says(dialog("takeBack"), "Ann gave this task to Bob");
+				await h.says(dialog("takeBack"), "What Bob changed so far stays as it is");
+				await h.key(key);
+				await h.gone(dialog("takeBack"));
+			}
+			assert.deepEqual(
+				(await w.settled("tasks")).map(({ state }) => state),
+				["open"],
+			);
+			await h.click(takeBack);
+			await h.says(dialog("takeBack"), "Ann is told that the task was taken back");
+			await h.shot("take-back");
+			await h.click(submit("takeBack"));
+			await h.gone(dialog("takeBack"));
 			await w.settled("tasks", ([task]) => task?.state === "cancelled");
 			await h.gone("[data-kurowire-flow]");
 			await h.says(card("Ann"), "Never mind.");
@@ -730,6 +769,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gone("[data-kurowire-activity-panel]");
 			await h.click(`${card("Bob")} [data-kurowire-menu]`);
 			await h.choose("Stop Bob");
+			await h.click(submit("stop"));
 			await h.gone("[data-kurowire-working]");
 		});
 		it("is as it was after the page is loaded again", async () => {
@@ -1077,6 +1117,26 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(await h.count(`${dialog("find")} [data-kurowire-mood]`), 3);
 			await h.key("Escape");
 			await h.gone(dialog("find"));
+		});
+		it("has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble", async () => {
+			await w.tell(await w.add("Dan", [call("bash", { command: "sleep 60" }), "ok"], { x: 0, y: 700 }), "Go");
+			const ring = `${card("Dan")} [data-kurowire-pill="Running"] > span:first-child`;
+			// From afar a card says it in larger letters, over those it has near.
+			const widths = () =>
+				h.js<number[]>(
+					`[...document.querySelectorAll(${JSON.stringify(ring)})].map((each) => parseFloat(getComputedStyle(each).width))`,
+				);
+			await h.gridKey("0");
+			await h.there(`${card("Dan")}:not([data-far])`);
+			await h.there(ring);
+			const near = await widths();
+			for (let n = 0; n < 8; n++) {
+				await h.gridKey("-");
+			}
+			await h.there(`${card("Dan")}[data-far]`);
+			const far = await widths();
+			assert.ok(near.length > 0 && Math.max(...far) > Math.max(...near), `${near} near, ${far} far`);
+			assert.ok([...near, ...far].every(Number.isInteger), `${near} near, ${far} far`);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

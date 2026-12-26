@@ -9,7 +9,7 @@ import { Rename } from "../parts/rename.tsx";
 import { twiceIn } from "../press.ts";
 import type { Sector } from "../shapes.ts";
 import styles from "./rail.module.css";
-import { SectorDot, SectorWords } from "./sector-words.tsx";
+import { SectorMarks, SectorWords } from "./sector-words.tsx";
 
 /** What a sector is, for who points at it. */
 const KIND: Record<Sector["kind"], string> = {
@@ -56,7 +56,7 @@ export function SectorRow({
 				type="button"
 			>
 				<span className={styles.sectorIcon}>{isCore ? <HomeIcon /> : <CallSplitIcon />}</span>
-				{folded ? <SectorDot id={id} /> : <SectorWords naming={naming} sector={sector} />}
+				{folded ? <SectorMarks sector={sector} /> : <SectorWords naming={naming} sector={sector} />}
 			</button>
 			{naming ? (
 				<Rename

@@ -3,19 +3,24 @@
 // both hold. Nothing here checks a caller: the grid's methods do.
 
 import {
+	and,
 	arr,
 	bool,
 	EpochMs,
 	eq,
 	evolveTable,
 	forbidden,
+	gte,
 	int,
+	invalid,
 	json,
 	method,
 	nul,
 	obj,
+	opt,
 	queries,
 	query,
+	SessionId,
 	type Static,
 	str,
 	ThingId,
@@ -36,7 +41,7 @@ import {
 	scoped,
 	sized,
 } from "./board/versions.ts";
-import { Board, emptyBoard } from "./board.ts";
+import { agentOf, Board, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import { Task, Traffic } from "./shapes.ts";
@@ -47,6 +52,9 @@ export const TASKS_SHOWN = 200;
 
 const BoardRow = obj({ grid: ThingId, place: WorkspaceId, revision: int(), board: Board });
 const TaskRow = obj({ grid: ThingId, delivered: bool(), task: Task });
+/** Who gave a task to whom and when, without its words. */
+const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, batch: union([str(), nul()]) });
+export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
 const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6 };
@@ -157,12 +165,22 @@ const Growing = kurowirePlugin.table("growing", {
 });
 const GrowingRow = obj({ grid: ThingId });
 const isGrowing = ({ pins }: Board, thing: ThingId) => pins.some((pin) => pin.thing === thing && pin.grows);
-/** The documents that grow on `a` and not on `b`. */
-const growingOnly = (a: Board, b: Board): readonly ThingId[] => [
-	...new Set(a.pins.flatMap(({ thing, grows }) => (grows && !isGrowing(b, thing) ? [thing] : []))),
-];
+/** Says of each document whether it grows on `now`, where that is another than on `before`. */
+function followGrowing(before: Board, now: Board, say: (thing: ThingId, grows: boolean) => void): void {
+	for (const thing of new Set([...before.pins, ...now.pins].map((pin) => pin.thing))) {
+		const grows = isGrowing(now, thing);
+		if (grows !== isGrowing(before, thing)) {
+			say(thing, grows);
+		}
+	}
+}
+const globalsAll = (_none: Record<never, never>) => query(Globals).orderBy((row) => row.at, "asc");
+const growingOf = ({ thing }: { thing: ThingId }) => query(Growing).where((row) => eq(row.thing, thing));
 /** How many of them there may be: each is a line in what every agent is told. */
 export const GLOBALS_MAX = 100;
+
+/** A session that is on a grid, and which. */
+const OnGrid = obj({ session: SessionId, grid: ThingId });
 
 /** A task and whether its answer was brought back, and all there is of a grid, as both go to a new one (`former.ts`). */
 export const GivenTask = obj({ delivered: bool(), task: Task });
@@ -182,14 +200,26 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		globals: queries(GlobalRow, { all: obj({}) }),
 		growing: queries(GrowingRow, { of: obj({ thing: ThingId }) }),
 		tasks: queries(TaskRow, { live: obj({}), of: obj({ grid: ThingId }) }),
+		given: queries(GivenRow, { since: obj({ grid: ThingId, at: EpochMs }) }),
 		traffic: queries(Traffic, { of: obj({ grid: ThingId }) }),
 		start: method(obj({ grid: ThingId, place: WorkspaceId, at: EpochMs })),
 		/** Fills grid `grid`, made for it, with `whole`; one somebody changed since stays as it is. */
 		take: method(obj({ grid: ThingId, whole: WholeGrid })),
 		read: method(obj({ grid: ThingId }), union([BoardRow, nul()])),
-		/** Writes `board` over revision `revision`; `false`: another change came first. */
-		write: method(obj({ grid: ThingId, revision: int(), board: Board }), bool()),
+		/**
+		 * Writes `board` over revision `revision`; not `written`: another change came first, or somebody new on it is on
+		 * another grid already (`elsewhere`). That is looked at here, where one write follows the other: of two that put a
+		 * session on two grids at once, one is refused.
+		 */
+		write: method(
+			obj({ grid: ThingId, revision: int(), board: Board }),
+			obj({ written: bool(), elsewhere: arr(OnGrid) }),
+		),
+		/** Which of `sessions` are on a grid, but for grid `but`. */
+		whereAre: method(obj({ sessions: arr(SessionId), but: opt(ThingId) }), arr(OnGrid)),
 		putTasks: method(obj({ grid: ThingId, tasks: arr(Task), delivered: bool() })),
+		/** Writes `task`, which ended, unless it did already: of two who end one at once, one does. Whether it was written. */
+		endTask: method(obj({ task: Task }), bool()),
 		task: method(obj({ id: str() }), union([TaskRow, nul()])),
 		note: method(obj({ grid: ThingId, traffic: Traffic })),
 		/** Whether the document `thing` is a global note. */
@@ -209,6 +239,47 @@ const taskRow = (grid: ThingId, task: Task, delivered: boolean) => ({
 });
 const trafficRow = (grid: ThingId, traffic: Traffic) => ({ id: traffic.id, grid, at: traffic.at, traffic });
 
+const TASKS_BY = {
+	live: (_none: Record<never, never>) =>
+		query(Tasks)
+			.where((row) => eq(row.live, true))
+			.orderBy((row) => row.at, "asc"),
+	of: ({ grid }: { grid: ThingId }) =>
+		query(Tasks)
+			.where((row) => eq(row.grid, grid))
+			.orderBy((row) => row.at, "desc"),
+};
+const GIVEN_BY = {
+	since: ({ grid, at }: { grid: ThingId; at: EpochMs }) =>
+		query(Tasks)
+			.where((row) => and(eq(row.grid, grid), gte(row.at, at)))
+			.orderBy((row) => row.at, "asc"),
+};
+
+const TRAFFIC_BY = {
+	of: ({ grid }: { grid: ThingId }) =>
+		query(Traffics)
+			.where((row) => eq(row.grid, grid))
+			.orderBy((row) => row.at, "desc"),
+};
+
+const EVERY = query(Boards).orderBy((row) => row.grid, "asc");
+/** Which of `sessions` are on a grid but `but`, of all in `rows`. */
+async function whereIn(
+	rows: AsyncIterable<Pick<Static<typeof BoardRow>, "grid" | "board">>,
+	sessions: readonly SessionId[],
+	but?: ThingId,
+) {
+	const found: Static<typeof OnGrid>[] = [];
+	for await (const { grid, board } of rows) {
+		const here = grid === but ? [] : sessions.filter((session) => agentOf(board, session) !== undefined);
+		found.push(...here.map((session) => ({ session, grid })));
+	}
+	return found;
+}
+
+const boardRow = ({ grid, place, revision, board }: Static<typeof BoardRow>) => ({ grid, place, revision, board });
+
 export function serveStore(host: PluginHost): void {
 	host.serve(KurowireStore, (_params, self) => {
 		const boards = self.table(Boards);
@@ -217,27 +288,17 @@ export function serveStore(host: PluginHost): void {
 		const globals = self.table(Globals);
 		const growing = self.table(Growing);
 		return {
-			growing: self.queries(
-				growing,
-				{ map: ({ grid }) => ({ grid }), reads: ["grid"] },
-				{
-					of: ({ thing }: { thing: ThingId }) => query(Growing).where((row) => eq(row.thing, thing)),
-				},
-			),
-			globals: self.queries(
-				globals,
-				{ map: ({ thing }) => ({ thing }), reads: ["thing"] },
-				{ all: (_none: Record<never, never>) => query(Globals).orderBy((row) => row.at, "asc") },
-			),
+			growing: self.queries(growing, { map: ({ grid }) => ({ grid }), reads: ["grid"] }, { of: growingOf }),
+			globals: self.queries(globals, { map: ({ thing }) => ({ thing }), reads: ["thing"] }, { all: globalsAll }),
 			boards: self.queries(
 				boards,
 				{
-					map: ({ grid, place, revision, board }) => ({ grid, place, revision, board }),
+					map: boardRow,
 					reads: ["grid", "place", "revision", "board"],
 				},
 				{
 					one: ({ grid }: { grid: ThingId }) => query(Boards).where((row) => eq(row.grid, grid)),
-					all: (_none: Record<never, never>) => query(Boards).orderBy((row) => row.grid, "asc"),
+					all: (_none: Record<never, never>) => EVERY,
 				},
 			),
 			tasks: self.queries(
@@ -246,27 +307,17 @@ export function serveStore(host: PluginHost): void {
 					map: ({ grid, delivered, task }) => ({ grid, delivered, task }),
 					reads: ["grid", "delivered", "task"],
 				},
-				{
-					live: (_none: Record<never, never>) =>
-						query(Tasks)
-							.where((row) => eq(row.live, true))
-							.orderBy((row) => row.at, "asc"),
-					of: ({ grid }: { grid: ThingId }) =>
-						query(Tasks)
-							.where((row) => eq(row.grid, grid))
-							.orderBy((row) => row.at, "desc"),
-				},
+				TASKS_BY,
 			),
-			traffic: self.queries(
-				traffics,
-				{ map: ({ traffic }) => traffic, reads: ["traffic"] },
+			given: self.queries(
+				tasks,
 				{
-					of: ({ grid }: { grid: ThingId }) =>
-						query(Traffics)
-							.where((row) => eq(row.grid, grid))
-							.orderBy((row) => row.at, "desc"),
+					map: ({ task: { id, from, to, at, batch } }) => ({ id, from, to, at, batch }),
+					reads: ["task"],
 				},
+				GIVEN_BY,
 			),
+			traffic: self.queries(traffics, { map: ({ traffic }) => traffic, reads: ["traffic"] }, TRAFFIC_BY),
 			start: ({ grid, place, at }, ctx) =>
 				self.tx(async (tx) => {
 					tx.put(boards, { grid, place, revision: 0, board: emptyBoard(at) });
@@ -290,31 +341,44 @@ export function serveStore(host: PluginHost): void {
 			read: ({ grid }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(boards, { grid });
-					return row === undefined
-						? null
-						: { grid: row.grid, place: row.place, revision: row.revision, board: row.board };
+					return row === undefined ? null : boardRow(row);
 				}, ctx),
 			write: ({ grid, revision, board }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(boards, { grid });
 					if (row === undefined || row.revision !== revision) {
-						return false;
+						return { written: false, elsewhere: [] };
+					}
+					const came = board.agents.filter(({ id }) => agentOf(row.board, id) === undefined);
+					const ids = came.map(({ id }) => id);
+					const elsewhere = ids.length === 0 ? [] : await whereIn(tx.rows(boards, EVERY), ids, grid);
+					if (elsewhere.length > 0) {
+						return { written: false, elsewhere };
 					}
 					tx.update(boards, { grid }, { revision: revision + 1, board });
-					for (const thing of growingOnly(board, row.board)) {
-						tx.put(growing, { thing, grid });
-					}
-					for (const thing of growingOnly(row.board, board)) {
-						tx.delete(growing, { thing, grid });
-					}
-					return true;
+					followGrowing(row.board, board, (thing, grows) =>
+						grows ? tx.put(growing, { thing, grid }) : tx.delete(growing, { thing, grid }),
+					);
+					return { written: true, elsewhere };
 				}, ctx),
+			whereAre: ({ sessions, but }, ctx) => self.tx((tx) => whereIn(tx.rows(boards, EVERY), sessions, but), ctx),
 			putTasks: ({ grid, tasks: rows, delivered }, ctx) =>
 				self.tx(async (tx) => {
-					for (const task of rows) {
+					// Of a grid that is deleted by now nobody would ever end them.
+					const isThere = (await tx.get(boards, { grid })) !== undefined;
+					for (const task of isThere ? rows : []) {
 						tx.put(tasks, taskRow(grid, task, delivered));
 					}
 					return null;
+				}, ctx),
+			endTask: ({ task }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(tasks, { id: task.id });
+					if (row?.task.state !== "open") {
+						return false;
+					}
+					tx.put(tasks, taskRow(row.grid, task, false));
+					return true;
 				}, ctx),
 			task: ({ id }, ctx) =>
 				self.tx(async (tx) => {
@@ -391,8 +455,15 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 		// biome-ignore lint/performance/noAwaitInLoops: the first time does nearly always.
 		const { board, revision } = await boardOf(grid, root);
 		const next = settled(board, change(board));
-		if (next === board || (await store.write({ grid, revision, board: next }, root))) {
+		if (next === board) {
 			return next;
+		}
+		const { written, elsewhere } = await store.write({ grid, revision, board: next }, root);
+		if (written) {
+			return next;
+		}
+		if (elsewhere[0] !== undefined) {
+			throw invalid("args", `kurowire: ${agentOf(next, elsewhere[0].session)?.name} is on another grid already`);
 		}
 	}
 }

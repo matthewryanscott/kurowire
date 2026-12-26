@@ -1,33 +1,38 @@
 // A sector that is closed: what goes with it, and what is kept.
 
+import { useState } from "react";
 import { useKurowire } from "../kurowire.ts";
 import { CORE, type Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
+import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
+import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, useCalls } from "./frame.tsx";
 import { useFreshGit } from "./merge.tsx";
 
 export function CloseDialog({ sector: id, onClose }: { readonly sector: string; readonly onClose: () => void }) {
 	const { data } = useKurowire();
 	useFreshGit();
-	const sector = data.sectors.find((each) => each.id === id);
-	return sector === undefined ? null : <Close onClose={onClose} sector={sector} />;
+	const now = data.sectors.find((each) => each.id === id);
+	const [asked] = useState(now);
+	const sector = now ?? asked;
+	return sector === undefined ? null : <Close isThere={now !== undefined} onClose={onClose} sector={sector} />;
 }
 
-/** What becomes of the agents in it. */
-function agentsWords(count: number): string {
-	if (count === 0) {
-		return "";
-	}
-	return count === 1
-		? "Its agent is archived; you can restore it from Archive. "
-		: `Its ${count} agents are archived; you can restore them from Archive. `;
-}
-
-function Close({ sector: { id, name, kind }, onClose }: { readonly sector: Sector; readonly onClose: () => void }) {
+function Close({
+	sector: { id, name, kind },
+	isThere,
+	onClose,
+}: {
+	readonly sector: Sector;
+	/** Whether it is open still. */
+	readonly isThere: boolean;
+	readonly onClose: () => void;
+}) {
 	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const { ahead = 0, dirty = 0 } = git.get(id) ?? {};
+	const agents = data.agents.filter((agent) => agent.sector === id);
 	const own = kind === "worktree";
 	const unmerged = own && ahead + dirty > 0;
 	const work = [
@@ -40,19 +45,31 @@ function Close({ sector: { id, name, kind }, onClose }: { readonly sector: Secto
 			acts.show(CORE);
 			acts.say(recovery === "" ? `${name} closed` : `${name} closed. Its work is kept at ${recovery}`);
 		});
+	if (!(isThere || pending)) {
+		return <Over name="close" onClose={onClose} title={`Close ${name}?`} words="Somebody closed it meanwhile." />;
+	}
 	return (
 		<Frame name="close" onClose={onClose} title={`Close ${name}?`}>
 			<div className={styles.form}>
-				<p>
-					{agentsWords(data.agents.filter((agent) => agent.sector === id).length)}
-					{own ? "Its folder and branch are deleted." : "The project's files stay as they are."}
-				</p>
+				<ul className={styles.list}>
+					<li>{own ? "Its folder and its branch are deleted." : "The project's files stay as they are."}</li>
+					<LeaveEnds agents={agents} archive={true} />
+					{agents.length === 0 ? null : (
+						<li>
+							{namesOf(agents)}: {wordsFor(agents).archived}
+						</li>
+					)}
+					{data.pins.some((pin) => pin.sector === id) ? (
+						<li>Its notes go off the grid, and stay in the project.</li>
+					) : null}
+				</ul>
 				{unmerged ? (
 					<p className={styles.warning}>
 						It has work that isn't merged ({work.join(", ")}). Kurowire keeps a copy in git under{" "}
 						<code>refs/kurowire/closed</code>.
 					</p>
 				) : null}
+				<p>There is no undo.</p>
 				<Actions error={error} onClose={onClose}>
 					<Submit onClick={() => void close()} pending={pending} semantic="negative">
 						{unmerged ? "Close without merging" : "Close sector"}

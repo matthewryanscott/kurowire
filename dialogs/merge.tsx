@@ -7,7 +7,9 @@ import { useKurowire } from "../kurowire.ts";
 import { CORE, type GitState, type Sector } from "../shapes.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { counted } from "../words.ts";
+import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
+import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
 
 /** How often the sectors' git state is read again while a dialog about it is open. */
@@ -44,11 +46,22 @@ const isReady = (state: GitState | undefined): boolean =>
 export function MergeDialog({ sector: id, onClose }: { readonly sector: string; readonly onClose: () => void }) {
 	const { data } = useKurowire();
 	useFreshGit();
-	const sector = data.sectors.find((each) => each.id === id);
-	return sector === undefined ? null : <Merge onClose={onClose} sector={sector} />;
+	const now = data.sectors.find((each) => each.id === id);
+	const [asked] = useState(now);
+	const sector = now ?? asked;
+	return sector === undefined ? null : <Merge isThere={now !== undefined} onClose={onClose} sector={sector} />;
 }
 
-function Merge({ sector, onClose }: { readonly sector: Sector; readonly onClose: () => void }) {
+function Merge({
+	sector,
+	isThere,
+	onClose,
+}: {
+	readonly sector: Sector;
+	/** Whether it is open still. */
+	readonly isThere: boolean;
+	readonly onClose: () => void;
+}) {
 	const { acts, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const { id, name, branch } = sector;
@@ -75,6 +88,9 @@ function Merge({ sector, onClose }: { readonly sector: Sector; readonly onClose:
 		await run((edit, ctx) => edit.commitSector({ id, message: words }, ctx), { stay: true, say: "Committed" });
 		acts.look();
 	};
+	if (!(isThere || pending)) {
+		return <Over name="merge" onClose={onClose} title={`Merge ${name}`} words={`${name} was closed meanwhile.`} />;
+	}
 	return (
 		<Frame name="merge" onClose={onClose} title={`Merge ${name}`}>
 			<div className={styles.form}>
@@ -83,7 +99,7 @@ function Merge({ sector, onClose }: { readonly sector: Sector; readonly onClose:
 					machine. Nothing is pushed.
 				</p>
 				<p className={shared.muted}>{factsOf(state, into).join(" · ")}</p>
-				<Working sector={id} />
+				{close ? null : <Working sector={id} />}
 				{state === undefined ? null : (
 					<Uncommitted
 						onCommit={(words) => void commit(words)}
@@ -99,20 +115,34 @@ function Merge({ sector, onClose }: { readonly sector: Sector; readonly onClose:
 					<Input onValueChange={setMessage} placeholder={`Merge ${name}`} value={written} />
 				</Field.Root>
 				<Toggle checked={squash} label="As a single commit" onChange={setSquash} />
-				<Toggle
-					checked={close}
-					hint="Its worktree and branch go, its agents are archived"
-					label="Close the sector after"
-					name="close"
-					onChange={setClose}
-				/>
+				<Toggle checked={close} label="Close the sector after" name="close" onChange={setClose} />
+				{close ? <Closing sector={id} /> : <p className={shared.muted}>The sector stays as it is.</p>}
+				<p className={shared.muted}>There is no undo here: git can take a merge back.</p>
 				<Actions error={error} onClose={onClose}>
 					<Submit disabled={!isReady(state)} onClick={() => void merge()} pending={pending}>
 						Merge into {into}
+						{close ? " and close" : ""}
 					</Submit>
 				</Actions>
 			</div>
 		</Frame>
+	);
+}
+
+/** What goes with the sector, once its work is in the project's branch. */
+function Closing({ sector }: { readonly sector: string }) {
+	const { data } = useKurowire();
+	const agents = data.agents.filter((agent) => agent.sector === sector);
+	return (
+		<ul className={styles.list}>
+			<li>Its folder and its branch are deleted. The work is in the project's branch by then.</li>
+			<LeaveEnds agents={agents} archive={true} />
+			{agents.length === 0 ? null : (
+				<li>
+					{namesOf(agents)}: {wordsFor(agents).archived}
+				</li>
+			)}
+		</ul>
 	);
 }
 

@@ -14,11 +14,13 @@ export interface Status {
 	/** Since when it works. */
 	readonly since: number;
 	readonly answeredAt: number;
+	/** When it was last asked for something, or last answered. */
+	readonly touchedAt: number;
 	/** Its main conversation, once its session said. */
 	readonly main: string | undefined;
 }
 
-const UNKNOWN: Status = { activity: "new", reason: "", since: 0, answeredAt: 0, main: undefined };
+const UNKNOWN: Status = { activity: "new", reason: "", since: 0, answeredAt: 0, touchedAt: 0, main: undefined };
 
 /** What each agent does, as its session's row says it, and which answers this person has seen. */
 export class StatusStore extends Signal {
@@ -40,6 +42,7 @@ export class StatusStore extends Signal {
 			before.activity === activity &&
 			before.reason === rest.reason &&
 			before.answeredAt === rest.answeredAt &&
+			before.touchedAt === rest.touchedAt &&
 			before.main === rest.main &&
 			this.#statuses.has(id)
 		) {

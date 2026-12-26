@@ -38,6 +38,7 @@ Preconditions:
 - **From afar.** Run `verify prove "says who is who from far away, and tidies up"`. Names stay readable.
 - **Tidy.** Run `verify prove "tidies into columns from the operator, nothing overlapping"`. No card on another.
 - **Command menu.** Run `verify prove "offers every command in Pi's command menu, and freezes from there"`. Every command is listed while the grid is shown.
+- **On a phone, and in a narrow window.** Run `verify prove "has every control in reach where the grid is narrow"`. Merge, the dock and the zoom lie beside each other at 390, 760 and 1024 pixels.
 
 ## Gotchas
 

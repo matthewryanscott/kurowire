@@ -25,7 +25,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 - One thing changed: `prove` its feature, then `prove all`.
 - What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`): `upgrade` too.
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
-- Something new was built: write its test, put it on the map; `doctor` fails until it is there.
+- Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.
 
 `prove all` takes about 8 minutes, `coverage` 9, a feature up to 3, `webkit` and `upgrade` half a minute. Exit code 0 is a pass; a test that didn't run is a failure.
 
@@ -90,7 +90,7 @@ Each run removes its own copies and processes. `verify stop` ends the one driven
 - **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, run a small crew in a real Pi on a cheap model.
 - **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things; it is no full run.
 - **Taste, sound and speed on a slow machine.** Look, listen, and `node --import @earendil-works/pi-roam/v1/testing/register test/perf.ts` for the numbers.
-- **Windows, and projects on another machine.** Sectors say they need macOS or Linux; a remote machine was never driven.
+- **Windows, and projects on another machine.** Sectors say they need macOS or Linux. The second machine of the tests is this one under another name; one over SSH was never driven.
 
 ## Upkeep
 

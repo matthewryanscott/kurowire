@@ -31,6 +31,7 @@ Preconditions:
 - **In and out.** Run `verify prove "takes an agent in by dropping it there, and lets one out by its row"`. Run `verify prove "takes an agent dropped in it, and stays when that one is taken out"`. Run `verify prove "spawns one in it by its button"`. Run `verify prove "stays with nobody in it, takes new agents, and lets each go to a place of its own"`. Run `verify prove "lets who leaves it stand beside it, clear of all else, and stays with nobody in it"`. The rows are who is in it.
 - **Its operator.** Run `verify prove "lets an operator dropped on it lead it instead, from where it was"`. Run `verify prove "is led by the operator among those grouped, who reaches all of it, and all of it them"`. Run `verify prove "has no operator in it, however one comes"`. No operator is ever a row.
 - **Undo both ways.** Run `verify prove "puts back a drop into a cell and out of it by the words on them"`. By the word, by ⌘Z, and again by ⇧⌘Z.
+- **Regrouped.** Run `verify prove "puts agents grouped anew back in the cell they were in"`. The old cell, whole.
 - **Names.** Run `verify prove "names a cell with the caret put where one presses, and gives new ones names of their own"`. No two cells of one name.
 - **Change of mind.** Run `verify prove "takes back a choice of roles, of who joins and of notes before a cell is made"`. Only what is still chosen is in it.
 - **Reach.** Run `verify prove "joins a cell's members, and a link to the cell reaches each"`. Who is in it reaches the others.

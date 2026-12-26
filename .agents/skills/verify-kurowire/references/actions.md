@@ -1,0 +1,83 @@
+# What a person's press does
+
+Every way the page changes something, and whether it asks first. What agents do with their tools isn't meant.
+
+`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
+
+## The line
+
+- **Asks first** what ends work under way, what an undo doesn't bring back in full, and what reaches other projects.
+- **Is done at once** what an undo brings back whole, or what only adds. A question for everything teaches people to press past it.
+- The question says by name what ends, what stays and what doesn't come back. The keys start on Cancel, but in Merge, whose first field is its message: Enter there does nothing. Escape and Cancel change nothing, and its button names the action.
+- What it asks may be settled while it is open, by somebody else or by itself: then it says so, and has only the way out.
+- A name with "…" opens something first. "Remove Ann" becomes "Remove Ann…" while it would ask.
+- Undo and redo ask as the step itself does: an agent may have begun to work since.
+- The Undo beside a message takes back what that message says. It goes once something else was done to the same cards. No message moves while others show.
+
+## Asks first
+
+| Action | From | Asks | Call | Proven by |
+| --- | --- | --- | --- | --- |
+| Stop an agent, several, a cell | Menus | Always | `dialogs/stop.tsx edit.stop` | `verify prove "stops only once one says so, and says who goes on by what it still waits for"`, `verify prove "says so when who was to be stopped is through meanwhile"`, `verify prove "spawns one more by its foot, and stops all of it at once"` |
+| Kill switch | "running" at the top | In its own card, which says the same as Stop | `controls/top.tsx edit.stop` | `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"` |
+| Remove cards | Menus, Delete, redo | While an agent among them works, has or gave a task without an answer, or has a daemon | `grid/leaving-steps.ts edit.remove` `grid/leaving-steps.ts edit.dissolveCell` | `verify prove "removes who is at work only once one says so, by the menu and by the key"`, `verify prove "removes who rests at once, and asks when that is done again and it works by then"` |
+| Take off the grid, keep the session | Menus, undone by Undo | The same, but for the run: that goes on, and it asks where the folder would be another. Its undo asks then too | `grid/leaving-steps.ts edit.remove` | `verify prove "takes one off the grid only once one says so where a task or a daemon ends with that"`, `verify prove "takes one at work off, and puts it back, only once one says so where its folder changes with that"` |
+| Move to a sector | Menus, a drag on its row, undo, redo | While an agent among them works and its folder would be another | `grid/leaving-steps.ts edit.moveAgents` | `verify prove "moves an agent at work only once one says so, by its menu, by a drag and by an undo"`, `verify prove "moves one that rests at once, and an undo puts it back in its cell"` |
+| Take a task back | Activity | Always | `dialogs/take-back.tsx edit.takeBack` | `verify prove "shows what goes round in the activity, and takes a task back"` |
+| Merge a sector | Its bar, its menu | Always; its button says whether the sector is closed too | `dialogs/merge.tsx edit.mergeSector` | `verify prove "offers a merge in a sector's bar once there is something to, and says what closes with it"` |
+| Close a sector | Its menu | Always | `dialogs/close.tsx edit.closeSector` | `verify prove "offers a merge in a sector's bar once there is something to, and says what closes with it"` |
+| Delete a daemon | Daemons | Always | `dialogs/delete.tsx edit.removeDaemon` | `verify prove "starts a daemon, runs it, holds it and deletes it"` |
+| Delete a protocol | Protocols, the library's page | Always: every grid loses it | `grid/library.ts edit.removeProtocol` `library-view.tsx edit.removeProtocol` | `verify prove "saves the sector as a protocol, puts it on again, and deletes it"`, `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
+| Delete a role | The library's page | Always: every grid loses it | `library-view.tsx edit.removeRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
+| Replace a role of one's own | An agent's dialog | Always: the brief it had is gone | `grid/library.ts edit.putRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
+| Make a note global | Its tag, its menu | Always, by undo and redo too: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
+| Make a global note this grid's | Its tag, its menu | While grids of other projects show it, by undo and redo too | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"`, `verify prove "asks as it is undone and done again, too"` |
+| Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `deleting.ts`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
+| Delete a grid | Grid settings; its menu in Pi's sidebar | Always. Its settings say what becomes of who is on it, by name. Pi's menu asks in Pi's own words: a plugin can't add to them | `deleting.ts`, by Pi's own `removeThing` | `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`, `verify prove "lists every agent as Pi does once their grid is deleted"` |
+
+## Is done at once, and undone whole
+
+| Action | From | Call |
+| --- | --- | --- |
+| Remove agents at rest, cells and notes | Menus, Delete | `grid/leaving-steps.ts edit.remove`, back by `grid/leaving-steps.ts edit.putBack` ×2 |
+| Put a protocol on | Protocols, the start page | `grid/leaving-steps.ts edit.applyProtocol`. Undo takes off what it put on, and asks where an agent of it works by then. Its notes stay in the project, as any taken off |
+| Move agents at rest | Menus, a drag | `grid/leaving-steps.ts edit.moveAgents`, back in their cells and places by `grid/leaving-steps.ts edit.updateAgent` `grid/leaving-steps.ts edit.place` |
+| Uplink, cut an uplink | A drag, `L`, its card, its menu, a cell's notes | `grid/steps.ts edit.link` `grid/steps.ts edit.unlink` |
+| Group into a cell, dissolve one, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.dissolveCell` ×2 `grid/cell-steps.ts edit.updateAgent` ×4 `grid/cell-steps.ts edit.putBack` ×2 |
+| Move, resize, tidy up | Drags, arrows, `⇧T` | `grid/steps.ts edit.place` |
+| Take back what an operator arranged, or do it again | Undo beside "Boss arranged cards in Core", ⌘Z, ⇧⌘Z | `grid/arranged.ts edit.place`. Each message takes back its own; a card somebody moved since stays where it is, and one of which nothing stands any more is passed over. Proven by `verify prove "says that it arranged something, which one takes back and does again as one's own"`, `verify prove "says so of what it arranged while nobody looked, once somebody does"` |
+| Who sees a note, on this grid | Its tag | `grid/steps.ts edit.setScope` |
+
+## Is done at once, and changed back by hand
+
+| Action | From | Call | Why it doesn't ask |
+| --- | --- | --- | --- |
+| Freeze, unfreeze | The card at the top, ⌘K | `grid/acts.ts edit.setSettings` | Nothing is lost; the top says it is frozen, with the way back |
+| Guardrails | Grid settings | `dialogs/settings.tsx edit.setSettings` | Each says what it lets agents do, and is a switch |
+| Switch a daemon on or off, start one | Daemons | `dialogs/daemons.tsx edit.putDaemon` ×2 | A switch; a new one is filled in first |
+| Run a daemon now | Daemons | `dialogs/daemons.tsx edit.runDaemon` | It is what it says: one prompt, as if one wrote it |
+| Rename a cell or a sector | A double click, the menu | `cells/head.tsx edit.updateCell` `rail/sector-row.tsx edit.updateSector` | Named back |
+
+## Changes only what one sees
+
+Nothing on the grid, for nobody else: no call, and so none that is held to this list.
+
+| Action | From | What it does |
+| --- | --- | --- |
+| Show | Beside "Boss wants to show you Ann" | Goes there, and closes the card one had open large. What one was writing stays, and what one types next goes there: `verify prove "only offers it to somebody who writes, whose words and caret stay"` |
+| Back | Beside "Boss moved your view to Ann", `⇧B` | Goes back to where one looked, folds the crews again that were unfolded for it, and says so where that sector is closed: `verify prove "brings one back as it was: its crew folded, not from a sector one went to oneself, nor to one that is closed"` |
+| A sector's row | The list | Shows the sector; the one that is shown comes back to its cards: `verify prove "leaves no one looking at an empty place"` |
+
+## A form filled in first
+
+Its button does what it says, and nothing before that.
+
+- An agent: `dialogs/agent.tsx edit.addAgent` `dialogs/agent.tsx edit.updateAgent`, and by a goal on the start page `welcome.tsx edit.addAgent`.
+- A cell: `dialogs/cell.tsx edit.makeCell` `dialogs/cell.tsx edit.addAgent` `dialogs/cell.tsx edit.updateCell` `dialogs/cell.tsx edit.link` `dialogs/cell.tsx edit.unlink`.
+- A note: `dialogs/note.tsx edit.addNote` `dialogs/note.tsx edit.pin` `dialogs/note.tsx edit.link`.
+- A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
+- What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
+- A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
+- What a question says of folders: `dialogs/ends.tsx edit.foldersAfter`. It changes nothing.
+- A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
+- Another thing the project has already: `dialogs/existing.tsx edit.pin`.

@@ -52,13 +52,20 @@ interface Job {
 	readonly ids: Map<string, string>;
 }
 
+/** All a protocol put on a grid, by their ids there. */
+interface PutOn {
+	readonly agents: Made[];
+	readonly cells: string[];
+	readonly notes: string[];
+}
+
 /** Puts protocol `plan` in sector `sector`, at `at` or where there is room: its cells, agents, notes and links. */
 export async function applyProtocol(
 	site: Site,
 	actor: Actor,
 	plan: Protocol,
 	{ sector, at }: { readonly sector: string; readonly at: Point | undefined },
-): Promise<Made[]> {
+): Promise<PutOn> {
 	const { board } = await boardOf(site.grid, site.root);
 	readySector(board, sector);
 	if (actor.operator !== null) {
@@ -70,7 +77,7 @@ export async function applyProtocol(
 	const loose = agents.filter(({ cell }) => !cells.some(({ key }) => key === cell));
 	const bounds = boundsOf([...loose, ...plan.notes, ...cells]);
 	if (bounds === undefined) {
-		return [];
+		return { agents: [], cells: [], notes: [] };
 	}
 	const spot = at ?? freeSpot(board, sector, bounds);
 	const place = ({ x, y }: Point) => ({ x: spot.x + x - bounds.x, y: spot.y + y - bounds.y });
@@ -79,7 +86,13 @@ export async function applyProtocol(
 	const made = await putAgents(job, agents);
 	await putNotes(job);
 	await linkAll(job);
-	return made;
+	const idsOf = (parts: readonly { readonly key: string }[]) => parts.map(({ key }) => sure(job.ids.get(key)));
+	return {
+		agents: made,
+		cells: idsOf(cells),
+		// A global note that was shown there already isn't its.
+		notes: idsOf(plan.notes).filter((id) => !board.pins.some((pin) => pin.id === id)),
+	};
 }
 
 /** A protocol's cell as large as it is with who is in it. One saved while cells were frames stands where its first card did. */

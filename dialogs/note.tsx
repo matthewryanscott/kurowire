@@ -10,6 +10,7 @@ import shared from "../kurowire.module.css";
 import { type Dialog, type Edit, useKurowire } from "../kurowire.ts";
 import { SCOPE_ORDER, SCOPES, writersOf } from "../scope.tsx";
 import { type GlobalNote, NAME_MAX, type NoteScope } from "../shapes.ts";
+import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Choice, type Context, Form, Frame, Submit, useCalls } from "./frame.tsx";
 
@@ -136,36 +137,43 @@ function GlobalPicks({
 	);
 }
 
-/** Before a global note is one grid's own again, and with that leaves the grids of other projects. */
+/** Before agents of every project see a note, or a global one is this project's again and leaves the grids of others. */
 export function ScopeDialog({
-	dialog: { id, scope, others },
+	dialog: { id, scope, others, yes },
 	onClose,
 }: {
 	readonly dialog: Extract<Dialog, { kind: "scope" }>;
 	readonly onClose: () => void;
 }) {
-	const { acts, data } = useKurowire();
-	const name = data.pins.find((pin) => pin.id === id)?.name ?? "This note";
+	const { data } = useKurowire();
+	const pin = data.pins.find((each) => each.id === id);
+	const [name] = useState(pin?.name ?? "This note");
 	const [where, those] =
 		others === 1 ? ["a grid in another project", "that grid"] : [`${others} grids in other projects`, "those"];
-	return (
-		<Frame name="scope" onClose={onClose} title={`Take ${name} back into this project?`}>
-			<div className={styles.form}>
-				<p className={shared.muted}>
-					It is also on {where}. It leaves {those}, and agents there can't open it any more. Its text stays as it
-					is.
-				</p>
-				<Actions onClose={onClose}>
-					<Submit
-						onClick={() => {
-							onClose();
-							acts.scope(id, scope, true);
-						}}
-					>
-						Take it back
-					</Submit>
-				</Actions>
-			</div>
-		</Frame>
+	const isGlobal = scope === "global";
+	const done = isGlobal === (pin?.scope === "global") ? "Somebody did that meanwhile." : undefined;
+	const ask = {
+		name: "scope",
+		onClose,
+		onYes: () => {
+			onClose();
+			yes();
+		},
+		over: pin === undefined ? `Somebody took ${name} off the grid meanwhile.` : done,
+	};
+	return isGlobal ? (
+		<Ask {...ask} ends={false} title={`Make ${name} global?`} yes="Make it global">
+			<ul>
+				<li>Every agent on every grid is told of it and can read it, in every project.</li>
+				<li>It moves out of this project, to Pi's Global place. {writersOf(scope, data.settings)}</li>
+			</ul>
+			<p>It can be brought back into this project. What agents read by then, they have read.</p>
+		</Ask>
+	) : (
+		<Ask {...ask} title={`Take ${name} back into this project?`} yes="Take it back">
+			<p>
+				It is also on {where}. It leaves {those}, and agents there can't open it any more. Its text stays as it is.
+			</p>
+		</Ask>
 	);
 }

@@ -27,6 +27,7 @@ export const Watch = memo(function WatchView({
 			run: runOf(activity.attention, summary),
 			reason: summary?.reason ?? "",
 			answeredAt: summary?.answeredAt ?? 0,
+			touchedAt: activity.touchedAt,
 			main: summary?.main,
 		});
 	}, [activity, id, statuses]);

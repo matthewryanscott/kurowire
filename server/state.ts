@@ -4,6 +4,7 @@ import { callerKeyOf, type JsonValue, type ThingId, type Watchable } from "@eare
 import { Gives } from "@earendil-works/pi-roam/v1/server";
 import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
+import { GuestStore } from "../guests.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
@@ -11,6 +12,9 @@ import { Eyes } from "./eyes.ts";
 
 /** The most letters of a task and of its answer that the page gets: the whole of both is in the transcripts. */
 const TASK = { details: 600, result: 1200 };
+
+/** The most agents whose former folder the page is told. */
+const HOMES_MAX = 1000;
 
 const shortTask = (task: Task): Task => ({
 	...task,
@@ -48,6 +52,14 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		traffic: () => {
 			const rows = self.liveQuery(store.traffic.of, { grid }, { first: TRAFFIC_SHOWN });
 			return self.derive([rows], ([{ rows: found }]): Traffic[] => found.toReversed());
+		},
+		homes: () => {
+			const rows = self.liveQuery(self.get(GuestStore, {}).guests.on, { grid }, { first: HOMES_MAX });
+			return self.derive([rows], ([{ rows: found }]) =>
+				found.flatMap(({ session, stay: { home } }) =>
+					home === null ? [] : [{ id: session, folder: home.folder as string }],
+				),
+			);
 		},
 		desk: () =>
 			self.derive([row, globals, known], ([{ rows }, { rows: all }, answers]) =>

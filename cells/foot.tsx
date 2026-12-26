@@ -79,7 +79,7 @@ function Tools({
 				aria-label={`Spawn an agent in ${cell.name}`}
 				data-kurowire-cell-add=""
 				onClick={() => acts.open({ kind: "agent", cell: cell.id })}
-				title="Spawn an agent in it"
+				title="Spawn an agent in it…"
 			>
 				<AgentIcon />
 			</IconButton>
@@ -89,7 +89,7 @@ function Tools({
 				data-kurowire-cell-write=""
 				disabled={ids.length === 0}
 				onClick={() => acts.open({ kind: "write", ids, cell: cell.id })}
-				title="Give it something to do"
+				title="Give it something to do…"
 			>
 				<ForumIcon />
 			</IconButton>

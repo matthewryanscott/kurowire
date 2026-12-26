@@ -68,7 +68,7 @@ function End({ grid }: { readonly grid: ThingId }) {
 }
 
 /** Pi's own mark of how a session does, nothing while it rests. */
-function StatusMark({ status }: { readonly status: Facts["status"] }) {
+export function StatusMark({ status }: { readonly status: Facts["status"] }) {
 	if (status === "idle") {
 		return null;
 	}

@@ -131,6 +131,16 @@ describe("an operator beside a person", { skip: BROWSER_SKIP }, () => {
 		await says("Boss arranged");
 		await h.gridKey("z", { meta: true });
 		await at(...was);
+		// Its own message takes back what it did, though one moved something else since.
+		await runs(`await grid.place({ items: [{ name: "Ann", at: { x: 520, y: 900 } }] });`);
+		await says("Boss arranged");
+		await h.click(head("Bob"));
+		await h.gridKey("ArrowRight");
+		await at([520, 900], [1060, 0]);
+		await h.click(button("Undo"));
+		await at([520, 0], [1060, 0]);
+		await h.gridKey("z", { meta: true });
+		await at(...was);
 		// One of which nothing stands any more is passed over.
 		await runs(`await grid.place({ items: [{ name: "Bob", at: { x: 1040, y: 1800 } }] });`);
 		await says("Boss arranged");

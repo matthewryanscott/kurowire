@@ -21,10 +21,10 @@ import {
 	head,
 	item,
 	LARGE,
+	onMessage,
 	STAGE,
 	sectorRow,
 	submit,
-	text,
 } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { assign, call, type World } from "./kit.ts";
@@ -196,7 +196,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 			"The redirect is fixed.",
 		]);
 		await tell("Fixer", "Fix the login redirect");
-		await h.says("[data-kurowire-sector-bar]", "2 uncommitted");
+		await h.says("[data-kurowire-sector-bar]", "2 files to commit first");
 		await shot("11-sector-working");
 		await h.click("[data-kurowire-merge]");
 		await h.thereAre(1, "[data-kurowire-commit]");
@@ -228,7 +228,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 	it("takes an agent off, and puts it back as it was", async () => {
 		await h.click(head("Iris"));
 		await h.gridKey("Backspace");
-		const undo = text("[data-kurowire-toast] button", "Undo");
+		const undo = onMessage("Iris removed");
 		await h.see(`${countOf(CARD)} === 2 && ${found(undo)} !== undefined`);
 		await shot("15-removed");
 		await h.click(undo);

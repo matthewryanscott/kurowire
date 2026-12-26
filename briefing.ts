@@ -4,7 +4,7 @@
 // is read.
 
 import type { Desk } from "./shapes.ts";
-import { OPERATOR } from "./words.ts";
+import { listed, OPERATOR } from "./words.ts";
 
 export const TOOLS = {
 	assign: "assign_task",
@@ -13,9 +13,6 @@ export const TOOLS = {
 	spawn: "spawn_agent",
 	openSector: "open_sector",
 } as const;
-
-const listed = (names: readonly string[]) =>
-	names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 /** What stands before anything given to a whole cell: whoever reads it answers for all, `mates` the others in it. */
 export const asOne = (cell: string, mates: readonly string[]) =>

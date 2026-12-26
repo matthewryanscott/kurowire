@@ -207,7 +207,14 @@
 		},
 		{
 			// Pi loads a plugin's parts by their default export, and changesets what writes the changelog.
-			"includes": ["server.ts", "worker.ts", "web.tsx", ".changeset/changelog.mjs"],
+			"includes": [
+				"server.ts",
+				"worker.ts",
+				"web.tsx",
+				"test/machine/{server,worker}.ts",
+				"test/machine/web.tsx",
+				".changeset/changelog.mjs"
+			],
 			"linter": { "rules": { "style": { "noDefaultExport": "off" } } }
 		},
 		{

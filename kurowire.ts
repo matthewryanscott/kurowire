@@ -17,6 +17,7 @@ import type {
 	Link,
 	NoteScope,
 	Pin,
+	Protocol,
 	Sector,
 	Settings,
 	Task,
@@ -46,7 +47,18 @@ export interface Data {
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
 	readonly arranged: readonly Arranged[];
+	/** Who works in another folder than the project's once off the grid. */
+	readonly homes: readonly { readonly id: SessionId; readonly folder: string }[];
 }
+
+/** What is asked before a step that would end something under way. */
+export type Question =
+	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly archive: boolean }
+	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string }
+	/** A note that is to be global, or a global one that would leave `others` grids of other projects. */
+	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
+	/** `agents`: those of `name` that are at work off the grid, and would change their folder. */
+	| { readonly kind: "back"; readonly agents: readonly Agent[]; readonly name: string };
 
 export type Dialog =
 	| {
@@ -59,14 +71,17 @@ export type Dialog =
 			readonly cell?: string;
 	  }
 	| { readonly kind: "note"; readonly at?: Point; readonly linkTo?: string }
-	/** A global note that would leave `others` grids of other projects. */
-	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
+	| { readonly kind: "takeBack"; readonly task: Task }
+	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
+	/** `yes` does it. */
+	| (Question & { readonly yes: () => void })
 	| { readonly kind: "protocols"; readonly saving?: boolean }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	| { readonly kind: "settings" }
+	| { readonly kind: "deleteGrid" }
 	| { readonly kind: "write"; readonly ids: readonly SessionId[]; readonly cell?: string }
 	| { readonly kind: "existing"; readonly at?: Point }
 	| { readonly kind: "find" }
@@ -91,17 +106,22 @@ export interface Acts {
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */
 	readonly show: (sector: string, at?: string) => void;
+	/** Takes cards off the grid; asks first where that ends something for good, as `move` and `stop` do. */
 	readonly remove: (ids: readonly string[], archive?: boolean) => void;
+	/** Puts protocol `plan` in a sector, by `run`; its first agent, `undefined` where that was refused. */
+	readonly putOn: (plan: Protocol, sector: string, run: Acts["run"]) => Promise<SessionId | undefined>;
 	readonly link: (a: string, b: string) => void;
 	readonly unlink: (a: string, b: string) => void;
-	/** Says who sees note `id`; asks first where other projects' grids would lose it, unless told to `leave` them. */
-	readonly scope: (id: string, scope: NoteScope, leave?: boolean) => void;
+	/** Says who sees note `id`; asks first where that concerns other projects. */
+	readonly scope: (id: string, scope: NoteScope) => void;
 	readonly move: (ids: readonly SessionId[], sector: string) => void;
 	readonly cell: (ids: readonly SessionId[]) => void;
 	readonly ungroup: (cell: string) => void;
 	/** Lets agents out of their cell, beside it. */
 	readonly letOut: (ids: readonly SessionId[]) => void;
 	readonly stop: (ids: readonly SessionId[]) => void;
+	/** Holds what the agents send each other, or lets it go on. */
+	readonly freeze: (frozen: boolean) => void;
 	/** Runs a call on the grid, its refusal shown; whether it was done. */
 	readonly run: (
 		call: (edit: Edit, context: Parameters<Edit["link"]>[1]) => Promise<unknown>,
@@ -225,10 +245,16 @@ function waitedOn({ agents, cells, tasks }: Data, id: string): readonly string[]
 	return [...new Set(names)];
 }
 
+/** The task agent `id` has in hand: the first it was given of those open, as it reads them one after the other. */
+export const taskOf = (tasks: readonly Task[], id: string): Task | undefined =>
+	tasks
+		.filter(({ state, to }) => state === "open" && to === id)
+		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
 	const { activity, answeredAt, reason } = statuses.of(id);
-	const task = data.tasks.find(({ state, to }) => state === "open" && to === id);
+	const task = taskOf(data.tasks, id);
 	switch (activity) {
 		case "working":
 			return { tone: "working", words: task === undefined ? "Running" : task.title };

@@ -97,7 +97,7 @@ function ToolButton({
 function SpawnButton() {
 	const { acts } = useKurowire();
 	return (
-		<Hint label="Spawn agent" of="addAgent">
+		<Hint label="Spawn agent…" of="addAgent">
 			<Button
 				data-kurowire-add-agent=""
 				hierarchy="primary"
@@ -144,7 +144,7 @@ function Adding({ canLink, onLink }: { readonly canLink: boolean; readonly onLin
 	const { acts } = useKurowire();
 	return (
 		<>
-			<Hint label="Add note" of="addNote">
+			<Hint label="Add note…" of="addNote">
 				<IconButton
 					aria-label="Add note"
 					data-kurowire-add-note=""
@@ -159,7 +159,7 @@ function Adding({ canLink, onLink }: { readonly canLink: boolean; readonly onLin
 					<LinkIcon />
 				</IconButton>
 			</Hint>
-			<Hint label="Protocols" of="protocols">
+			<Hint label="Protocols…" of="protocols">
 				<IconButton
 					aria-label="Protocols"
 					data-kurowire-protocols=""

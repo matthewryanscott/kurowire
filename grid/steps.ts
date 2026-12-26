@@ -1,33 +1,56 @@
 // What a person does to the grid and can take back. Each goes to the server at once, and says so where it isn't plain to
-// see. What it needs of the grid it reads as it runs.
+// see. One that would end something under way, which no undo brings back, asks first. What it needs of the grid it reads as
+// it runs.
 
-import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { Placed } from "../geometry.ts";
-import type { Data } from "../kurowire.ts";
-import { inTurn } from "../lists.ts";
-import { CORE, type NoteScope } from "../shapes.ts";
-import { sure } from "../sure.ts";
+import type { Question } from "../kurowire.ts";
+import type { NoteScope } from "../shapes.ts";
+import { pairOf, type Step } from "../stores/undo.ts";
 import { NONE, run, type Scene } from "./scene.ts";
-import type { View } from "./view.ts";
 
 export type Steps = ReturnType<typeof stepsOf>;
 
-export function stepsOf(scene: Scene, { show }: View) {
-	const { boxes, history, now, say, setDialog, setSelected } = scene;
+export function stepsOf(scene: Scene) {
+	const { boxes, history, now, say, setDialog } = scene;
 	const call = (doIt: Parameters<typeof run>[1]) => run(scene, doIt);
-	/** Does `doIt`, and keeps it to take back. */
-	const step = (label: string, doIt: () => Promise<boolean>, back: () => Promise<unknown>) =>
-		history.do({ label, undo: back, redo: doIt });
+	/** Does `one`, or `first` as it is done for the first time, keeps it to take back, and says so in the words of `said`. */
+	const step = async (
+		one: Step,
+		said?: () => string,
+		first = one.redo as () => Promise<boolean>,
+	): Promise<boolean> => {
+		const done = await history.do(one, first);
+		if (done && said !== undefined) {
+			say(said(), { step: one });
+		}
+		return done;
+	};
+	/** Does `then`, once the person said yes to `question`, where there is one. */
+	const whenSure = (question: Question | undefined, then: () => Promise<unknown>): void => {
+		if (question === undefined) {
+			void then();
+		} else {
+			setDialog({ ...question, yes: () => void then() });
+		}
+	};
 
-	const undo = async (): Promise<void> => {
-		const label = await history.undo();
-		say(label === undefined ? "Nothing to undo" : `Undone: ${label}`);
+	/** Takes `one` back, or does it again. Refused, it said why. */
+	const go = async (way: "undo" | "redo", one: Step): Promise<void> => {
+		const done = await history[way](one);
+		if (done !== false) {
+			const words = way === "undo" ? "Undone" : "Done again";
+			say(typeof done === "string" ? `${words}, but ${done}` : `${words}: ${one.label}`);
+		}
 	};
-	const redo = async (): Promise<void> => {
-		const label = await history.redo();
-		say(label === undefined ? "Nothing to redo" : `Done again: ${label}`);
+	const ask = async (way: "undo" | "redo", one = history.next(way)): Promise<void> => {
+		if (one === undefined) {
+			say(`Nothing to ${way}`);
+			return;
+		}
+		whenSure(await one.asks?.[way]?.(), () => go(way, one));
 	};
-	const undoable = { undo: () => void undo() };
+	const undo = (one?: Step) => ask("undo", one);
+	const redo = () => ask("redo");
 
 	/** Puts cards where they were dragged, for good; shown there meanwhile. */
 	const place = async (
@@ -53,48 +76,29 @@ export function stepsOf(scene: Scene, { show }: View) {
 		// Back at the size it had by itself, a note grows on.
 		const growing = new Set(now().data.pins.flatMap(({ id, grows }) => (grows ? [id] : [])));
 		boxes.drag(to);
-		await step(
+		await step({
 			label,
-			() => put(to),
-			() => put(from, growing),
-		);
+			on: () => to.map(({ id }) => `at ${id}`),
+			redo: () => put(to),
+			undo: () => put(from, growing),
+		});
 		boxes.drop(to.map(({ id }) => id));
 	};
 
-	/** Takes agents, cells and notes off the grid; `archive`: the agents' sessions are put away too. */
-	const remove = async (ids: readonly string[], archive = true): Promise<void> => {
-		const { data } = now();
-		const { gone, name, back } = removal(data, ids);
-		if (gone.length === 0) {
-			return;
-		}
-		const done = await step(
-			`Remove ${name}`,
-			() =>
-				call(async (edit, ctx) => {
-					await edit.remove({ ids: [...gone], archive }, ctx);
-					await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
-				}),
-			() => call((edit, ctx) => edit.putBack(back, ctx)),
-		);
-		if (done) {
-			setSelected(NONE);
-			say(`${name} removed`, undoable);
-		}
+	const joining = (a: string, b: string) => ({
+		on: () => [pairOf(a, b)],
+		needs: [a, b],
+		join: () => call((edit, ctx) => edit.link({ a, b }, ctx)),
+		cut: () => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
+	});
+	const link = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Uplink", ...uplink, redo: join, undo: cut });
 	};
-
-	const link = (a: string, b: string) =>
-		step(
-			"Uplink",
-			() => call((edit, ctx) => edit.link({ a, b }, ctx)),
-			() => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
-		);
-	const unlink = (a: string, b: string) =>
-		step(
-			"Cut uplink",
-			() => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
-			() => call((edit, ctx) => edit.link({ a, b }, ctx)),
-		);
+	const unlink = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Cut uplink", ...uplink, redo: cut, undo: join }, () => "Uplink cut");
+	};
 	/** Uplinks all of `ids` with each other. */
 	const linkAll = (ids: readonly string[]): void => {
 		for (const [index, a] of ids.entries()) {
@@ -104,75 +108,52 @@ export function stepsOf(scene: Scene, { show }: View) {
 		}
 	};
 
-	/** Says who sees note `id`; asks first where other projects' grids would lose it, unless told to `leave` them. */
-	const setScope = async (id: string, to: NoteScope, leave = false): Promise<void> => {
+	/**
+	 * Says who sees note `id`. It asks first where every project's agents would see it, or other projects' grids lose it: as
+	 * it is done, and as it is undone or done again.
+	 */
+	const setScope = (id: string, to: NoteScope): void => {
 		const pin = now().data.pins.find((each) => each.id === id);
 		if (pin === undefined || pin.scope === to) {
 			return;
 		}
 		const { scope: from, name } = pin;
-		let others = 0;
-		const put = async (next: NoteScope, gone: boolean) => {
+		const question = (scope: NoteScope, others: number): Question => ({ kind: "scope", id, scope, others });
+		const asks = (scope: NoteScope) => () => (scope === "global" ? question(scope, 0) : undefined);
+		/** Whether the grids that would lose it may. */
+		let leave = false;
+		/** The server knows how many there are: with some, nothing is done until the person said yes, and then it is `again`. */
+		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean> => {
+			let others = 0;
 			const done = await call(async (edit, ctx) => {
-				({ others } = await edit.setScope({ id, scope: next, leave: gone }, ctx));
+				({ others } = await edit.setScope({ id, scope, leave }, ctx));
 			});
+			leave = false;
+			if (others > 0) {
+				whenSure(question(scope, others), () => {
+					leave = true;
+					return again();
+				});
+			}
 			return done && others === 0;
 		};
-		const done = await step(
-			"Change who sees it",
-			() => put(to, leave),
-			// Taken back, it leaves the grids it was put on meanwhile.
-			() => put(from, true),
-		);
-		if (others > 0) {
-			setDialog({ kind: "scope", id, scope: to, others });
-		} else if (done) {
-			say(SEEN[to](name), undoable);
-		}
+		const one: Step = {
+			label: "Change who sees it",
+			on: () => [id],
+			undo: () => put(from, () => go("undo", one)),
+			redo: () => put(to, () => go("redo", one)),
+			asks: { undo: asks(from), redo: asks(to) },
+		};
+		const start = (): Promise<boolean> =>
+			step(
+				one,
+				() => SEEN[to](name),
+				() => put(to, start),
+			);
+		whenSure(asks(to)(), start);
 	};
 
-	/** Moves agents to sector `to`. */
-	const move = async (ids: readonly SessionId[], to: string): Promise<void> => {
-		const { agents, sectors } = now().data;
-		const from = agents.find((agent) => agent.id === ids[0])?.sector ?? CORE;
-		const name = sectors.find((each) => each.id === to)?.name ?? "the sector";
-		const put = (sector: string) => call((edit, ctx) => edit.moveAgents({ ids: [...ids], sector }, ctx));
-		const done = await step(
-			"Move to sector",
-			() => put(to),
-			() => put(from),
-		);
-		if (done) {
-			say(`${ids.length === 1 ? "Moved" : `${ids.length} agents moved`} to ${name}`, {
-				undo: () => show(to, ids[0]),
-				act: "Show",
-			});
-		}
-	};
-
-	return { undo, redo, undoable, call, step, place, remove, link, unlink, linkAll, setScope, move };
-}
-
-/** What goes off the grid with the cards `ids`, what it is called, and how it is put back. */
-function removal({ agents, cells, links, pins }: Data, ids: readonly string[]) {
-	const goes = ({ id }: { readonly id: string }) => ids.includes(id);
-	const goneCells = cells.filter(goes);
-	// A cell goes with who is in it.
-	const inCell = ({ cell }: Data["agents"][number]) => goneCells.some(({ id }) => id === cell);
-	const goneAgents = agents.filter((agent) => goes(agent) || inCell(agent));
-	const gonePins = pins.filter(goes);
-	const gone = [...goneAgents, ...gonePins, ...goneCells].map(({ id }): string => id);
-	const cards = [...goneCells, ...goneAgents.filter((agent) => !inCell(agent)), ...gonePins];
-	return {
-		gone,
-		name: cards.length === 1 ? sure(cards[0]).name : `${cards.length} cards`,
-		back: {
-			agents: goneAgents,
-			pins: gonePins,
-			links: links.filter(({ a, b }) => gone.includes(a) || gone.includes(b)),
-			cells: goneCells.map((cell) => ({ cell, members: [] })),
-		},
-	};
+	return { undo, redo, call, step, whenSure, place, link, unlink, linkAll, setScope };
 }
 
 /** What is said of a note once others see it. */

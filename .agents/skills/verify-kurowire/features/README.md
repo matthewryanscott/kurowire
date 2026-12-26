@@ -37,6 +37,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [Start a grid](./start.md) covers the goal, a protocol, a single agent, and what the start page promises.
 - [Agents on the grid](./agents.md) covers spawning, editing, models, writing, moving, removing and undo.
+- [Put a session on a grid](./put-on.md) covers a session that is there already, its folder, and its move from another project.
 - [Collapsed cards and folded crews](./collapse.md) covers collapsed cards, what they say, and crews folded behind an operator.
 - [Uplinks and tasks](./uplinks.md) covers drawing, cutting, routing, tasks, answers and the activity.
 - [Cells](./cells.md) covers making, editing, members, reading, one task for all, and undo.

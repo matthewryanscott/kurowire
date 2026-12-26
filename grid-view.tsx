@@ -27,7 +27,7 @@ import { useCrews, useShown } from "./grid/shown.ts";
 import { useEdges, useFollowing, useSectorView } from "./grid/stage.ts";
 import { Stage } from "./grid/stage.tsx";
 import { useAsked, useChosen, useGridState } from "./grid/state.ts";
-import { Toasts, useToasts } from "./grid/toasts.tsx";
+import { Toasts } from "./grid/toasts.tsx";
 import { Watch } from "./grid/watch.tsx";
 import styles from "./kurowire.module.css";
 import { type Data, KurowireContext } from "./kurowire.ts";
@@ -46,19 +46,21 @@ export const GRID_READ = [
 	"tasks",
 	"traffic",
 	"arranged",
+	"homes",
 ] as const;
 
 export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<typeof GridKind, typeof GRID_READ>) {
 	const data: Data = held.data;
+	// Looked at only as something is pressed or asked: Pi takes what isn't read here for left over.
+	void data.homes;
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;
 	const host = useHost();
-	const { toasts, say, close } = useToasts();
 	const { set, marks, dialog, focused, kept, hinting, picked, selected, tool, ...state } = useGridState(grid);
 	const sector = data.sectors.some(({ id }) => id === state.sector) ? state.sector : CORE;
 	const { crews, away, hinted } = useCrews(data, hinting);
 	const { cards, cellViews, drawn, aside } = useShown(data, sector, { away, kept });
-	const scene = useScene({ data, edit, host, sector, selected, crews, tool }, say, set);
+	const scene = useScene({ data, edit, host, sector, selected, crews, tool }, set);
 	// Before the paint: a card is never drawn where the grid no longer has it.
 	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
 
@@ -127,7 +129,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 							tool={tool}
 						/>
 						{any ? <ZoomControls onFit={() => view.showAll()} onTidy={() => void hands.layout.tidy()} /> : null}
-						<Toasts onClose={close} toasts={toasts} />
+						<Toasts history={scene.history} onUndo={(step) => void steps.undo(step)} store={scene.toasts} />
 						<LargeCard id={focused} onClose={() => set.setFocused(undefined)} />
 					</div>
 					{activity ? <Activity onClose={onActivity} /> : null}

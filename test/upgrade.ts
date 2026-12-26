@@ -12,10 +12,13 @@ import {
 	BACKGROUND_CONTEXT as context,
 	ThingsList,
 	until,
+	Workspace,
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { Things } from "@earendil-works/pi-roam/v1/server";
+import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind } from "../contract.ts";
 import type { Root } from "../root.ts";
@@ -46,7 +49,8 @@ const { world } = (await import(join(helpers, "test", "kit.ts"))) as {
 	world: (t: TestServer) => Promise<Pick<World, "add" | "as" | "close" | "grid" | "home" | "owner" | "pi">>;
 };
 
-const { LibraryKind: LibraryThen } = (await import(join(helpers, "contract.ts"))) as {
+const { GridKind: GridThen, LibraryKind: LibraryThen } = (await import(join(helpers, "contract.ts"))) as {
+	GridKind: typeof GridKind;
 	LibraryKind: typeof LibraryKind;
 };
 
@@ -71,12 +75,29 @@ await w.as(async ({ edit }, ctx) => {
 	await edit.link({ a: note, b: ann }, ctx);
 	await edit.saveProtocol({ name: "Old crew", description: "", ids: [ann, bob, cid, note] }, ctx);
 });
+// And one whose sector was closed: its session is in Pi's Archive, and nothing says that it was on a grid.
+const gone = await w.as(({ edit }, ctx) => edit.openSector({ name: "Gone" }, ctx));
+const dan = await w.add("Dan", ["ok"], { sector: gone.id });
+await w.as(({ edit }, ctx) => edit.closeSector({ id: gone.id, discard: true }, ctx));
 // And a role of the person's own.
 const role = { id: "role-old", name: "Old role", brief: "As it was.", operator: false };
 await old.host.root(async (root) => {
 	const [row] = await listed(LibraryThen.name, w.pi, 1, root);
 	const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
 	await sure(withTicks(library, "edit")).putRole(role, root);
+}, context);
+// And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there.
+const solo = await old.host.root(async (root) => {
+	const things = await root.get(Things, {});
+	const by = { kind: "person", person: w.owner.person } as const;
+	const { workspace } = await makeWorkspace(
+		things,
+		SessionWorkspace,
+		{ workspace: w.pi, name: "Solo", input: {}, by },
+		root,
+	);
+	await makeThing(things, GridThen, { workspace, name: "Inside", input: {}, by }, root);
+	return workspace;
 }, context);
 /** Who sees the note: whoever is linked to it, before a note said so itself (0.12), and as it was since. */
 const scope = await w.as(async ({ read }, ctx) => {
@@ -98,7 +119,7 @@ let server = await old.restart(context);
 
 /** The things of a kind in a workspace, once there are `many`. */
 async function listed(kind: string, workspace: WorkspaceId, many: number, root: Root) {
-	const things = await root.get(ThingsList, { workspace, kind: kind as never, from: "" });
+	const things = await root.get(ThingsList, { workspace, kind: kind as never, from: "here" });
 	const { rows } = await until(things.list, (all) => all.rows.length === many, within(`${many} of ${kind}`, root));
 	return rows;
 }
@@ -126,6 +147,17 @@ assert.equal(
 if (was !== is) {
 	await isBroughtOver(was);
 }
+// The one in the session opens, there or, with a new id, beside that session; and it can be deleted.
+await server.host.root(async (root) => {
+	const place = was === is ? solo : w.pi;
+	const [inside] = await listed(GridKind.name, place, 1, root);
+	const { thing, name } = sure(inside);
+	assert.equal(name, "Inside");
+	const { read } = await gridAs(root, place, thing as never);
+	await until(read.sectors, (all) => all.length === 1, within("its sector", root));
+	await (await root.get(Things, {})).remove({ thing }, root);
+	await listed(GridKind.name, place, 0, root);
+}, context);
 await as(async ({ read }, ctx) => {
 	const agents = await until(read.agents, (all) => all.length === 3, within("the agents", ctx));
 	assert.deepEqual(
@@ -150,6 +182,14 @@ await as(async ({ read }, ctx) => {
 });
 // The task that was under way ends as if nothing had happened, and its answer goes to who asked.
 await talksOn(server, w.owner).heard(ann, /Did the second.*Second is back/su);
+
+// Brought back and used again, Dan can write to other sessions.
+await server.host.root(async (root) => {
+	const place = sure(withTicks(await root.get(Workspace, { workspace: w.home }), "move"));
+	await place.archiveWorkspace({ workspace: dan as string as WorkspaceId, archived: false }, root);
+}, context);
+await talksOn(server, w.owner).tell(dan, "Hello");
+await server.host.root((root) => listed(MessagesKind.name, dan as string as WorkspaceId, 0, root), context);
 
 // The role saved then is there as it was. The crew is put on again: all of it, where there is room.
 const crew = await server.host.root(async (root) => {

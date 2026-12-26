@@ -27,6 +27,7 @@ import {
 	LARGE,
 	member,
 	NOTE,
+	onMessage,
 	READER,
 	SELECTED,
 	STAGE,
@@ -169,7 +170,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await saved("roles", (all) => all.some(({ name }) => name === "Poet"));
 			// Its brief changed: the same role, not another of its name.
 			await h.fill(field("brief"), "Rhyme everything twice.");
-			await h.click(text(`${dialog("agent")} button`, "Save “Poet”"));
+			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
+			await h.says(dialog("replace"), "The brief it had is gone");
+			await h.key("Escape");
+			await h.gone(dialog("replace"));
+			assert.ok((await saved("roles", () => true)).some(({ brief }) => brief === "Rhyme everything."));
+			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
+			await h.click(submit("replace"));
 			const roles = await saved("roles", (all) => all.some(({ brief }) => brief === "Rhyme everything twice."));
 			assert.equal(roles.filter(({ name }) => name === "Poet").length, 1);
 			await h.key("Escape");
@@ -187,9 +194,17 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 				`js:[...document.querySelectorAll('[data-kurowire-library] ${tag}')].find((each) => each.textContent.includes(${JSON.stringify(words)}))?.querySelector("button")`;
 			await h.reach(deletes("Just Ann", "article"));
 			await h.click(deletes("Just Ann", "article"));
+			await h.says(dialog("delete"), "Agents, cells and notes that came from it stay");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			assert.ok((await saved("protocols", () => true)).some(({ name }) => name === "Just Ann"));
+			await h.click(deletes("Just Ann", "article"));
+			await h.click(submit("delete"));
 			await saved("protocols", (all) => all.every(({ name }) => name !== "Just Ann"));
 			await h.reach(deletes("Poet", "li"));
 			await h.click(deletes("Poet", "li"));
+			await h.says(dialog("delete"), "Agents that have it keep it");
+			await h.click(submit("delete"));
 			await saved("roles", (all) => all.every(({ name }) => name !== "Poet"));
 			// What comes with it has no way to go.
 			assert.equal(await h.count("[data-kurowire-library] button"), 0);
@@ -336,7 +351,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("removes an agent and puts it back by the word on it", async () => {
 			await onCard("Cy", "Remove Cy");
 			await h.gone(card("Cy"));
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Cy removed"));
 			await h.there(card("Cy"));
 			await h.click('[data-kurowire-toast] [aria-label="Dismiss"]');
 			await h.see(`${countOf("[data-kurowire-toast]")} <= 1`);
@@ -537,6 +552,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("is every grid when it is global: another project's shows it from its own list of them", async () => {
 			await h.menuOn(head("Style"));
 			await pick("global");
+			await h.says(dialog("scope"), "Every agent on every grid is told of it");
+			await h.key("Escape");
+			await h.gone(dialog("scope"));
+			await scopeOf("Style", "grid");
+			await h.menuOn(head("Style"));
+			await pick("global");
+			await h.click(submit("scope"));
 			await scopeOf("Style", "global");
 			await opens(blog);
 			assert.equal(await h.count(NOTE), 0);
@@ -586,6 +608,56 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await scopeOf("Style", "global");
 			await h.click(tag("Style"));
 			await pick("grid");
+			await h.click(submit("scope"));
+			await scopeOf("Style", "grid");
+			await blog.settled("pins", (all) => all.length === 0);
+		});
+		it("asks as it is undone and done again, too", async () => {
+			await h.calm();
+			await h.click(tag("Style"));
+			await pick("global");
+			await h.click(submit("scope"));
+			await scopeOf("Style", "global");
+			await h.gridKey("z", { meta: true });
+			await scopeOf("Style", "grid");
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.says(dialog("scope"), "Every agent on every grid is told of it");
+			await h.key("Escape");
+			await h.gone(dialog("scope"));
+			await scopeOf("Style", "grid");
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.click(submit("scope"));
+			const [style] = await w.settled("pins", (all) => all.some(({ scope }) => scope === "global"));
+			const { thing, kind } = sure(style);
+			await blog.as(({ edit }, ctx) =>
+				edit.pin({ thing, kind, name: "Style", sector: "core", w: 300, h: 300 }, ctx),
+			);
+			for (const way of ["Escape", "yes"]) {
+				await h.gridKey("z", { meta: true });
+				await h.says(dialog("scope"), "a grid in another project");
+				await scopeOf("Style", "global");
+				await (way === "Escape" ? h.key("Escape") : h.click(submit("scope")));
+				await h.gone(dialog("scope"));
+			}
+			await scopeOf("Style", "grid");
+			await blog.settled("pins", (all) => all.length === 0);
+			// The other way round: it was global, and is made this grid's again.
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.click(submit("scope"));
+			await scopeOf("Style", "global");
+			await h.click(tag("Style"));
+			await pick("grid");
+			await scopeOf("Style", "grid");
+			await h.gridKey("z", { meta: true });
+			await h.says(dialog("scope"), "Every agent on every grid is told of it");
+			await h.click(submit("scope"));
+			await scopeOf("Style", "global");
+			await blog.as(({ edit }, ctx) =>
+				edit.pin({ thing, kind, name: "Style", sector: "core", w: 300, h: 300 }, ctx),
+			);
+			await h.gridKey("z", { meta: true, shift: true });
+			await h.says(dialog("scope"), "a grid in another project");
+			await scopeOf("Style", "global");
 			await h.click(submit("scope"));
 			await scopeOf("Style", "grid");
 			await blog.settled("pins", (all) => all.length === 0);
@@ -903,6 +975,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there("[data-kurowire-working]");
 			await h.menuOn(`${CELL} header button`);
 			await h.choose("Stop the cell");
+			await h.click(submit("stop"));
 			await h.gone("[data-kurowire-working]");
 		});
 		it("edits one of it, which can't be an operator there", async () => {
@@ -922,7 +995,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.menuOn(`${CELL} header`);
 			await h.choose("Remove it and its agents");
 			await w.settled("cells", (all) => all.length === 0);
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Team removed"));
 			await w.settled("cells", (all) => all.length === 1);
 			assert.notEqual((await w.agent("Ann")).cell, null);
 		});
@@ -970,7 +1043,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Enter");
 			await h.there("[data-kurowire-working]");
 			await menu("Aside", "Merge");
-			await h.says(dialog("merge"), "Busy is still working on it");
+			await h.says(dialog("merge"), "Busy is at work. Its run ends");
 			await h.key("Escape");
 			await h.gone(dialog("merge"));
 			await w.as(async ({ edit }, ctx) => edit.stop({ ids: [(await w.agent("Busy")).id] }, ctx));
@@ -1253,7 +1326,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const from = await h.at(head("Cy"));
 			await h.drag(from, [await h.at(`${CELL} ${member("Bob")}`)], { hold: 200 });
 			await isIn();
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Cy joined"));
 			await isOut();
 			await h.gridKey("z", { meta: true, shift: true });
 			await isIn();
@@ -1261,7 +1334,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${CELL} ${member("Cy")} [data-kurowire-menu]`);
 			await h.choose("Take out of its cell");
 			await isOut();
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Cy left"));
 			await isIn();
 			await h.gridKey("z", { meta: true, shift: true });
 			await isOut();

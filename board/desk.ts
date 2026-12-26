@@ -83,7 +83,8 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 			kind: each.kind,
 			branch: each.branch,
 			state: each.state,
-			report: each.report === null ? "" : `${each.report.state}: ${each.report.text}`,
+			// Who said it, and that it was said: what goes on there now isn't known here.
+			report: each.report === null ? "" : `${each.report.by} last said ${each.report.state}: ${each.report.text}`,
 		})),
 		notes: notesFor(board, me, globals, known),
 		cells: cellsFor(board, me),

@@ -160,7 +160,7 @@ export function moveCards(
 			const chosen = agents();
 			if (row !== undefined && row !== now().sector && chosen.length === placed.length) {
 				boxes.drop();
-				void steps.move(
+				steps.move(
 					chosen.map(({ id }) => id),
 					row,
 				);
@@ -230,7 +230,7 @@ export function pullOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 			const row = sectorUnder(released);
 			if (row !== undefined) {
 				if (row !== now().sector) {
-					void steps.move([agent.id], row);
+					steps.move([agent.id], row);
 				}
 				return;
 			}

@@ -8,6 +8,7 @@ import { isBuiltIn, ownFirst } from "../library.ts";
 import styles from "../protocols.module.css";
 import { NAME_MAX, type Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
+import { DeleteSaved } from "./delete.tsx";
 import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
 
 export function ProtocolsDialog({
@@ -29,6 +30,7 @@ export function ProtocolsDialog({
 		<Frame
 			name={save ? "save-protocol" : "protocols"}
 			onClose={onClose}
+			rests={!save}
 			title={save ? "Save as protocol" : "Protocols"}
 			wide={!save}
 		>
@@ -64,15 +66,12 @@ function Gallery({
 	const { acts, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const [applying, setApplying] = useState<string>();
-	const apply = async (id: string) => {
-		setApplying(id);
-		let first: string | undefined;
-		const done = await run(async (edit, ctx) => {
-			const { agents } = await edit.applyProtocol({ protocol: id, sector }, ctx);
-			first = agents[0]?.id;
-		});
+	const [deleting, setDeleting] = useState<Protocol>();
+	const apply = async (plan: Protocol) => {
+		setApplying(plan.id);
+		const first = await acts.putOn(plan, sector, (call) => run(call));
 		setApplying(undefined);
-		if (!done) {
+		if (first === undefined) {
 			return;
 		}
 		if (isEmpty) {
@@ -83,6 +82,10 @@ function Gallery({
 	};
 	return (
 		<>
+			<p className={shared.muted}>
+				A press puts one in this sector, beside what is there, and Undo takes it off again. Its agents wait until
+				you write to one of them.
+			</p>
 			<div className={styles.gallery}>
 				{ownFirst(protocols).map((plan) => (
 					<article className={styles.plan} key={plan.id}>
@@ -91,7 +94,7 @@ function Gallery({
 							className={styles.planPress}
 							data-kurowire-protocol={plan.name}
 							disabled={pending}
-							onClick={() => void apply(plan.id)}
+							onClick={() => void apply(plan)}
 							type="button"
 						>
 							<Sketch plan={plan} />
@@ -99,8 +102,8 @@ function Gallery({
 							<span>{plan.description}</span>
 						</button>
 						{isBuiltIn(plan.id) || onRemove === undefined ? null : (
-							<button className={shared.textButton} onClick={() => onRemove(plan.id)} type="button">
-								Delete
+							<button className={shared.textButton} onClick={() => setDeleting(plan)} type="button">
+								Delete…
 							</button>
 						)}
 					</article>
@@ -111,6 +114,18 @@ function Gallery({
 					Save this sector as one…
 				</Button>
 			</Actions>
+			{deleting === undefined ? null : (
+				<DeleteSaved
+					isThere={protocols.some(({ id }) => id === deleting.id)}
+					name={deleting.name}
+					onClose={() => setDeleting(undefined)}
+					onYes={() => {
+						setDeleting(undefined);
+						onRemove?.(deleting.id);
+					}}
+					what="protocol"
+				/>
+			)}
 		</>
 	);
 }

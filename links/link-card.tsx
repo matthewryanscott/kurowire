@@ -26,13 +26,12 @@ export function LinkCard({
 			</strong>
 			<Between link={link} />
 			<div className={shared.actions}>
-				<Button density="compact" hierarchy="tertiary" onClick={onClose}>
+				<Button hierarchy="tertiary" onClick={onClose}>
 					Close
 				</Button>
 				{mayEdit ? (
 					<Button
 						data-kurowire-cut=""
-						density="compact"
 						hierarchy="secondary"
 						onClick={() => {
 							onClose();
