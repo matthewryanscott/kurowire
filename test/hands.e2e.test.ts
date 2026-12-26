@@ -1525,12 +1525,14 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await w.share(mo, "editor");
 			await h.click("[data-kurowire-more]");
 			await h.choose("Grid settings");
+			await h.click("[data-kurowire-told]");
 			await h.click("[data-kurowire-own-words]");
 			await h.write(" And mine.");
 			await h.there("[data-kurowire-save-words]");
 			await w.share(mo, "viewer");
 			await h.gone("[data-kurowire-save-words]");
 			assert.equal(await h.js(`document.querySelector("[data-kurowire-own-words]").readOnly`), true);
+			await h.click(text(`${dialog("told")} button`, "Back"));
 			await h.click(text(`${dialog("settings")} button`, "Done"));
 			await h.gone(dialog("settings"));
 			assert.equal(await w.settled("ownWords"), "Answer in German.");

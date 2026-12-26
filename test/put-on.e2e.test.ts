@@ -530,6 +530,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			const asked = async () => {
 				await h.click("[data-kurowire-more]");
 				await h.choose("Grid settings");
+				await h.reach("[data-kurowire-delete-grid]");
 				await h.click("[data-kurowire-delete-grid]");
 				await h.there(submit("delete"));
 			};
@@ -677,6 +678,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.gone('[role="dialog"]');
 			// The old one goes from its own page.
 			await h.page.open(targetPath([w.pi, w.home, solo], { kind: "thing", workspace: solo, thing }));
+			await h.reach("[data-kurowire-delete-grid]");
 			await h.click("[data-kurowire-delete-grid]");
 			await h.there("[data-kurowire-confirm]");
 			await h.shot("in-session-delete");

@@ -313,17 +313,6 @@
 	padding-block-start: 20px;
 	border-block-start: 1px solid var(--line);
 }
-/* What agents are told beside what they may do: neither stands under the other's end. */
-.columns {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 40px;
-}
-@media (width < 860px) {
-	.columns {
-		grid-template-columns: 1fr;
-	}
-}
 .settings h3 {
 	margin: 0 0 -9px;
 	font: var(--semantic-typography-ui-primary);

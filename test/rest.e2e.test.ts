@@ -108,16 +108,14 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-unfreeze]");
 			await w.settled("settings", ({ frozen }) => !frozen);
 		});
-		it("shows what agents are told in its settings, Kurowire's to read and one's own to write", async () => {
-			const own = "[data-kurowire-own-words]";
-			const foot = (words: string) => text(`${dialog("settings")} button`, words);
+		it("shows what agents are told behind a row of its settings, Kurowire's to read and one's own to write", async () => {
+			const [row, own, told] = ["[data-kurowire-told]", "[data-kurowire-own-words]", dialog("told")];
 			await h.click("[data-kurowire-more]");
 			await h.choose("Grid settings");
-			// All three are in view in a window of a laptop's height, one's own to the end.
-			const end = await h.js<number>(
-				`document.querySelector("[data-kurowire-save-words]").getBoundingClientRect().bottom`,
-			);
-			assert.ok(end < 700, `it ends at ${end}`);
+			await h.says(row, "Their system prompt");
+			await h.says(row, "Nothing of yours yet");
+			await h.click(row);
+			await h.says(told, "The system prompt of every agent on this grid");
 			await h.click("[data-kurowire-text] summary");
 			await h.says("[data-kurowire-text]", "Only operators");
 			await h.says("[data-kurowire-text]", "You are an operator");
@@ -129,11 +127,24 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await w.settled("ownWords", (words) => words === "Answer in German.");
 			await h.click("[data-kurowire-undo-words]");
 			await w.settled("ownWords", (words) => words === "");
-			// What isn't saved yet isn't lost by the way out.
+			// Escape leads back to the settings, with what isn't saved yet.
 			await h.click(own);
 			await h.write("Run the tests.");
-			await h.click(foot("Save and close"));
+			await h.key("Escape");
+			await h.gone(told);
+			await h.says(row, "Not saved yet");
+			await h.click(row);
+			assert.equal(await h.js(`document.querySelector("${own}").value`), "Run the tests.");
+			await h.click(text(`${told} button`, "Back"));
+			await h.gone(told);
+			await h.click(text(`${dialog("settings")} button`, "Save and close"));
 			await w.settled("ownWords", (words) => words === "Run the tests.");
+			await h.gone(dialog("settings"));
+			// The guardrails stand first, and the row says that there is something of one's own.
+			await h.click(text("[data-kurowire-welcome] button", "Guardrails"));
+			await h.says(row, "With your text");
+			assert.match(await h.words(dialog("settings")), /^Grid settings\s*Guardrails/u);
+			await h.key("Escape");
 			await h.gone(dialog("settings"));
 			// It is nowhere but there.
 			await h.click(text("[data-kurowire-welcome] button", "Spawn a single agent"));

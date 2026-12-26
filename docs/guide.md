@@ -66,7 +66,7 @@ dock's **…** menu under **Grid settings**:
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
-**What agents are told** stands there too. Every agent on the grid reads three texts, in this order: Kurowire's own, which you
+**What agents are told…**, further down there, is their system prompt. Every agent on the grid reads three texts, in this order: Kurowire's own, which you
 can read and nobody can change; its role; and yours, a text you write for all agents on this grid. They read yours from
 their next step. It is a request like any other of yours: tools, limits and guardrails stay as they are. Empty it to take
 it back. Protocols don't carry it, and no agent can change it.

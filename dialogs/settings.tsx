@@ -1,4 +1,4 @@
-// The grid's settings: what its agents are told, how far they may go by themselves, and how this person sees it.
+// The grid's settings: how far its agents may go by themselves, what they are told, and how this person sees it.
 
 import { Button, Input, Modal } from "@earendil-works/elanor-react";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { setNeon, useNeon } from "../look.ts";
 import type { Settings } from "../shapes.ts";
 import styles from "./dialogs.module.css";
 import { Frame, Refusal, Toggle, useCalls } from "./frame.tsx";
-import { Told } from "./told.tsx";
+import { ToldRow } from "./told.tsx";
 
 export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 	const { data, acts, mayEdit } = useKurowire();
@@ -23,57 +23,55 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 	const mayDelete = useDeleteGrid() !== undefined;
 	const set = (change: Partial<Settings>) => void run((edit, ctx) => edit.setSettings(change, ctx), { stay: true });
 	return (
-		<Frame name="settings" onClose={onClose} title="Grid settings" wide={true}>
+		<Frame name="settings" onClose={onClose} title="Grid settings">
 			<div className={styles.form}>
-				<div className={styles.columns}>
-					<Told draft={draft} onDraft={setDraft} run={run} />
-					<div>
-						{mayEdit ? <Guardrails onChange={set} settings={data.settings} /> : null}
-						<section className={styles.settings}>
-							<h3>Only for you, on this device</h3>
-							<Toggle
-								checked={neon}
-								hint="A dark grid with uplinks that glow."
-								label="Neon theme"
-								name="neon"
-								onChange={setNeon}
-							/>
-							<Toggle
-								checked={collapsed}
-								hint="Cards say how their agents do instead of showing the conversation. Any card still opens by itself (C)."
-								label="Collapse every agent"
-								name="collapsed"
-								onChange={acts.collapseAll}
-							/>
-						</section>
-						{mayDelete ? (
-							<section className={styles.settings}>
-								<h3>The grid itself</h3>
-								<Button
-									data-kurowire-delete-grid=""
-									hierarchy="secondary"
-									onClick={() => acts.open({ kind: "deleteGrid" })}
-									semantic="negative"
-								>
-									Delete this grid…
-								</Button>
-							</section>
-						) : null}
-					</div>
+				{mayEdit ? <Guardrails onChange={set} settings={data.settings} /> : null}
+				<ToldRow draft={draft} error={error} onDraft={setDraft} run={run} />
+				<section className={styles.settings}>
+					<h3>Only for you, on this device</h3>
+					<Toggle
+						checked={neon}
+						hint="A dark grid with uplinks that glow."
+						label="Neon theme"
+						name="neon"
+						onChange={setNeon}
+					/>
+					<Toggle
+						checked={collapsed}
+						hint="Cards say how their agents do instead of showing the conversation. Any card still opens by itself (C)."
+						label="Collapse every agent"
+						name="collapsed"
+						onChange={acts.collapseAll}
+					/>
+				</section>
+				{mayDelete ? (
+					<section className={styles.settings}>
+						<h3>The grid itself</h3>
+						<Button
+							data-kurowire-delete-grid=""
+							hierarchy="secondary"
+							onClick={() => acts.open({ kind: "deleteGrid" })}
+							semantic="negative"
+						>
+							Delete this grid…
+						</Button>
+					</section>
+				) : null}
+				<div className={styles.foot}>
+					<Refusal error={error} />
+					<Modal.Actions>
+						<Button
+							hierarchy="primary"
+							onClick={() =>
+								draft === undefined
+									? onClose()
+									: void run((edit, ctx) => edit.setOwnWords({ text: draft.trim() }, ctx))
+							}
+						>
+							{draft === undefined ? "Done" : "Save and close"}
+						</Button>
+					</Modal.Actions>
 				</div>
-				<Refusal error={error} />
-				<Modal.Actions>
-					<Button
-						hierarchy="primary"
-						onClick={() =>
-							draft === undefined
-								? onClose()
-								: void run((edit, ctx) => edit.setOwnWords({ text: draft.trim() }, ctx))
-						}
-					>
-						{draft === undefined ? "Done" : "Save and close"}
-					</Button>
-				</Modal.Actions>
 			</div>
 		</Frame>
 	);

@@ -1,7 +1,7 @@
-// What agents are told, in the grid's settings: Kurowire's own text to read, and the person's to write. Kurowire's can't be
+// What agents are told, their system prompt, behind a row in the grid's settings: Kurowire's own text to read, and the person's to write. Kurowire's can't be
 // changed by anybody: agents work together by it, and it is another one with another version.
 
-import { Button, TextArea } from "@earendil-works/elanor-react";
+import { Button, Modal, TextArea } from "@earendil-works/elanor-react";
 import { agentKind } from "@earendil-works/pi-roam/v1";
 import { useThing } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useState } from "react";
@@ -12,7 +12,7 @@ import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { OWN_WORDS_MAX } from "../shapes.ts";
 import settings from "./dialogs.module.css";
-import type { useCalls } from "./frame.tsx";
+import { Frame, Refusal, type useCalls } from "./frame.tsx";
 import styles from "./told.module.css";
 
 type Run = ReturnType<typeof useCalls>["run"];
@@ -21,35 +21,70 @@ const OWN = ["ownWords"] as const;
 
 interface Writes {
 	readonly run: Run;
+	/** Why the last of its calls was refused. */
+	readonly error: string | undefined;
 	/** What the person wrote and didn't save yet; `undefined`: nothing. */
 	readonly draft: string | undefined;
 	readonly onDraft: (draft: string | undefined) => void;
 }
 
-/** The three parts of it, in the order agents read them. */
-export function Told(writes: Writes) {
+/** A row in the settings that says whether something of the person's own is in it, and opens it over them. */
+export function ToldRow(writes: Writes) {
 	const { grid, workspace } = useKurowire();
+	const [isOpen, setOpen] = useState(false);
 	// Read here alone: the grid itself has no use for it.
 	const hold = useThing(GridKind, workspace, grid as never, OWN);
+	if (hold.kind !== "ready") {
+		return null;
+	}
+	const { ownWords } = hold.held.data;
+	const own = ownWords === "" ? "Nothing of yours yet" : "With your text";
 	return (
-		<section className={settings.settings} data-kurowire-told="">
-			<h3>What agents are told</h3>
-			<p className={shared.muted}>Every agent on this grid reads three texts, in this order.</p>
-			<ol className={styles.parts}>
-				<Part name="Kurowire's text" tag="Read only">
-					<p>
-						How the grid works and what the tools do. Agents need it to work together, so nobody can change it.
-					</p>
-					<KurowireText />
-				</Part>
-				<Part name="The agent's role">
-					<p>Each agent's own. You pick or write it where you spawn or edit the agent.</p>
-				</Part>
-				<Part name="Yours" tag="For every agent here">
-					{hold.kind === "ready" ? <Own {...writes} saved={hold.held.data.ownWords} /> : null}
-				</Part>
-			</ol>
+		<section className={settings.settings}>
+			<button className={styles.row} data-kurowire-told="" onClick={() => setOpen(true)} type="button">
+				<span>
+					What agents are told…
+					<small>Their system prompt. You can add a text of your own.</small>
+				</span>
+				<span className={styles.tag} data-has-own={ownWords === "" ? undefined : ""}>
+					{writes.draft === undefined ? own : "Not saved yet"}
+				</span>
+			</button>
+			{isOpen ? <Told {...writes} onClose={() => setOpen(false)} saved={ownWords} /> : null}
 		</section>
+	);
+}
+
+/** The three parts of it, in the order agents read them. What is typed stays with the settings, under it. */
+function Told({ onClose, ...own }: Writes & { readonly saved: string; readonly onClose: () => void }) {
+	return (
+		<Frame name="told" onClose={onClose} title="What agents are told">
+			<div className={settings.form}>
+				<p className={shared.muted}>
+					The system prompt of every agent on this grid. It is made of three texts, in this order.
+				</p>
+				<ol className={styles.parts}>
+					<Part name="Kurowire's text" tag="Read only">
+						<p>
+							How the grid works and what the tools do. Agents need it to work together, so nobody can change it.
+						</p>
+						<KurowireText />
+					</Part>
+					<Part name="The agent's role">
+						<p>Each agent's own. You pick or write it where you spawn or edit the agent.</p>
+					</Part>
+					<Part name="Yours" tag="For every agent here">
+						<Own {...own} />
+					</Part>
+				</ol>
+				<Refusal error={own.error} />
+				<Modal.Actions>
+					<Button hierarchy="primary" onClick={onClose}>
+						Back
+					</Button>
+				</Modal.Actions>
+			</div>
+		</Frame>
 	);
 }
 
@@ -84,7 +119,7 @@ function KurowireText() {
 }
 
 /** The person's own, written once they say so: every agent here reads it. */
-function Own({ saved, run, draft, onDraft }: Writes & { readonly saved: string }) {
+function Own({ saved, run, draft, onDraft }: Omit<Writes, "error"> & { readonly saved: string }) {
 	const { mayEdit } = useKurowire();
 	/** What it was before it was saved here. */
 	const [before, setBefore] = useState<string>();
