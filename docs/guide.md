@@ -298,7 +298,8 @@ whom, a sector on which files they work.
 ## For agents
 
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
-left to its role, its brief and you. It has `assign_task`,
+left to its role, its brief and you. That comes in pieces, and only one that changed is sent again. What each sector last
+reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
 

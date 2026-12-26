@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { type EpochMs, type KindName, sessionOf, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { gaps } from "../.agents/skills/verify-kurowire/scripts/map.ts";
 import { agentOf, type Board, checkRoom, emptyBoard, joined, notesOf, reached, voiceOf } from "../board.ts";
-import { askedOf, asOne, briefing } from "../briefing.ts";
+import { askedOf, asOne, briefing, PIECES } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
@@ -919,7 +919,39 @@ describe("a sector's report, as agents are told of it", () => {
 			agents: [agent("Boss", { operator: true })],
 			sectors: [{ ...sure(empty.sectors[0]), report: said }],
 		};
-		assert.match(briefing(sure(deskOf(on, id("Boss"))), "grid"), /- Core: Sill last said review: 2 things to fix/u);
+		const desk = sure(deskOf(on, id("Boss")));
+		assert.equal(sure(desk.sectors[0]).report, "Sill last said review: 2 things to fix");
+		// It is looked up: told, each one would have all sectors sent again.
+		assert.match(briefing(desk, "grid"), /what each last reported is in scripts \(roster\):\n- Core$/u);
+	});
+});
+
+describe("what an agent is told", () => {
+	const on = board(agent("Boss", { operator: true }), agent("Ann"));
+	const told = (now: Board, who: string) => {
+		const desk = sure(deskOf(now, id(who)));
+		return new Map(PIECES.map(({ key, text }) => [key, text(desk, "grid")]));
+	};
+	/** The pieces that are other ones for `who` once the grid is `now`. */
+	const renewed = (now: Board, who = "Boss") => {
+		const [before, after] = [told(on, who), told(now, who)];
+		return [...after].flatMap(([key, text]) => (before.get(key) === text ? [] : [key]));
+	};
+
+	it("comes in pieces, and what changes on the grid renews the one that tells of it", () => {
+		assert.equal(new Set(PIECES.map(({ key }) => key)).size, PIECES.length);
+		const said = { text: "Half of it", state: "working" as const, progress: null, by: "Ann", at: 1 as EpochMs };
+		const [core] = on.sectors;
+		assert.deepEqual(renewed({ ...on, sectors: [{ ...sure(core), report: said }] }), []);
+		assert.deepEqual(renewed({ ...on, agents: [...on.agents, agent("Bob")] }), ["kurowire_agents"]);
+		assert.deepEqual(renewed(withLink(on, id("Boss"), id("Ann"), "person"), "Ann"), ["kurowire_agents"]);
+		assert.deepEqual(renewed({ ...on, pins: [] }), ["kurowire_notes"]);
+		const side = { ...sure(core), id: "side", name: "Side" };
+		assert.deepEqual(renewed({ ...on, sectors: [...on.sectors, side] }), ["kurowire_place", "kurowire_sectors"]);
+		const set = (change: Partial<Board["settings"]>) => ({ ...on, settings: { ...on.settings, ...change } });
+		assert.deepEqual(renewed(set({ frozen: true })), ["kurowire_frozen"]);
+		// How many there may be stands with who there is.
+		assert.deepEqual(renewed(set({ maxAgents: 6 })), ["kurowire_agents"]);
 	});
 });
 

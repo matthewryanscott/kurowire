@@ -39,6 +39,30 @@ const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: 
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
 
 describe("an operator's tools", () => {
+	it("are told again only of what changed: nothing for a report, the agents for one more", async () => {
+		const id = await w.add("Boss", ["One.", "Two.", "Three."], { operator: true });
+		const ann = await w.add("Ann", ["ok"]);
+		/** The pieces Pi has sent it so far, in turn, once it said `last`. */
+		const sent = async (last: RegExp) => {
+			await w.heard(id, last);
+			const entries = JSON.parse(await w.entriesIn(id)) as {
+				model?: { role: string; sections?: Record<string, string | null> }[];
+			}[];
+			return entries
+				.flatMap(({ model = [] }) => model.filter(({ role }) => role === "system"))
+				.flatMap(({ sections = {} }) => Object.keys(sections).filter((key) => key.startsWith("kurowire")));
+		};
+		const first = ["kurowire", "kurowire_operator", "kurowire_agents", "kurowire_sectors"];
+		await w.tell(id, "Go");
+		assert.deepEqual(await sent(/One\./u), first);
+		await asAgent(ann, (use, ctx) => use.report({ text: "Half of it", state: "working" }, ctx));
+		await w.tell(id, "Go on");
+		assert.deepEqual(await sent(/Two\./u), first);
+		await w.add("Bob", ["ok"]);
+		await w.tell(id, "Go on");
+		assert.deepEqual(await sent(/Three\./u), [...first, "kurowire_agents"]);
+	});
+
 	it("say who is there: roster, check", async () => {
 		const id = await boss();
 		await w.add("Ann", ["ok"], { role: "Builder" });
