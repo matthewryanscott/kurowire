@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import type { Point } from "../geometry.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { CARD, card, dialog, found, STAGE, sectorRow, text } from "./elements.ts";
+import { CARD, card, composer, dialog, found, member, STAGE, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -189,6 +190,26 @@ describe("coming to a sector", { skip: BROWSER_SKIP }, () => {
 		await toSide();
 		await inSight("Bob", "Cid");
 	});
+	it("still shows somebody where the activity was opened meanwhile, and there is less room", async () => {
+		await add("Bob", 0, 0);
+		await add("Cid", 4000, 0);
+		await toSide();
+		await inSight("Bob", "Cid");
+		await h.click(card("Bob"));
+		await h.gridKey("@", { shift: true });
+		await nap(500);
+		// To the right edge, with a little more than half of it in view.
+		const [stage, bob] = [await h.box(STAGE), await h.box(card("Bob"))];
+		await h.wheel(await h.bare(), { right: bob.left - (stage.right - bob.width * 0.6) });
+		await nap(400);
+		await toCore();
+		await h.click("[data-kurowire-activity]");
+		await h.there("[data-kurowire-activity-panel]");
+		await toSide();
+		await inSight("Bob", "Cid");
+		await h.click("[data-kurowire-activity]");
+		await h.gone("[data-kurowire-activity-panel]");
+	});
 	it("is asked for from the sidebar while another page is open", async () => {
 		await add("Bob", 4000, 2000);
 		await w.makeSession("Solo");
@@ -267,6 +288,105 @@ describe("coming to a sector", { skip: BROWSER_SKIP }, () => {
 		await h.page.open(addressOf(w));
 		await inSight("Bob");
 		assert.equal(sure((await w.agents()).find((each) => each.name === "Bob")).x, 7000);
+	});
+	it("wrote no error to the page", () => noErrors(h));
+});
+
+describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	const boxOf = (name: string) => `${card(name)} [data-composer-field]`;
+	const isWriting = (name: string) => `${found(composer(name))} === document.activeElement`;
+	/** As one does in a field with something in it. On the grid that takes everybody off it. */
+	const writesAnew = async (words: string) => {
+		await h.key("a", { meta: true });
+		await h.key("Backspace");
+		for (const letter of words) {
+			await h.key(letter);
+		}
+	};
+	const isWritten = async (name: string, words: string) => {
+		await h.see(isWriting(name));
+		await h.see(`${found(composer(name))}.textContent.trim() === ${JSON.stringify(words)}`);
+		assert.equal((await w.agents()).length, 3);
+		assert.equal(await h.count("[data-kurowire-dialog]"), 0);
+		await writesAnew("");
+		await h.gridKey("Escape");
+	};
+	/**
+	 * Presses at `at` as the view comes back to agent `name`, stands almost still, and draws no conversation yet. Whether
+	 * that came in time.
+	 */
+	const pressesAsItComes = async (name: string, at: Point) => {
+		await h.wheel(await h.bare(), { right: 6000 });
+		await h.see(`document.querySelector('${card(name)} [data-shows]').dataset.shows === "kept"`);
+		await nap(500);
+		await h.js(`(() => {
+			window.pressed = undefined;
+			document.addEventListener("pointerdown", ({ target }) => {
+				window.pressed = target.closest("[data-kurowire-card]")?.querySelector("[data-shows]")?.dataset.shows;
+			}, { capture: true, once: true });
+		})()`);
+		const there = sure(places.get(name));
+		await h.gridKey("!", { shift: true });
+		await h.see(`Math.abs(document.querySelector('${card(name)}').getBoundingClientRect().left - ${there}) < 3`);
+		await h.point(at);
+		return (await h.js<string | undefined>("window.pressed")) === "kept";
+	};
+	/** Where the cards stand once all are in view. */
+	const places = new Map<string, number>();
+
+	before(async () => {
+		d = await desk();
+		({ h, w } = d);
+		await w.add("Ann", ["Done."], { x: 0, y: 0 });
+		await w.add("Bob", ["Done."], { x: 520, y: 0 });
+		const cid = await w.add("Cid", ["Done."], { x: 1200, y: 0 });
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Pair", members: [cid] }, ctx));
+		await h.there(member("Cid"));
+		await h.fit();
+		await h.click(member("Cid"));
+		await h.fit();
+		for (const name of ["Ann", "Cid"]) {
+			await h.there(composer(name));
+			await nap(400);
+			places.set(name, (await h.box(card(name))).left);
+		}
+		await h.gridKey("Escape");
+	});
+	after(() => d?.close());
+
+	it("go into it though the view still moves and it isn't drawn yet, on a card and in a cell", async () => {
+		for (const name of ["Ann", "Cid"]) {
+			const { left, top, width, height } = await h.box(boxOf(name));
+			const at = { x: left + width / 2, y: top + height / 2 };
+			let inTime = 0;
+			for (let tries = 0; tries < 8 && inTime < 2; tries++) {
+				inTime += (await pressesAsItComes(name, at)) ? 1 : 0;
+				await writesAnew("hi");
+				await isWritten(name, "hi");
+			}
+			assert.equal(inTime, 2, `the view of ${name} was at rest each time: it proves nothing`);
+		}
+	});
+	it("are the grid's where it wasn't the box that was pressed", async () => {
+		const [box, all] = [await h.box(boxOf("Ann")), await h.box(card("Ann"))];
+		const at = { x: all.left + all.width / 2, y: box.top - 40 };
+		await pressesAsItComes("Ann", at);
+		await nap(700);
+		assert.equal(await h.js(isWriting("Ann")), false);
+		await h.key("a", { meta: true });
+		await h.there(`${card("Bob")}[data-selected]`);
+		await h.gridKey("Escape");
+	});
+	it("go into it though the page is slow, and gives it the caret late", async () => {
+		await h.js(`document.addEventListener("mousedown", () => {
+			for (const until = performance.now() + 900; performance.now() < until; );
+		}, { capture: true, once: true })`);
+		await h.click(composer("Bob"));
+		await writesAnew("slowly");
+		await isWritten("Bob", "slowly");
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

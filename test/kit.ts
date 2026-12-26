@@ -37,6 +37,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind } from "../contract.ts";
+import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
 import type { Agent, Task } from "../shapes.ts";
 import { edit as change } from "../store.ts";
@@ -368,20 +369,34 @@ export async function world(
 	};
 }
 
-/** `more`: other plugins to have there. `provider`: another scripted one than Pi's own (`modelsNamed`). */
+/**
+ * `more`: other plugins to have there. `provider`: another scripted one than Pi's own (`modelsNamed`). `idleMs`: how long
+ * a session's worker that does nothing stays. `changed`: what is another way in the plugin's files, to break it.
+ */
 export async function kurowireServer({
 	more = [],
 	provider,
+	idleMs = 60_000,
+	changed = [],
 }: {
 	readonly more?: readonly string[];
 	readonly provider?: string;
+	readonly idleMs?: number;
+	readonly changed?: readonly { readonly file: string; readonly from: string; readonly to: string }[];
 } = {}): Promise<{ t: TestServer; plugin: string; close: () => Promise<void> }> {
 	const plugin = await pluginCopy();
+	await inTurn(changed, async ({ file, from, to }) => {
+		const text = await readFile(join(plugin, file), "utf8");
+		if (!text.includes(from)) {
+			throw new Error(`${file} says nothing like: ${from}`);
+		}
+		await writeFile(join(plugin, file), text.replace(from, to));
+	});
 	const given =
 		provider === undefined
 			? { plugins: [plugin, TEST_MODEL_PROVIDER, ...more] }
 			: { plugins: [plugin, ...more], shipped: [provider] };
-	const t = await testServer({ ...given, idleMs: 60_000 }, context);
+	const t = await testServer({ ...given, idleMs }, context);
 	return {
 		t,
 		plugin,

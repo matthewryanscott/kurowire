@@ -10,7 +10,6 @@ import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { callsAnswer } from "@earendil-works/pi-roam/v1/testing";
 import { type Named, PERSON, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
 import { Queue } from "../contract.ts";
-import { requestsOf } from "../deliver.ts";
 import { workOf } from "../ops/whose.ts";
 import { sure } from "../sure.ts";
 import { runNow } from "../transcript.ts";
@@ -373,6 +372,7 @@ describe("what an operator's stop leaves as it is", () => {
 			assign([{ to: "Bob", title: "Part", details: "x" }]),
 			"Waiting for Bob.",
 			call("bash", { command: "sleep 50" }),
+			"Another port, then.",
 			"The whole of it.",
 		]);
 		await w.as(({ edit }, ctx) => edit.link({ a: ann, b: bob }, ctx));
@@ -381,13 +381,7 @@ describe("what an operator's stop leaves as it is", () => {
 		await gives(id, ann, "Mine");
 		await w.heard(ann, /\] Mine/u);
 		await asAgent(lead, (use, ctx) => use.message({ to: ann, text: "The port changed", call: "m1" }, ctx));
-		const part = await w.tasks((all) => all.find(({ title, state }) => title === "Part" && state === "done"));
-		await comesTrue(() =>
-			w.asServer(async (root) => {
-				const queue = await root.get(Queue, { session: ann });
-				return (await queue.stands({ requests: requestsOf(part).back }, root))[0]?.stand.kind === "waits";
-			}),
-		);
+		await w.tasks((all) => all.find(({ title, state }) => title === "Part" && state === "done"));
 		assert.deepEqual((await stops(id, ann)).stopped, ["Ann"]);
 		const said = await w.heard(ann, /The whole of it/u);
 		assert.match(said, /\[Stopped\] Boss stopped you at this/u);

@@ -127,10 +127,9 @@ describe("a task's answer", () => {
 	/** A run that read something at `at`, and ended with `words`; the next one began at `next`. */
 	const run = (at: number, said: string, next: number | null = null): Stand => ({
 		kind: "answered",
-		at,
+		spans: [{ from: at, to: next }],
 		words: said,
 		entry: at,
-		next,
 	});
 	/** What a task came to that was read in run `own`, by what its taker gave on: when, and how its answer stands. */
 	const came = (own: Stand | undefined, given: readonly (readonly [number, Stand | undefined])[] = []) =>
@@ -148,7 +147,7 @@ describe("a task's answer", () => {
 	});
 	it("is the one given once all its helpers' answers were read, theirs too", () => {
 		const asked = run(1, "asked Bob", 10);
-		assert.equal(words(came(asked, [[2, undefined]])), "waits");
+		assert.equal(words(came(asked, [[2, undefined]])), "out");
 		assert.equal(words(came(asked, [[2, { kind: "waits" }]])), "waits");
 		assert.equal(words(came(asked, [[2, run(20, "all done")]])), "all done");
 		// Read in another order than given, and one leads to another.

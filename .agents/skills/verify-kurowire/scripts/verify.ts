@@ -12,7 +12,7 @@ import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
 const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit
-       upgrade [commit…] | launch | do <step> [words…] | stop | clean`;
+       storm [rounds] [seed] | upgrade [commit…] | launch | do <step> [words…] | stop | clean`;
 
 /** Ends with what came of it: a pass is 0. */
 const ends = (good: boolean): never => process.exit(good ? 0 : 1);
@@ -69,6 +69,16 @@ function webkit(proof: string): boolean {
 	return status === 0;
 }
 
+/** Sends tasks by the dozen round between agents, `rounds` times; whether each came back right. */
+function storm(words: readonly string[]): boolean {
+	const { status } = spawnSync(process.execPath, [...NODE, join(SKILL, "scripts/storm.ts"), ...words], {
+		cwd: REPO,
+		stdio: "inherit",
+		env: environment({}),
+	});
+	return status === 0;
+}
+
 function list(): void {
 	for (const { id, title, tests: of } of features()) {
 		console.log(`${id}: ${title} (${of.length})`);
@@ -93,6 +103,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	prove: (words, pi) => ends(prove(words, pi)),
 	coverage: (_, pi) => ends(coverage(proofOf("coverage", pi), pi)),
 	webkit: (_, pi) => ends(webkit(proofOf("webkit", pi))),
+	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
 	launch,
 	do: tell,

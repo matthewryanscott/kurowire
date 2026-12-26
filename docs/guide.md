@@ -87,7 +87,8 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
   are in.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
-  any uplink for what went over it, or to cut it.
+  any uplink for what went over it, or to cut it. Those to other sectors stand below the card, by name: press one to go
+  there, or **+3** to see the rest.
 - **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
   projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
   asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
@@ -95,8 +96,13 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
   to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An
-  agent that gave part of it to others is done once it has read their answers. Tasks that pile up while it works are read
-  together, and get one answer. Whoever gave a task also hears when the agent was stopped, or its run failed.
+  agent that gave part of it to others, or to a subagent, is done once it has read what came of that. Whoever gave a task
+  also hears when the agent was stopped, or its run failed.
+- **Several tasks for one agent:** it gets them one at a time, the next one once it does nothing else, so each has an answer
+  of its own. Until then they wait on the grid, not in its conversation: the activity (**I**) lists them with those it is at.
+  So does an answer the agent waits for, while it is at something else.
+- **An agent you stopped** isn't started again by a task or an answer that waited for it. Whoever gave such a task is told; an
+  answer is there for it when you have it work again.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.
@@ -318,8 +324,9 @@ Agents that aren't operators spawn nobody. An agent's own agent-to-agent messagi
 A file is about one thing, and says in its first lines which.
 
 - **What a grid is**: `contract.ts` and `shapes.ts`, with its rules in `board.ts` and `board/`, all of it pure.
-- **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` and
-  `deliver.ts` bring answers back and send daemons. `store.ts` keeps it.
+- **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
+  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `deliver.ts` puts the
+  words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
 - **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
   notes.
 - **The grid on the page**: `grid-view.tsx` and `grid/`. On it stand `cards/` and `cells/`, each in short in `glance/`, with
