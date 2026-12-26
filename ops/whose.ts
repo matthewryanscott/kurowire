@@ -4,17 +4,18 @@
 import { idOf, type SessionId, ThingsList, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, AgentKind, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
-import { PERSON, type Talk, Tracing, tasksNamed, UNKNOWN, type Word } from "../board/matters.ts";
+import { PERSON, STOPPED, type Talk, Tracing, tasksNamed, UNKNOWN, type Word } from "../board/matters.ts";
 import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { mainOf } from "../transcript.ts";
+import { stateOf } from "./settling.ts";
 
 type Key = SessionSummary["main"];
 
 /** A conversation at work. */
-interface Going {
+export interface Going {
 	readonly key: Key;
 	/** Its run's first entry; `undefined`: Pi didn't write it down. */
 	readonly first: number | undefined;
@@ -60,10 +61,15 @@ interface Entry {
 		readonly role: string;
 		readonly content: string | readonly Part[];
 		readonly timestamp: number;
+		readonly stopReason?: string;
 	}[];
 }
 
-export async function workOf(session: SessionId, root: Root): Promise<Work> {
+/** What session `session` does; `undefined`: it can't be asked, and does nothing, as one in Pi's archive. */
+export async function workOf(session: SessionId, root: Root): Promise<Work | undefined> {
+	if ((await stateOf(session, root)) !== "there") {
+		return;
+	}
 	const main = await mainOf(session, root);
 	const busy = await busyIn(session, root);
 	const looked = await Promise.all(
@@ -106,8 +112,8 @@ function saidText(content: string | readonly Part[], entry: Waiting["entry"]): s
 }
 
 const PAGE = 100;
-/** How many pages of a session are read to tell: further back, nobody can. */
-const PAGES = 30;
+/** How many pages of a session are read to tell, some seconds of them: further back, nobody can. */
+const PAGES = 1000;
 
 /** A session's conversations, read as far back as it takes to tell what its work began with. */
 class Talks {
@@ -117,6 +123,8 @@ class Talks {
 	readonly #talks = new Map<string, Talk>();
 	/** The oldest entry read of each. */
 	readonly #oldest = new Map<string, number>();
+	/** Those that go on with an input where they were read to: a run that was broken off right before it is over. */
+	readonly #startsWithInput = new Set<string>();
 	readonly #named = new Map<string, { readonly at: number; readonly mine: boolean }>();
 	#pages = 0;
 
@@ -170,7 +178,8 @@ class Talks {
 		const entries = items as readonly Entry[];
 		// What a subagent took over from the one it was forked from isn't its own.
 		const own = entries.filter(({ conversationId }) => String(conversationId) === key);
-		const words = own.map(wordOf).filter((word) => word !== undefined);
+		const { words, startsWithInput } = wordsOf(own, this.#startsWithInput.has(key));
+		this.#startsWithInput[startsWithInput ? "add" : "delete"](key);
 		this.#oldest.set(key, entries[0]?.id ?? 0);
 		this.#talks.set(key, {
 			words: [...words, ...(this.#talks.get(key)?.words ?? [])],
@@ -186,18 +195,61 @@ class Talks {
 	}
 }
 
-/** What an entry says that counts: something given to its conversation, or that one's last words on it. */
-function wordOf(entry: Entry): Word | undefined {
+/**
+ * What counts of a page of a conversation: what it was given, and where its runs ended. Pi writes no end for one that was
+ * stopped or failed: it is over where an input follows something broken off. `inputNext`: one follows this page.
+ */
+function wordsOf(entries: readonly Entry[], inputNext: boolean) {
+	const words: Word[] = [];
+	let broken: Word | undefined;
+	let startsWithInput: boolean | undefined;
+	const over = () => {
+		if (broken !== undefined) {
+			words.push(broken);
+			broken = undefined;
+		}
+	};
+	for (const entry of entries) {
+		const word = wordOf(entry);
+		if (word === "goes on") {
+			broken = undefined;
+			startsWithInput ??= false;
+		} else if (word?.from === null && word.text === BROKEN) {
+			broken = word;
+			startsWithInput ??= false;
+		} else if (word !== undefined) {
+			over();
+			words.push(word);
+			startsWithInput ??= word.from !== null;
+		}
+	}
+	if (inputNext) {
+		over();
+	}
+	return { words, startsWithInput: startsWithInput ?? inputNext };
+}
+
+/** The text of an end that may be none: a step that was broken off is tried again, unless its run is over. */
+const BROKEN = "";
+
+/** What an entry says that counts, or that its run goes on; `undefined`: nothing. */
+function wordOf(entry: Entry): Word | "goes on" | undefined {
 	const message = entry.model?.[0];
 	if (message === undefined) {
 		return undefined;
 	}
-	const { role, content, timestamp: at } = message;
+	const { role, content, stopReason, timestamp: at } = message;
+	const { id } = entry;
 	const text = saidText(content, entry);
 	if (role === "assistant") {
-		const isLast =
-			text.trim() !== "" && !(typeof content !== "string" && content.some(({ type }) => type === "toolCall"));
-		return isLast ? { id: entry.id, at, from: null, text } : undefined;
+		if (typeof content !== "string" && content.some(({ type }) => type === "toolCall")) {
+			return "goes on";
+		}
+		const isBroken = stopReason === "aborted" || stopReason === "error";
+		return { id, at, from: null, text: isBroken ? BROKEN : text || "Nothing." };
+	}
+	if (role === "toolResult") {
+		return isAborted(entry.data) ? { id, at, from: null, text: BROKEN } : "goes on";
 	}
 	const author = inputAuthor(entry);
 	switch (author?.kind) {
@@ -205,12 +257,18 @@ function wordOf(entry: Entry): Word | undefined {
 			return undefined;
 		case "person":
 		case "agent":
-			return { id: entry.id, at, from: author.kind, text };
+			return { id, at, from: author.kind, text };
 		case "plugin":
-			return { id: entry.id, at, from: "other", text };
+			return { id, at, from: text.startsWith(STOPPED) ? null : "other", text };
 		case "subagent":
-			return { id: entry.id, at, from: { answers: author.conversation }, text };
+			return { id, at, from: { answers: author.conversation }, text };
 		case "conversation":
-			return { id: entry.id, at, from: { by: author.conversation }, text };
+			return { id, at, from: { by: author.conversation }, text };
 	}
 }
+
+/** Whether a tool's result says that a stop ended it. */
+const isAborted = (data: unknown): boolean =>
+	((data as { readonly diagnostics?: readonly { readonly code?: string }[] } | null)?.diagnostics ?? []).some(
+		({ code }) => code === "aborted",
+	);

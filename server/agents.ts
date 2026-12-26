@@ -8,7 +8,7 @@ import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
 import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
-import { checkEnds, stopAll } from "../ops/ending.ts";
+import { callOffGiven, checkEnds, stopAll } from "../ops/ending.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
@@ -54,10 +54,15 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				}
 				await checkEnds(
 					actor,
+					board,
 					board.agents.filter(({ id }) => ids.includes(id)),
 					site.root,
 				);
-				return { works: await remove(site, ids, archive, actor.operator) };
+				const works = await remove(site, ids, archive, actor.operator);
+				if (actor.operator !== null) {
+					await callOffGiven(site, ids);
+				}
+				return { works };
 			}),
 		putBack: (args, ctx) => asked(ctx, async (site, actor) => ({ refused: await putBack(site, actor, args) })),
 		adopt: (args, ctx) =>

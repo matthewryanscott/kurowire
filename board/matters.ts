@@ -30,6 +30,8 @@ export type Named = ReadonlyMap<string, { readonly at: number; readonly mine: bo
 
 const TASK = /^\[Task (?<id>\w+)\]/u;
 const BACK = /^\[(?:Answer to|No answer to|Cancelled:) task (?<id>\w+):/u;
+/** What an agent is told once an operator has stopped it: what follows is something else. */
+export const STOPPED = "[Stopped]";
 /** Each answer of a batch, which comes as one input. */
 const BACK_TOGETHER = /^## \[(?:Answer to|No answer to|Cancelled:) task (?<id>\w+):/gmu;
 
@@ -78,8 +80,12 @@ export class Tracing {
 
 	/** Follows what the main conversation was on at `at`. */
 	moment(at: number): void {
-		const words = this.#talks.get(this.#main)?.words ?? [];
-		this.#stretch(this.#main, words.findLast((word) => word.at <= at)?.id ?? 0);
+		const { words, whole } = this.#talks.get(this.#main) ?? { words: [], whole: false };
+		const last = words.findLast((word) => word.at <= at);
+		// Before anybody said anything to it, it was on nothing.
+		if (last !== undefined || !whole) {
+			this.#stretch(this.#main, last?.id ?? 0);
+		}
 	}
 
 	#all(words: readonly Word[], key: string): void {

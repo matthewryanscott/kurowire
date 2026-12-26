@@ -514,7 +514,7 @@ export const Whereabouts = kurowirePlugin.remote("whereabouts", {
 	},
 });
 
-/** What waits to be read in a session, for the server alone (`queue.ts`). */
+/** What goes on in a session and what waits there, for the server alone (`queue.ts`). */
 export const Queue = kurowirePlugin.remote("queue", {
 	version: 1,
 	params: { session: SessionId },
@@ -523,5 +523,10 @@ export const Queue = kurowirePlugin.remote("queue", {
 	methods: {
 		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
 		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/**
+		 * Ends the run that began with entry `first`, if that is what goes on, and nothing else: what waits is read next,
+		 * after `note`. Whether it did.
+		 */
+		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
 	},
 });

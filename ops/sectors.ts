@@ -25,7 +25,7 @@ import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
 import { counted, problemOf } from "../words.ts";
 import { remove } from "./agents.ts";
-import { checkEnds } from "./ending.ts";
+import { callOffGiven, checkEnds } from "./ending.ts";
 import type { Actor, Site } from "./site.ts";
 
 export interface NewSector {
@@ -169,6 +169,12 @@ export async function closeSector(
 			true,
 			actor.operator,
 		);
+		if (actor.operator !== null) {
+			await callOffGiven(
+				site,
+				inIt.map(({ id: gone }) => gone),
+			);
+		}
 		const recovery = own === undefined ? "" : await removeWorktree(own.shell, { ...own.worktree, squashed });
 		await edit(grid, (now) => withoutSector(now, id), root);
 		return recovery;
@@ -183,6 +189,7 @@ async function checkAway({ grid, root }: Site, actor: Actor, id: string): Promis
 	const { board } = await boardOf(grid, root);
 	await checkEnds(
 		actor,
+		board,
 		board.agents.filter((agent) => agent.sector === id),
 		root,
 	);

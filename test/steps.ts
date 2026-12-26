@@ -76,8 +76,8 @@ export function stepsIn(of: () => World) {
 		return sure(tasks[0]);
 	};
 	const isAtWork = async (id: SessionId) => {
-		const { main } = await of().asServer((root) => workOf(id, root));
-		return main !== undefined;
+		const work = await of().asServer((root) => workOf(id, root));
+		return work?.main !== undefined;
 	};
 	/** Waits until agent `id` is at work. */
 	const atWork = async (id: SessionId) => {
