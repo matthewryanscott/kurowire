@@ -6,6 +6,7 @@ import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { markOf } from "./board/answers.ts";
 import { agentOf, type Board } from "./board.ts";
+import { Queue } from "./contract.ts";
 import { inTurn } from "./lists.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { Root } from "./root.ts";
@@ -84,6 +85,26 @@ export const ended = (task: Task, state: End, result: string): Task => ({
 	result: result.slice(0, RESULT),
 	endedAt: epochNow(),
 });
+
+/**
+ * Lets the taker of `task` know that it was taken back. One that hasn't read it never will; any other is told, at its next
+ * step while it works. It isn't stopped: that would end its other work too, and what a person talks about with it.
+ */
+export async function callOff(task: Task, root: Root): Promise<void> {
+	const { id, to } = task;
+	if (await (await root.get(Queue, { session: to })).withdraw({ mark: markOf(id) }, root)) {
+		return;
+	}
+	// Said by Kurowire: from who gave the task it would end the answer to another one of theirs.
+	const author = kurowireAuthor();
+	await say(
+		{ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: `kurowire:off:${id}`, whenBusy: "steer" },
+		root,
+	);
+}
+const CALLED_OFF =
+	"This task was taken back from you. Nobody waits for its answer any more, and what you say to it reaches nobody. " +
+	"What you changed for it so far stays as it is. Anything else you were asked still stands.";
 
 /** Brings the answers of `tasks`, one or a whole batch, back to who gave them, and notes them delivered. */
 export async function bringBack(grid: ThingId, board: Board, tasks: readonly Task[], root: Root): Promise<void> {

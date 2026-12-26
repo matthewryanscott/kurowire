@@ -16,6 +16,7 @@ import {
 	oneOf,
 	opt,
 	Server,
+	Session,
 	SessionId,
 	str,
 	ThingId,
@@ -421,5 +422,17 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	methods: {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
+	},
+});
+
+/** What waits to be read in a session, for the server alone (`queue.ts`). */
+export const Queue = kurowirePlugin.remote("queue", {
+	version: 1,
+	params: { session: SessionId },
+	hostAddress: ({ session }) => Session({ session }),
+	admission: obj({}),
+	methods: {
+		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
+		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
 	},
 });

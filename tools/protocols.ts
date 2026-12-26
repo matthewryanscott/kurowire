@@ -69,7 +69,8 @@ export const protocolTools = (held: Held): HarnessTool[] => [
 	}),
 	gridTool(held, {
 		...scripted("take_back"),
-		description: "Takes a task of yours back before it is answered, by the id it was assigned with.",
+		description:
+			"Takes a task of yours back before it is answered, by the id it was assigned with. An agent that hasn't read it never does; one at work on it is told, not stopped.",
 		parameters: obj({ task: str({ min: 1, max: 80 }) }),
 		answers: NOTHING,
 		run: ({ task }, { use, ctx }) => done(use.takeBack({ id: task }, ctx)),
