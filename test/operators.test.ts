@@ -373,6 +373,13 @@ describe("what else an operator changes on the grid", () => {
 		// In a session of its own, where only that one's agents are.
 		const alone = (await w.makeSession("Alone")) as string as WorkspaceId;
 		await assert.rejects(shows(await makeIn(alone, "Hidden")), /nothing by that id.*moved to the project first/u);
+		// One a person hid from the operator's own session.
+		const kept = await makeIn(w.home, "Kept from it");
+		await w.link.root(async (ctx) => {
+			const session = withTicks(await ctx.get(Workspace, { workspace: id }), "hide");
+			await sure(session?.hideThing)({ thing: kept, shown: false }, ctx);
+		}, context);
+		await assert.rejects(shows(kept), /nothing by that id/u);
 		// An operator made by one who may see less than its own session does.
 		const mo = await person(w.t, { name: "Mo" }, context);
 		await w.asServer((root) => editBoard(w.grid, worksFor(mo.person), root));
