@@ -738,7 +738,16 @@ describe("a session that leaves the grid", () => {
 		const folder = await elsewhere();
 		const ann = await w.makeSession("Ann");
 		await putOn({ session: ann, name: "Ann" });
+		const others = () => w.as(({ edit }, ctx) => edit.foldersAfter({ ids: [ann, bob] }, ctx));
+		const side = await openSide();
+		const bob = await w.add("Bob", ["ok"], { sector: side.id });
+		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [ann], sector: side.id }, ctx));
+		assert.deepEqual(await others(), [
+			{ id: ann, folder: w.folder },
+			{ id: bob, folder: w.folder },
+		]);
 		await w.workIn(ann, { machine: await w.machine(), folder });
+		assert.deepEqual(await others(), [{ id: bob, folder: w.folder }]);
 		assert.deepEqual(await takeOff(ann), { works: [] });
 		assert.equal(sure(await w.worksIn(ann)).folder, folder);
 	});

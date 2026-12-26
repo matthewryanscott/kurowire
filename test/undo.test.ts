@@ -22,12 +22,12 @@ describe("a step", () => {
 		await history.do(ann);
 		await history.do(bob);
 		assert.ok(history.canUndo(ann));
-		assert.equal(await history.undo(ann), "Undone: Ann");
+		assert.ok(await history.undo(ann));
 		assert.deepEqual(did, ["do Ann", "do Bob", "undo Ann"]);
 		assert.equal(history.canUndo(ann), false);
 		assert.equal(history.next("undo"), bob);
 		assert.equal(history.next("redo"), ann);
-		assert.equal(await history.redo(ann), "Done again: Ann");
+		assert.ok(await history.redo(ann));
 		assert.ok(history.canUndo(ann));
 	});
 	it("isn't, once something was done to what it is on or needs, until that is taken back", async () => {
@@ -45,31 +45,41 @@ describe("a step", () => {
 		await history.undo(gone);
 		assert.ok(history.canUndo(cut));
 	});
+	it("that is refused twice is let go, and one that only asked first is not", async () => {
+		const history = new UndoStack();
+		const [first, asks, no] = [
+			step("First", ["cy"]),
+			step("Asks", ["bob"], { undo: async () => null }),
+			step("No", ["ann"], { undo: async () => false }),
+		];
+		for (const one of [first, asks, no]) {
+			await history.do(one);
+		}
+		assert.equal(await history.undo(no), false);
+		assert.equal(history.next("undo"), no);
+		assert.equal(await history.undo(no), false);
+		assert.equal(history.next("undo"), asks);
+		for (let time = 0; time < 3; time++) {
+			assert.equal(await history.undo(asks), false);
+			assert.equal(history.next("undo"), asks);
+		}
+		assert.equal(history.next("redo"), undefined);
+	});
 	it("that is refused as it is undone or done again stays where it was", async () => {
 		const history = new UndoStack();
-		let answer: boolean | undefined;
-		const no = step("No", ["ann"], { undo: async () => answer });
+		const no = step("No", ["ann"], { undo: async () => false });
 		await history.do(no);
-		// Put off, as often as it is, it stays; refused twice it doesn't.
-		for (const [put, left] of [
-			[undefined, no],
-			[undefined, no],
-			[false, no],
-			[false, undefined],
-		] as const) {
-			answer = put;
-			assert.equal(await history.undo(no), undefined);
-			assert.equal(history.next("undo"), left);
-			assert.equal(history.next("redo"), undefined);
-		}
+		assert.equal(await history.undo(no), false);
+		assert.equal(history.next("undo"), no);
+		assert.equal(history.next("redo"), undefined);
 		let again = true;
 		const once = step("Once", ["bob"], { redo: async () => again });
 		await history.do(once);
 		await history.undo(once);
 		again = false;
-		assert.equal(await history.redo(once), undefined);
+		assert.equal(await history.redo(once), false);
 		assert.equal(history.next("redo"), once);
-		assert.equal(history.next("undo"), undefined);
+		assert.equal(history.next("undo"), no);
 	});
 });
 

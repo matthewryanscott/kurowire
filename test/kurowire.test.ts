@@ -271,8 +271,10 @@ describe("a task", () => {
 		const task = await w.tasks((all) => all.find(({ id }) => id === ids[0]));
 		await takeBack(ids[0]);
 		await w.heard(bob, /Too late\./u);
-		const late = { ...task, state: "done" as const, result: "Too late.", endedAt: task.at };
-		await w.asServer(async (root) => (await root.get(KurowireStore, {})).endTask({ task: late }, root));
+		await w.asServer(async (root) => {
+			const late = { ...task, state: "done" as const, result: "Too late.", endedAt: task.at };
+			assert.equal(await (await root.get(KurowireStore, {})).endTask({ task: late }, root), false);
+		});
 		assert.equal(await resultOf(ids[0]), "It was taken back before it was answered.");
 	});
 

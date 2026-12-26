@@ -56,6 +56,7 @@ export function leavingStepsOf(
 					({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
 					await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
 				}),
+			/** As `undo` of a step: not all may come back. */
 			putBack: async (): Promise<boolean | string> => {
 				let refused: readonly { readonly name: string; readonly why: string }[] = [];
 				const done = await call(async (edit, ctx) => {
@@ -160,7 +161,7 @@ export function leavingStepsOf(
 /** What is said where some come back, and `refused` don't. */
 function refusedWords(refused: readonly { readonly name: string; readonly why: string }[]): string {
 	const why = [...new Set(refused.map((each) => each.why))].join(". ");
-	return `Undone, but not for ${listed(refused.map(({ name }) => name))}. ${why}`;
+	return `not for ${listed(refused.map(({ name }) => name))}. ${why}`;
 }
 
 /** Who of `agents`, off the grid, is in the middle of a run: the grid follows only those on it. */

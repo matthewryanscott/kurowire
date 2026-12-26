@@ -520,6 +520,13 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			const ivy = await w.makeSession("Ivy");
 			await w.as(({ edit }, ctx) => edit.adopt({ session: ivy, name: "Ivy", sector: id }, ctx));
 			assert.equal(sure(await w.worksIn(ivy)).folder, workdir);
+			// A person had this one work somewhere else since: it stays there.
+			const jo = await w.makeSession("Jo");
+			await w.as(({ edit }, ctx) => edit.adopt({ session: jo, name: "Jo", sector: id }, ctx));
+			await w.workIn(jo, { machine: await w.machine(), folder: blog.folder });
+			await w.as(({ edit }, ctx) =>
+				edit.putDaemon({ name: "Digest", prompt: "Sum up.", to: ivy, rule: { kind: "every", minutes: 60 } }, ctx),
+			);
 			const asked = async () => {
 				await h.click("[data-kurowire-more]");
 				await h.choose("Grid settings");
@@ -531,6 +538,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 				"with all that was said, and can write to other sessions again",
 				"From the next step on Ivy works in the project's folder",
 				"The folder and branch of Payments stay on disk",
+				"1 daemon on it ends with it",
 				"There is no undo",
 			]) {
 				await h.says(dialog("delete"), words);
@@ -543,6 +551,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(submit("delete"));
 			await h.gone(`[data-coding-places] [data-coding-thing="${w.grid}"]`);
 			await eventually(async () => sure(await w.worksIn(ivy)).folder === w.folder);
+			assert.equal(sure(await w.worksIn(jo)).folder, blog.folder);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

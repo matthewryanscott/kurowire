@@ -265,6 +265,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				}),
 			}),
 		),
+		/** Who of `ids` would work in another folder once off the grid, and in which. */
+		foldersAfter: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(obj({ id: SessionId, folder: str() }))),
 		/** Puts back what a removal took: sessions restored, cards and links as they were. */
 		putBack: method(
 			obj({
@@ -410,6 +412,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"checkAdopt",
 				"pin",
 				"place",
+				"foldersAfter",
 				"putBack",
 				"stop",
 				"setSettings",

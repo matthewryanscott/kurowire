@@ -36,9 +36,10 @@ export function stepsOf(scene: Scene) {
 
 	/** Takes `one` back, or does it again. Refused, it said why. */
 	const go = async (way: "undo" | "redo", one: Step): Promise<void> => {
-		const said = await history[way](one);
-		if (said !== undefined) {
-			say(said);
+		const done = await history[way](one);
+		if (done !== false) {
+			const words = way === "undo" ? "Undone" : "Done again";
+			say(typeof done === "string" ? `${words}, but ${done}` : `${words}: ${one.label}`);
 		}
 	};
 	const ask = async (way: "undo" | "redo", one = history.next(way)): Promise<void> => {
@@ -107,8 +108,11 @@ export function stepsOf(scene: Scene) {
 		const asks = (scope: NoteScope) => () => (scope === "global" ? question(scope, 0) : undefined);
 		/** Whether the grids that would lose it may. */
 		let leave = false;
-		/** The server knows how many there are: with some, nothing is done until the person said yes, and then it is `again`. */
-		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean | undefined> => {
+		/**
+		 * The server knows how many there are: with some, nothing is done until the person said yes (`null`), and then it is
+		 * `again`.
+		 */
+		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean | null> => {
 			let others = 0;
 			const done = await call(async (edit, ctx) => {
 				({ others } = await edit.setScope({ id, scope, leave }, ctx));
@@ -119,8 +123,9 @@ export function stepsOf(scene: Scene) {
 					leave = true;
 					return again();
 				});
+				return null;
 			}
-			return others > 0 ? undefined : done;
+			return done;
 		};
 		const one: Step = {
 			label: "Change who sees it",

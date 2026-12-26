@@ -1,10 +1,12 @@
 // What ends when agents are stopped, removed or archived with their sector, a line for each: said by name, and only what
 // there is of it.
 
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { useEffect, useState } from "react";
 import { waitsOn } from "../board/answers.ts";
-import { type Data, useKurowire } from "../kurowire.ts";
+import { type Data, type Edit, useKurowire } from "../kurowire.ts";
 import type { Agent, Task } from "../shapes.ts";
-import { folderOff, stakeOf } from "../stake.ts";
+import { stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { listed } from "../words.ts";
 
@@ -93,18 +95,45 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 	);
 }
 
+type After = Awaited<ReturnType<Edit["foldersAfter"]>>;
+
+/** Who of `agents` works in another folder once they are off the grid; the server knows, once it is asked. */
+function useFoldersAfter(agents: readonly Agent[]): After {
+	const { acts } = useKurowire();
+	const [after, setAfter] = useState<After>([]);
+	const asked = agents.map(({ id }) => id).join(" ");
+	useEffect(() => {
+		let isOver = false;
+		void acts.run(async (edit, ctx) => {
+			const now = await edit.foldersAfter({ ids: asked.split(" ").filter(Boolean) as SessionId[] }, ctx);
+			if (!isOver) {
+				setAfter(now);
+			}
+		});
+		return () => {
+			isOver = true;
+		};
+	}, [acts, asked]);
+	return after;
+}
+
 /** Where `agents` work once they are off the grid, where that is another folder. */
 export function Folders({ agents }: { readonly agents: readonly Agent[] }) {
 	const { data } = useKurowire();
-	const by = Map.groupBy(agents, (agent) => folderOff(data, agent) ?? "");
-	return [...by].map(([folder, those]) =>
-		folder === "" ? null : (
-			<li key={folder}>
-				From the next step on {namesOf(those)} {those.length === 1 ? "works" : "work"} in {folder}. What{" "}
-				{those.length === 1 ? "it" : "they"} changed so far stays where it is.
-			</li>
-		),
+	const after = useFoldersAfter(agents);
+	const by = Map.groupBy(
+		agents.filter(({ id }) => after.some((one) => one.id === id)),
+		({ id }) => {
+			const folder = after.find((one) => one.id === id)?.folder;
+			return data.homes.some((home) => home.id === id && home.folder === folder) ? folder : "the project's folder";
+		},
 	);
+	return [...by].map(([folder, those]) => (
+		<li key={folder}>
+			From the next step on {namesOf(those)} {those.length === 1 ? "works" : "work"} in {folder}. What{" "}
+			{those.length === 1 ? "it" : "they"} changed so far stays where it is.
+		</li>
+	));
 }
 
 /** What ends as `agents` leave the grid; `archive`: their sessions are put away, which ends their runs too. */

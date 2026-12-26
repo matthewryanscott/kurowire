@@ -68,7 +68,11 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 					</li>
 				)}
 				<Folders agents={agents} />
-				{lost.length === 0 ? null : <li>{capital(listed(lost))} on it end with it.</li>}
+				{lost.length === 0 ? null : (
+					<li>
+						{capital(listed(lost))} on it {open + daemons.length === 1 ? "ends" : "end"} with it.
+					</li>
+				)}
 				{sectors.length === 0 ? null : (
 					<li>
 						The {sectors.length === 1 ? "folder and branch" : "folders and branches"} of {listed(sectors)} stay on

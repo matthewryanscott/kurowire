@@ -9,10 +9,7 @@ export interface Step {
 	readonly on: () => readonly string[];
 	/** What else has to be there still for it to be taken back. */
 	readonly needs?: readonly string[];
-	/**
-	 * `false`: refused, which was said; `undefined`: put off until the person answered; a text: what is to be said of it,
-	 * where not all of it could be taken back.
-	 */
+	/** `false`: refused, which was said; `null`: it asks first; a text: for what it wasn't done, and why. */
 	readonly undo: () => Promise<unknown>;
 	readonly redo: () => Promise<unknown>;
 	/** What is asked before it is taken back, or done again: `undefined` while nothing under way is touched by it. */
@@ -24,8 +21,8 @@ type Ask = () => Question | undefined | Promise<Question | undefined>;
 interface Done {
 	readonly step: Step;
 	readonly doing: Promise<boolean>;
-	/** Whether it was refused as it was taken back. */
-	readonly refused?: boolean;
+	/** Whether it was to be taken back once, and refused. */
+	readonly refused?: true;
 }
 interface Undone {
 	readonly step: Step;
@@ -35,6 +32,8 @@ interface Undone {
 /** The uplink between `a` and `b`, whichever way round, as a step is on it. */
 export const pairOf = (a: string, b: string): string =>
 	[a, b].toSorted((one, other) => (one < other ? -1 : 1)).join(" ");
+
+const isDone = (done: unknown): boolean => done !== false && done !== null;
 
 /** How many steps back one can go. */
 const STEPS = 100;
@@ -72,55 +71,57 @@ export class UndoStack extends Signal {
 	}
 
 	/**
-	 * Takes `step` back, and answers what is to be said of it; `undefined`: it wasn't. Refused, it is there to try once more,
-	 * and refused again it is let go: it would stand before all that was done earlier.
+	 * Takes `step` back; a text: what it wasn't taken back for. `false`: it is no step any more, or was refused. Then it
+	 * is there to try once more, and refused again it is let go: it would stand before all that was done earlier.
 	 */
-	async undo(step: Step): Promise<string | undefined> {
+	async undo(step: Step): Promise<boolean | string> {
 		const kept = this.#done.findLast((each) => each.step === step);
 		if (kept === undefined) {
-			return undefined;
+			return false;
 		}
 		const at = this.#done.indexOf(kept);
 		this.#set(this.#done.filter((each) => each !== kept));
 		if (!(await kept.doing)) {
-			return undefined;
+			return false;
 		}
 		// There to do again at once, too.
 		const undone = { step, undoing: Promise.resolve(step.undo()) };
 		this.#set(this.#done, [...this.#undone, undone]);
 		const done = await undone.undoing;
-		if (done !== false && done !== undefined) {
-			return typeof done === "string" ? done : `Undone: ${step.label}`;
+		if (isDone(done)) {
+			return typeof done === "string" ? done : true;
 		}
-		const back = done === undefined ? [kept] : [{ ...kept, refused: true }];
+		const back = done === false ? { ...kept, refused: true as const } : kept;
 		this.#set(
-			this.#done.toSpliced(at, 0, ...(done === false && kept.refused === true ? [] : back)),
+			done === false && kept.refused === true ? this.#done : this.#done.toSpliced(at, 0, back),
 			this.#undone.filter((each) => each !== undone),
 		);
-		return undefined;
+		return false;
 	}
 
 	/** Does `step` again, once taken back; as with `undo`. */
-	async redo(step: Step): Promise<string | undefined> {
+	async redo(step: Step): Promise<boolean | string> {
 		const kept = this.#undone.findLast((each) => each.step === step);
 		if (kept === undefined) {
-			return undefined;
+			return false;
 		}
 		this.#set(
 			this.#done,
 			this.#undone.filter((each) => each !== kept),
 		);
 		await kept.undoing;
-		const again = { step, doing: Promise.resolve(step.redo()).then((done) => done !== false && done !== undefined) };
+		const doing = Promise.resolve(step.redo());
+		const again = { step, doing: doing.then(isDone) };
 		this.#set([...this.#done, again]);
-		if (await again.doing) {
-			return `Done again: ${step.label}`;
+		const done = await doing;
+		if (isDone(done)) {
+			return typeof done === "string" ? done : true;
 		}
 		this.#set(
 			this.#done.filter((each) => each !== again),
 			[...this.#undone, kept],
 		);
-		return undefined;
+		return false;
 	}
 
 	#set(done: readonly Done[], undone = this.#undone): void {
