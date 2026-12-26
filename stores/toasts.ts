@@ -45,11 +45,11 @@ export class ToastStore extends Signal {
 		const showing = this.toasts.filter(({ gone, kept }) => !(gone === true || kept === true));
 		const { about } = more;
 		const before = showing.find((toast) => about !== undefined && toast.about === about && toast.id !== this.#held);
-		const oldest =
+		const first =
 			showing.length < MOST || before !== undefined
 				? undefined
-				: showing.reduce((a, b) => (this.#isOlder(b, a) ? b : a));
-		const all = this.toasts.map((toast) => (toast === oldest ? over(toast) : toast));
+				: showing.reduce((a, b) => (this.#goesBefore(b, a) ? b : a));
+		const all = this.toasts.map((toast) => (toast === first ? over(toast) : toast));
 		const room = this.#held === undefined ? all.findIndex(({ gone }) => gone === true) : -1;
 		const free = before === undefined ? room : all.indexOf(before);
 		const said = { id, text, ...more };
@@ -57,7 +57,7 @@ export class ToastStore extends Signal {
 		if (more.kept === true) {
 			return;
 		}
-		const usual = more.step === undefined && more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long;
+		const usual = hasMore(more) ? STAYS.long : STAYS.short;
 		setTimeout(() => {
 			if (this.#held === id) {
 				this.#due.add(id);
@@ -81,9 +81,15 @@ export class ToastStore extends Signal {
 		}
 	};
 
-	/** Whether `a` goes before `b` where there is no room for both: the one pointed at goes last. */
-	#isOlder(a: Toast, b: Toast): boolean {
-		return b.id === this.#held || (a.id !== this.#held && a.id < b.id);
+	/**
+	 * Whether `a` goes before `b` where there is no room for both: the older one, but one that only says that something was
+	 * done before one with something to press, and the one pointed at last.
+	 */
+	#goesBefore(a: Toast, b: Toast): boolean {
+		if (a.id === this.#held || b.id === this.#held) {
+			return b.id === this.#held;
+		}
+		return hasMore(a) === hasMore(b) ? a.id < b.id : hasMore(b);
 	}
 
 	/** Rooms that nothing is below are given up. */
@@ -92,5 +98,9 @@ export class ToastStore extends Signal {
 		this.tell();
 	}
 }
+
+/** Whether there is something to press in a message, or to understand. */
+const hasMore = ({ step, undo, bad }: Pick<Toast, "step" | "undo" | "bad">): boolean =>
+	step !== undefined || undo !== undefined || bad === true;
 
 const over = (toast: Toast): Toast => ({ ...toast, gone: true });

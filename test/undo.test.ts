@@ -155,6 +155,18 @@ describe("a message", () => {
 		mock.timers.tick(2000);
 		assert.deepEqual(texts(store), []);
 	});
+	it("with something to press stays though many come after it that only say that something was done", () => {
+		const store = new ToastStore();
+		store.say("Ann removed", { undo: () => undefined });
+		for (const text of ["A", "B", "C", "D"]) {
+			store.say(text);
+		}
+		assert.deepEqual(texts(store), ["Ann removed", "C", "D"]);
+		store.say("Bob removed", { undo: () => undefined });
+		store.say("Cy removed", { undo: () => undefined });
+		store.say("Dee removed", { undo: () => undefined });
+		assert.deepEqual(texts(store), ["Dee removed", "Bob removed", "Cy removed"]);
+	});
 	it("gives its room to the next one where there are many", () => {
 		const store = new ToastStore();
 		for (const text of ["A", "B", "C", "D", "E"]) {
