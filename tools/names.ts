@@ -22,9 +22,10 @@ export function peerNamed(desk: Desk, name: string): SessionId {
 }
 
 export function sectorNamed(desk: Desk, name: string): string {
-	const sector = desk.sectors.find(
-		(each) => folded(each.name) === folded(name) || each.branch === name || each.id === name,
-	);
+	// By its name first: a sector named anew keeps its branch, and another may have that name by now.
+	const sector =
+		desk.sectors.find((each) => folded(each.name) === folded(name)) ??
+		desk.sectors.find((each) => each.branch === name || each.id === name);
 	if (sector === undefined) {
 		throw invalid("args", `kurowire: there is no sector named ${name}. There are: ${names(desk.sectors)}`);
 	}

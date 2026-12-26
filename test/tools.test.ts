@@ -10,12 +10,15 @@ import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTi
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { within } from "@earendil-works/pi-roam/v1/testing";
+import { briefing } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
+import type { gridAt } from "../tools/on-grid.ts";
 import { assign, call, kurowireServer, run, script, type World, world } from "./kit.ts";
 import { named } from "./lists.ts";
 import "./proof.ts";
+import type { Root } from "../root.ts";
 import type { GitState, Link } from "../shapes.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
@@ -57,6 +60,17 @@ async function runs<T>(id: SessionId, body: string): Promise<T> {
 /** Why agent `id` is refused `body`, which it isn't allowed to do. */
 const refusal = async (id: SessionId, body: string) => (await runs<{ refused: string }>(id, body)).refused;
 const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: "Operator", operator: true });
+type Use = NonNullable<ReturnType<typeof gridAt>>;
+/** Does `fn` on the grid as agent `id` itself, past the tools it has. */
+const asAgent = <T>(id: SessionId, fn: (use: Use, ctx: Root) => Promise<T>): Promise<T> =>
+	w.t.host.root(
+		async (ctx) => {
+			const grid = await ctx.get(GridKind.contract, { workspace: id, thing: w.grid });
+			return fn(sure(withTicks(grid, "use")), ctx);
+		},
+		context,
+		{ principal: { kind: "worker", session: id } },
+	);
 /** Whether an uplink joins `a` and `b`, whichever way round it was drawn. */
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
 
@@ -280,6 +294,61 @@ describe("an operator's tools", () => {
 			["Boss"],
 		);
 		assert.deepEqual(await w.settled("pins"), [], "its note stayed on the grid");
+	});
+
+	it("give a sector another name: change_sector, its branch and folder as they were, who works there told", async () => {
+		const id = await boss();
+		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Login" }, ctx));
+		const hand = await w.add("Hand", ["ok"], { sector: sector.id });
+		const toldHand = () =>
+			asAgent(hand, async (use, ctx) => briefing(sure(await until(use.desk, Boolean, ctx)), "grid"));
+		assert.match(await toldHand(), /You work in the sector "Login"/u);
+		assert.deepEqual(
+			await runs(id, `return grid.change_sector({ sector: "Login", name: "Accounts", hue: "red" });`),
+			{},
+		);
+		const renamed = named(await w.settled("sectors"), "Accounts");
+		assert.deepEqual(renamed, { ...sector, name: "Accounts", hue: "red" });
+		assert.match(await run(w.folder, "git", "worktree", "list"), new RegExp(`${sector.folder}.*\\[login\\]`, "u"));
+		const told = await toldHand();
+		assert.match(told, /You work in the sector "Accounts", a git worktree: the branch login,/u);
+		assert.ok(told.includes(sector.folder));
+		// Only the colour: the name stays.
+		await runs(id, `return grid.change_sector({ sector: "Accounts", hue: "teal" });`);
+		assert.equal(named(await w.settled("sectors"), "Accounts").hue, "teal");
+
+		// One named while its folder is still being made, which this hook of git's draws out, keeps that name.
+		await writeFile(join(w.folder, ".git/hooks/post-checkout"), "#!/bin/sh\nsleep 3\n", { mode: 0o755 });
+		const opening = w.as(({ edit }, ctx) => edit.openSector({ name: "Slow" }, ctx));
+		await w.settled("sectors", (all) => all.length === 3);
+		await runs(id, `return grid.change_sector({ sector: "Slow", name: "Quick" });`);
+		assert.equal(named(await w.settled("sectors"), "Quick").state, "preparing");
+		await opening;
+		const quick = named(await w.settled("sectors"), "Quick");
+		assert.deepEqual([quick.state, quick.branch], ["ready", "slow"]);
+	});
+
+	it("refuse a sector's new name: taken, Core's, or from an agent that is no operator", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["ok"]);
+		const { id: side } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+		await w.as(({ edit }, ctx) => edit.openSector({ name: "Other", kind: "shared" }, ctx));
+		const why = await runs<Record<string, { refused: string }>>(
+			id,
+			`const change = (sector, name) => grid.change_sector({ sector, name }).catch(why);
+			return { taken: await change("Side", " other "), core: await change("Core", "Main"), none: await change("Nowhere", "Here") };`,
+		);
+		assert.match(sure(why.taken).refused, /there is a sector named {2}other {2}on this grid already/u);
+		assert.match(sure(why.core).refused, /Core is the project itself/u);
+		assert.match(sure(why.none).refused, /no sector named Nowhere.*Core, Side, Other/u);
+		await assert.rejects(
+			asAgent(ann, (use, ctx) => use.updateSector({ id: side, name: "Mine" }, ctx)),
+			/only an operator does this/u,
+		);
+		assert.deepEqual(
+			(await w.settled("sectors")).map(({ name }) => name),
+			["Core", "Side", "Other"],
+		);
 	});
 
 	it("refuse a merge that would conflict, both sides as they were", async () => {

@@ -15,7 +15,7 @@ A sector is another grid in the project, with a git worktree and a branch of its
 - `open-sector` (`T`), "New sector" in the list at the left, the + when it is folded.
 - `next-sector` (`]`), `previous-sector` (`[`), a press on a row.
 - A row's ⋯: Rename, Merge, Close. A card's menu "Move to", or drop it on a row.
-- Agents: `open_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`, `move_agent`.
+- Agents: `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`, `move_agent`.
 
 ## Driving it with verify
 
@@ -24,6 +24,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Open.** Run `verify prove "opens a sector by hand, renames it, and moves an agent there by dropping it on it"`. Run `verify prove "opens a sector on a branch of its own, works there, and merges it"`. Run `verify prove "opens one that shares the project's folder"`. Run `verify prove "opens one with a protocol on it"`. Run `verify prove "opens one from the folded list, on a branch and from a commit one names"`. `git worktree list` has it.
+- **Another name.** Run `verify prove "takes another name while it is opened, none while it is closed, none another has, and Core keeps its own"`. Run `verify prove "is found by its name before another's branch of that name"`. Run `verify prove "is renamed and merged from its menu, who still works there named"`. A name that is taken is refused with a toast, and the row keeps its own.
 - **Its branch.** Run `verify prove "starts a branch from the commit one names, and takes along what isn't committed"`. The worktree has the file.
 - **No commit yet.** Run `verify prove "gets an empty first one where a sector is opened, once one says so"`. Git's log has an empty first commit, and nobody made it unasked.
 - **The worktree.** Run `verify prove "gives it a worktree beside the project, ready to run, its builds its own"`. Run `verify prove "leaves uncommitted work behind, or brings it"`. Run `verify prove "makes a branch name of any sector name"`. Ignored files such as `.env` are there.

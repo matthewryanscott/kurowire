@@ -3,9 +3,9 @@
 import { arr, bool, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
-import { GitState, Name } from "../shapes.ts";
+import { GitState, Hue, Name } from "../shapes.ts";
 import { SectorName, sectorNamed } from "./names.ts";
-import { gridTool, type Held, scripted } from "./on-grid.ts";
+import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** Opens one: the other thing an operator has at hand. */
 export const openSectorTool = (held: Held): HarnessTool =>
@@ -50,6 +50,16 @@ export const sectorTools = (held: Held): HarnessTool[] => [
 		replay: "safe",
 		run: ({ sector }, { use, desk, ctx }) =>
 			use.inspect(sector === undefined ? {} : { sectors: [sectorNamed(desk, sector)] }, ctx),
+	}),
+	gridTool(held, {
+		...scripted("change_sector"),
+		description:
+			"Changes a sector's name or colour (`hue`): only what you give. Its branch and its folder stay as they are, under the names " +
+			"they have. Its agents are told from their next step. Core keeps its name.",
+		parameters: obj({ sector: SectorName, name: opt(Name), hue: opt(Hue) }),
+		answers: NOTHING,
+		run: ({ sector, ...change }, { use, desk, ctx }) =>
+			done(use.updateSector({ id: sectorNamed(desk, sector), ...change }, ctx)),
 	}),
 	gridTool(held, {
 		...scripted("commit"),

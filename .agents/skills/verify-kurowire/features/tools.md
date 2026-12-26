@@ -7,7 +7,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-shared` `assign_task`, `message_agent`, `report_status`.
 - `tool-crew` `spawn_agent`, `change_agent`, `move_agent`, `dismiss`, `make_cell`, `change_cell`.
 - `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `take_back`.
-- `tool-sector` `open_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
+- `tool-sector` `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `end_daemon`.
 - `tool-outside` `make`, `begin`, `rename`.
 
@@ -34,6 +34,7 @@ Preconditions:
 - **Daemons.** Run `verify prove "keep the clock: start_daemon for itself and another, end_daemon"`. Stored, then gone.
 - **Take back.** Run `verify prove "take a task back before its answer: take_back"`. The task is over.
 - **Sectors.** Run `verify prove "work on sectors: inspect, commit, close_sector with its recovery, merge_sector where allowed"`. Run `verify prove "opens a sector, spawns on it, has it report, and may merge and close it when allowed"`. Run `verify prove "refuse a merge that would conflict, both sides as they were"`. Run `verify prove "open a sector as asked, and leave nothing where one can't be"`. Checked in git itself.
+- **A sector's name.** Run `verify prove "give a sector another name: change_sector, its branch and folder as they were, who works there told"`. Run `verify prove "refuse a sector's new name: taken, Core's, or from an agent that is no operator"`. The grid and git, what the agent there is told, and the refusals' words.
 - **More of it.** Run `verify prove "see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol"`. Run `verify prove "rename: nobody by that name, and who there is"`. The answer names who there is.
 - **Off the grid.** Run `verify prove "are told so when a person takes them off the grid while they work"`. The tool is refused.
 - **Not an operator.** Run `verify prove "an agent that is no operator has none of its tools, and one taken off the grid none at all"`. They aren't in its list.

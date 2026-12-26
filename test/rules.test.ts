@@ -10,6 +10,7 @@ import { overlapping } from "../geometry.ts";
 import { OPENS_SECTORS, PROTOCOLS, roleNamed } from "../library.ts";
 import { modelNamed } from "../models.ts";
 import { sure } from "../sure.ts";
+import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 import type { Said } from "../board/answers.ts";
@@ -24,6 +25,7 @@ import {
 	without,
 	withoutCells,
 	withoutLink,
+	withSectorChanged,
 } from "../board/changes.ts";
 import { awayIn, crewOf, crewsOf } from "../board/crews.ts";
 import { nextTime, ruleWords } from "../board/daemons.ts";
@@ -31,7 +33,7 @@ import { deskOf, pinsOf } from "../board/desk.ts";
 import { branchName, checkName, freeName } from "../board/names.ts";
 import { boxesOn, cellBox, cellSize, crewSpot, freeSpot } from "../board/spots.ts";
 import { grown, guarded, locked, scoped } from "../board/versions.ts";
-import { type Agent, CORE, type Pin } from "../shapes.ts";
+import { type Agent, CORE, type Pin, type Sector } from "../shapes.ts";
 
 const id = (name: string) => sessionOf(name as WorkspaceId);
 const agent = (name: string, more: Partial<Agent> = {}): Agent => ({
@@ -449,6 +451,41 @@ it("keeps names apart, whatever their case", () => {
 	assert.throws(() => checkName(board(agent("Ann")), " ann "), /already/u);
 	checkName(board(agent("Ann")), "Ann", id("Ann"));
 	assert.equal(freeName(["Builder", "builder 2"], "Builder"), "Builder 3");
+});
+
+describe("a sector", () => {
+	const sector = (name: string, state: Sector["state"] = "ready"): Sector => ({
+		...sure(empty.sectors[0]),
+		id: `s-${name}`,
+		name,
+		kind: "worktree",
+		branch: name.toLowerCase(),
+		state,
+	});
+	const on = { ...board(agent("Boss", { operator: true })), sectors: [...empty.sectors, sector("Login")] };
+
+	it("takes another name while it is opened, none while it is closed, none another has, and Core keeps its own", () => {
+		const all = { ...on, sectors: [...on.sectors, sector("New", "preparing"), sector("Old", "closing")] };
+		const named = (which: string, name: string) =>
+			withSectorChanged(all, which, { name }).sectors.map((each) => each.name);
+		assert.deepEqual(named("s-New", "Newer"), ["Core", "Login", "Newer", "Old"]);
+		// Its own name, written another way.
+		assert.deepEqual(named("s-Login", "LOGIN"), ["Core", "LOGIN", "New", "Old"]);
+		assert.throws(() => named("s-Old", "Older"), /Old is being closed/u);
+		assert.throws(() => named("s-Gone", "Back"), /closed already/u);
+		for (const taken of [" login ", "core", "Old"]) {
+			assert.throws(() => named("s-New", taken), /there is a sector named/u);
+		}
+		assert.throws(() => named(CORE, "Main"), /Core is the project itself/u);
+		assert.equal(sure(withSectorChanged(all, CORE, { hue: "red" }).sectors[0]).hue, "red");
+	});
+	it("is found by its name before another's branch of that name", () => {
+		const renamed = withSectorChanged(on, "s-Login", { name: "Accounts" });
+		const deskWith = (...more: Sector[]) =>
+			sure(deskOf({ ...renamed, sectors: [...renamed.sectors, ...more] }, id("Boss")));
+		assert.equal(sectorNamed(deskWith(), "login"), "s-Login");
+		assert.equal(sectorNamed(deskWith({ ...sector("Login"), id: "s-2", branch: "login-2" }), "login"), "s-2");
+	});
 });
 
 it("finds a free spot, however crowded the sector", () => {
