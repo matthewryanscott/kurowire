@@ -12,9 +12,11 @@ import {
 	BACKGROUND_CONTEXT as context,
 	ThingsList,
 	until,
+	Workspace,
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
@@ -73,6 +75,10 @@ await w.as(async ({ edit }, ctx) => {
 	await edit.link({ a: note, b: ann }, ctx);
 	await edit.saveProtocol({ name: "Old crew", description: "", ids: [ann, bob, cid, note] }, ctx);
 });
+// And one whose sector was closed: its session is in Pi's Archive, and nothing says that it was on a grid.
+const gone = await w.as(({ edit }, ctx) => edit.openSector({ name: "Gone" }, ctx));
+const dan = await w.add("Dan", ["ok"], { sector: gone.id });
+await w.as(({ edit }, ctx) => edit.closeSector({ id: gone.id, discard: true }, ctx));
 // And a role of the person's own.
 const role = { id: "role-old", name: "Old role", brief: "As it was.", operator: false };
 await old.host.root(async (root) => {
@@ -176,6 +182,14 @@ await as(async ({ read }, ctx) => {
 });
 // The task that was under way ends as if nothing had happened, and its answer goes to who asked.
 await talksOn(server, w.owner).heard(ann, /Did the second.*Second is back/su);
+
+// Brought back and used again, Dan can write to other sessions.
+await server.host.root(async (root) => {
+	const place = sure(withTicks(await root.get(Workspace, { workspace: w.home }), "move"));
+	await place.archiveWorkspace({ workspace: dan as string as WorkspaceId, archived: false }, root);
+}, context);
+await talksOn(server, w.owner).tell(dan, "Hello");
+await server.host.root((root) => listed(MessagesKind.name, dan as string as WorkspaceId, 0, root), context);
 
 // The role saved then is there as it was. The crew is put on again: all of it, where there is room.
 const crew = await server.host.root(async (root) => {

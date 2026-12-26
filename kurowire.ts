@@ -79,6 +79,7 @@ export type Dialog =
 	| { readonly kind: "protocols"; readonly saving?: boolean }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	| { readonly kind: "settings" }
+	| { readonly kind: "deleteGrid" }
 	| { readonly kind: "write"; readonly ids: readonly SessionId[]; readonly cell?: string }
 	| { readonly kind: "existing"; readonly at?: Point }
 	| { readonly kind: "find" }

@@ -19,10 +19,10 @@ import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { callsAnswer, person } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind } from "../contract.ts";
-import { settle } from "../engine.ts";
 import { PROTOCOLS } from "../library.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
+import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { assign, call, type GridRef, kurowireServer, run, script, talksOn, type World, world } from "./kit.ts";
 import { named, sorted } from "./lists.ts";
@@ -271,7 +271,8 @@ describe("a task", () => {
 		const task = await w.tasks((all) => all.find(({ id }) => id === ids[0]));
 		await takeBack(ids[0]);
 		await w.heard(bob, /Too late\./u);
-		await w.asServer((root) => settle(bob, [{ grid: w.grid, task }], root));
+		const late = { ...task, state: "done" as const, result: "Too late.", endedAt: task.at };
+		await w.asServer(async (root) => (await root.get(KurowireStore, {})).endTask({ task: late }, root));
 		assert.equal(await resultOf(ids[0]), "It was taken back before it was answered.");
 	});
 

@@ -36,8 +36,9 @@ export function stepsOf(scene: Scene) {
 
 	/** Takes `one` back, or does it again. Refused, it said why. */
 	const go = async (way: "undo" | "redo", one: Step): Promise<void> => {
-		if (await history[way](one)) {
-			say(`${way === "undo" ? "Undone" : "Done again"}: ${one.label}`);
+		const said = await history[way](one);
+		if (said !== undefined) {
+			say(said);
 		}
 	};
 	const ask = async (way: "undo" | "redo", one = history.next(way)): Promise<void> => {
@@ -107,7 +108,7 @@ export function stepsOf(scene: Scene) {
 		/** Whether the grids that would lose it may. */
 		let leave = false;
 		/** The server knows how many there are: with some, nothing is done until the person said yes, and then it is `again`. */
-		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean> => {
+		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean | undefined> => {
 			let others = 0;
 			const done = await call(async (edit, ctx) => {
 				({ others } = await edit.setScope({ id, scope, leave }, ctx));
@@ -119,7 +120,7 @@ export function stepsOf(scene: Scene) {
 					return again();
 				});
 			}
-			return done && others === 0;
+			return others > 0 ? undefined : done;
 		};
 		const one: Step = {
 			label: "Change who sees it",
@@ -132,7 +133,7 @@ export function stepsOf(scene: Scene) {
 			step(
 				one,
 				() => SEEN[to](name),
-				() => put(to, start),
+				async () => (await put(to, start)) === true,
 			);
 		whenSure(asks(to)(), start);
 	};

@@ -15,6 +15,7 @@ import { CORE, type Protocol } from "../shapes.ts";
 import { agentsIn, endsWith, movedAtWork } from "../stake.ts";
 import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
+import { listed } from "../words.ts";
 import { NONE, type Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 import type { View } from "./view.ts";
@@ -55,7 +56,13 @@ export function leavingStepsOf(
 					({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
 					await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
 				}),
-			putBack: () => call((edit, ctx) => edit.putBack(back, ctx)),
+			putBack: async (): Promise<boolean | string> => {
+				let refused: readonly { readonly name: string; readonly why: string }[] = [];
+				const done = await call(async (edit, ctx) => {
+					({ refused } = await edit.putBack(back, ctx));
+				});
+				return done && refused.length > 0 ? refusedWords(refused) : done;
+			},
 			asks,
 			asksBack: archive ? undefined : asksBack,
 		};
@@ -148,6 +155,12 @@ export function leavingStepsOf(
 	};
 
 	return { remove, putOn, move };
+}
+
+/** What is said where some come back, and `refused` don't. */
+function refusedWords(refused: readonly { readonly name: string; readonly why: string }[]): string {
+	const why = [...new Set(refused.map((each) => each.why))].join(". ");
+	return `Undone, but not for ${listed(refused.map(({ name }) => name))}. ${why}`;
 }
 
 /** Who of `agents`, off the grid, is in the middle of a run: the grid follows only those on it. */

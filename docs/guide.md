@@ -84,6 +84,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too.
 - **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
   to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
+- **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An
+  agent that gave part of it to others is done once it has read their answers. Tasks that pile up while it works are read
+  together, and get one answer. Whoever gave a task also hears when the agent was stopped, or its run failed.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.
@@ -140,8 +143,15 @@ on another.
 stays behind in the worktree of a sector that is closed later. Undo puts it back in its sector, or in Core where that sector is
 closed by then. If it is at work, taking it off and putting it back ask first where that changes its folder.
 
-**Delete a grid** in Pi, by its menu in the sidebar, and its agents' sessions, its notes and its sectors' folders and branches
-stay. The sessions go on where they work, and write to other sessions again. Pi asks first, and there is no undo.
+It gets all of that back whichever way it leaves: taken off, archived with its sector or in Pi, or with the grid itself. In
+Pi's Archive nothing can be done with a session, so one that is there has it a few seconds after you restore it.
+
+**Undo** brings back whoever can come. It names those who can't, because they are on another grid by now or in another
+project, and says why.
+
+**Delete a grid** with **⋯ → Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
+menu in Pi's sidebar, which asks in Pi's own words. Its agents' sessions, its notes and its sectors' folders and branches stay.
+There is no undo.
 
 ## Cells
 

@@ -2,7 +2,7 @@
 
 import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-react";
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { type Edit, useKurowire } from "../kurowire.ts";
 import { problemOf, worded } from "../words.ts";
 import styles from "./dialogs.module.css";
@@ -44,6 +44,50 @@ export function useCalls(onDone?: () => void) {
 	return { pending, error, run };
 }
 
+/** What is behind a dialog; not the ends of one, by which Tab goes round in it. */
+const BEHIND = '[aria-hidden="true"]:not([data-base-ui-focus-guard])';
+
+/** A field one writes in; a switch has a hidden one of its own. */
+const FIELD = 'input:not([aria-hidden="true"]), textarea';
+
+/**
+ * Keeps the focus in a dialog. What it was opened from, a menu or another dialog, gives the focus back as it closes, a
+ * moment after this one is there: to what is behind it by then.
+ */
+function useFocusIn(): RefObject<HTMLDivElement | null> {
+	const popup = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		let last: HTMLElement | undefined;
+		const comeIn = () => {
+			(last ?? popup.current?.querySelector<HTMLElement>(FIELD) ?? popup.current)?.focus();
+		};
+		const onFocus = ({ target }: FocusEvent) => {
+			if (!(target instanceof HTMLElement)) {
+				return;
+			}
+			if (popup.current?.contains(target)) {
+				last = target;
+			} else if (target.closest(BEHIND) !== null) {
+				comeIn();
+			}
+		};
+		document.addEventListener("focusin", onFocus);
+		// By the second frame a dialog has the focus where it wants it, unless that was taken before anyone listened here.
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => {
+				if (popup.current?.contains(document.activeElement) === false) {
+					comeIn();
+				}
+			});
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+			document.removeEventListener("focusin", onFocus);
+		};
+	}, []);
+	return popup;
+}
+
 export function Frame({
 	title,
 	wide = false,
@@ -60,7 +104,7 @@ export function Frame({
 	readonly children: ReactNode;
 	readonly name: string;
 }) {
-	const popup = useRef<HTMLDivElement>(null);
+	const popup = useFocusIn();
 	const onOpenChange = (open: boolean) => {
 		if (!open) {
 			onClose();

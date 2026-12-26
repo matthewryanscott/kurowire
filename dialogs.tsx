@@ -7,6 +7,7 @@ import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
+import { DeleteGrid } from "./dialogs/delete.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
@@ -85,6 +86,8 @@ export function Dialogs({
 			return <DaemonsDialog onClose={onClose} to={dialog.to} />;
 		case "settings":
 			return <SettingsDialog onClose={onClose} />;
+		case "deleteGrid":
+			return <DeleteGrid onClose={onClose} />;
 		case "write":
 			return <WriteDialog cell={dialog.cell} ids={dialog.ids} onClose={onClose} write={write} />;
 		case "cell":

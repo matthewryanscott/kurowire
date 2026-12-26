@@ -3,12 +3,14 @@
 // both hold. Nothing here checks a caller: the grid's methods do.
 
 import {
+	and,
 	arr,
 	bool,
 	EpochMs,
 	eq,
 	evolveTable,
 	forbidden,
+	gte,
 	int,
 	invalid,
 	json,
@@ -38,6 +40,9 @@ export const TASKS_SHOWN = 200;
 
 const BoardRow = obj({ grid: ThingId, place: WorkspaceId, revision: int(), board: Board });
 const TaskRow = obj({ grid: ThingId, delivered: bool(), task: Task });
+/** Who gave a task to whom and when, without its words. */
+const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, batch: union([str(), nul()]) });
+export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
 const WITH = { cards: 3, limits: 4, scopes: 5 };
@@ -154,6 +159,7 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		boards: queries(BoardRow, { one: obj({ grid: ThingId }), all: obj({}) }),
 		globals: queries(GlobalRow, { all: obj({}) }),
 		tasks: queries(TaskRow, { live: obj({}), of: obj({ grid: ThingId }) }),
+		given: queries(GivenRow, { since: obj({ grid: ThingId, at: EpochMs }) }),
 		traffic: queries(Traffic, { of: obj({ grid: ThingId }) }),
 		start: method(obj({ grid: ThingId, place: WorkspaceId, at: EpochMs })),
 		/** Fills grid `grid`, made for it, with `whole`; one somebody changed since stays as it is. */
@@ -171,6 +177,8 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		/** Which of `sessions` are on a grid, but for grid `but`. */
 		whereAre: method(obj({ sessions: arr(SessionId), but: opt(ThingId) }), arr(OnGrid)),
 		putTasks: method(obj({ grid: ThingId, tasks: arr(Task), delivered: bool() })),
+		/** Writes `task`, which ended, unless it did already: of two who end one at once, one does. Whether it was written. */
+		endTask: method(obj({ task: Task }), bool()),
 		task: method(obj({ id: str() }), union([TaskRow, nul()])),
 		note: method(obj({ grid: ThingId, traffic: Traffic })),
 		/** Whether the document `thing` is a global note. */
@@ -189,6 +197,30 @@ const taskRow = (grid: ThingId, task: Task, delivered: boolean) => ({
 	task,
 });
 const trafficRow = (grid: ThingId, traffic: Traffic) => ({ id: traffic.id, grid, at: traffic.at, traffic });
+
+const TASKS_BY = {
+	live: (_none: Record<never, never>) =>
+		query(Tasks)
+			.where((row) => eq(row.live, true))
+			.orderBy((row) => row.at, "asc"),
+	of: ({ grid }: { grid: ThingId }) =>
+		query(Tasks)
+			.where((row) => eq(row.grid, grid))
+			.orderBy((row) => row.at, "desc"),
+};
+const GIVEN_BY = {
+	since: ({ grid, at }: { grid: ThingId; at: EpochMs }) =>
+		query(Tasks)
+			.where((row) => and(eq(row.grid, grid), gte(row.at, at)))
+			.orderBy((row) => row.at, "asc"),
+};
+
+const TRAFFIC_BY = {
+	of: ({ grid }: { grid: ThingId }) =>
+		query(Traffics)
+			.where((row) => eq(row.grid, grid))
+			.orderBy((row) => row.at, "desc"),
+};
 
 const EVERY = query(Boards).orderBy((row) => row.grid, "asc");
 /** Which of `sessions` are on a grid but `but`, of all in `rows`. */
@@ -234,27 +266,17 @@ export function serveStore(host: PluginHost): void {
 					map: ({ grid, delivered, task }) => ({ grid, delivered, task }),
 					reads: ["grid", "delivered", "task"],
 				},
-				{
-					live: (_none: Record<never, never>) =>
-						query(Tasks)
-							.where((row) => eq(row.live, true))
-							.orderBy((row) => row.at, "asc"),
-					of: ({ grid }: { grid: ThingId }) =>
-						query(Tasks)
-							.where((row) => eq(row.grid, grid))
-							.orderBy((row) => row.at, "desc"),
-				},
+				TASKS_BY,
 			),
-			traffic: self.queries(
-				traffics,
-				{ map: ({ traffic }) => traffic, reads: ["traffic"] },
+			given: self.queries(
+				tasks,
 				{
-					of: ({ grid }: { grid: ThingId }) =>
-						query(Traffics)
-							.where((row) => eq(row.grid, grid))
-							.orderBy((row) => row.at, "desc"),
+					map: ({ task: { id, from, to, at, batch } }) => ({ id, from, to, at, batch }),
+					reads: ["task"],
 				},
+				GIVEN_BY,
 			),
+			traffic: self.queries(traffics, { map: ({ traffic }) => traffic, reads: ["traffic"] }, TRAFFIC_BY),
 			start: ({ grid, place, at }, ctx) =>
 				self.tx(async (tx) => {
 					tx.put(boards, { grid, place, revision: 0, board: emptyBoard(at) });
@@ -300,10 +322,21 @@ export function serveStore(host: PluginHost): void {
 			whereAre: ({ sessions, but }, ctx) => self.tx((tx) => whereIn(tx.rows(boards, EVERY), sessions, but), ctx),
 			putTasks: ({ grid, tasks: rows, delivered }, ctx) =>
 				self.tx(async (tx) => {
-					for (const task of rows) {
+					// Of a grid that is deleted by now nobody would ever end them.
+					const isThere = (await tx.get(boards, { grid })) !== undefined;
+					for (const task of isThere ? rows : []) {
 						tx.put(tasks, taskRow(grid, task, delivered));
 					}
 					return null;
+				}, ctx),
+			endTask: ({ task }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(tasks, { id: task.id });
+					if (row?.task.state !== "open") {
+						return false;
+					}
+					tx.put(tasks, taskRow(row.grid, task, false));
+					return true;
 				}, ctx),
 			task: ({ id }, ctx) =>
 				self.tx(async (tx) => {

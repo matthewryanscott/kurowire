@@ -1,9 +1,7 @@
-// What the engine reads of a session: whether it works, and what was said in it, as the server.
+// What is read of a session as the server: whether it works, and what was said in it.
 
 import { type SessionId, until, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
-import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
-import type { Said } from "./board/answers.ts";
 import type { Root } from "./root.ts";
 
 /** A session's run as its row says it. */
@@ -11,16 +9,18 @@ export interface Run {
 	readonly state: "working" | "failed" | "stopped" | "idle" | "new";
 	readonly reason: string;
 	readonly touchedAt: number;
+	/** When it gave its newest final answer. */
+	readonly answeredAt: number;
 }
 
 export function runOf(activity: { attention: string; touchedAt: number; summary: unknown } | undefined): Run {
 	const summary = (activity?.summary ?? null) as SessionSummary | null;
 	const touchedAt = activity?.touchedAt ?? 0;
 	if (summary === null) {
-		return { state: "new", reason: "", touchedAt };
+		return { state: "new", reason: "", touchedAt, answeredAt: 0 };
 	}
 	const state = summary.run === "busy" || activity?.attention === "working" ? "working" : summary.run;
-	return { state, reason: summary.reason ?? "", touchedAt };
+	return { state, reason: summary.reason ?? "", touchedAt, answeredAt: summary.answeredAt };
 }
 
 export async function runNow(session: SessionId, root: Root): Promise<Run> {
@@ -30,6 +30,12 @@ export async function runNow(session: SessionId, root: Root): Promise<Run> {
 		return runOf(undefined);
 	}
 	return runOf(await until(present.activity, () => true, root));
+}
+
+/** What a transcript says: inputs and final answers. */
+export interface Said {
+	readonly kind: "input" | "answer";
+	readonly text: string;
 }
 
 const PAGE = 100;
@@ -42,7 +48,6 @@ interface Entry {
 	readonly model?: readonly {
 		readonly role: string;
 		readonly content: string | readonly { readonly type: string; readonly text?: string }[];
-		readonly timestamp: number;
 	}[];
 }
 
@@ -88,18 +93,9 @@ function saidBy(entry: Entry): Said | undefined {
 	const parts = typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content;
 	const text = parts.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
 	if (message.role === "user") {
-		return { kind: "input", from: senderOf(entry), text, at: message.timestamp };
+		return { kind: "input", text };
 	}
 	// A final answer: words, and no tool still to run.
 	const steps = parts.some((part) => part.type === "toolCall");
 	return message.role === "assistant" && !steps && text.trim() !== "" ? { kind: "answer", text } : undefined;
-}
-
-/** Which agent or plugin gave an agent an input, by its id or name; `null`: a person did. */
-function senderOf(entry: Entry): string | null {
-	const author = inputAuthor(entry as never);
-	if (author?.kind === "agent") {
-		return author.session;
-	}
-	return author?.kind === "plugin" ? author.plugin : null;
 }

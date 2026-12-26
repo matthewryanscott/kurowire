@@ -32,8 +32,8 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Replace a role of one's own | An agent's dialog | Always: the brief it had is gone | `grid/library.ts edit.putRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
 | Make a note global | Its tag, its menu | Always, by undo and redo too: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
 | Make a global note this grid's | Its tag, its menu | While grids of other projects show it, by undo and redo too | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"`, `verify prove "asks as it is undone and done again, too"` |
-| Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `in-session.tsx`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
-| Delete a grid | Its menu in Pi's sidebar, its Settings | Always, in Pi's own words: a plugin can't add what becomes of the agents. Their sessions stay, and write to others again | Pi's `removeThing` | `verify prove "lists every agent as Pi does once their grid is deleted"` |
+| Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `deleting.ts`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
+| Delete a grid | Grid settings; its menu in Pi's sidebar | Always. Its settings say what becomes of who is on it, by name. Pi's menu asks in Pi's own words: a plugin can't add to them | `deleting.ts`, by Pi's own `removeThing` | `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`, `verify prove "lists every agent as Pi does once their grid is deleted"` |
 
 ## Is done at once, and undone whole
 

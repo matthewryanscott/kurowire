@@ -9,6 +9,7 @@ import {
 	editor,
 	int,
 	KindName,
+	lit,
 	method,
 	nul,
 	num,
@@ -273,6 +274,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				/** Cells dissolved, each with who was in it and is on the grid still. */
 				cells: opt(arr(obj({ cell: Cell, members: arr(SessionId, { max: 500 }) }), { max: 100 })),
 			}),
+			/** Agents that can't come back, by the names they had, and why. */
+			obj({ refused: arr(obj({ name: str(), why: str() })) }),
 		),
 		stop: method(obj({ ids: arr(SessionId, { max: 1000 }) }), obj({ stopped: int({ min: 0 }) })),
 		setSettings: method(
@@ -454,6 +457,15 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	},
 });
 
+/** Settles the calling session as it wakes, for one that left a grid and wasn't settled then (`ops/settling.ts`). */
+export const Settling = kurowirePlugin.remote("settling", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ session: SessionId }),
+	methods: { woke: method(obj({})) },
+});
+
 /** Which grid sessions are on, for a person: a session is on one at most, in whatever project. */
 export const Whereabouts = kurowirePlugin.remote("whereabouts", {
 	version: 1,
@@ -469,7 +481,15 @@ export const Whereabouts = kurowirePlugin.remote("whereabouts", {
 	},
 });
 
-/** What waits to be read in a session, for the server alone (`queue.ts`). */
+/** How something said to an agent stands with it (`Stand` in `board/answers.ts`). */
+const StandNow = union([
+	obj({ kind: lit("waits") }),
+	obj({ kind: lit("left"), reason: str() }),
+	obj({ kind: lit("ended"), reason: str(), read: bool() }),
+	obj({ kind: lit("answered"), at: num(), words: str(), entry: int(), next: union([num(), nul()]) }),
+]);
+
+/** What waits to be read in a session, and what came of what was, for the server alone (`queue.ts`). */
 export const Queue = kurowirePlugin.remote("queue", {
 	version: 1,
 	params: { session: SessionId },
@@ -478,5 +498,7 @@ export const Queue = kurowirePlugin.remote("queue", {
 	methods: {
 		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
 		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
+		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},
 });

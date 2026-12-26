@@ -91,14 +91,16 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				const store = await root.get(KurowireStore, {});
 				const found = await store.task({ id }, root);
 				if (found === null || found.grid !== grid || found.task.state !== "open") {
-					throw invalid("args", "kurowire: that task is over already");
+					throw isOver();
 				}
 				// Whoever gave it may take it back too.
 				if (caller.kind !== "agent" || found.task.from !== caller.session) {
 					actorOf(board, caller, workspace);
 				}
 				const task = ended(found.task, "cancelled", "It was taken back before it was answered.");
-				await store.putTasks({ grid, tasks: [task], delivered: false }, root);
+				if (!(await store.endTask({ task }, root))) {
+					throw isOver();
+				}
 				const taker = agentOf(board, task.to);
 				if (taker !== undefined) {
 					await callOff(task, root).catch((error) => {
@@ -147,6 +149,8 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				};
 			}),
 	}) satisfies Partial<Members>;
+
+const isOver = () => invalid("args", "kurowire: that task is over already");
 
 /** Who is in cell `cell` besides `me`. */
 const others = (board: Board, cell: string, me: string): readonly string[] =>

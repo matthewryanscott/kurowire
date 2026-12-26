@@ -40,6 +40,18 @@ export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
 const SHOWN = 300;
 const RESULT = 200_000;
 
+const requestOf = (id: string) => `kurowire:${id}`;
+const backOf = ({ id, batch }: Pick<Task, "id" | "batch">) => `kurowire:back:${batch ?? id}`;
+
+/**
+ * What Pi knows a task by with its taker, and its answer with who gave it: there it stands under whoever said it
+ * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own.
+ */
+export const requestsOf = (task: Pick<Task, "id" | "batch" | "from" | "to">) => ({
+	task: `inputs:agent:${task.from}:${requestOf(task.id)}`,
+	back: [`inputs:agent:${task.to}:${backOf(task)}`, `inputs:plugin:${kurowirePlugin.name}:${backOf(task)}`],
+});
+
 export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Root): Promise<void> {
 	const text = traffic.text.length > SHOWN ? `${traffic.text.slice(0, SHOWN - 1)}…` : traffic.text;
 	await (await root.get(KurowireStore, {})).note({ grid, traffic: { ...traffic, text, at: epochNow() } }, root);
@@ -48,7 +60,10 @@ export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Ro
 /** What the taker of `task` reads. */
 const taskText = (task: Task) => `${markOf(task.id)} ${task.title}\n\n${task.details}`;
 
-/** Gives `tasks` to their takers, each once the one before it is done. */
+/**
+ * Gives `tasks` to their takers. One at work reads them once that is done: all that wait by then, together, and answers
+ * them in one.
+ */
 export async function give(grid: ThingId, from: Agent, tasks: readonly Task[], root: Root): Promise<void> {
 	const store = await root.get(KurowireStore, {});
 	// Written first: the engine watches for the answer before there can be one.
@@ -62,7 +77,7 @@ export async function give(grid: ThingId, from: Agent, tasks: readonly Task[], r
 						to,
 						text: taskText(task),
 						author: agentAuthor(from),
-						requestId: `kurowire:${id}`,
+						requestId: requestOf(id),
 						whenBusy: "followUp",
 					},
 					root,
@@ -115,7 +130,7 @@ export async function bringBack(grid: ThingId, board: Board, tasks: readonly Tas
 	// Who gave it may have left the grid meanwhile: nobody waits for it.
 	if (agentOf(board, first.from) !== undefined) {
 		const { text, author } = tasks.length === 1 ? answerOf(first, board) : answersOf(tasks, board);
-		const requestId = `kurowire:back:${first.batch ?? first.id}`;
+		const requestId = backOf(first);
 		await say({ to: first.from, text, author, requestId, whenBusy: "steer" }, root);
 		await inTurn(tasks, (task) => show(grid, broughtBack(task), root));
 	}
