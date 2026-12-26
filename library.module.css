@@ -12,9 +12,10 @@
 	flex-direction: column;
 	gap: 16px;
 	max-inline-size: 960px;
-	padding-block: 8px 40px;
+	/* The rows of its list go a little beyond it on both sides. */
+	padding: 8px 6px 40px;
 }
-.library :is(h2, p, ul) {
+.library > :is(h2, p) {
 	margin: 0;
 	padding: 0;
 }
