@@ -6,9 +6,6 @@ import type { Task } from "../shapes.ts";
 export const waitsOn = <T extends Pick<Task, "from">>(open: readonly T[], session: string): readonly T[] =>
 	open.filter((task) => task.from === session);
 
-/** What marks a task's input in a transcript. */
-export const markOf = (id: string) => `[Task ${id}]`;
-
 /** How something said to an agent stands with it. */
 export type Stand =
 	/** Not read yet, or read in the run that goes on. */
