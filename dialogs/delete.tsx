@@ -5,9 +5,11 @@ import { useState } from "react";
 import { useDeleteGrid } from "../deleting.ts";
 import { useKurowire } from "../kurowire.ts";
 import type { Daemon } from "../shapes.ts";
-import { capital, counted, listed, worded } from "../words.ts";
+import { isAtWork } from "../stake.ts";
+import { useStatuses } from "../stores/statuses.ts";
+import { counted, listed, worded } from "../words.ts";
 import { Ask } from "./ask.tsx";
-import { Folders, namesOf } from "./ends.tsx";
+import { Folders, namesOf, useFoldersAfter, wordsFor } from "./ends.tsx";
 import { useCalls } from "./frame.tsx";
 
 export function DeleteDaemon({
@@ -40,19 +42,19 @@ export function DeleteDaemon({
 
 /** The whole grid. Pi's sidebar deletes one too, and asks in words that go for anything. */
 export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
-	const { data } = useKurowire();
+	const { data, statuses } = useKurowire();
+	useStatuses(statuses);
 	const remove = useDeleteGrid();
 	const { pending, error, run } = useAction();
 	const { agents, daemons } = data;
+	const after = useFoldersAfter(agents);
 	const open = data.tasks.filter(({ state }) => state === "open").length;
 	const sectors = data.sectors.filter(({ kind }) => kind === "worktree").map(({ name }) => name);
-	const lost = [
-		...(open === 0 ? [] : [counted(open, "open task")]),
-		...(daemons.length === 0 ? [] : [counted(daemons.length, "daemon")]),
-	];
+	const working = agents.filter(({ id }) => isAtWork(statuses, id));
 	return (
 		<Ask
 			error={error === undefined ? undefined : worded(error)}
+			looking={after === undefined}
 			name="delete"
 			onClose={onClose}
 			onYes={() => void run(async (context) => remove?.(context))}
@@ -67,10 +69,21 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 						was said, and can write to other sessions again.
 					</li>
 				)}
-				<Folders agents={agents} />
-				{lost.length === 0 ? null : (
+				{working.length === 0 ? null : (
 					<li>
-						{capital(listed(lost))} on it {open + daemons.length === 1 ? "ends" : "end"} with it.
+						{namesOf(working)} {wordsFor(working).runGoesOn}
+					</li>
+				)}
+				<Folders after={after} agents={agents} />
+				{open === 0 ? null : (
+					<li>
+						{counted(open, "open task")} on it {open === 1 ? "ends" : "end"} with it. Whoever waits for an answer
+						isn't told.
+					</li>
+				)}
+				{daemons.length === 0 ? null : (
+					<li>
+						{counted(daemons.length, "daemon")} on it {daemons.length === 1 ? "ends" : "end"} with it.
 					</li>
 				)}
 				{sectors.length === 0 ? null : (

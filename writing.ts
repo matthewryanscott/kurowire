@@ -13,7 +13,7 @@ export function focused(tree: DocumentOrShadowRoot = document): Element | null {
 	return inside?.activeElement ? focused(inside) : at;
 }
 
-function writes(): boolean {
+export function writes(): boolean {
 	const at = focused();
 	// Pi's command menu lists what can be done where one was: its own field is no writing on the grid.
 	if (at === null || at.closest("[data-command-menu]") !== null) {
@@ -23,6 +23,20 @@ function writes(): boolean {
 		return !NO_TEXT.has(at.type);
 	}
 	return at instanceof HTMLTextAreaElement || (at instanceof HTMLElement && at.isContentEditable);
+}
+
+/** Whether there is something in the field one writes in: it was begun, and isn't sent. */
+export function hasDraft(): boolean {
+	const at = focused();
+	if (at === null || !writes()) {
+		return false;
+	}
+	return (
+		(at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement
+			? at.value
+			: (at.textContent ?? "")
+		).trim() !== ""
+	);
 }
 
 export function useWriting(): boolean {

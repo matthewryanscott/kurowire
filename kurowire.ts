@@ -10,6 +10,7 @@ import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
 import type {
 	Agent,
+	Arranged,
 	Cell,
 	Daemon,
 	GitState,
@@ -23,10 +24,10 @@ import type {
 	Traffic,
 } from "./shapes.ts";
 import type { BoxStore } from "./stores/boxes.ts";
-import type { CameraStore } from "./stores/camera.ts";
+import { type CameraStore, useCamera } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
 import type { LiveStore } from "./stores/live.ts";
-import type { NowStore } from "./stores/now.ts";
+import { type NowStore, useNow } from "./stores/now.ts";
 import { listenTo } from "./stores/signal.ts";
 import type { StatusStore } from "./stores/statuses.ts";
 import type { Turns } from "./stores/turns.ts";
@@ -45,6 +46,7 @@ export interface Data {
 	readonly settings: Settings;
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
+	readonly arranged: readonly Arranged[];
 	/** Who works in another folder than the project's once off the grid. */
 	readonly homes: readonly { readonly id: SessionId; readonly folder: string }[];
 }
@@ -129,6 +131,8 @@ export interface Acts {
 	) => Promise<boolean>;
 	/** Says it for a moment; `undo`: what its button, `act`, does. */
 	readonly say: (text: string, undo?: () => void, act?: string) => void;
+	/** Says it until it is closed. */
+	readonly keep: (text: string) => void;
 	/** Collapses cards to how their agents do, or opens them again. */
 	readonly collapse: (ids: readonly string[], collapsed: boolean) => void;
 	/** The same for every agent, new ones too. */
@@ -142,7 +146,7 @@ export interface Acts {
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
 	/** Reads the sectors' git state again. */
-	readonly look: () => void;
+	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
 	readonly fit: () => void;
 }
@@ -173,6 +177,8 @@ export interface Now {
 	readonly hinted: ReadonlySet<string>;
 	/** Folded away behind who leads them. */
 	readonly away: ReadonlySet<string>;
+	/** The card the person writes in though they look elsewhere: it stays loaded, near and as it is. */
+	readonly kept: string | undefined;
 }
 
 /** What stays the same while the grid is used: a card reads this and its own part of `now`, and renders for that alone. */
@@ -191,6 +197,13 @@ export function useStill(): Still {
 		throw new Error("kurowire: outside a grid");
 	}
 	return still;
+}
+
+/** Whether card `id` is too far away to be read. The one the person writes in never is: its field would lose the caret. */
+export function useFar(id: string): boolean {
+	const { camera, now } = useStill();
+	const kept = useNow(now, (value) => value.kept === id);
+	return useCamera(camera, ({ far }) => far) && !kept;
 }
 
 export const KurowireContext = createContext<Kurowire | undefined>(undefined);
@@ -236,16 +249,45 @@ function waitedOn({ agents, cells, tasks }: Data, id: string): readonly string[]
 	return [...new Set(names)];
 }
 
-/** The task agent `id` has in hand: the first it was given of those open, as it reads them one after the other. */
-export const taskOf = (tasks: readonly Task[], id: string): Task | undefined =>
-	tasks
-		.filter(({ state, to }) => state === "open" && to === id)
+/** How long after a task was given one that rests has read it, its session woken for it. */
+const READ_MS = 15_000;
+
+/**
+ * The task agent `id` is at, or the next one of an agent that rests. A task given to one at work waits until that is
+ * done, and one that waits for a helper may be asked other things: `undefined` where it can't be known which it is at.
+ */
+export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Task | undefined {
+	const { activity, answeredAt, begunAt, touchedAt } = statuses.of(id);
+	const open = data.tasks.filter(({ state, to }) => state === "open" && to === id);
+	// Whom it asked before it last answered, and still waited for then: a task it was at by then is open with that.
+	const helpers = data.tasks.filter(
+		({ from, at, endedAt }) => from === id && at <= answeredAt && (endedAt === null || endedAt >= answeredAt),
+	);
+	const isBack = helpers.every(({ endedAt }) => endedAt !== null && endedAt <= touchedAt);
+	const isAt = ({ at }: Task) => {
+		if (activity !== "working" && activity !== "needs-you") {
+			// What it answered while the grid is frozen is open still, and not to come.
+			return at > answeredAt || helpers.some(({ endedAt }) => endedAt === null);
+		}
+		// What waited as it last answered, it reads next.
+		return at <= answeredAt ? isBack && !data.settings.frozen : at <= begunAt && begunAt - at <= READ_MS;
+	};
+	return open
+		.filter(isAt)
 		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+}
+
+/** The title of that task, on its card; `""`: none. */
+export function useTask(id: string): string {
+	const { now, statuses } = useStill();
+	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	return useSyncExternalStore(subscribe, () => taskOf({ data: now.value.data, statuses }, id)?.title ?? "");
+}
 
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
 	const { activity, answeredAt, reason } = statuses.of(id);
-	const task = taskOf(data.tasks, id);
+	const task = taskOf({ data, statuses }, id);
 	switch (activity) {
 		case "working":
 			return { tone: "working", words: task === undefined ? "Running" : task.title };

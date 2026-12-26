@@ -154,7 +154,17 @@ export async function gridAs(ctx: Root, home: WorkspaceId, grid: GridId) {
 }
 /** What of a grid one can wait for. */
 export type Part =
-	"agents" | "cells" | "daemons" | "globals" | "links" | "pins" | "sectors" | "settings" | "tasks" | "traffic";
+	| "agents"
+	| "arranged"
+	| "cells"
+	| "daemons"
+	| "globals"
+	| "links"
+	| "pins"
+	| "sectors"
+	| "settings"
+	| "tasks"
+	| "traffic";
 type ValueOf<P extends Part> = GridRef["read"][P]["value"];
 
 /** What person `by` says to agents of server `t`, each in its own session, and what is said there. */

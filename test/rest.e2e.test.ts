@@ -398,6 +398,53 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(text(`${dialog("existing")} button`, "Findings"));
 			await w.settled("pins", ([one]) => one?.thing === sure(pin).thing);
 		});
+		it("is as large as what is written in it, whatever that is, and scrolls once that is long", async () => {
+			const texts: Readonly<Record<string, string>> = {
+				Decision:
+					"## Decision\n\nWe keep SQLite. It is **enough** for what we store, and nobody has to run anything.\n\n> Postgres was looked at in October, see [the notes](https://example.com/notes/october/postgres).\n\n---\n\nAsk Tane before you change `store.ts`.",
+				Release:
+					"# Release\n\n| Who | What they do for the release | When it is due | Notes |\n| --- | --- | --- | --- |\n| Ann | Build the login page and its tests | Monday morning | Needs the design first |\n| Bob | Review everything that comes in | Tuesday | Out on Wednesday |",
+				Commands:
+					"How to run it:\n\n```sh\nnpm ci\nnpm run check\nPI_ROAM_BROWSER_TESTS=1 npm test -- --only=focus\n```\n\nThen look at the pictures.",
+				Lines: Array.from({ length: 12 }, (_, n) => `Line ${n}, by itself  `).join("\n"),
+				Plain: "Who | What | When\n--- | --- | ---\nAnn | Login | Monday\nBob | Review | Tuesday\nCid | Release | Friday",
+				Loud: "READ THIS BEFORE YOU MERGE ANYTHING INTO MAIN. ".repeat(6),
+				Drawn: "```mermaid\ngraph TD\nPlan-->Build\nBuild-->Review\nReview-->Merge\n```",
+				Tasks: "## Tasks\n\n- [x] One\n- [ ] Two, which takes more words than a line of it has room for\n  - with a part of it\n  - and another\n\n1. First\n2. Then",
+			};
+			for (const [index, [name, words]] of Object.entries(texts).entries()) {
+				await w.as(({ edit }, ctx) => edit.addNote({ name, text: words, x: index * 700, y: 1200 }, ctx));
+			}
+			await w.as(({ edit }, ctx) =>
+				edit.addNote({ name: "Everything", text: "Much was said here.\n\n".repeat(80), x: 5600, y: 1200 }, ctx),
+			);
+			/** How much of a note's text is out of its sight, and how much room is left below it. */
+			const room = (name: string) =>
+				h.js<{ hidden: number; aside: number; left: number }>(`(() => {
+					const card = document.querySelector(${JSON.stringify(card(name))});
+					const text = card.querySelector("[data-markdown-documents-text]");
+					const around = text.parentElement.closest("[data-kurowire-scrolls] > *");
+					const scale = card.getBoundingClientRect().height / card.offsetHeight;
+					const last = [...text.querySelectorAll("*")].reduce((low, each) => Math.max(low, each.getBoundingClientRect().bottom), 0);
+					const wide = [...text.querySelectorAll("pre, table")].map((each) => each.getBoundingClientRect().right);
+					return {
+						hidden: around.scrollHeight - around.clientHeight,
+						aside: (Math.max(0, ...wide) - card.getBoundingClientRect().right) / scale,
+						left: (card.getBoundingClientRect().bottom - last) / scale,
+					};
+				})()`);
+			for (const name of Object.keys(texts)) {
+				await h.calm();
+				await h.click(card(name));
+				await h.gridKey("@", { shift: true });
+				await h.there(`${card(name)} [data-markdown-documents-text]${name === "Drawn" ? " svg" : ""}`);
+				await nap(500);
+				const { hidden, aside, left } = await room(name);
+				assert.ok(hidden <= 0 && aside <= 0 && left < 90, `${name}: ${JSON.stringify({ hidden, aside, left })}`);
+				await h.shot(`note-${name.toLowerCase()}`);
+			}
+			assert.equal(named(await w.settled("pins"), "Everything").h, 640);
+		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
 

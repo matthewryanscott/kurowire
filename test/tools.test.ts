@@ -10,6 +10,8 @@ import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTi
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { within } from "@earendil-works/pi-roam/v1/testing";
+import { noteSize } from "../board/note-size.ts";
+import { NOTE } from "../board/spots.ts";
 import { briefing } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
@@ -37,6 +39,30 @@ const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: 
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
 
 describe("an operator's tools", () => {
+	it("are told again only of what changed: nothing for a report, the agents for one more", async () => {
+		const id = await w.add("Boss", ["One.", "Two.", "Three."], { operator: true });
+		const ann = await w.add("Ann", ["ok"]);
+		/** The pieces Pi has sent it so far, in turn, once it said `last`. */
+		const sent = async (last: RegExp) => {
+			await w.heard(id, last);
+			const entries = JSON.parse(await w.entriesIn(id)) as {
+				model?: { role: string; sections?: Record<string, string | null> }[];
+			}[];
+			return entries
+				.flatMap(({ model = [] }) => model.filter(({ role }) => role === "system"))
+				.flatMap(({ sections = {} }) => Object.keys(sections).filter((key) => key.startsWith("kurowire")));
+		};
+		const first = ["kurowire", "kurowire_operator", "kurowire_agents", "kurowire_sectors"];
+		await w.tell(id, "Go");
+		assert.deepEqual(await sent(/One\./u), first);
+		await asAgent(ann, (use, ctx) => use.report({ text: "Half of it", state: "working" }, ctx));
+		await w.tell(id, "Go on");
+		assert.deepEqual(await sent(/Two\./u), first);
+		await w.add("Bob", ["ok"]);
+		await w.tell(id, "Go on");
+		assert.deepEqual(await sent(/Three\./u), [...first, "kurowire_agents"]);
+	});
+
 	it("say who is there: roster, check", async () => {
 		const id = await boss();
 		await w.add("Ann", ["ok"], { role: "Builder" });
@@ -102,6 +128,187 @@ describe("an operator's tools", () => {
 		// Taken off this grid it is seen all the same, and can't be uplinked here.
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [sure(plan).id], archive: false }, ctx));
 		assert.match(await refusal(id, `return grid.add_uplink({ a: "Plan", b: "Ann" });`), /isn't shown on this grid/u);
+	});
+
+	it("add a note as large as its text, which grows as agents write more, until somebody sizes it", async () => {
+		const id = await boss();
+		const text = Array.from({ length: 12 }, (_, n) => `- Point ${n + 1}`).join("\n");
+		const { document } = await runs<{ document: string }>(
+			id,
+			`const made = await grid.add_note({ name: "Plan", text: ${JSON.stringify(text)} }); return made;`,
+		);
+		const size = async (name: string) => {
+			const { w: wide, h, grows } = named(await w.settled("pins"), name);
+			return [wide, h, grows];
+		};
+		const { w: wide, h } = noteSize(text);
+		assert.deepEqual(await size("Plan"), [wide, h, true]);
+		assert.ok(h > NOTE.h);
+		const write = (words: string) =>
+			runs(
+				id,
+				`await tools.pi__markdown_documents__document__write({ document: "${document}", markdown: ${JSON.stringify(words)} });`,
+			);
+		const longer = `${text}\n${text}`;
+		await write(longer);
+		const grown = noteSize(longer);
+		assert.deepEqual(await size("Plan"), [grown.w, grown.h, true]);
+		await write("Done.");
+		assert.deepEqual(await size("Plan"), [grown.w, grown.h, true], "it got smaller by itself");
+		const { id: pin } = named(await w.settled("pins"), "Plan");
+		await w.as(({ edit }, ctx) => edit.place({ boxes: [{ id: pin, x: 40, y: 40 }] }, ctx));
+		assert.equal((await size("Plan"))[2], true, "a move is no size");
+		await w.as(({ edit }, ctx) => edit.place({ boxes: [{ id: pin, x: 40, y: 40, w: 360, h: 280 }] }, ctx));
+		await write(`${longer}\n${longer}`);
+		assert.deepEqual(await size("Plan"), [360, 280, false]);
+		await runs(
+			id,
+			`await grid.add_note({ name: "Wide", width: 700 }); await grid.add_note({ name: "Own", text: "Short.", width: 500, height: 260 });`,
+		);
+		assert.deepEqual(
+			[await size("Wide"), await size("Own")],
+			[
+				[700, 300, false],
+				[500, 260, false],
+			],
+		);
+	});
+
+	it("read where all stands and put it elsewhere: layout, place, line_up, tidy; and add what goes beside something", async () => {
+		const id = await boss();
+		await w.add("Ann", ["ok"], { x: 2000, y: 40 });
+		const bob = await w.add("Bob", ["ok"], { x: 2100, y: 40 });
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Web", members: [bob], x: 5000, y: 0 }, ctx));
+		interface Item {
+			readonly name: string;
+			readonly kind: string;
+			readonly x: number;
+			readonly y: number;
+			readonly width: number;
+			readonly height: number;
+			readonly agents: readonly string[];
+		}
+		type Layout = Readonly<Record<"items", readonly Item[]> & Record<"overlaps", readonly string[][]>>;
+		const layout = await runs<Layout & { sector: string; bounds: { width: number } }>(id, "return grid.layout();");
+		assert.deepEqual(
+			layout.items.map(({ name, kind, x, agents }) => [name, kind, x, agents]),
+			[
+				["Boss", "agent", 0, []],
+				["Ann", "agent", 2000, []],
+				["Web", "cell", 5000, ["Bob"]],
+			],
+		);
+		assert.deepEqual([layout.sector, layout.overlaps, layout.bounds.width], ["Core", [], 5340]);
+		const put = await runs<Layout>(
+			id,
+			`return grid.place({ items: [{ name: "ann", at: { beside: "Boss", side: "right" }, width: 500 }, { name: "Web", at: { x: 40, y: 60 } }] });`,
+		);
+		assert.deepEqual(
+			put.items.map(({ name, x, width }) => [name, x, width]),
+			[
+				["Ann", 520, 500],
+				["Web", 40, 340],
+			],
+		);
+		assert.deepEqual(put.overlaps, [["Boss", "Web"]], "it isn't told what it laid over what");
+		// What is added goes where it is said, too.
+		await runs(
+			id,
+			`await grid.add_note({ name: "Plan", at: { beside: "Ann", side: "below" }, width: 400 }); await grid.make_cell({ name: "Later", at: { x: 0, y: 3000 } }); await tools.spawn_agent({ name: "Cy", role: "Tester", at: { beside: "Plan", side: "right", gap: 40 }, height: 600 });`,
+		);
+		const ann = await w.agent("Ann");
+		const plan = named(await w.settled("pins"), "Plan");
+		assert.deepEqual([plan.x, plan.y, plan.w], [ann.x, ann.y + ann.h + 60, 400]);
+		const cy = await w.agent("Cy");
+		assert.deepEqual([cy.x, cy.y, cy.h], [plan.x + 440, plan.y, 600]);
+		assert.equal(named(await w.settled("cells"), "Later").y, 3000);
+		const line = await runs<Layout>(
+			id,
+			`return grid.line_up({ names: ["Ann", "Plan", "Cy"], as: "row", x: 0, y: 5000 });`,
+		);
+		assert.deepEqual(
+			line.items.map((each) => each.y),
+			[5000, 5000, 5000],
+		);
+		assert.deepEqual((await runs<Layout>(id, "return grid.tidy();")).overlaps, []);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Bob", at: { x: 1, y: 1 } }] });`),
+			/row of/u,
+		);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Ann", at: { x: 1 } }] });`),
+			/both x and y/u,
+		);
+		assert.match(await refusal(id, `return grid.place({ items: [{ name: "Zed" }] });`), /no agent named Zed/u);
+		assert.match(await refusal(id, `return grid.place({ items: [{ name: "Ann", width: 40 }] });`), /width/u);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Ann", at: { x: 2000000, y: 0 } }] });`),
+			/over the edge of the grid/u,
+		);
+		// All of it is one step for a person to take back, back to where it stood at first.
+		const [step, ...more] = await w.settled("arranged");
+		assert.deepEqual([step?.by, more.length], ["Boss", 0]);
+		assert.deepEqual(
+			step?.from.filter((each) => each.id === ann.id).map((each) => [each.x, each.y, each.w]),
+			[[2000, 40, 420]],
+		);
+	});
+
+	it("arrange what comes back as it was: taken off and put back, moved to a sector and back again", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["ok"], { x: 520, y: 0 });
+		const { document } = await runs<{ document: string }>(
+			id,
+			`const made = await grid.add_note({ name: "Plan", text: "Short." }); await grid.place({ items: [{ name: "Ann", at: { x: 3000, y: 200 }, width: 500 }, { name: "Plan", at: { beside: "Ann" } }] }); return made;`,
+		);
+		const { arranged, pins, agents } = {
+			arranged: await w.settled("arranged"),
+			pins: await w.settled("pins"),
+			agents: (await w.agents()).filter((each) => each.id === ann),
+		};
+		const links = (await w.settled("links")).filter(({ a, b }) => [a, b].includes(sure(pins[0]).id));
+		assert.equal(sure(pins[0]).grows, true);
+		const box = ({ x, y, w: wide, h }: { x: number; y: number; w: number; h: number }) => [x, y, wide, h];
+		const isAsItWas = async () => {
+			assert.deepEqual(box(await w.agent("Ann")), [3000, 200, 500, 520]);
+			assert.deepEqual(await w.settled("pins"), pins);
+			assert.deepEqual(await w.settled("arranged"), arranged, "it can't be taken back any more");
+		};
+		await w.as(async ({ edit }, ctx) => {
+			await edit.remove({ ids: [ann, sure(pins[0]).id], archive: true }, ctx);
+			await edit.putBack({ agents, pins, links }, ctx);
+		});
+		await isAsItWas();
+		// It grows on as an agent writes in it, though it was off for a while.
+		const long = "- a point\n".repeat(16);
+		await runs(
+			id,
+			`await tools.pi__markdown_documents__document__write({ document: "${document}", markdown: ${JSON.stringify(long)} });`,
+		);
+		assert.equal(sure((await w.settled("pins"))[0]).h, noteSize(long).h);
+		// As a move and its undo do it.
+		await w.as(async ({ edit }, ctx) => {
+			const { id: side } = await edit.openSector({ name: "Side", kind: "shared" }, ctx);
+			await edit.moveAgents({ ids: [ann], sector: side }, ctx);
+			await edit.moveAgents({ ids: [ann], sector: "core" }, ctx);
+			await edit.place({ boxes: [{ id: ann, x: 3000, y: 200 }] }, ctx);
+		});
+		assert.deepEqual(box(await w.agent("Ann")), [3000, 200, 500, 520]);
+		assert.deepEqual(await w.settled("arranged"), arranged);
+	});
+
+	it("see what people look at, and are told when nobody does: views, show", async () => {
+		const id = await boss();
+		await w.add("Ann", ["ok"]);
+		assert.deepEqual(await runs(id, "return grid.views();"), []);
+		assert.deepEqual(await runs(id, `return grid.show({ names: ["Ann"], zoom: 1 });`), []);
+		assert.match(await refusal(id, `return grid.show({ sector: "Nowhere" });`), /no sector named Nowhere/u);
+		// Looking is allowed while the grid is frozen, moving somebody's view isn't.
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
+		await asAgent(id, async (use, ctx) => {
+			assert.deepEqual(await use.look({}, ctx), []);
+			await assert.rejects(use.look({ show: { ids: [] } }, ctx), /froze/u);
+		});
 	});
 
 	it("change, move and dismiss agents: change_agent, move_agent, dismiss", async () => {
@@ -400,6 +607,13 @@ describe("the guardrails hold", () => {
 			(await runs<string[]>(plain, has)).map((name) => name.split("__").at(-1)),
 			["begin", "make", "rename"],
 		);
+		// Nor past its tools.
+		await asAgent(plain, async (use, ctx) => {
+			const only = /only an operator does this/u;
+			await assert.rejects(use.standing({ sector: "core" }, ctx), only);
+			await assert.rejects(use.arrange({ kind: "tidy", sector: "core" }, ctx), only);
+			await assert.rejects(use.look({}, ctx), only);
+		});
 		await w.as(({ edit }, ctx) => edit.addAgent({ name: "Other" }, ctx));
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [plain], archive: false }, ctx));
 		await w.tell(plain, "Try");

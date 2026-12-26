@@ -9,6 +9,7 @@ import { counting } from "../roles/here.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
+import { Eyes } from "./eyes.ts";
 import { rolesLive } from "./roles.ts";
 
 /** The most letters of a task and of its answer that the page gets: the whole of both is in the transcripts. */
@@ -44,6 +45,8 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		sectors: () => of((board) => board.sectors, []),
 		links: () => of((board) => board.links, []),
 		daemons: () => of((board) => board.daemons, []),
+		arranged: () => of((board) => board.arranged, []),
+		asked: () => self.get(Eyes, { grid }).asked,
 		settings: () => of((board) => board.settings, OPEN_SETTINGS),
 		tasks: () => {
 			const rows = self.liveQuery(store.tasks.of, { grid }, { first: TASKS_SHOWN });

@@ -197,7 +197,11 @@ export class Hands {
 		this.trace.push(`right clicks at ${spot(at)}`);
 		await this.#press(at, "right", 1, {});
 	}
-	click = async (what: What, keys: Keys = {}) => this.point(await this.at(what), 1, keys);
+	/** Presses `what`, once it is on: one that says "Looking…" isn't yet, and a person waits for it. */
+	async click(what: What, keys: Keys = {}): Promise<void> {
+		await this.see(`${found(what)}?.disabled !== true`);
+		await this.point(await this.at(what), 1, keys);
+	}
 	twice = async (what: What) => this.point(await this.at(what), 2);
 	menuOn = async (what: What) => this.menuAt(await this.at(what));
 	/** Chooses `words` in the open menu. */

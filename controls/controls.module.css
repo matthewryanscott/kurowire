@@ -54,7 +54,7 @@
 	inset-inline-start: 14px;
 	gap: 12px;
 	max-inline-size: calc(100% - 420px);
-	padding-inline: 12px 6px;
+	padding-inline: 6px 12px;
 	/* As high with its button as without. */
 	box-sizing: border-box;
 	min-block-size: 44px;
@@ -64,6 +64,10 @@
 	overflow: hidden;
 	font: var(--semantic-typography-code-secondary);
 	text-overflow: ellipsis;
+}
+/* What comes first where there is no button. */
+.sectorBar > code:first-child {
+	margin-inline-start: 6px;
 }
 .lineCount {
 	font: var(--semantic-typography-code-secondary);
@@ -150,7 +154,7 @@
 		inset-block-start: 66px;
 		max-inline-size: calc(100% - 28px);
 	}
-	.sectorBar > :nth-child(2) {
+	.sectorBar > code + span {
 		display: none;
 	}
 }

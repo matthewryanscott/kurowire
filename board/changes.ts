@@ -4,6 +4,7 @@
 import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
 import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
 import { type Agent, BRIEF_MAX, type Cell, CORE, type Link, type Sector, type Sponsor } from "../shapes.ts";
+import { type Place, spotAt } from "./arranging.ts";
 import { checkName, folded, recalled } from "./names.ts";
 import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
@@ -135,7 +136,7 @@ export function settled(before: Board, after: Board): Board {
 export type NewCell = Omit<Cell, "x" | "y"> & {
 	readonly members: readonly string[];
 	readonly notes: readonly string[];
-	readonly at: { readonly x: number; readonly y: number } | undefined;
+	readonly at: Place | undefined;
 };
 
 /** `board` with a new cell: who is chosen in it, the operators among them linked to it, its notes too. */
@@ -149,7 +150,8 @@ export function withCell(board: Board, wanted: NewCell, by: "person" | "operator
 	for (const end of new Set([...(spawner === null ? [] : [spawner]), ...leads.map(({ id }) => id), ...notes])) {
 		next = withLink(next, end, cell.id, by);
 	}
-	const spot = at ?? spotFor(next, made, joins);
+	const others = { ...next, cells: next.cells.filter((each) => each.id !== cell.id) };
+	const spot = at === undefined ? spotFor(next, made, joins) : spotAt(others, cell.sector, cellBox(next, made), at);
 	return { ...next, cells: next.cells.map((each) => (each.id === cell.id ? { ...each, ...spot } : each)) };
 }
 
@@ -254,12 +256,19 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 	const agents = board.agents.map((each) => (each.id === id ? next : each));
 	return {
 		...board,
+		sectors: signedAnew(board.sectors, agent.name, next.name),
 		// A brief that came with the name says what it is to say.
 		agents: agents.map((each) =>
 			each.id === id && brief !== undefined ? each : toldAnew(each, agent.name, next.name),
 		),
 	};
 }
+
+/** Reports are signed by name: those of agent `from` go on under its new one. */
+export const signedAnew = (sectors: readonly Sector[], from: string, by: string): Sector[] =>
+	sectors.map((sector) =>
+		sector.report?.by === from && from !== by ? { ...sector, report: { ...sector.report, by } } : sector,
+	);
 
 /** `agent`, which may be told of another one by its name in its brief, told of it as `to`. */
 export function toldAnew(agent: Agent, from: string, to: string): Agent {

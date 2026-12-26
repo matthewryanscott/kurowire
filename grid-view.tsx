@@ -14,9 +14,11 @@ import { TopControls } from "./controls/top.tsx";
 import { ZoomControls } from "./controls/zoom.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { handsOf, write } from "./grid/acts.ts";
+import { useArranged } from "./grid/arranged.ts";
 import { useContexts } from "./grid/contexts.ts";
 import { intentHandlers, useKeptFocus } from "./grid/focus.ts";
 import { useGit } from "./grid/git.ts";
+import { useGuided } from "./grid/guided.ts";
 import { useGridKeys } from "./grid/keys.ts";
 import { LargeCard } from "./grid/large.tsx";
 import { useLibrary } from "./grid/library.ts";
@@ -44,6 +46,7 @@ export const GRID_READ = [
 	"settings",
 	"tasks",
 	"traffic",
+	"arranged",
 	"homes",
 ] as const;
 
@@ -54,20 +57,20 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;
 	const host = useHost();
-	const { set, marks, dialog, focused, hinting, picked, selected, tool, ...state } = useGridState(grid);
+	const { set, marks, dialog, focused, kept, hinting, picked, selected, tool, ...state } = useGridState(grid);
 	const sector = data.sectors.some(({ id }) => id === state.sector) ? state.sector : CORE;
 	const { crews, away, hinted } = useCrews(data, hinting);
-	const { cards, cellViews, drawn } = useShown(data, sector, away);
+	const { cards, cellViews, drawn, aside } = useShown(data, sector, { away, kept });
 	const scene = useScene({ data, edit, host, sector, selected, crews, tool }, set);
 	// Before the paint: a card is never drawn where the grid no longer has it.
-	useLayoutEffect(() => scene.boxes.base(drawn), [scene, drawn]);
+	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
 
 	const git = useGit(read, scene, data);
 	const [hands] = useState(() => handsOf(scene, git.look));
 	const { acts, isBusy, showNext, steps, view } = hands;
 	const { kurowire, still } = useContexts(
 		{ workspace, grid, data, mayEdit },
-		{ sector, selected, crews, hinted, away },
+		{ sector, selected, crews, hinted, away, kept },
 		scene,
 		{ acts, git: git.states },
 	);
@@ -82,10 +85,12 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const may = mayEdit && dialog === undefined;
 	useAsked(grid, data, scene, view);
 	useChosen(grid, selected, scene);
-	useSectorView(grid, sector, any, { scene, showAll: view.showAll, isBusy });
-	useEdges(root);
+	useEdges(root, scene);
+	useSectorView(grid, sector, any, { scene, open: view.open, isBusy });
 	usePresses();
 	useKeptFocus(root, scene);
+	useArranged(grid, data, scene, steps);
+	useGuided(read, scene, { view, isBusy, sector, focused, kept });
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });
 	const follow = useFollowing(scene, drawn.length, acts.fit);
 

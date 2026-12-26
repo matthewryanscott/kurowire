@@ -22,7 +22,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { person, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, Whereabouts } from "../contract.ts";
-import { expect, settleAll } from "../ops/settling.ts";
+import { expect, settleAll, stateOf } from "../ops/settling.ts";
 import type { Root } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
@@ -553,6 +553,9 @@ describe("a session that leaves the grid", () => {
 		await putOn({ session: ann, name: "Ann", sector: side.id });
 		await putOn({ session: bob, name: "Bob", sector: side.id });
 		await archived(ann, true);
+		// Where the one in the archive goes is known only once it is back.
+		const goes = await w.as(({ edit }, ctx) => edit.foldersAfter({ ids: [ann, bob] }, ctx));
+		assert.deepEqual(goes, [{ id: bob, folder: w.folder }]);
 		const { works: moved } = await w.as(({ edit }, ctx) => edit.remove({ ids: [ann, bob], archive: false }, ctx));
 		assert.deepEqual(moved, [{ id: bob, folder: w.folder }]);
 		assert.deepEqual([await w.agents(), await fencesOf(bob)], [[], []]);
@@ -700,6 +703,18 @@ describe("a session that leaves the grid", () => {
 		await assert.rejects(putBack(was.filter(({ id }) => id === bob)), /isn't in this grid's project any more/u);
 	});
 
+	it("isn't brought back by an undo once its session was deleted for good, which says so", async () => {
+		const ann = await w.makeSession("Ann");
+		await putOn({ session: ann, name: "Ann" });
+		const was = await w.agents();
+		await takeOff(ann, true);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.removeWorkspace({ workspace: placeOf(ann) }, ctx);
+		}, context);
+		await assert.rejects(putBack(was), /: Its session was deleted for good$/u);
+	});
+
 	it("isn't named to a person who may not see it, by an undo", async () => {
 		const secret = await w.makeSession("Secret merger", w.pi);
 		const everywhere = await gridIn(w.pi, "Everywhere");
@@ -750,5 +765,78 @@ describe("a session that leaves the grid", () => {
 		assert.deepEqual(await others(), [{ id: bob, folder: w.folder }]);
 		assert.deepEqual(await takeOff(ann), { works: [] });
 		assert.equal(sure(await w.worksIn(ann)).folder, folder);
+	});
+
+	it("leaves a project in Pi's archive alone as the server starts, its agents as they were once that is back", async () => {
+		const side = await openSide();
+		const ann = await w.add("Ann", ["ok"], { sector: side.id });
+		const was = [await w.agents(), await w.worksIn(ann)];
+		const put = (away: boolean) =>
+			w.link.root(async (ctx) => {
+				const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.pi }), "move"));
+				await place.archiveWorkspace({ workspace: w.home, archived: away }, ctx);
+			}, context);
+		await put(true);
+		await w.asServer((ctx) => settleAll(ctx));
+		await put(false);
+		assert.deepEqual([await w.agents(), await w.worksIn(ann)], was);
+		await works(ann, side.workdir);
+	});
+});
+
+describe("a session whose machine is hidden in it", () => {
+	const machineShown = async (session: SessionId, shown: boolean) => {
+		const thing = await w.machine();
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: placeOf(session) }), "hide"));
+			await place.hideThing({ thing, shown }, ctx);
+		}, context);
+	};
+	const openSide = () => w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));
+
+	it("isn't put on the grid, and works where it did", async () => {
+		const at = { machine: await w.machine(), folder: await elsewhere() };
+		const ann = await w.makeSession("Ann", w.home, at);
+		await machineShown(ann, false);
+		await assert.rejects(putOn({ session: ann, name: "Ann" }));
+		assert.deepEqual([await w.agents(), await fencesOf(ann), await w.worksIn(ann)], [[], [], at]);
+		await machineShown(ann, true);
+		await putOn({ session: ann, name: "Ann" });
+		assert.equal(sure(await w.worksIn(ann)).folder, w.folder);
+	});
+
+	it("stays in its sector when it is moved, also twice at once, and the others go", async () => {
+		const side = await openSide();
+		const [ann, bob] = [await w.add("Ann", ["ok"]), await w.add("Bob", ["ok"])];
+		await machineShown(ann, false);
+		const move = () => w.as(({ edit }, ctx) => edit.moveAgents({ ids: [ann, bob], sector: side.id }, ctx));
+		const done = await Promise.allSettled([move(), move()]);
+		assert.ok(done.some(({ status }) => status === "rejected"));
+		assert.deepEqual([(await w.agent("Ann")).sector, (await w.agent("Bob")).sector], [CORE, side.id]);
+		assert.deepEqual(
+			[sure(await w.worksIn(ann)).folder, sure(await w.worksIn(bob)).folder],
+			[w.folder, side.workdir],
+		);
+	});
+
+	it("isn't brought back by an undo, but the others are, and is in Pi's archive again", async () => {
+		const side = await openSide();
+		const ann = await w.add("Ann", ["ok"], { sector: side.id });
+		await w.add("Bob", ["ok"], { sector: side.id });
+		const was = await w.agents();
+		await w.as(({ edit }, ctx) => edit.remove({ ids: was.map(({ id }) => id), archive: true }, ctx));
+		await archived(ann, false);
+		await machineShown(ann, false);
+		await archived(ann, true);
+		const { refused } = await putBack(was);
+		assert.deepEqual(
+			refused.map(({ name }) => name),
+			["Ann"],
+		);
+		assert.deepEqual(
+			(await w.agents()).map(({ name }) => name),
+			["Bob"],
+		);
+		assert.equal(await w.asServer((ctx) => stateOf(ann, ctx)), "archived");
 	});
 });

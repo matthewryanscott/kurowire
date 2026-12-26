@@ -22,6 +22,18 @@
 	inline-size: min(880px, calc(100vw - 32px));
 	max-inline-size: none;
 }
+/* As high above the window's lower edge as it opened, in its middle: it grows upwards from there. */
+:is(.dialog, .wide)[data-kurowire-holds] {
+	--around: var(--semantic-dimension-space-padding-medium);
+	--below: max(0px, calc(50dvh - var(--around) - var(--opened) / 2));
+	align-self: end;
+	max-block-size: calc(100dvh - 2 * var(--around) - var(--below));
+	margin-block-end: var(--below);
+}
+/* As wide with other words, so that the way out beside it stays where it is too. */
+[data-kurowire-holds] [data-kurowire-submit] {
+	min-inline-size: 210px;
+}
 /* It has the keys only until one goes on to something in it. */
 :is(.dialog, .wide):focus {
 	outline: none;

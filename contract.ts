@@ -34,6 +34,10 @@ import { RolesHere, Saving } from "./roles/kept.ts";
 import { Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
 	Agent,
+	Arranged,
+	Arrangement,
+	Asked,
+	Beside,
 	Brief,
 	Cell,
 	Coordinate,
@@ -44,9 +48,11 @@ import {
 	GitState,
 	GlobalNote,
 	Goal,
+	Height,
 	Hue,
 	Id,
 	Link,
+	Look,
 	ModelWish,
 	Name,
 	NoteScope,
@@ -57,8 +63,11 @@ import {
 	Role,
 	Sector,
 	Settings,
+	ShowWish,
+	Standing,
 	Task,
 	Traffic,
+	Width,
 	Words,
 } from "./shapes.ts";
 
@@ -75,6 +84,9 @@ const NewAgent = {
 	/** Where its card goes; left out: a free spot. */
 	x: opt(Coordinate),
 	y: opt(Coordinate),
+	beside: opt(Beside),
+	w: opt(Width),
+	h: opt(Height),
 	linkTo: opt(arr(str(), { max: 200 })),
 };
 
@@ -111,10 +123,16 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		settings: Settings,
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** What operators arranged last: a person can take it back. */
+		arranged: arr(Arranged),
 		/** Who works in another folder than the project's once off the grid, where it did before it came. */
 		homes: arr(obj({ id: SessionId, folder: str() })),
 		/** The calling agent's own; `null` for one that isn't on the grid. */
 		desk: union([Desk, nul()]),
+	},
+	events: {
+		/** An operator asks what the page shows, or that it show something. */
+		asked: Asked,
 	},
 	methods: {
 		// What a person does, and an operator: the server checks which.
@@ -161,6 +179,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				sector: opt(Id),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
 			}),
 			obj({ id: Id }),
 		),
@@ -178,6 +197,10 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				scope: opt(NoteScope),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
+				/** Left out: as large as its text needs, and larger as agents write more in it. */
+				w: opt(Width),
+				h: opt(Height),
 			}),
 			obj({ id: Id, thing: ThingId }),
 		),
@@ -276,12 +299,22 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		place: method(
 			obj({
-				boxes: arr(obj({ id: str(), x: Coordinate, y: Coordinate, w: opt(Extent), h: opt(Extent) }), {
-					min: 1,
-					max: 1000,
-				}),
+				/** `grows`: a note that is put back to the size it had before somebody sized it grows on by itself. */
+				boxes: arr(
+					obj({
+						id: str(),
+						x: Coordinate,
+						y: Coordinate,
+						w: opt(Extent),
+						h: opt(Extent),
+						grows: opt(bool()),
+					}),
+					{ min: 1, max: 1000 },
+				),
 			}),
 		),
+		/** Which open tasks end as a person stops agents `ids` now. */
+		endedByStop: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(str())),
 		/** Who of `ids` would work in another folder once off the grid, and in which. */
 		foldersAfter: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(obj({ id: SessionId, folder: str() }))),
 		/** Puts back what a removal took: sessions restored, cards and links as they were. */
@@ -307,6 +340,15 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				hourly: opt(int({ min: 0, max: 100_000 })),
 			}),
 		),
+		/** What a page shows, once an operator asked for it (`asked`). */
+		seen: method(obj({ asked: Id, look: Look })),
+		// An operator's alone.
+		/** All that stands in a sector. */
+		standing: method(obj({ sector: Id }), arr(Standing)),
+		/** Puts things in their places, for a person to take back; then what it was about, and `all` that stands there. */
+		arrange: method(Arrangement, obj({ sector: Id, ids: arr(str()), all: arr(Standing) })),
+		/** What the people see who have the grid open; with `show`, once it moved their view there or offered to. */
+		look: method(obj({ show: opt(ShowWish) }), arr(Look)),
 		// An agent's alone.
 		/** Starts an empty grid from a protocol or a plan of the agent's own, for an agent that may make sessions in its project itself. */
 		begin: method(
@@ -363,7 +405,19 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			}),
 		),
 		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
-		showThing: method(obj({ thing: ThingId, sector: opt(Id), scope: opt(oneOf("linked", "grid")) }), obj({ id: Id })),
+		showThing: method(
+			obj({
+				thing: ThingId,
+				sector: opt(Id),
+				scope: opt(oneOf("linked", "grid")),
+				x: opt(Coordinate),
+				y: opt(Coordinate),
+				beside: opt(Beside),
+				w: opt(Width),
+				h: opt(Height),
+			}),
+			obj({ id: Id }),
+		),
 		/** Gives a note another name, says who sees it, or both; nothing where one of them may not be. */
 		changeNote: method(obj({ id: Id, name: opt(Name), scope: opt(oneOf("linked", "grid")) })),
 		/** Brings back who was taken off the grid and archived, each by the name it had. */
@@ -386,8 +440,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"settings",
 				"tasks",
 				"traffic",
+				"arranged",
 				"homes",
 				"inspect",
+				"asked",
+				"seen",
 			],
 			atLeast: viewer,
 		},
@@ -402,6 +459,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"assign",
 				"report",
 				"check",
+				"standing",
+				"arrange",
+				"look",
 				"protocols",
 				"roles",
 				"saveRole",
@@ -470,6 +530,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"pin",
 				"place",
 				"foldersAfter",
+				"endedByStop",
 				"putBack",
 				"stop",
 				"setSettings",
@@ -536,7 +597,7 @@ export const Roles = kurowirePlugin.remote("roles", {
 	},
 });
 
-/** What stands before the global notes: whether the agents of the calling session may change one. */
+/** What stands around a change of a note by the agents of the calling session: whether they may, and what comes of it. */
 export const NoteLock = kurowirePlugin.remote("note-lock", {
 	version: 1,
 	params: {},
@@ -545,6 +606,8 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	methods: {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
+		/** They changed what `thing` says: a note that shows it may need more room. */
+		wrote: method(obj({ thing: str({ max: 200 }) })),
 	},
 });
 
@@ -587,8 +650,8 @@ export const Queue = kurowirePlugin.remote("queue", {
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
 	methods: {
-		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
-		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/** Takes what was said under `request` out before its agent reads it; `false`: it isn't there, or was read. */
+		withdraw: method(obj({ request: str() }), bool()),
 		/**
 		 * Ends the run that began with entry `first`, if that is what goes on, and nothing else: what waits is read next,
 		 * after `note`. Whether it did.

@@ -179,7 +179,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 				y: 0,
 			},
 		],
-		notes: [{ key: "draft", name: "Draft", text: "# Draft\n", x: 620, y: 0, w: 420, h: 420 }],
+		notes: [{ key: "draft", name: "Draft", text: "# Draft\n", x: 620, y: 0, w: 420, h: 420, grows: true }],
 		links: links(["room", "draft"]),
 	},
 	{
@@ -244,6 +244,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 				y: 580,
 				w: 980,
 				h: 300,
+				grows: true,
 			},
 		],
 		links: links(["debugger", "tester"], ["facts", "debugger"], ["facts", "tester"]),
@@ -261,7 +262,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 			}),
 		],
 		cells: [],
-		notes: [{ key: "log", name: "Log", text: "# Log\n", x: 560, y: 0, w: 420, h: 420 }],
+		notes: [{ key: "log", name: "Log", text: "# Log\n", x: 560, y: 0, w: 420, h: 420, grows: true }],
 		links: links(["watch", "log"]),
 	},
 ];

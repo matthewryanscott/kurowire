@@ -16,8 +16,8 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("overview"),
 		description:
-			"What is on the grid besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes you may open " +
-			"with their `document` ids, daemons with their `id`s, and whom you dismissed and can bring back.",
+			"What is on the grid, in every sector, besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes " +
+			"you may open with their `document` ids, daemons with their `id`s, and whom you dismissed and can bring back. Where they stand is in `layout`.",
 		parameters: obj({}),
 		answers: Overview,
 		replay: "safe",
@@ -69,6 +69,7 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 		description:
 			"Ends the run of agents at work: ones you spawned, or on work that you gave and nobody else waits for, however far it was passed " +
 			"on; and never what a person asked them for. What they did so far stays, and so does what waits for them: they read it next. " +
+			"It doesn't reach a subagent: a task that only a subagent works on goes on, and `dismiss` ends it. " +
 			"Answers who was `stopped`, who was `left` and why, and the tasks that come `next`. Whoever waits for what one was stopped at is told.",
 		parameters: obj({
 			agents: arr(described(Name, "An agent's name, or a cell's: then all in it."), { min: 1, max: 100 }),

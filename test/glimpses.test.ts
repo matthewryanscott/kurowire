@@ -244,7 +244,7 @@ describe("what an agent waits on", () => {
 	const cells = [{ id: "team", name: "Team" }];
 	/** What `id` does while these tasks are open, each from one to another. */
 	const does = (id: string, ...ways: readonly (readonly [from: string, to: string])[]) => {
-		const tasks = ways.map(([from, to]) => ({ from, to, state: "open", title: `For ${to}` }));
+		const tasks = ways.map(([from, to]) => ({ from, to, state: "open", title: `For ${to}`, at: 1, endedAt: null }));
 		const statuses = new StatusStore();
 		return doing({ data: { agents, cells, tasks } as unknown as Data, statuses }, id).words;
 	};

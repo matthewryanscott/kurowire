@@ -5,7 +5,7 @@
 
 import { agentKind, defineFacet } from "@earendil-works/pi-roam/v1";
 import { againWhen, thingHarness, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
-import { briefing } from "./briefing.ts";
+import { PIECES } from "./briefing.ts";
 import { GridKind } from "./contract.ts";
 import { NOTE_LOCK } from "./lock.ts";
 import { serveQueue } from "./queue.ts";
@@ -52,15 +52,13 @@ export default defineFacet((host, self) => {
 		return {
 			again,
 			tools: [...sharedTools(held), ...(desk.me.operator ? operatorTools(held, desk.may) : [])],
-			prompt: [
-				{
-					key: "kurowire",
-					render: () => {
-						const now = deskAt(held);
-						return now === null ? undefined : briefing(now, SPACE);
-					},
+			prompt: PIECES.map(({ key, text }) => ({
+				key,
+				render: () => {
+					const now = deskAt(held);
+					return now === null ? undefined : text(now, SPACE) || undefined;
 				},
-			],
+			})),
 		};
 	});
 });

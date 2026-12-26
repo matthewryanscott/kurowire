@@ -16,10 +16,10 @@ import { checkKeeps } from "./callers.ts";
 
 /**
  * Version 2: a protocol's agents may say what they run on. Version 3: its cells, where they are and what they are for.
- * Version 4: its notes, who sees them.
+ * Version 4: its notes, who sees them. Version 5: whether one grows with its text.
  */
 const Saved = kurowirePlugin.thingValue(LibraryKind, "saved", {
-	version: 4,
+	version: 5,
 	schema: obj({ roles: arr(Role), protocols: arr(Protocol) }),
 	empty: { roles: [], protocols: [] },
 	migrate: (old) => old as { roles: Role[]; protocols: Protocol[] },

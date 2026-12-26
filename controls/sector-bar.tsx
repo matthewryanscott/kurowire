@@ -25,11 +25,9 @@ export function SectorBar() {
 	}
 	const { branch, folder, problem } = sector;
 	return (
-		<div className={styles.sectorBar} data-kurowire-sector-bar="" data-kurowire-solid="">
-			<code title={`This sector is a git worktree, on this branch, in ${folder}`}>{branch}</code>
-			<span className={shared.muted}>git worktree</span>
-			<span className={shared.muted}>{state === undefined ? null : factsOf(state).join(" · ")}</span>
-			{state === undefined ? null : <Changes state={state} />}
+		// Another sector's is another bar: a press begun on one never ends on the other.
+		<div className={styles.sectorBar} data-kurowire-sector-bar="" data-kurowire-solid="" key={sector.id}>
+			{/* First, so that it stays where it is, whatever is read meanwhile. */}
 			{mayEdit && state !== undefined && state.ahead + state.dirty > 0 ? (
 				<Button
 					data-kurowire-merge=""
@@ -41,6 +39,10 @@ export function SectorBar() {
 					Merge…
 				</Button>
 			) : null}
+			<code title={`This sector is a git worktree, on this branch, in ${folder}`}>{branch}</code>
+			<span className={shared.muted}>git worktree</span>
+			<span className={shared.muted}>{state === undefined ? null : factsOf(state).join(" · ")}</span>
+			{state === undefined ? null : <Changes state={state} />}
 			{problem === "" ? null : <span className={styles.conflict}>{problem}</span>}
 		</div>
 	);

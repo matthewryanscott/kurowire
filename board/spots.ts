@@ -3,13 +3,14 @@
 import { type Board, membersOf, type OnGrid } from "../board.ts";
 import { onUnit, UNIT } from "../geometry.ts";
 import { highest } from "../lists.ts";
-import type { Cell } from "../shapes.ts";
+import type { Beside, Cell, Pin } from "../shapes.ts";
 
 export const CARD = { w: 420, h: 520 };
 
 /** One an operator spawns: lower, so its crew stands beside it in one look. */
 export const CREW_CARD = { w: 420, h: 340 };
 
+/** A note with nothing in it yet; one with text is as large as that needs (`note-size.ts`). */
 export const NOTE = { w: 340, h: 300 };
 
 const GAP = 100;
@@ -22,7 +23,7 @@ export const cellSize = (members: number, goal: boolean) => ({
 	h: CELL.head + (goal ? CELL.goal : 0) + (members === 0 ? CELL.nobody : members * CELL.row) + CELL.foot,
 });
 
-interface Size {
+export interface Size {
 	readonly w: number;
 	readonly h: number;
 }
@@ -57,6 +58,19 @@ const isClear = (boxes: readonly Box[], size: Size, { x, y }: Spot, gap = UNIT) 
 export const isRoomFor = (board: Board, sector: string, box: Box, gap = UNIT) =>
 	isClear(boxesOn(board, sector), box, box, gap);
 
+/**
+ * How large note `pin` gets for what it says, `wanted` by width, without coming near anything beside or below it: wider
+ * first, then higher; never smaller than it is.
+ */
+export function roomToGrow(board: Board, pin: Pin, wanted: (w?: number) => Size): Size {
+	const others = boxesOn({ ...board, pins: board.pins.filter(({ id }) => id !== pin.id) }, pin.sector);
+	const wide = Math.max(pin.w, wanted().w);
+	const w = isClear(others, { w: wide, h: pin.h }, pin) ? wide : pin.w;
+	const below = others.filter((box) => box.y >= pin.y + pin.h && overlaps(box, { ...pin, w, y: box.y }, UNIT));
+	const room = Math.min(...below.map(({ y }) => y - UNIT - pin.y));
+	return { w, h: Math.max(pin.h, Math.min(room, wanted(w).h)) };
+}
+
 /** How many cards a column takes before the next one starts. */
 const COLUMN = 6;
 
@@ -79,6 +93,39 @@ export function freeSpot(board: Board, sector: string, size: Size, near?: Box): 
 			}
 		}
 	}
+}
+
+/** How many places along a side are tried before one further out, the nearest first, and how far out it goes. */
+const ALONG = [0, 1, -1, 2, -2];
+const OUT = 20;
+/** Room left between two that stand side by side, and one above the other. */
+const BESIDE = { x: GAP, y: 60 };
+
+/** A free spot of `size` on one side of `other`, level with it if there is room; `undefined`: that side is full. */
+export function spotBeside(
+	boxes: readonly Box[],
+	other: Box,
+	size: Size,
+	{ side, gap }: Pick<Beside, "side" | "gap">,
+): Spot | undefined {
+	const isSideways = side === "right" || side === "left";
+	const room = gap ?? (isSideways ? BESIDE.x : BESIDE.y);
+	const [step, aside] = isSideways ? [size.w + room, size.h + BESIDE.y] : [size.h + room, size.w + BESIDE.x];
+	for (let out = 0; out < OUT; out++) {
+		const from = {
+			right: other.x + other.w + room + out * step,
+			left: other.x - size.w - room - out * step,
+			below: other.y + other.h + room + out * step,
+			above: other.y - size.h - room - out * step,
+		}[side];
+		for (const along of ALONG) {
+			const spot = isSideways ? { x: from, y: other.y + along * aside } : { x: other.x + along * aside, y: from };
+			if (isClear(boxes, size, spot, Math.min(room, UNIT))) {
+				return spot;
+			}
+		}
+	}
+	return undefined;
 }
 
 /** How many rings of cards a crew may have around its operator before the next goes anywhere there is room. */

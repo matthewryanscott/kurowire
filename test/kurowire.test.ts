@@ -13,6 +13,7 @@ import {
 	ThingPlace,
 	until,
 	Workspace,
+	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
@@ -194,6 +195,23 @@ describe("a task", () => {
 		await w.heard(operator, /Bob is gone/u);
 		assert.match(await w.spoken(operator), /No answer to task \w+: Job\]\n\nThe agent is no longer on the grid/u);
 		await w.as(({ edit }, ctx) => edit.stop({ ids: [cy] }, ctx));
+	});
+
+	it("comes back as failed when a person puts its taker in Pi's archive", async () => {
+		const operator = await w.add(
+			"Operator",
+			[assign([{ to: "Bob", title: "Job", details: "x" }]), "Asked.", "Bob is away."],
+			{ operator: true },
+		);
+		const bob = await w.add("Bob", [script("await new Promise(() => undefined)")]);
+		await w.tell(operator, "Go");
+		await w.heard(bob, /Job/u);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.archiveWorkspace({ workspace: bob as string as WorkspaceId, archived: true }, ctx);
+		}, context);
+		await w.heard(operator, /Bob is away/u);
+		assert.match(await w.spoken(operator), /No answer to task \w+: Job\]/u);
 	});
 
 	it("is held while the grid is frozen", async () => {
@@ -480,6 +498,23 @@ describe("an operator", () => {
 		// No model of its own here: its run fails, and the operator hears of it.
 		await w.heard(operator, /No answer to task \w+: Docs/u);
 	});
+});
+
+it("keeps an agent's report its own as it is renamed, by a person or by an agent", async () => {
+	const ann = await w.add("Ann", [call("report_status", { text: "Which one?", state: "blocked" }), "Asked."]);
+	const asker = await w.makeSession("Renamer");
+	await w.tell(ann, "Pick one");
+	await w.heard(ann, /Asked\./u);
+	const by = async () => (await w.settled("sectors")).find(({ id }) => id === CORE)?.report?.by;
+	assert.equal(await by(), "Ann");
+	await w.as(({ edit }, ctx) => edit.updateAgent({ id: ann, name: "Bea" }, ctx));
+	assert.equal(await by(), "Bea");
+	const rename = `await tools.pasevin__kurowire__grid__rename({ grid: "${w.grid}", agents: [{ agent: "Bea", name: "Cleo" }] });`;
+	await w.scripted(asker, [script(rename), "Renamed."]);
+	await w.share({ kind: "agent", session: asker }, "editor");
+	await w.tell(asker, "Rename Bea");
+	await w.heard(asker, /Renamed\./u);
+	assert.equal(await by(), "Cleo");
 });
 
 it("is started by an agent only where it may make sessions itself", async () => {

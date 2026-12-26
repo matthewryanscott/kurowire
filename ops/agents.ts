@@ -18,6 +18,7 @@ import {
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { type Place, spotAt } from "../board/arranging.ts";
 import { checkInCell, movedTo, withLink, without } from "../board/changes.ts";
 import { checkName, freeName } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
@@ -44,7 +45,7 @@ export interface NewAgent {
 	readonly sector: string;
 	readonly cell: string | null;
 	readonly model: ModelChoice | undefined;
-	readonly at: { readonly x: number; readonly y: number } | undefined;
+	readonly at: Place | undefined;
 	readonly size: { readonly w: number; readonly h: number };
 	readonly linkTo: readonly string[];
 }
@@ -150,10 +151,11 @@ function spotFor(now: Board, { at, cell, linkTo, sector, size }: NewAgent, spawn
 	if (inside !== undefined) {
 		return { x: inside.x, y: inside.y };
 	}
+	if (at !== undefined) {
+		return spotAt(now, sector, size, at);
+	}
 	const near = agentOf(now, spawner?.id ?? linkTo[0] ?? "");
-	return (
-		at ?? (near?.sector === sector && near.cell === null ? crewSpot(now, near, size) : freeSpot(now, sector, size))
-	);
+	return near?.sector === sector && near.cell === null ? crewSpot(now, near, size) : freeSpot(now, sector, size);
 }
 
 /** Puts session `session` away with what it is, or brings it back. */
@@ -270,7 +272,7 @@ function withAdopted(now: Board, agent: Omit<Agent, "name" | "x" | "y">, name: s
 	}
 	readySector(now, agent.sector);
 	const taken = now.agents.map((each) => each.name);
-	const spot = at ?? freeSpot(now, agent.sector, CARD);
+	const spot = at === undefined ? freeSpot(now, agent.sector, CARD) : spotAt(now, agent.sector, CARD, at);
 	return { ...now, agents: [...now.agents, { ...agent, name: freeName(taken, name), ...spot }] };
 }
 
@@ -462,7 +464,11 @@ export async function checkFolders(site: Site, actor: Actor, board: Board, agent
  */
 export async function fetched(site: Site, actor: Actor, session: SessionId): Promise<boolean> {
 	const { grid, place, root } = site;
-	const wasAway = (await stateOf(session, root)) === "archived";
+	const state = await stateOf(session, root);
+	if (state === "gone") {
+		throw invalid("args", "kurowire: its session was deleted for good");
+	}
+	const wasAway = state === "archived";
 	if (wasAway) {
 		await checkMayRestore(place, actor.caller, root);
 		await checkOnNoOther([session], grid, actor.caller, root);
