@@ -79,6 +79,13 @@
 	pointer-events: none;
 	translate: -50%;
 }
+@container (width < 900px) {
+	.toasts {
+		inset-block-start: 118px;
+		inline-size: max-content;
+		max-inline-size: calc(100% - 28px);
+	}
+}
 .toast {
 	display: flex;
 	align-items: center;
@@ -107,7 +114,20 @@
 	font: inherit;
 	font-weight: 650;
 }
-.toast button:hover {
+.toast button:disabled {
+	cursor: default;
+}
+.toast button:not([data-can], [aria-label]) {
+	visibility: hidden;
+}
+/* Over: its room is kept, and while it is pointed at nothing under it is pressed. */
+.toast[data-gone] {
+	opacity: 0;
+}
+.toast[data-gone]:not(:hover) {
+	pointer-events: none;
+}
+.toast button:enabled:hover {
 	background: rgb(127 127 127 / 30%);
 }
 @keyframes rise {

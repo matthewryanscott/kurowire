@@ -2,7 +2,7 @@
 // there is of it.
 
 import { waitsOn } from "../board/answers.ts";
-import { useKurowire } from "../kurowire.ts";
+import { type Data, useKurowire } from "../kurowire.ts";
 import type { Agent, Task } from "../shapes.ts";
 import { folderOff, stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
@@ -26,6 +26,15 @@ const MANY: typeof ONE = {
 export const wordsFor = (agents: readonly Agent[]) => (agents.length === 1 ? ONE : MANY);
 export const namesOf = (agents: readonly Agent[]): string => listed(agents.map(({ name }) => name));
 
+/** When whoever gave `task` hears of its end, where that isn't at once. */
+export function whenTold({ settings, tasks }: Data, { id, batch }: Pick<Task, "id" | "batch">): string {
+	if (settings.frozen) {
+		return " once you unfreeze the grid";
+	}
+	const others = tasks.some((each) => each.batch === batch && each.id !== id && each.state === "open");
+	return batch !== null && others ? " once the others given with it are back" : "";
+}
+
 /** The most tasks that are named. */
 const NAMED = 4;
 
@@ -34,9 +43,9 @@ function Tasks({ had, gave }: { readonly had: readonly Task[]; readonly gave: re
 	const { data } = useKurowire();
 	const nameOf = (id: string) => data.agents.find((agent) => agent.id === id)?.name ?? "an agent no longer here";
 	const lines = [
-		...had.map(({ id, title, from }) => ({
+		...had.map(({ id, title, from, batch }) => ({
 			id,
-			words: `“${title}” ends without an answer, and ${nameOf(from)} is told.`,
+			words: `“${title}” ends without an answer, and ${nameOf(from)} is told${whenTold(data, { id, batch })}.`,
 		})),
 		...gave.map(({ id, title, to }) => ({
 			id,
@@ -78,6 +87,7 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 						again.
 					</li>
 				))}
+			<li>Messages still waiting to be read are withdrawn. Yours go back to where you wrote them.</li>
 			<li>{words.stays}</li>
 		</ul>
 	);

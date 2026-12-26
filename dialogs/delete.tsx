@@ -1,6 +1,6 @@
 // What is deleted for good: a daemon, and a protocol or a role of the library's, which every grid offers.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useKurowire } from "../kurowire.ts";
 import type { Daemon } from "../shapes.ts";
 import { Ask } from "./ask.tsx";
@@ -15,7 +15,7 @@ export function DeleteDaemon({
 }) {
 	const { data } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const agent = data.agents.find((each) => each.id === to)?.name ?? "Its agent";
+	const [agent] = useState(data.agents.find((each) => each.id === to)?.name ?? "Its agent");
 	return (
 		<Ask
 			error={error}
@@ -23,6 +23,7 @@ export function DeleteDaemon({
 			onClose={onClose}
 			onYes={() => void run((edit, ctx) => edit.removeDaemon({ id }, ctx))}
 			pending={pending}
+			over={data.daemons.some((daemon) => daemon.id === id) ? undefined : "It was deleted meanwhile."}
 			title={`Delete the daemon “${name}”?`}
 			yes="Delete daemon"
 		>
@@ -37,10 +38,13 @@ export function DeleteDaemon({
 export function DeleteSaved({
 	what,
 	name,
+	isThere,
 	...ask
 }: {
 	readonly what: "protocol" | "role";
 	readonly name: string;
+	/** Whether it is there still. */
+	readonly isThere: boolean;
 	readonly pending?: boolean;
 	readonly error?: string | undefined;
 	readonly onYes: () => void;
@@ -51,7 +55,13 @@ export function DeleteSaved({
 		role: "Agents that have it keep it, with their brief.",
 	};
 	return (
-		<Ask name="delete" title={`Delete the ${what} “${name}”?`} yes={`Delete ${what}`} {...ask}>
+		<Ask
+			name="delete"
+			over={isThere ? undefined : "It was deleted meanwhile."}
+			title={`Delete the ${what} “${name}”?`}
+			yes={`Delete ${what}`}
+			{...ask}
+		>
 			<ul>
 				<li>No grid offers it any more, in any project.</li>
 				<li>{stays[what]}</li>

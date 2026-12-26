@@ -19,6 +19,7 @@ import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { callsAnswer, person } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind } from "../contract.ts";
+import { settle } from "../engine.ts";
 import { PROTOCOLS } from "../library.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
@@ -262,6 +263,16 @@ describe("a task", () => {
 		await w.heard(lead, /First\]\n\nIt was taken back before it was answered/u);
 		assert.doesNotMatch(await w.spoken(lead), /I leave it there/u);
 		await assert.rejects(takeBack(ids[0]), /over already/u);
+	});
+
+	it("stays taken back though the engine was looking at it as it was", async () => {
+		const bob = await w.add("Bob", [call("bash", { command: "sleep 2" }), "Too late."]);
+		const { ids } = await given("First");
+		const task = await w.tasks((all) => all.find(({ id }) => id === ids[0]));
+		await takeBack(ids[0]);
+		await w.heard(bob, /Too late\./u);
+		await w.asServer((root) => settle(bob, [{ grid: w.grid, task }], root));
+		assert.equal(await resultOf(ids[0]), "It was taken back before it was answered.");
 	});
 
 	it("is over for one that waits for a helper when it is taken back: it is told at once", async () => {

@@ -215,8 +215,8 @@ const isOpen = ({ task }: Live) => task.state === "open";
 /** What becomes of an open task for now: it is over, is given once more, or is looked at again later. */
 type Outcome = { readonly state: End; readonly result: string } | "again" | "later";
 
-/** Ends the open tasks session `session` has answered, or won't. */
-async function settle(session: SessionId, rows: readonly Live[], root: Root): Promise<void> {
+/** Ends the open tasks session `session` has answered, or won't. `rows`: as they were a moment ago. */
+export async function settle(session: SessionId, rows: readonly Live[], root: Root): Promise<void> {
 	const mine = rows.filter((row) => isOpen(row) && row.task.to === session);
 	if (mine.length === 0) {
 		return;

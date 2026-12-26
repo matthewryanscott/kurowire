@@ -212,7 +212,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		inspect: method(obj({ sectors: opt(arr(Id)) }), arr(GitState)),
 		applyProtocol: method(
 			obj({ protocol: Id, sector: opt(Id), x: opt(Coordinate), y: opt(Coordinate) }),
-			obj({ agents: arr(obj({ id: SessionId, name: str() })) }),
+			/** All that was put on, by their ids on the grid. */
+			obj({ agents: arr(obj({ id: SessionId, name: str() })), cells: arr(Id), notes: arr(Id) }),
 		),
 		/** Saves cards as a protocol for every grid; `ids` left out, for an operator: all of its sector. */
 		saveProtocol: method(

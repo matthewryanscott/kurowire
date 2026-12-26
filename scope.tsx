@@ -93,6 +93,7 @@ export function ScopeItems({ pin, menu: M }: { readonly pin: Pin; readonly menu:
 					>
 						<span className={styles.hinted}>
 							{label}
+							{scope === "global" && !on ? "…" : ""}
 							<small>{writers === "" ? hint : `${hint}. ${writers}`}</small>
 						</span>
 					</M.Item>

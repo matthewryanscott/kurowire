@@ -1,6 +1,7 @@
 // Agents that change their folder in the middle of a run, as they are moved to another sector.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { useState } from "react";
 import { useKurowire } from "../kurowire.ts";
 import type { Sector } from "../shapes.ts";
 import { movedAtWork } from "../stake.ts";
@@ -25,12 +26,18 @@ export function MoveDialog({
 }) {
 	const { data, statuses } = useKurowire();
 	useStatuses(statuses);
-	const agents = data.agents.filter(({ id }) => ids.includes(id));
+	// Those that aren't there yet, by somebody else's hand.
+	const left = data.agents.filter(({ id, sector }) => ids.includes(id) && sector !== to);
+	const [asked] = useState(left);
+	const agents = left.length === 0 ? asked : left;
 	const working = movedAtWork({ data, statuses }, ids, to);
 	const sectorOf = (id: string | undefined) => data.sectors.find((sector) => sector.id === id);
 	const [from, into] = [folderOf(sectorOf(agents[0]?.sector)), folderOf(sectorOf(to))];
 	const whom = agents.length === 1 ? namesOf(agents) : `${agents.length} agents`;
 	const one = working.length === 1;
+	const [target] = useState(sectorOf(to)?.name ?? "that sector");
+	const isThere = agents.some(({ id }) => data.agents.some((agent) => agent.id === id));
+	const over = overWords({ isOpen: sectorOf(to)?.state === "ready", isLeft: left.length > 0, isThere }, whom, target);
 	return (
 		<Ask
 			ends={false}
@@ -40,7 +47,8 @@ export function MoveDialog({
 				onClose();
 				yes();
 			}}
-			title={`Move ${whom} to ${sectorOf(to)?.name ?? "that sector"}?`}
+			over={over}
+			title={`Move ${whom} to ${target}?`}
 			yes={`Move ${whom}`}
 		>
 			<ul>
@@ -55,4 +63,19 @@ export function MoveDialog({
 			<p>Undo moves {agents.length === 1 ? "it" : "them"} back, but not what is changed there by then.</p>
 		</Ask>
 	);
+}
+
+/** Why nobody is to be moved any more. */
+function overWords(
+	{ isOpen, isLeft, isThere }: { readonly isOpen: boolean; readonly isLeft: boolean; readonly isThere: boolean },
+	whom: string,
+	target: string,
+): string | undefined {
+	if (!isOpen) {
+		return `${target} was closed meanwhile.`;
+	}
+	if (isLeft) {
+		return undefined;
+	}
+	return isThere ? `Somebody moved ${whom} there meanwhile.` : `Somebody took ${whom} off the grid meanwhile.`;
 }

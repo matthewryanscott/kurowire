@@ -81,7 +81,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
   projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
   asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
-  that ends in "…" opens something first and changes nothing by itself.
+  that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too.
+- **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
+  to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.

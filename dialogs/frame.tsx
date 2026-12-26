@@ -2,7 +2,7 @@
 
 import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-react";
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { type Edit, useKurowire } from "../kurowire.ts";
 import { problemOf, worded } from "../words.ts";
 import styles from "./dialogs.module.css";
@@ -47,16 +47,20 @@ export function useCalls(onDone?: () => void) {
 export function Frame({
 	title,
 	wide = false,
+	rests = false,
 	onClose,
 	children,
 	name,
 }: {
 	readonly title: string;
 	readonly wide?: boolean;
+	/** Whether it opens with the keys on nothing in it: what comes first does something at one press. */
+	readonly rests?: boolean;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 	readonly name: string;
 }) {
+	const popup = useRef<HTMLDivElement>(null);
 	const onOpenChange = (open: boolean) => {
 		if (!open) {
 			onClose();
@@ -72,6 +76,8 @@ export function Frame({
 						className={wide ? styles.wide : styles.dialog}
 						data-kurowire-dialog={name}
 						data-kurowire-look=""
+						{...(rests ? { initialFocus: popup } : {})}
+						ref={popup}
 					>
 						<Modal.Title>{title}</Modal.Title>
 						<Modal.Body className={styles.dialogBody}>{children}</Modal.Body>

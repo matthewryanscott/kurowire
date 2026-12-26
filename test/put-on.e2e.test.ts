@@ -24,7 +24,7 @@ import { GridKind } from "../contract.ts";
 import { CORE } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, dialog, field, found, item, sectorRow, submit, text } from "./elements.ts";
+import { card, dialog, field, found, item, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, gridAs, machineCopy, type World } from "./kit.ts";
 import { OtherMachine } from "./machine/contract.ts";
@@ -408,7 +408,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.choose("Take off the grid");
 			await h.says("[data-kurowire-toast]", `Slow taken off the grid. Now working in ${blog.folder}`);
 			assert.equal(sure(await w.worksIn(slow.id)).folder, blog.folder);
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Slow taken off the grid"));
 			await h.there(card("Slow"));
 			await eventually(async () => sure(await w.worksIn(slow.id)).folder === w.folder);
 		});

@@ -748,7 +748,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				["open"],
 			);
 			await h.click(takeBack);
-			await h.there(dialog("takeBack"));
+			await h.says(dialog("takeBack"), "Ann is told that the task was taken back");
 			await h.shot("take-back");
 			await h.click(submit("takeBack"));
 			await h.gone(dialog("takeBack"));

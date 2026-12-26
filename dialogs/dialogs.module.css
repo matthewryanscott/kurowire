@@ -22,6 +22,10 @@
 	inline-size: min(880px, calc(100vw - 32px));
 	max-inline-size: none;
 }
+/* It has the keys only until one goes on to something in it. */
+:is(.dialog, .wide):focus {
+	outline: none;
+}
 .dialogBody p,
 .dialogBody ul {
 	margin: 0;
@@ -276,10 +280,10 @@
 .explained blockquote {
 	max-block-size: 120px;
 	margin: 0;
-	padding-inline-start: 12px;
+	padding: 8px 12px;
 	overflow-y: auto;
-	border-inline-start: 2px solid var(--line);
-	color: var(--quiet);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--quiet) 10%, transparent);
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 }
