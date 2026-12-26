@@ -149,7 +149,12 @@ export function foundAgain(left: Left, size: ViewSize, boxes: readonly Placed[])
 		return here;
 	}
 	const card = boxes.find(({ id }) => id === main?.id);
-	return main === undefined || card === undefined ? undefined : shiftedBy(here, card.x - main.x, card.y - main.y);
+	if (main === undefined || card === undefined) {
+		return undefined;
+	}
+	const along = shiftedBy(here, card.x - main.x, card.y - main.y);
+	// In a smaller window it may be past the edge, wherever it is.
+	return isLookedAt(card, viewOf(along, size, BARS)) ? along : undefined;
 }
 
 const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;

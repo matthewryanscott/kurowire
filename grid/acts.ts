@@ -4,6 +4,7 @@
 import { BACKGROUND_CONTEXT, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { type Acts, type Doing, doing } from "../kurowire.ts";
+import { pressUndrawn } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
 import { leavingStepsOf } from "./leaving-steps.ts";
@@ -48,6 +49,7 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		hint: scene.setHinting,
 		read: view.read,
 		write: view.write,
+		pressUndrawn: (id, event) => pressUndrawn(scene, id, event),
 		look,
 		fit: () => afterDrawing(() => view.showAll()),
 	};
