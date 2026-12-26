@@ -9,10 +9,15 @@ import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
 import { type Data, type Dialog, useKurowire } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
+import { asNew, NEW, type Start } from "../roles/drafts.ts";
+import type { RolesHeld } from "../roles/held.ts";
+import { RoleMenu } from "../roles/menu.tsx";
+import { RolesWindow } from "../roles/window.tsx";
 import { type Cell, GOAL_MAX, NAME_MAX, type Role } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import styles from "./dialogs.module.css";
 import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
+import { useHaving } from "./having.ts";
 
 const HUES = ["blue", "violet", "green", "amber", "teal", "red"] as const;
 
@@ -22,7 +27,7 @@ export function CellDialog({
 }: {
 	readonly dialog: Extract<Dialog, { kind: "cell" }>;
 	readonly onClose: () => void;
-	readonly roles: readonly Role[];
+	readonly roles: RolesHeld;
 }) {
 	const { data } = useKurowire();
 	const cell = data.cells.find(({ id }) => id === dialog.id);
@@ -98,7 +103,7 @@ function NewCell({
 }: {
 	readonly at: Point | undefined;
 	readonly onClose: () => void;
-	readonly roles: readonly Role[];
+	readonly roles: RolesHeld;
 }) {
 	const { acts, data, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
@@ -134,7 +139,7 @@ function NewCell({
 			);
 			made = id;
 			const crew = named(
-				roles.flatMap((role) => Array.from({ length: spawned[role.id] ?? 0 }, () => role)),
+				roles.offered.flatMap((role) => Array.from({ length: spawned[role.id] ?? 0 }, () => role)),
 				data.agents.map((agent) => agent.name),
 			);
 			await inTurn(crew, ({ called, role }) =>
@@ -321,50 +326,66 @@ function JoinPicks({
 	);
 }
 
-/** How many of each role are spawned in it. */
+/** How many of each role are spawned in it: one more by the list or by its chip, one less by the sign beside that. */
 function SpawnPicks({
 	roles,
 	spawned,
 	onChange,
 }: {
-	readonly roles: readonly Role[];
+	readonly roles: RolesHeld;
 	readonly spawned: Many;
 	readonly onChange: (spawned: Many) => void;
 }) {
+	const [opened, setOpened] = useState<Start>();
+	const having = useHaving();
+	const add = (id: string, more: number) => onChange({ ...spawned, [id]: (spawned[id] ?? 0) + more });
 	return (
 		<section className={styles.pick}>
 			<b>Spawn in it</b>
 			<div className={styles.chips}>
-				{roles
-					.filter(({ operator }) => !operator)
-					.map(({ id, name }) => {
-						const many = spawned[id] ?? 0;
-						return (
-							<span className={styles.counted} data-on={many > 0 ? "" : undefined} key={id}>
-								<button
-									aria-label={`Add a ${name}`}
-									className={styles.chip}
-									data-kurowire-cell-role={name}
-									onClick={() => onChange({ ...spawned, [id]: many + 1 })}
-									type="button"
-								>
+				{roles.offered
+					.filter(({ id }) => (spawned[id] ?? 0) > 0)
+					.map(({ id, name }) => (
+						<span className={styles.counted} data-on="" key={id}>
+							<button
+								aria-label={`Add a ${name}`}
+								className={styles.chip}
+								data-kurowire-cell-role={name}
+								onClick={() => add(id, 1)}
+								type="button"
+							>
+								<span className={styles.long} title={name}>
 									{name}
-									{many > 0 ? <b>×{many}</b> : null}
-								</button>
-								{many > 0 ? (
-									<button
-										aria-label={`One ${name} less`}
-										className={styles.less}
-										onClick={() => onChange({ ...spawned, [id]: many - 1 })}
-										type="button"
-									>
-										−
-									</button>
-								) : null}
-							</span>
-						);
-					})}
+								</span>
+								<b>×{spawned[id]}</b>
+							</button>
+							<button
+								aria-label={`One ${name} less`}
+								className={styles.less}
+								onClick={() => add(id, -1)}
+								type="button"
+							>
+								−
+							</button>
+						</span>
+					))}
+				<RoleMenu
+					button={
+						<button className={styles.chip} data-kurowire-cell-roles="" type="button">
+							Add an agent by role ▾
+						</button>
+					}
+					inCell={true}
+					onOpen={(name) =>
+						setOpened(name === undefined ? { id: undefined } : { id: NEW, draft: asNew({ name }, roles) })
+					}
+					onPick={({ id }) => add(id, 1)}
+					roles={roles}
+				/>
 			</div>
+			{opened === undefined ? null : (
+				<RolesWindow having={having} onClose={() => setOpened(undefined)} roles={roles} start={opened} />
+			)}
 		</section>
 	);
 }

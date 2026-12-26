@@ -123,7 +123,6 @@ function Gallery({
 						setDeleting(undefined);
 						onRemove?.(deleting.id);
 					}}
-					what="protocol"
 				/>
 			)}
 		</>
@@ -149,8 +148,8 @@ function Save({ here, onClose }: { readonly here: readonly string[]; readonly on
 	return (
 		<Form onSend={() => void save()} ready={name !== ""}>
 			<p className={shared.muted}>
-				{picked.length > 1 ? `The ${picked.length} cards you selected` : "Everything in this sector"}: roles,
-				briefs, cells, notes with their words, uplinks and layout. Not conversations.
+				{picked.length > 1 ? `The ${picked.length} cards you selected` : "Everything in this sector"}: roles, cells,
+				notes with their words, uplinks and layout. Not conversations.
 			</p>
 			<Field.Root>
 				<Field.Label>Name</Field.Label>

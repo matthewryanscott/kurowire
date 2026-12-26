@@ -172,8 +172,28 @@ function pushText({ push, merge }: Desk["may"]): string {
 const sectorLine = ({ name, branch, state, report }: Desk["sectors"][number]): string =>
 	`- ${name}${when(branch !== "", ` (branch ${branch})`)}${when(state !== "ready", `, ${state}`)}${when(report !== "", `: ${report}`)}`;
 
+/** Where a role is kept, as an operator is told of those there are. */
+const KEPT: readonly (readonly [Desk["roles"][number]["at"], string])[] = [
+	["project", "In this project"],
+	["outer", "In a project around it"],
+	["global", "Global, in every project"],
+	["kurowire", "Kurowire's own"],
+];
+/** The roles it can give. A name alone: what each says is a script away. */
+function rolesText({ roles }: Desk): string {
+	const lines = KEPT.flatMap(([at, where]) => {
+		const those = roles.filter((role) => role.at === at).map(({ name }) => name);
+		return those.length === 0 ? [] : [`- ${where}: ${those.join(", ")}`];
+	});
+	return [
+		"Roles there are. An agent you spawn with one by its name gets its brief, as a copy of its own:",
+		...lines,
+	].join("\n");
+}
+
 /** An operator is an agent that can spawn others and arrange the grid: an ability, said as one, with no job in it. */
-function operatorText({ sectors, may }: Desk, space: string): string {
+function operatorText(desk: Desk, space: string): string {
+	const { sectors, may } = desk;
 	const room =
 		may.atMost > 0
 			? `This grid may have ${may.atMost} agents and has ${may.agents}.`
@@ -190,8 +210,11 @@ function operatorText({ sectors, may }: Desk, space: string): string {
 				? "- Merge a sector into the project's branch."
 				: "- Merging a sector is the person's: you can tell them one is ready.",
 			pushText(may),
-			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster), what one does now (check), and all uplinks, cells, notes, daemons (overview) and tasks (tasks), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, ${when(may.spawn, "bring back one you dismissed (bring_back), ")}stop one you spawned or that is on work you gave (stop), change and dissolve cells, make notes, show ones the project has, and say who sees them (add_note, show_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set and change daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again.`,
+			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster), what one does now (check), and all uplinks, cells, notes, daemons (overview) and tasks (tasks), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, ${when(may.spawn, "bring back one you dismissed (bring_back), ")}stop one you spawned or that is on work you gave (stop), change and dissolve cells, make notes, show ones the project has, and say who sees them (add_note, show_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set and change daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again. If they ask for it, you also make, change, move and delete the roles there are (roles, save_role, delete_role).`,
 		].join("\n"),
+		when(desk.roles.length > 0, rolesText(desk)),
 		`Sectors now:\n${sectors.map(sectorLine).join("\n")}`,
-	].join("\n\n");
+	]
+		.filter((part) => part !== "")
+		.join("\n\n");
 }

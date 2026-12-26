@@ -1,0 +1,146 @@
+// The roles that count somewhere: a project's own, those of one around it, the global ones and Kurowire's; and which of
+// them a name means there. Pure: the server, the page and the tools read them alike.
+
+import type { KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { folded, freeName } from "../board/names.ts";
+import { ROLES } from "../library.ts";
+import { NAME_MAX, type Role, type RolePlace } from "../shapes.ts";
+import type { Changer, OwnPlace, RolesHere, SeenRole } from "./kept.ts";
+
+/** The nearest first: of two of one name the nearer counts. */
+export const PLACES = ["project", "outer", "global", "kurowire"] as const satisfies readonly RolePlace[];
+
+/** A role as it is stored, in the library `library`. */
+export interface StoredRole {
+	readonly id: string;
+	readonly library: string;
+	readonly saved: SeenRole["saved"];
+	readonly gone: boolean;
+	readonly by: Changer | null;
+	readonly role: Role;
+	readonly before: { readonly role: Role; readonly library: string } | null;
+}
+
+/** What somebody may open at a place, by its id, as Pi says it (`Gives`): how far above it is, and what they may do. */
+export type Answers = Readonly<
+	Record<string, { readonly kind: KindName; readonly ticks: readonly string[]; readonly depth: number }>
+>;
+
+/** Who asks, and where: what tells them which libraries there are for them. */
+export interface View {
+	readonly answers: Answers;
+	/** The kind of a library. */
+	readonly kind: string;
+	/** The one every project has, Pi's own; `""`: it isn't made yet. */
+	readonly global: string;
+	/** The project that is asked about, and how far above whoever asks it is: an agent asks from its session. */
+	readonly place: WorkspaceId;
+	readonly below: number;
+}
+
+const answerFor = ({ answers }: View, id: string) => (Object.hasOwn(answers, id) ? answers[id] : undefined);
+
+/** Where library `id` is; `undefined`: who asks has nothing of it. */
+function placeOf(view: View, id: string): RolePlace | undefined {
+	const answer = answerFor(view, id);
+	if (answer === undefined || answer.kind !== view.kind) {
+		return undefined;
+	}
+	if (id === view.global || answer.depth === answerFor(view, view.global)?.depth) {
+		return "global";
+	}
+	return answer.depth <= view.below ? "project" : "outer";
+}
+
+/** Where who asks may keep a role of their own. In a project without a library, who may make things there makes it. */
+function mayKeep(view: View): OwnPlace[] {
+	const isMine = (id: string) => answerFor(view, id)?.ticks.includes("edit") === true;
+	const own = Object.keys(view.answers).filter((id) => placeOf(view, id) === "project");
+	const isGlobal = answerFor(view, view.global)?.depth === view.below;
+	const makes = answerFor(view, view.place)?.ticks.includes("make") === true;
+	const project = !isGlobal && (own.length === 0 ? makes : own.some(isMine));
+	return [...(project ? (["project"] as const) : []), ...(isMine(view.global) ? (["global"] as const) : [])];
+}
+
+/** Kurowire's own, as anybody sees them. */
+export const OURS: readonly SeenRole[] = ROLES.map((role) => ({
+	...role,
+	at: "kurowire",
+	above: 0,
+	may: false,
+	saved: 0 as SeenRole["saved"],
+	by: null,
+	before: null,
+	gone: false,
+}));
+
+/** In the order they are listed: by place, the nearest first, by name, and of two alike the one saved last. */
+const inOrder = (a: SeenRole, b: SeenRole) =>
+	PLACES.indexOf(a.at) - PLACES.indexOf(b.at) ||
+	a.above - b.above ||
+	a.name.localeCompare(b.name) ||
+	b.saved - a.saved;
+
+/** What there is for whoever `view` is of, of all that is stored. */
+export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
+	const seen = rows.flatMap(({ library, saved, gone, by, role, before }): SeenRole[] => {
+		const at = placeOf(view, library);
+		const may = answerFor(view, library)?.ticks.includes("edit") === true;
+		if (at === undefined || (gone && !may)) {
+			return [];
+		}
+		const was = before === null ? null : { role: before.role, at: placeOf(view, before.library) ?? null };
+		const above = Math.max(0, (answerFor(view, library)?.depth ?? 0) - view.below);
+		return [{ ...role, at, above, may, saved, by, before: was, gone }];
+	});
+	return { roles: [...seen.toSorted(inOrder), ...OURS], may: mayKeep(view) };
+}
+
+/** The one of `roles` a name means, however it is written: the nearest there is. They come in the order of `rolesHere`. */
+export const named = <T extends { readonly name: string; readonly gone: boolean }>(name: string, roles: readonly T[]) =>
+	roles.find((role) => !role.gone && folded(role.name) === folded(name));
+
+/** Those a name means: of several of one name the nearest. */
+export const counting = (roles: readonly SeenRole[]): SeenRole[] =>
+	roles.filter((role) => named(role.name, roles) === role);
+
+/** What stands behind a name that is taken: a number. */
+const NUMBERED = 4;
+/** `name`, or where one of `taken` has it that with a number, no longer than a name may be. */
+export function freeRoleName(taken: readonly string[], name: string): string {
+	const free = freeName(taken, name);
+	const short = name.slice(0, NAME_MAX - NUMBERED).trim();
+	return free.length <= NAME_MAX ? free : freeName([...taken, short], short);
+}
+
+/** The first sentence of a text, and what words are apart by. */
+const SENTENCE = /^.*?[.!?](?=\s|$)/su;
+const SPACES = /\s+/u;
+/** What a role is for, as its text begins. */
+export function gist({ brief, operator }: Pick<Role, "brief" | "operator">): string {
+	const words = brief.trim();
+	if (words === "") {
+		return operator ? "Can spawn agents and arrange the grid" : "It says nothing yet";
+	}
+	return SENTENCE.exec(words)?.[0] ?? words;
+}
+
+/** How well `query` finds `role`, the least the best: by the start of its name, by a word in it, by any of it, by what it says. */
+function fitOf(role: Pick<Role, "name" | "brief">, query: string): number | undefined {
+	const [wanted, name] = [folded(query), folded(role.name)];
+	const fits = [
+		name.startsWith(wanted),
+		name.split(SPACES).some((word) => word.startsWith(wanted)),
+		name.includes(wanted),
+		folded(role.brief).includes(wanted),
+	];
+	const at = fits.indexOf(true);
+	return at === -1 ? undefined : at;
+}
+
+/** Those of `roles` that `query` finds, in the order they have, and the one it fits best. */
+export function search(roles: readonly SeenRole[], query: string) {
+	const found = roles.filter((role) => fitOf(role, query) !== undefined);
+	const [best] = found.toSorted((a, b) => (fitOf(a, query) ?? 0) - (fitOf(b, query) ?? 0));
+	return { found, best };
+}

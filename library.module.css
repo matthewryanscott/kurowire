@@ -7,6 +7,7 @@
 	--line: var(--semantic-color-border-secondary);
 	--paper: var(--semantic-color-background-surface);
 	--ground: var(--semantic-color-background-canvas);
+	--warn: var(--semantic-color-text-warning);
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
@@ -19,10 +20,4 @@
 }
 .library h2 {
 	font-size: 18px;
-}
-.roles {
-	display: flex;
-	flex-direction: column;
-	gap: 18px;
-	list-style: none;
 }

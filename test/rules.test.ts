@@ -752,6 +752,16 @@ describe("what comes with it", () => {
 			);
 		}
 		assert.doesNotMatch(briefing(sure(deskOf(on, id("Ann"))), "grid"), /You are an operator|spawn_agent/u);
+		// Which roles there are, each with where it is from, is an operator's to know.
+		const roles = [
+			{ name: "Checker", at: "project" },
+			{ name: "Judge", at: "global" },
+			{ name: "Tester", at: "kurowire" },
+		] as const;
+		assert.match(
+			briefing({ ...sure(deskOf(on, id("Boss"))), roles: [...roles] }, "grid"),
+			/- In this project: Checker\n- Global, in every project: Judge\n- Kurowire's own: Tester/u,
+		);
 	});
 	it("has protocols that each put the parts together in another way, with no card on another", () => {
 		for (const plan of PROTOCOLS) {

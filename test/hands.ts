@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { type OpenedPage, SHOTS } from "@earendil-works/pi-roam/v1/testing";
-import { countOf, EDITOR, found, head, item, NOTE, SELECTED, STAGE, text, type What } from "./elements.ts";
+import { countOf, EDITOR, field, found, head, item, NOTE, SELECTED, STAGE, text, type What } from "./elements.ts";
 import { proven } from "./proof.ts";
 
 export interface Point {
@@ -288,6 +288,13 @@ export class Hands {
 	async fill(what: What, words: string): Promise<void> {
 		await this.click(what);
 		await this.over(words);
+	}
+
+	/** Gives the agent of the open dialog role `name`, as one writes it: by its first letters, or one of its own. */
+	async role(name: string): Promise<void> {
+		await this.click(field("role"));
+		await this.over(name);
+		await this.key("Enter");
 	}
 
 	// The grid.

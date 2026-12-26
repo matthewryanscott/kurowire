@@ -67,7 +67,7 @@ export async function checkKeeps(sponsor: Sponsor, pi: WorkspaceId, root: Root):
 }
 
 /** Whether `who` may make things in `place` by themselves. */
-async function mayMake(place: WorkspaceId, who: Caller | Sponsor, root: Root): Promise<boolean> {
+export async function mayMake(place: WorkspaceId, who: Caller | Sponsor, root: Root): Promise<boolean> {
 	const things = await root.get(Things, {});
 	const answer = await things.answerOf({ workspace: place, thing: place, callerKey: callerKeyOf(who) }, root);
 	return answer?.ticks.includes("make") === true;

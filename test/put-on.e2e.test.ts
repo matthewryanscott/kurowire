@@ -31,7 +31,6 @@ import { OtherMachine } from "./machine/contract.ts";
 
 const PUT_ON = dialog("put-on");
 const CHANGES = "[data-kurowire-changes]";
-const role = (name: string) => `${PUT_ON} [data-kurowire-role="${name}"]`;
 /** Waits until `is` holds. */
 async function eventually(is: () => Promise<boolean>): Promise<void> {
 	while (!(await is())) {
@@ -115,7 +114,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			// It is in the project's folder already: all that changes is whom it can write to.
 			await h.says(CHANGES, "it writes to those agents there it has an uplink to, and to no other session");
 			assert.equal(await h.has(`${CHANGES} ul`), false);
-			await h.click(role("Reviewer"));
+			await h.role("Reviewer");
 			await h.fill(field("name"), "Rex");
 			await h.says(PUT_ON, "Its session is renamed to “Rex” too.");
 			await h.click(`${PUT_ON} [data-kurowire-toggle="operator"]`);
@@ -201,7 +200,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			// Picked by hand, not only offered.
 			await pickIn("Shop");
 			await h.click('[data-kurowire-which="New grid"]');
-			await h.click(role("Operator"));
+			await h.role("Operator");
 			// Refused after the grid was made, it is that one the next time, not another.
 			await rename(folder, `${folder}-away`);
 			await h.click(submit("put-on"));

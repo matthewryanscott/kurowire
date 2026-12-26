@@ -1,7 +1,7 @@
-// What is deleted for good: a daemon, the grid itself, and a protocol or a role of the library's, which every grid offers.
+// What is deleted for good: a daemon, the grid itself, and a protocol of the library's, which every grid offers.
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useDeleteGrid } from "../deleting.ts";
 import { useKurowire } from "../kurowire.ts";
 import type { Daemon } from "../shapes.ts";
@@ -86,14 +86,12 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 	);
 }
 
-/** `what`: a protocol or a role somebody saved. */
+/** A protocol somebody saved. */
 export function DeleteSaved({
-	what,
 	name,
 	isThere,
 	...ask
 }: {
-	readonly what: "protocol" | "role";
 	readonly name: string;
 	/** Whether it is there still. */
 	readonly isThere: boolean;
@@ -102,21 +100,17 @@ export function DeleteSaved({
 	readonly onYes: () => void;
 	readonly onClose: () => void;
 }) {
-	const stays: Record<typeof what, ReactNode> = {
-		protocol: "Agents, cells and notes that came from it stay where they are.",
-		role: "Agents that have it keep it, with their brief.",
-	};
 	return (
 		<Ask
 			name="delete"
 			over={isThere ? undefined : "It was deleted meanwhile."}
-			title={`Delete the ${what} “${name}”?`}
-			yes={`Delete ${what}`}
+			title={`Delete the protocol “${name}”?`}
+			yes="Delete protocol"
 			{...ask}
 		>
 			<ul>
 				<li>No grid offers it any more, in any project.</li>
-				<li>{stays[what]}</li>
+				<li>Agents, cells and notes that came from it stay where they are.</li>
 			</ul>
 			<p>There is no undo.</p>
 		</Ask>

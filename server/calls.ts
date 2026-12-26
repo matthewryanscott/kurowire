@@ -11,8 +11,12 @@ import {
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { runAsServer } from "../as-server.ts";
 import type { Board } from "../board.ts";
+import { agentOf } from "../board.ts";
 import { type GridKind, LibraryKind } from "../contract.ts";
+import { rolesAt } from "../ops/roles.ts";
 import { type Actor, actorKind, type Site } from "../ops/site.ts";
+import { named } from "../roles/here.ts";
+import type { RolesHere, SeenRole } from "../roles/kept.ts";
 import type { Root } from "../root.ts";
 import { boardOf, edit } from "../store.ts";
 import { actorOf } from "./callers.ts";
@@ -29,6 +33,10 @@ export interface Calls {
 	/** Where the caller holds the grid. */
 	readonly workspace: WorkspaceId;
 	readonly library: Library;
+	/** The roles there are in the grid's project, for the caller. */
+	readonly rolesIn: (site: Site, board: Board) => Promise<RolesHere>;
+	/** The one of them that `name` means; `undefined`: it is a role of that agent's own. */
+	readonly roleNamed: (name: string | undefined, site: Site, board: Board) => Promise<SeenRole | undefined>;
 	/** Does `fn` as the server, on the grid as it is now, whoever calls. */
 	readonly onGrid: <T>(ctx: Root, fn: (site: Site, board: Board) => Promise<T>) => Promise<T>;
 	/** The same, once the caller may change the grid: any person here, or an operator. */
@@ -52,10 +60,18 @@ export function callsOf({ thing: grid, workspace, caller, self }: Served): Calls
 		);
 	const asked: Calls["asked"] = (ctx, fn) =>
 		onGrid(ctx, (site, board) => fn(site, actorOf(board, caller, workspace), board));
+	/** An agent on the grid asks from its session; any other one, and a person, from the project. */
+	const rolesIn: Calls["rolesIn"] = ({ place, root }, board) => {
+		const isHere = caller.kind === "agent" && agentOf(board, caller.session) !== undefined;
+		return rolesAt({ who: caller, workspace: isHere ? workspace : place, place }, root);
+	};
 	return {
 		grid,
 		caller,
 		workspace,
+		rolesIn,
+		roleNamed: async (name, site, board) =>
+			name === undefined ? undefined : named(name, (await rolesIn(site, board)).roles),
 		library: new Library(() => library.value),
 		onGrid,
 		asked,

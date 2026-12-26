@@ -20,7 +20,8 @@ import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
-import { GridKind, LibraryKind } from "../contract.ts";
+import { GridKind, LibraryKind, Roles } from "../contract.ts";
+import { named as meant } from "../roles/here.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
 import { assign, call, type GridRef, gridAs, pluginCopy, talksOn, type World } from "./kit.ts";
@@ -79,12 +80,19 @@ await w.as(async ({ edit }, ctx) => {
 const gone = await w.as(({ edit }, ctx) => edit.openSector({ name: "Gone" }, ctx));
 const dan = await w.add("Dan", ["ok"], { sector: gone.id });
 await w.as(({ edit }, ctx) => edit.closeSector({ id: gone.id, discard: true }, ctx));
-// And a role of the person's own.
-const role = { id: "role-old", name: "Old role", brief: "As it was.", operator: false };
+// And roles of the person's own: before 0.16 one saved over Kurowire's own was another one of its name each time.
+const own = [
+	{ id: "role-old", name: "Old role", brief: "As it was.", operator: false },
+	{ id: "role-one", name: "Builder", brief: "First.", operator: false },
+	{ id: "role-two", name: "Builder", brief: "Second.", operator: false },
+];
 await old.host.root(async (root) => {
 	const [row] = await listed(LibraryThen.name, w.pi, 1, root);
 	const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
-	await sure(withTicks(library, "edit")).putRole(role, root);
+	const edit = withTicks(library, "edit") as unknown as { putRole: (role: object, ctx: Root) => Promise<unknown> };
+	for (const role of own) {
+		await edit.putRole(role, root);
+	}
 }, context);
 // And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there.
 const solo = await old.host.root(async (root) => {
@@ -191,12 +199,23 @@ await server.host.root(async (root) => {
 await talksOn(server, w.owner).tell(dan, "Hello");
 await server.host.root((root) => listed(MessagesKind.name, dan as string as WorkspaceId, 0, root), context);
 
-// The role saved then is there as it was. The crew is put on again: all of it, where there is room.
+// The roles saved then are there as they were, for every project, and of two of one name the one saved last counts.
+await (await server.client(w.owner, context)).root(async (ctx) => {
+	const { here } = await ctx.get(Roles, { place: w.home });
+	const isOld = ({ at }: { readonly at: string }) => at === "global";
+	const { roles } = await until(sure(here), (all) => all.roles.filter(isOld).length === 3, within("the roles", ctx));
+	const said = ({ name, brief, may, by }: (typeof roles)[number]) => [name, brief, may, by];
+	assert.deepEqual(roles.filter(isOld).map(said), [
+		["Builder", "Second.", true, null],
+		["Builder", "First.", true, null],
+		["Old role", "As it was.", true, null],
+	]);
+	assert.equal(sure(meant("Builder", roles)).brief, "Second.");
+}, context);
+// The crew is put on again: all of it, where there is room.
 const crew = await server.host.root(async (root) => {
 	const [row] = await listed(LibraryKind.name, w.pi, 1, root);
 	const library = await root.get(LibraryKind.contract, { workspace: w.pi, thing: sure(row).thing as never });
-	const roles = await until(sure(library.roles), (all) => all.some(({ id }) => id === role.id), within("it", root));
-	assert.deepEqual(named(roles, role.name), role);
 	const isThere = (all: readonly { name: string }[]) => all.some(({ name }) => name === "Old crew");
 	return named(await until(sure(library.protocols), isThere, within("the crew", root)), "Old crew").id;
 }, context);
@@ -217,6 +236,11 @@ await as(async ({ read, edit }, ctx) => {
 // It comes over once: another start finds it as it was left, and one deleted stays deleted.
 server = await server.restart(context);
 await as(({ read }, ctx) => until(read.agents, (all) => all.length === 6, within("all six", ctx)));
+await (await server.client(w.owner, context)).root(async (ctx) => {
+	const { here } = await ctx.get(Roles, { place: w.home });
+	const { roles } = await until(sure(here), ({ may }) => may.length > 0, within("the roles again", ctx));
+	assert.equal(roles.filter(({ at }) => at === "global").length, 3);
+}, context);
 await server.host.root(
 	async (root) => (await root.get(Things, {})).remove({ thing: sure(moved).thing }, root),
 	context,

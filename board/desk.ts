@@ -88,6 +88,8 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 		})),
 		notes: notesFor(board, me, globals, known),
 		cells: cellsFor(board, me),
+		// Put there where they are known (`server/state.ts`).
+		roles: [],
 		may: {
 			spawn: board.settings.operatorsSpawn,
 			merge: board.settings.operatorsMerge,

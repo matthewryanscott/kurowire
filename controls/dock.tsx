@@ -9,6 +9,7 @@ import {
 	LinkIcon,
 	MonitoringIcon,
 	MoreHorizIcon,
+	PersonIcon,
 	SettingsIcon,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
@@ -19,7 +20,8 @@ import shared from "../kurowire.module.css";
 import { type Tool, useKurowire } from "../kurowire.ts";
 import { setNeon, useNeon } from "../look.ts";
 import { KeyItem } from "../menus.tsx";
-import type { Role } from "../shapes.ts";
+import type { RolesHeld } from "../roles/held.ts";
+import { RoleMenu } from "../roles/menu.tsx";
 import styles from "./controls.module.css";
 import { Hint } from "./hint.tsx";
 
@@ -33,7 +35,7 @@ export function Dock({
 }: {
 	readonly tool: Tool;
 	readonly onTool: (tool: Tool) => void;
-	readonly roles: readonly Role[];
+	readonly roles: RolesHeld;
 	readonly onLink: () => void;
 	/** Whether what is selected can be linked. */
 	readonly canLink: boolean;
@@ -54,7 +56,7 @@ export function Dock({
 					<span className={styles.divider} />
 					<span className={styles.split}>
 						<SpawnButton />
-						<RoleMenu roles={roles} />
+						<SpawnByRole roles={roles} />
 					</span>
 					<Adding canLink={canLink} onLink={onLink} />
 					<MoreMenu daemons={daemons} />
@@ -110,32 +112,19 @@ function SpawnButton() {
 	);
 }
 
-function RoleMenu({ roles }: { readonly roles: readonly Role[] }) {
+function SpawnByRole({ roles }: { readonly roles: RolesHeld }) {
 	const { acts } = useKurowire();
 	return (
-		<Menu.Root>
-			<Menu.Trigger
-				render={
-					<Button aria-label="Spawn an agent by role" data-kurowire-roles="" hierarchy="primary">
-						▾
-					</Button>
-				}
-			/>
-			<Menu.Portal>
-				<Menu.Positioner align="end" side="top">
-					<Menu.Popup className={shared.menu} data-kurowire-look="">
-						<Menu.Group>
-							<Menu.GroupLabel>By role</Menu.GroupLabel>
-							{roles.map(({ id, name }) => (
-								<Menu.Item key={id} onClick={() => acts.open({ kind: "agent", role: name })}>
-									{name}
-								</Menu.Item>
-							))}
-						</Menu.Group>
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
+		<RoleMenu
+			button={
+				<Button aria-label="Spawn an agent by role" data-kurowire-roles="" hierarchy="primary">
+					▾
+				</Button>
+			}
+			onOpen={(name) => acts.open({ kind: "roles", ...(name === undefined ? {} : { name }) })}
+			onPick={({ name }) => acts.open({ kind: "agent", role: name })}
+			roles={roles}
+		/>
 	);
 }
 
@@ -199,6 +188,13 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 							onClick={() => acts.open({ kind: "protocols", saving: true })}
 						>
 							Save as protocol…
+						</Menu.Item>
+						<Menu.Item
+							data-kurowire-open-roles=""
+							icon={<PersonIcon />}
+							onClick={() => acts.open({ kind: "roles" })}
+						>
+							Roles…
 						</Menu.Item>
 						<Menu.Item icon={<MonitoringIcon />} onClick={() => acts.open({ kind: "daemons" })}>
 							Daemons{daemons === 0 ? "" : ` (${daemons} on)`}…

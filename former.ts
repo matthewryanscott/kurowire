@@ -35,6 +35,7 @@ import { GridKind, LibraryKind } from "./contract.ts";
 import { inTurn } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { RoleStore } from "./role-store.ts";
 import type { PluginHost, Root } from "./root.ts";
 import { Protocol, Role, Traffic } from "./shapes.ts";
 import { GivenTask, KurowireStore, tablesOf, whole } from "./store.ts";
@@ -257,7 +258,7 @@ async function bringLibrary(root: Root): Promise<void> {
 	const { roles, protocols } = await until(from.saved, () => true, root);
 	const now = await until((await root.get(OneThing, { kind: LibraryKind.name })).thing, (id) => id !== "", root);
 	const to = sure(withTicks(await root.get(LibraryKind.contract, { workspace: pi, thing: now as never }), "edit"));
-	await inTurn(roles, (role) => to.putRole(role, root));
+	await (await root.get(RoleStore, {})).bring({ library: now, roles }, root);
 	await inTurn(protocols, (protocol) => to.putProtocol(protocol, root));
 	await from.clear({}, root);
 	await things.rename({ thing: was.thing, name: EMPTIED }, root);

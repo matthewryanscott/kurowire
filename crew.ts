@@ -7,8 +7,8 @@ import { cellHue } from "./board/hues.ts";
 import { folded } from "./board/names.ts";
 import { CARD, cellSize, NOTE } from "./board/spots.ts";
 import { onCrossing, type Placed, type Point, tallOf, tidied } from "./geometry.ts";
-import { roleNamed } from "./library.ts";
-import { Brief, Goal, Name, type Protocol } from "./shapes.ts";
+import { ROLES } from "./library.ts";
+import { Brief, Goal, Name, type Protocol, type Role } from "./shapes.ts";
 import { sure } from "./sure.ts";
 
 export const Crew = obj({
@@ -16,7 +16,7 @@ export const Crew = obj({
 		obj({
 			name: Name,
 			role: str({ max: 60 }),
-			/** Left out: the role's own, for one that comes with Kurowire. */
+			/** Left out: the role's own. */
 			brief: opt(Brief),
 			operator: opt(bool()),
 			cell: opt(Name),
@@ -35,6 +35,8 @@ export const Crew = obj({
 export type Crew = Static<typeof Crew>;
 
 type Member = Crew["agents"][number];
+/** What a role brings along. */
+export type Known = Pick<Role, "name" | "brief" | "operator">;
 interface Join {
 	readonly a: string;
 	readonly b: string;
@@ -46,13 +48,30 @@ interface Named {
 	readonly members: number;
 }
 
-const operates = (agent: Member) => agent.operator ?? roleNamed(agent.role)?.operator ?? false;
+/** Each of the crew, with what the roles there are bring where it says nothing itself. */
+const inRoles = (crew: Crew, roles: readonly Known[]): Crew => ({
+	...crew,
+	agents: crew.agents.map((agent) => {
+		const known = roles.find(({ name }) => folded(name) === folded(agent.role));
+		return known === undefined
+			? agent
+			: {
+					...agent,
+					role: known.name,
+					brief: agent.brief ?? known.brief,
+					operator: agent.operator ?? known.operator,
+				};
+	}),
+});
+const operates = (agent: Member) => agent.operator ?? false;
 /** The cell an agent is in. An operator said to be in one leads it: nobody in a cell spawns. */
 const cellOf = (agent: Member) => (operates(agent) ? undefined : agent.cell);
 const isJoined = (all: readonly Join[], a: string, b: string) =>
 	all.some((join) => (join.a === a && join.b === b) || (join.a === b && join.b === a));
 
-export function planOf(crew: Crew): Protocol {
+/** `roles`: those there are where the crew goes, the nearest first. */
+export function planOf(described: Crew, roles: readonly Known[] = ROLES): Protocol {
+	const crew = inRoles(described, roles);
 	const cells = cellsOf(crew);
 	const { notes = [] } = crew;
 	const keys = keysOf([...crew.agents, ...cells, ...notes].map(({ name }) => name));
@@ -64,13 +83,12 @@ export function planOf(crew: Crew): Protocol {
 		name: "Crew",
 		description: "",
 		agents: crew.agents.map((agent) => {
-			const known = roleNamed(agent.role);
 			const cell = cellOf(agent);
 			return {
 				key: folded(agent.name),
 				name: agent.name,
-				role: known?.name ?? agent.role,
-				brief: agent.brief ?? known?.brief ?? "",
+				role: agent.role,
+				brief: agent.brief ?? "",
 				operator: operates(agent),
 				cell: cell === undefined ? null : folded(cell),
 				...wishOf(agent),

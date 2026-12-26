@@ -1,7 +1,8 @@
 // What an operator is shown of its whole grid, by the names agents know. Data only: the contract has it, the tools too.
 
-import { arr, bool, obj, oneOf, str } from "@earendil-works/pi-roam/v1";
-import { DaemonRule, Hue, NoteScope } from "./shapes.ts";
+import { arr, bool, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { OwnPlace } from "./roles/kept.ts";
+import { Brief, DaemonRule, Hue, Name, NoteScope, RolePlace } from "./shapes.ts";
 
 /** A task between any two agents. Times are written as `2026-01-31T09:00:00.000Z`; `""`: not yet. */
 export const SeenTask = obj({
@@ -43,3 +44,30 @@ export const Overview = obj({
 	/** Whom the operator dismissed itself and can bring back, the latest first. */
 	dismissed: arr(obj({ name: str(), role: str(), sector: str(), at: str() })),
 });
+
+/** A role as an agent is told of it. `outer`: of a project around this one. */
+export const ToldRole = obj({
+	name: str(),
+	from: RolePlace,
+	operator: bool(),
+	brief: str(),
+	/** Who changed it last, and when; `""`: it comes with Kurowire, or nobody wrote that down. */
+	changed: str(),
+	/** Whether the person the operator works for may change it. Kurowire's own nobody may: a change makes a copy. */
+	mayChange: bool(),
+});
+
+/** Which role an operator means: by its name, the nearest, or the one of that name kept in `of`. */
+export const WhichRole = obj({ role: Name, of: opt(OwnPlace) });
+
+/** What an operator says of a role it saves; what is left out stays as it is. */
+export const RoleChange = obj({
+	role: Name,
+	of: opt(OwnPlace),
+	name: opt(Name),
+	brief: opt(Brief),
+	operator: opt(bool()),
+	keep: opt(OwnPlace),
+});
+/** What came of it: `copied`: it was Kurowire's own, and this is another one of its name. */
+export const RoleSaved = obj({ role: str(), from: RolePlace, did: oneOf("made", "changed", "copied") });

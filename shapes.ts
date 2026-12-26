@@ -269,9 +269,13 @@ export const Traffic = obj({
 });
 export type Traffic = Static<typeof Traffic>;
 
-/** A role to give an agent. */
+/** A role to give an agent. `brief`: what it says, its text. */
 export const Role = obj({ id: Id, name: Name, brief: Brief, operator: bool() });
 export type Role = Static<typeof Role>;
+
+/** Where a role counts: in its project, in one around that, or in every one; or it comes with Kurowire. The nearest first. */
+export const RolePlace = oneOf("project", "outer", "global", "kurowire");
+export type RolePlace = Static<typeof RolePlace>;
 
 /** A model and an effort in an agent's words; either left out stays as it is. */
 export const ModelWish = obj({ model: opt(str({ min: 1, max: 200 })), effort: opt(ThinkingLevel) });
@@ -380,6 +384,8 @@ export const Desk = obj({
 	),
 	/** Its own cell, and those it reaches; for an operator, every one. */
 	cells: arr(obj({ id: str(), name: str(), goal: str(), agents: arr(str()), mine: bool(), lead: str() })),
+	/** For an operator: the roles there are, by name, and where each is kept. */
+	roles: arr(obj({ name: str(), at: RolePlace })),
 	/** What a person lets the agents here do by themselves. */
 	may: obj({
 		spawn: bool(),
