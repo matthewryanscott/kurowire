@@ -6,12 +6,15 @@
 
 What is done when Pi itself refuses or fails in the middle of something. Each only swallows or reports the error, so that the rest goes on.
 
-- `ops/agents.ts ngs.remove({ thing: fence }, root).catch()`: a fence that is gone already when an agent leaves the grid.
+- `ops/settling.ts things.remove({ thing }, root).catch()`: a fence that is gone already when an agent leaves the grid.
+- `ops/settling.ts movedOut(agent).catch()`: a session that is gone or archived already works nowhere.
 - `ops/agents.ts stop(agent.id, root).catch()`: a session that can't be stopped before it is archived.
 - `ops/agents.ts tAway(place, agent.id, true, root).catch()`: a session Pi won't archive; it is reported.
 - `ops/agents.ts etAway(place, session, true, root).catch()`: the same for a new session whose card couldn't be put on the grid.
 - `dismissed.ts ntime.value.host, forgetBack, ctx).catch()`: the look after who was dismissed fails; it is reported, and done again in five seconds.
-- `ops/agents.ts Away(place, agent.id, false, root).catch()`: a session Pi won't bring back.
+- `ops/agents.ts setAway(place, id, false, root).catch()`: a session Pi won't bring back.
+- `dialogs/on-grid.ts  .catch()`: the server doesn't say where sessions are; it is asked again as one is put on.
+- `grid/leaving-steps.ts  .catch()`: a session off the grid that can't be asked whether it works counts as one that doesn't.
 - `ops/protocols.ts modelOf(id, root).catch()`: a session whose model can't be read while a protocol is saved.
 - `ops/notes.ts .get(Workspace, { workspace: to }).catch()`: Pi's Global place refuses to be opened at all. To who may not put a note there it only says so, and that is proven.
 - `ops/ending.ts stop(agent.id, root).catch()`: a session that can't be stopped by the kill switch, the others still are.

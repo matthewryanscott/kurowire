@@ -633,6 +633,37 @@ describe("a session that leaves the grid", () => {
 		);
 	});
 
+	it("is settled as it is used again where it left a grid of an earlier version", async () => {
+		const folder = await elsewhere();
+		const at = { machine: await w.machine(), folder };
+		const [ann, own, bob] = [
+			await w.makeSession("Ann", w.home, at),
+			await w.makeSession("Own", w.home, at),
+			await w.add("Bob", ["ok"]),
+		];
+		const close = (workspace: SessionId, disabled: ("send" | "answer" | "stop" | "list" | "manage")[]) =>
+			w.asServer(async (ctx) => {
+				const input = { disabled };
+				const made = { workspace: placeOf(workspace), name: "Kurowire uplinks only", input, by: by() };
+				await makeThing(await ctx.get(Things, {}), MessagesKind, made, ctx);
+			});
+		await close(ann, ["send", "answer", "stop", "list", "manage"]);
+		// A person's own, that only sounds like it.
+		await close(own, ["send"]);
+		await rm(folder, { recursive: true });
+		for (const session of [ann, own, bob]) {
+			await w.scripted(session, ["Awake.", call("bash", { command: "echo here > after.txt" }), "Done."]);
+			await w.tell(session, "Hello");
+			await w.heard(session, /Awake\./u);
+		}
+		await opens(ann);
+		await w.tell(ann, "Go on");
+		await w.heard(ann, /Done\./u);
+		assert.ok(existsSync(join(w.folder, "after.txt")));
+		assert.deepEqual([(await fencesOf(own)).length, (await fencesOf(bob)).length], [1, 1]);
+		assert.equal(sure(await w.worksIn(own)).folder, folder);
+	});
+
 	it("comes back by an undo without those who can't, and says who and why", async () => {
 		const [ann, bob, cy, dee] = await Promise.all(["Ann", "Bob", "Cy", "Dee"].map((name) => w.makeSession(name)));
 		for (const [name, session] of Object.entries({ Ann: ann, Bob: bob, Cy: cy, Dee: dee })) {
@@ -707,7 +738,16 @@ describe("a session that leaves the grid", () => {
 		const folder = await elsewhere();
 		const ann = await w.makeSession("Ann");
 		await putOn({ session: ann, name: "Ann" });
+		const others = () => w.as(({ edit }, ctx) => edit.foldersAfter({ ids: [ann, bob] }, ctx));
+		const side = await openSide();
+		const bob = await w.add("Bob", ["ok"], { sector: side.id });
+		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [ann], sector: side.id }, ctx));
+		assert.deepEqual(await others(), [
+			{ id: ann, folder: w.folder },
+			{ id: bob, folder: w.folder },
+		]);
 		await w.workIn(ann, { machine: await w.machine(), folder });
+		assert.deepEqual(await others(), [{ id: bob, folder: w.folder }]);
 		assert.deepEqual(await takeOff(ann), { works: [] });
 		assert.equal(sure(await w.worksIn(ann)).folder, folder);
 	});

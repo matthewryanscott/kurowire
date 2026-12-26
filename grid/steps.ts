@@ -5,7 +5,7 @@
 import type { Placed } from "../geometry.ts";
 import type { Question } from "../kurowire.ts";
 import type { NoteScope } from "../shapes.ts";
-import type { Step } from "../stores/undo.ts";
+import { pairOf, type Step } from "../stores/undo.ts";
 import { run, type Scene } from "./scene.ts";
 
 export type Steps = ReturnType<typeof stepsOf>;
@@ -13,11 +13,20 @@ export type Steps = ReturnType<typeof stepsOf>;
 export function stepsOf(scene: Scene) {
 	const { boxes, history, now, say, setDialog } = scene;
 	const call = (doIt: Parameters<typeof run>[1]) => run(scene, doIt);
-	/** Does `doIt`, and keeps it to take back. */
-	const step = (label: string, doIt: () => Promise<boolean>, back: () => Promise<unknown>, asks: Step["asks"] = {}) =>
-		history.do({ label, undo: back, redo: doIt, asks });
+	/** Does `one`, or `first` as it is done for the first time, keeps it to take back, and says so in the words of `said`. */
+	const step = async (
+		one: Step,
+		said?: () => string,
+		first = one.redo as () => Promise<boolean>,
+	): Promise<boolean> => {
+		const done = await history.do(one, first);
+		if (done && said !== undefined) {
+			say(said(), { step: one });
+		}
+		return done;
+	};
 	/** Does `then`, once the person said yes to `question`, where there is one. */
-	const whenSure = (question: Question | undefined, then: () => Promise<void>): void => {
+	const whenSure = (question: Question | undefined, then: () => Promise<unknown>): void => {
 		if (question === undefined) {
 			void then();
 		} else {
@@ -25,20 +34,23 @@ export function stepsOf(scene: Scene) {
 		}
 	};
 
-	const undo = async (): Promise<void> =>
-		whenSure(await history.asks("undo"), async () => {
-			const said = await history.undo();
-			// Refused, it said why.
-			if (said !== "") {
-				say(said ?? "Nothing to undo");
-			}
-		});
-	const redo = async (): Promise<void> =>
-		whenSure(await history.asks("redo"), async () => {
-			const label = await history.redo();
-			say(label === undefined ? "Nothing to redo" : `Done again: ${label}`);
-		});
-	const undoable = { undo: () => void undo() };
+	/** Takes `one` back, or does it again. Refused, it said why. */
+	const go = async (way: "undo" | "redo", one: Step): Promise<void> => {
+		const done = await history[way](one);
+		if (done !== false) {
+			const words = way === "undo" ? "Undone" : "Done again";
+			say(typeof done === "string" ? `${words}, but ${done}` : `${words}: ${one.label}`);
+		}
+	};
+	const ask = async (way: "undo" | "redo", one = history.next(way)): Promise<void> => {
+		if (one === undefined) {
+			say(`Nothing to ${way}`);
+			return;
+		}
+		whenSure(await one.asks?.[way]?.(), () => go(way, one));
+	};
+	const undo = (one?: Step) => ask("undo", one);
+	const redo = () => ask("redo");
 
 	/** Puts cards where they were dragged, for good; shown there meanwhile. */
 	const place = async (
@@ -55,29 +67,23 @@ export function stepsOf(scene: Scene) {
 				),
 			);
 		boxes.drag(to);
-		await step(
-			label,
-			() => put(to),
-			() => put(from),
-		);
+		await step({ label, on: () => to.map(({ id }) => `at ${id}`), redo: () => put(to), undo: () => put(from) });
 		boxes.drop(to.map(({ id }) => id));
 	};
 
-	const link = (a: string, b: string) =>
-		step(
-			"Uplink",
-			() => call((edit, ctx) => edit.link({ a, b }, ctx)),
-			() => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
-		);
-	const unlink = async (a: string, b: string): Promise<void> => {
-		const done = await step(
-			"Cut uplink",
-			() => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
-			() => call((edit, ctx) => edit.link({ a, b }, ctx)),
-		);
-		if (done) {
-			say("Uplink cut", undoable);
-		}
+	const joining = (a: string, b: string) => ({
+		on: () => [pairOf(a, b)],
+		needs: [a, b],
+		join: () => call((edit, ctx) => edit.link({ a, b }, ctx)),
+		cut: () => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
+	});
+	const link = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Uplink", ...uplink, redo: join, undo: cut });
+	};
+	const unlink = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Cut uplink", ...uplink, redo: cut, undo: join }, () => "Uplink cut");
 	};
 	/** Uplinks all of `ids` with each other. */
 	const linkAll = (ids: readonly string[]): void => {
@@ -89,40 +95,55 @@ export function stepsOf(scene: Scene) {
 	};
 
 	/**
-	 * Says who sees note `id`. Unless the person said yes to it (`isSure`), it asks first where every project's agents would see it, or
-	 * other projects' grids lose it.
+	 * Says who sees note `id`. It asks first where every project's agents would see it, or other projects' grids lose it: as
+	 * it is done, and as it is undone or done again.
 	 */
-	const setScope = async (id: string, to: NoteScope, isSure = false): Promise<void> => {
+	const setScope = (id: string, to: NoteScope): void => {
 		const pin = now().data.pins.find((each) => each.id === id);
 		if (pin === undefined || pin.scope === to) {
 			return;
 		}
-		if (to === "global" && !isSure) {
-			setDialog({ kind: "scope", id, scope: to, others: 0 });
-			return;
-		}
 		const { scope: from, name } = pin;
-		let others = 0;
-		const put = async (next: NoteScope, gone: boolean) => {
+		const question = (scope: NoteScope, others: number): Question => ({ kind: "scope", id, scope, others });
+		const asks = (scope: NoteScope) => () => (scope === "global" ? question(scope, 0) : undefined);
+		/** Whether the grids that would lose it may. */
+		let leave = false;
+		/**
+		 * The server knows how many there are: with some, nothing is done until the person said yes (`null`), and then it is
+		 * `again`.
+		 */
+		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean | null> => {
+			let others = 0;
 			const done = await call(async (edit, ctx) => {
-				({ others } = await edit.setScope({ id, scope: next, leave: gone }, ctx));
+				({ others } = await edit.setScope({ id, scope, leave }, ctx));
 			});
-			return done && others === 0;
+			leave = false;
+			if (others > 0) {
+				whenSure(question(scope, others), () => {
+					leave = true;
+					return again();
+				});
+				return null;
+			}
+			return done;
 		};
-		const done = await step(
-			"Change who sees it",
-			() => put(to, isSure),
-			// Taken back, it leaves the grids it was put on meanwhile.
-			() => put(from, true),
-		);
-		if (others > 0) {
-			setDialog({ kind: "scope", id, scope: to, others });
-		} else if (done) {
-			say(SEEN[to](name), undoable);
-		}
+		const one: Step = {
+			label: "Change who sees it",
+			on: () => [id],
+			undo: () => put(from, () => go("undo", one)),
+			redo: () => put(to, () => go("redo", one)),
+			asks: { undo: asks(from), redo: asks(to) },
+		};
+		const start = (): Promise<boolean> =>
+			step(
+				one,
+				() => SEEN[to](name),
+				async () => (await put(to, start)) === true,
+			);
+		whenSure(asks(to)(), start);
 	};
 
-	return { undo, redo, undoable, call, step, whenSure, place, link, unlink, linkAll, setScope };
+	return { undo, redo, call, step, whenSure, place, link, unlink, linkAll, setScope };
 }
 
 /** What is said of a note once others see it. */

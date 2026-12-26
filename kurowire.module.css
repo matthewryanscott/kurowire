@@ -136,6 +136,8 @@
 }
 
 .middle {
+	/* What floats over the grid stands by how wide that is. */
+	container-type: inline-size;
 	position: relative;
 	display: flex;
 	flex: 1;

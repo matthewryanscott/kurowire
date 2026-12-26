@@ -8,7 +8,20 @@ import { createContext, type PointerEvent, useContext, useMemo, useSyncExternalS
 import { folded } from "./board/names.ts";
 import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
-import type { Agent, Cell, Daemon, GitState, Link, NoteScope, Pin, Sector, Settings, Task, Traffic } from "./shapes.ts";
+import type {
+	Agent,
+	Cell,
+	Daemon,
+	GitState,
+	Link,
+	NoteScope,
+	Pin,
+	Protocol,
+	Sector,
+	Settings,
+	Task,
+	Traffic,
+} from "./shapes.ts";
 import type { BoxStore } from "./stores/boxes.ts";
 import type { CameraStore } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
@@ -38,8 +51,10 @@ export interface Data {
 
 /** What is asked before a step that would end something under way. */
 export type Question =
-	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly name: string; readonly archive: boolean }
+	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly archive: boolean }
 	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string }
+	/** A note that is to be global, or a global one that would leave `others` grids of other projects. */
+	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
 	/** `agents`: those of `name` that are at work off the grid, and would change their folder. */
 	| { readonly kind: "back"; readonly agents: readonly Agent[]; readonly name: string };
 
@@ -54,8 +69,6 @@ export type Dialog =
 			readonly cell?: string;
 	  }
 	| { readonly kind: "note"; readonly at?: Point; readonly linkTo?: string }
-	/** A note that is to be global, or a global one that would leave `others` grids of other projects. */
-	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
@@ -93,10 +106,12 @@ export interface Acts {
 	readonly show: (sector: string, at?: string) => void;
 	/** Takes cards off the grid; asks first where that ends something for good, as `move` and `stop` do. */
 	readonly remove: (ids: readonly string[], archive?: boolean) => void;
+	/** Puts protocol `plan` in a sector, by `run`; its first agent, `undefined` where that was refused. */
+	readonly putOn: (plan: Protocol, sector: string, run: Acts["run"]) => Promise<SessionId | undefined>;
 	readonly link: (a: string, b: string) => void;
 	readonly unlink: (a: string, b: string) => void;
-	/** Says who sees note `id`; asks first where that concerns other projects, unless the person is `sure`. */
-	readonly scope: (id: string, scope: NoteScope, sure?: boolean) => void;
+	/** Says who sees note `id`; asks first where that concerns other projects. */
+	readonly scope: (id: string, scope: NoteScope) => void;
 	readonly move: (ids: readonly SessionId[], sector: string) => void;
 	readonly cell: (ids: readonly SessionId[]) => void;
 	readonly ungroup: (cell: string) => void;
@@ -219,10 +234,16 @@ function waitedOn({ agents, cells, tasks }: Data, id: string): readonly string[]
 	return [...new Set(names)];
 }
 
+/** The task agent `id` has in hand: the first it was given of those open, as it reads them one after the other. */
+export const taskOf = (tasks: readonly Task[], id: string): Task | undefined =>
+	tasks
+		.filter(({ state, to }) => state === "open" && to === id)
+		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
 	const { activity, answeredAt, reason } = statuses.of(id);
-	const task = data.tasks.find(({ state, to }) => state === "open" && to === id);
+	const task = taskOf(data.tasks, id);
 	switch (activity) {
 		case "working":
 			return { tone: "working", words: task === undefined ? "Running" : task.title };

@@ -30,6 +30,7 @@ export function ProtocolsDialog({
 		<Frame
 			name={save ? "save-protocol" : "protocols"}
 			onClose={onClose}
+			rests={!save}
 			title={save ? "Save as protocol" : "Protocols"}
 			wide={!save}
 		>
@@ -66,15 +67,11 @@ function Gallery({
 	const { pending, error, run } = useCalls(onClose);
 	const [applying, setApplying] = useState<string>();
 	const [deleting, setDeleting] = useState<Protocol>();
-	const apply = async (id: string) => {
-		setApplying(id);
-		let first: string | undefined;
-		const done = await run(async (edit, ctx) => {
-			const { agents } = await edit.applyProtocol({ protocol: id, sector }, ctx);
-			first = agents[0]?.id;
-		});
+	const apply = async (plan: Protocol) => {
+		setApplying(plan.id);
+		const first = await acts.putOn(plan, sector, (call) => run(call));
 		setApplying(undefined);
-		if (!done) {
+		if (first === undefined) {
 			return;
 		}
 		if (isEmpty) {
@@ -86,7 +83,8 @@ function Gallery({
 	return (
 		<>
 			<p className={shared.muted}>
-				A press puts one in this sector, beside what is there. Its agents wait until you write to one of them.
+				A press puts one in this sector, beside what is there, and Undo takes it off again. Its agents wait until
+				you write to one of them.
 			</p>
 			<div className={styles.gallery}>
 				{ownFirst(protocols).map((plan) => (
@@ -96,7 +94,7 @@ function Gallery({
 							className={styles.planPress}
 							data-kurowire-protocol={plan.name}
 							disabled={pending}
-							onClick={() => void apply(plan.id)}
+							onClick={() => void apply(plan)}
 							type="button"
 						>
 							<Sketch plan={plan} />
@@ -118,6 +116,7 @@ function Gallery({
 			</Actions>
 			{deleting === undefined ? null : (
 				<DeleteSaved
+					isThere={protocols.some(({ id }) => id === deleting.id)}
 					name={deleting.name}
 					onClose={() => setDeleting(undefined)}
 					onYes={() => {

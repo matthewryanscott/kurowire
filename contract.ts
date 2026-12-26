@@ -214,7 +214,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		inspect: method(obj({ sectors: opt(arr(Id)) }), arr(GitState)),
 		applyProtocol: method(
 			obj({ protocol: Id, sector: opt(Id), x: opt(Coordinate), y: opt(Coordinate) }),
-			obj({ agents: arr(obj({ id: SessionId, name: str() })) }),
+			/** All that was put on, by their ids on the grid. */
+			obj({ agents: arr(obj({ id: SessionId, name: str() })), cells: arr(Id), notes: arr(Id) }),
 		),
 		/** Saves cards as a protocol for every grid; `ids` left out, for an operator: all of its sector. */
 		saveProtocol: method(
@@ -277,6 +278,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				}),
 			}),
 		),
+		/** Who of `ids` would work in another folder once off the grid, and in which. */
+		foldersAfter: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(obj({ id: SessionId, folder: str() }))),
 		/** Puts back what a removal took: sessions restored, cards and links as they were. */
 		putBack: method(
 			obj({
@@ -453,6 +456,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"checkAdopt",
 				"pin",
 				"place",
+				"foldersAfter",
 				"putBack",
 				"stop",
 				"setSettings",
@@ -498,6 +502,15 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
 	},
+});
+
+/** Settles the calling session as it wakes, for one that left a grid and wasn't settled then (`ops/settling.ts`). */
+export const Settling = kurowirePlugin.remote("settling", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ session: SessionId }),
+	methods: { woke: method(obj({})) },
 });
 
 /** Which grid sessions are on, for a person: a session is on one at most, in whatever project. */

@@ -168,12 +168,10 @@ export function Welcome({
 						key={plan.id}
 						onClick={() => {
 							setApplying(plan.id);
-							void acts
-								.run((edit, ctx) => edit.applyProtocol({ protocol: plan.id, sector }, ctx))
-								.then(() => {
-									setApplying(undefined);
-									acts.fit();
-								});
+							void acts.putOn(plan, sector, acts.run).then(() => {
+								setApplying(undefined);
+								acts.fit();
+							});
 						}}
 						type="button"
 					>

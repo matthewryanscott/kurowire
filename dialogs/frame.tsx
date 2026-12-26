@@ -91,12 +91,15 @@ function useFocusIn(): RefObject<HTMLDivElement | null> {
 export function Frame({
 	title,
 	wide = false,
+	rests = false,
 	onClose,
 	children,
 	name,
 }: {
 	readonly title: string;
 	readonly wide?: boolean;
+	/** Whether it opens with the keys on nothing in it: what comes first does something at one press. */
+	readonly rests?: boolean;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 	readonly name: string;
@@ -117,6 +120,7 @@ export function Frame({
 						className={wide ? styles.wide : styles.dialog}
 						data-kurowire-dialog={name}
 						data-kurowire-look=""
+						{...(rests ? { initialFocus: popup } : {})}
 						ref={popup}
 					>
 						<Modal.Title>{title}</Modal.Title>

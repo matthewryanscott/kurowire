@@ -200,7 +200,8 @@ it("gives turns to a few at once, in the order asked", () => {
 });
 
 describe("an answer the person has on the screen", () => {
-	const status = (answeredAt: number) => ({ run: "idle", reason: "", answeredAt, main: undefined }) as const;
+	const status = (answeredAt: number) =>
+		({ run: "idle", reason: "", answeredAt, touchedAt: 0, main: undefined }) as const;
 	/** What this device keeps, for one test. */
 	const kept = new Map<string, string>();
 	const storage = {

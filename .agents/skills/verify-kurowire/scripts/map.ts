@@ -77,20 +77,59 @@ function wrongOn({ id, tests: named }: Feature, there: Tests): readonly string[]
 	];
 }
 
-/** Every change the page asks the server for, as `file edit.method`. */
-const changes = (): readonly string[] =>
-	sources(REPO).flatMap((file) =>
-		[...new Set(namesIn(read(REPO, file), /(?<name>\bedit\.\w+)\(/gu))].map((call) => `${file} ${call}`),
+/** What a person's press changes on the server, by the methods of the grid and the library that people may call. */
+function methods(): readonly string[] {
+	const text = read(REPO, "contract.ts");
+	const given = namesIn(text, /for: "people",\s*gives: \[(?<name>[^\]]*)\]/gu).flatMap((list) =>
+		namesIn(list, /"(?<name>\w+)"/gu),
 	);
+	return [...new Set(given)].filter((name) => name !== "read");
+}
+/** The files the page is made of. */
+const isPage = (file: string) => file.endsWith(".tsx") || file.startsWith("grid/");
+/** What has methods of the same names and isn't the server: the page's own hands and stores, and Pi's names of places. */
+const OWN = new Set(["acts", "steps", "names", "camera", "live", "caret"]);
+/** Methods taken out of `edit` by their names. */
+const TAKEN = /\{[^{}]*\}\s*=\s*(?:sure\()?edit\b/u;
+
+/** Every change the page asks the server for, as `file edit.method`, each time it does. */
+function changes(): readonly string[] {
+	const name = methods().join("|");
+	// `edit.stop(`, `edit?.stop(`, `edit["stop"](`, and the same of whatever else it is called.
+	const calls = new RegExp(
+		`(?<on>[\\w$]+)\\)?(?:\\?\\.|\\.|(?:\\?\\.)?\\[\\s*["'])(?<name>${name})(?:["']\\s*\\])?(?:\\?\\.)?\\(`,
+		"gu",
+	);
+	return sources(REPO)
+		.filter(isPage)
+		.flatMap((file) =>
+			[...read(REPO, file).matchAll(calls)]
+				.filter(({ groups }) => !OWN.has(sure(sure(groups).on)))
+				.map(({ groups }) => `${file} edit.${sure(groups).name}`),
+		);
+}
+/** Where a method is taken out of `edit`, by its name: its call would look like any other's. */
+const taken = (): readonly string[] =>
+	sources(REPO)
+		.filter(isPage)
+		.filter((file) => TAKEN.test(read(REPO, file)));
 
 /** What is wrong with the list of what a press does. */
 function wrongActions(there: Tests): readonly string[] {
 	const list = read(SKILL, "references/actions.md");
-	const listed = namesIn(list, /`(?<name>\S+ edit\.\w+)`/gu);
-	const made = changes();
+	/** Each as often as it is there: `×2` says that one line stands for two calls. */
+	const listed = new Map<string, number>();
+	for (const { groups } of list.matchAll(/`(?<name>\S+ edit\.\w+)`(?: ×(?<times>\d+))?/gu)) {
+		const { name, times = "1" } = groups as { name: string; times?: string };
+		listed.set(name, Math.max(listed.get(name) ?? 0, Number(times)));
+	}
+	const made = Map.groupBy(changes(), (each) => each);
 	return [
-		...made.filter((each) => !listed.includes(each)).map((each) => `on no list of actions: ${each}`),
-		...listed.filter((each) => !made.includes(each)).map((each) => `actions: nothing does this: ${each}`),
+		...[...made]
+			.filter(([each, { length }]) => listed.get(each) !== length)
+			.map(([each, { length }]) => `actions: ${each} is there ${length} times, listed ${listed.get(each) ?? 0}`),
+		...[...listed.keys()].filter((each) => !made.has(each)).map((each) => `actions: nothing does this: ${each}`),
+		...taken().map((file) => `actions: ${file} takes methods out of edit: call them as edit.x(…)`),
 		...namesIn(list, PROVES)
 			.filter((name) => !there.has(name))
 			.map((name) => `actions: no such test: ${name}`),

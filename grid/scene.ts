@@ -11,12 +11,12 @@ import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { LiveStore } from "../stores/live.ts";
 import { StatusStore } from "../stores/statuses.ts";
+import { type Say, ToastStore } from "../stores/toasts.ts";
 import { UndoStack } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
 import { problemOf, worded } from "../words.ts";
 import { type Intent, NO_INTENT } from "./focus.ts";
 import type { Marks } from "./marks.tsx";
-import type { Say } from "./toasts.tsx";
 
 /** The stores of one grid on the page. */
 interface Stores {
@@ -25,6 +25,7 @@ interface Stores {
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
 	readonly history: UndoStack;
+	readonly toasts: ToastStore;
 }
 
 /** What the grid holds and shows, as it was last drawn. */
@@ -72,21 +73,23 @@ export interface Scene extends Stores, Setters {
 export const NONE: ReadonlySet<string> = new Set();
 
 /** The scene of one grid: `now` is what is drawn, told anew after each drawing. */
-export function useScene(now: Now, say: Say, set: Setters): Scene {
+export function useScene(now: Now, set: Setters): Scene {
 	const latest = useRef(now);
 	const stage = useRef<HTMLDivElement>(null);
 	const intent = useRef<Intent>(NO_INTENT);
 	const space = useRef(false);
 	const [scene] = useState((): Scene => {
 		const camera = new CameraStore();
+		const toasts = new ToastStore();
 		return {
 			boxes: new BoxStore(),
 			camera,
 			statuses: new StatusStore(),
 			live: new LiveStore(() => camera.moving),
 			history: new UndoStack(),
+			toasts,
 			now: () => latest.current,
-			say,
+			say: toasts.say,
 			stage,
 			intent,
 			space,

@@ -94,6 +94,7 @@ export function LibraryScreen({ held }: ThingViewProps<typeof LibraryKind, typeo
 			</ul>
 			{deleting === undefined ? null : (
 				<DeleteSaved
+					isThere={[...protocols, ...roles].some(({ id }) => id === deleting.id)}
 					error={action.error}
 					name={deleting.name}
 					onClose={() => setDeleting(undefined)}

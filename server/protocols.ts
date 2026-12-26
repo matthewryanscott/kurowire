@@ -20,18 +20,18 @@ export const protocolCalls = ({ grid, caller, library, asked, changed, onGrid }:
 				const { root } = site;
 				const { operator } = actor;
 				const plan = await library.protocol(protocol, root);
-				const agents = await applyProtocol(site, actor, plan, {
+				const put = await applyProtocol(site, actor, plan, {
 					sector: sector ?? operator?.sector ?? CORE,
 					at: spotOf(at),
 				});
 				if (operator !== null) {
 					await edit(
 						grid,
-						(board) => agents.reduce((next, { id }) => withLink(next, operator.id, id, "operator"), board),
+						(board) => put.agents.reduce((next, { id }) => withLink(next, operator.id, id, "operator"), board),
 						root,
 					);
 				}
-				return { agents };
+				return put;
 			}),
 		saveProtocol: ({ name, description, ids }, ctx) =>
 			asked(ctx, async (site, { operator, sponsor }, board) => {
@@ -66,7 +66,7 @@ export const protocolCalls = ({ grid, caller, library, asked, changed, onGrid }:
 					throw invalid("args", "kurowire: give a protocol or a crew, one of them");
 				}
 				const wanted = plan ?? (await library.protocol(sure(protocol), root));
-				const agents = await applyProtocol(site, asThemselves(caller, place), wanted, {
+				const { agents } = await applyProtocol(site, asThemselves(caller, place), wanted, {
 					sector: CORE,
 					at: undefined,
 				});

@@ -12,7 +12,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, memo } from "react";
 import { NotesIcon } from "../icons.tsx";
-import { useStill } from "../kurowire.ts";
+import { taskOf, useStill } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import type { Using } from "../tool-words.ts";
@@ -35,10 +35,7 @@ const TOOLS: Readonly<Record<Using, readonly [ComponentType, string]>> = {
 export function useJob(agent: Agent): string {
 	const { now } = useStill();
 	const glimpse = useGlimpse(agent.id);
-	const task = useNow(
-		now,
-		({ data }) => data.tasks.find(({ to, state }) => to === agent.id && state === "open")?.title ?? "",
-	);
+	const task = useNow(now, ({ data }) => taskOf(data.tasks, agent.id)?.title ?? "");
 	return task || glimpse.job;
 }
 

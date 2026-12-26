@@ -2,20 +2,33 @@
 
 import { useKurowire } from "../kurowire.ts";
 import type { Task } from "../shapes.ts";
+import { listed } from "../words.ts";
 import { Ask } from "./ask.tsx";
+import { whenTold } from "./ends.tsx";
 import { useCalls } from "./frame.tsx";
+
+/** Why there is nothing to take back any more. */
+const OVER: Readonly<Record<Exclude<Task["state"], "open">, (taker: string, result: string) => string>> = {
+	done: (taker) => `${taker} answered it meanwhile.`,
+	failed: () => "It ended without an answer meanwhile.",
+	// Taken back by somebody else, or its agent was stopped.
+	cancelled: (_taker, result) => result,
+};
 
 export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonly onClose: () => void }) {
 	const { data } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const nameOf = (id: string) => data.agents.find((agent) => agent.id === id)?.name ?? "an agent no longer here";
 	const [giver, taker] = [nameOf(task.from), nameOf(task.to)];
+	const { state, result } = data.tasks.find(({ id }) => id === task.id) ?? task;
+	const helped = data.tasks.filter((each) => each.state === "open" && each.from === task.to);
 	return (
 		<Ask
 			error={error}
 			name="takeBack"
 			onClose={onClose}
 			onYes={() => void run((edit, ctx) => edit.takeBack({ id: task.id }, ctx), { say: "Task taken back" })}
+			over={state === "open" ? undefined : OVER[state](taker, result)}
 			pending={pending}
 			title={`Take back “${task.title}”?`}
 			yes="Take back"
@@ -30,7 +43,15 @@ export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonl
 					command it runs now ends first, and its other work goes on.
 				</li>
 				<li>What {taker} changed so far stays as it is.</li>
-				<li>{giver} is told that the task was taken back, and gets no answer to it.</li>
+				{helped.length === 0 ? null : (
+					<li>
+						What {taker} gave to others goes on:{" "}
+						{listed(helped.map(({ to, title }) => `“${title}” by ${nameOf(to)}`))}.
+					</li>
+				)}
+				<li>
+					{giver} is told{whenTold(data, task)} that the task was taken back, and gets no answer to it.
+				</li>
 			</ul>
 			<p>There is no undo. {giver} can assign it again.</p>
 		</Ask>

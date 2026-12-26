@@ -2,8 +2,10 @@
 
 import { SideNavigation } from "@earendil-works/elanor-react";
 import { AddIcon, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { FoldButton, Folded } from "./fold.tsx";
+import { StatusMark } from "./grid-row.tsx";
 import styles from "./sidebar.module.css";
 
 /** How much further in what is inside a line stands, in the sidebar's steps: a grid goes deeper than a project does. */
@@ -25,6 +27,7 @@ export function Group({
 	Icon,
 	hue,
 	count,
+	status = "idle",
 	empty,
 	depth,
 	onOpen,
@@ -38,6 +41,8 @@ export function Group({
 	readonly Icon: ComponentType;
 	readonly hue?: string;
 	readonly count: number;
+	/** What most needs a look in it: said while it is folded, else each row says it. */
+	readonly status?: SessionStatus;
 	/** Whether there is nothing to fold. */
 	readonly empty: boolean;
 	readonly depth: number;
@@ -62,7 +67,10 @@ export function Group({
 					{name}
 				</button>
 				<span className={styles.groupEnd}>
-					<span className={styles.count}>{count}</span>
+					<span className={styles.count}>
+						<StatusMark status={folded ? status : "idle"} />
+						{count}
+					</span>
 					{add === undefined ? null : (
 						<button
 							aria-label={`New ${adds} in ${name}`}

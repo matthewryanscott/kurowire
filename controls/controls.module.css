@@ -144,6 +144,33 @@
 	stroke-width: 1.5;
 }
 
+/* The bar and what stands top right don't fit beside each other: it goes below. The map gives way to the dock. */
+@container (width < 900px) {
+	.sectorBar {
+		inset-block-start: 66px;
+		max-inline-size: calc(100% - 28px);
+	}
+	.sectorBar > :nth-child(2) {
+		display: none;
+	}
+}
+@container (width < 780px) {
+	.zoom {
+		inset-block-end: 72px;
+	}
+	.map {
+		display: none;
+	}
+}
+@container (width < 400px) {
+	.dock {
+		gap: 0;
+	}
+	.divider {
+		margin-inline: 2px;
+	}
+}
+
 .stopCard {
 	display: flex;
 	flex-direction: column;
