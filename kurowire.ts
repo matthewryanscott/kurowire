@@ -32,12 +32,16 @@ export interface Data {
 	readonly settings: Settings;
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
+	/** Who works in another folder than the project's once off the grid. */
+	readonly homes: readonly { readonly id: SessionId; readonly folder: string }[];
 }
 
 /** What is asked before a step that would end something under way. */
 export type Question =
 	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly name: string; readonly archive: boolean }
-	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string };
+	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string }
+	/** `agents`: those of `name` that are at work off the grid, and would change their folder. */
+	| { readonly kind: "back"; readonly agents: readonly Agent[]; readonly name: string };
 
 export type Dialog =
 	| {

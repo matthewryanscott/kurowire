@@ -9,7 +9,7 @@ import { Ask } from "./ask.tsx";
 import { namesOf } from "./ends.tsx";
 
 /** Where the agents of a sector work. */
-const folderOf = (sector: Sector | undefined): string =>
+export const folderOf = (sector: Sector | undefined): string =>
 	sector?.kind === "worktree" ? `the folder of the branch ${sector.branch}` : "the project's folder";
 
 export function MoveDialog({

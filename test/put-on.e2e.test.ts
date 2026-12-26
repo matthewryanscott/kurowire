@@ -412,6 +412,28 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.there(card("Slow"));
 			await eventually(async () => sure(await w.worksIn(slow.id)).folder === w.folder);
 		});
+		it("says why an undo is refused, never that it was done, and has it to take back still", async () => {
+			const slow = await w.agent("Slow");
+			await h.menuOn(card("Slow"));
+			await h.choose("Take off the grid");
+			await h.gone(card("Slow"));
+			const second = await w.makeGrid("Second");
+			const onSecond = (leave: boolean) =>
+				w.link.root(async (ctx) => {
+					const { edit } = await gridAs(ctx, w.home, second);
+					await (leave
+						? edit.remove({ ids: [slow.id], archive: false }, ctx)
+						: edit.adopt({ session: slow.id, name: "Slow" }, ctx));
+				}, context);
+			await onSecond(false);
+			await h.gone(text("[data-kurowire-toast]", "Undone"));
+			await h.gridKey("z", { meta: true });
+			await h.there(text("[data-kurowire-toast]", "Slow is on the grid Second in Shop"));
+			assert.equal(await h.has(text("[data-kurowire-toast]", "Undone")), false);
+			await onSecond(true);
+			await h.gridKey("z", { meta: true });
+			await h.there(card("Slow"));
+		});
 		it("keeps what a dialog does in view where the window is low", async () => {
 			await h.page.browser.size({ width: 1680, height: 480, phone: false });
 			const isInView = async (name: string) => {
@@ -565,7 +587,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-delete-grid]");
 			await h.there("[data-kurowire-confirm]");
 			await h.shot("in-session-delete");
-			await h.click(text("[data-kurowire-confirm] button", "Delete"));
+			await h.click(text("[data-kurowire-confirm] button", "Delete grid"));
 			await h.gone("[data-kurowire-in-session]");
 			await w.asServer(async (ctx) => {
 				const { list } = await ctx.get(ThingsList, { workspace: solo, kind: GridKind.name, from: "here" });

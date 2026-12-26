@@ -65,7 +65,8 @@ function useSession(session: SessionId) {
 	return {
 		name: data.info.name,
 		isPrivate: data.info.present && data.info.private,
-		isWorking: markOf({ attention, summary, marks: {} }) === "working",
+		// One that asks the person something is in the middle of a run, too.
+		isWorking: attention === "needs-you" || markOf({ attention, summary, marks: {} }) === "working",
 		mayChange: can.rename !== undefined,
 		above: at.path.slice(0, -1),
 	};

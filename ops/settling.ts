@@ -77,7 +77,10 @@ export async function settleIn(site: Site, actor: Actor, ids: readonly SessionId
 		const folder = await folderOf(site.place, sectorOf(board, agentOf(board, id)?.sector ?? ""), root);
 		const home = await placeOf(id, root);
 		if (folder !== undefined && !isSame(home, folder)) {
-			await homes.keep({ session: id, grid, home }, root);
+			// The project's own folder is where one goes anyway.
+			if (home !== null && !isSame(home, sure(await folderOf(site.place, undefined, root)))) {
+				await homes.keep({ session: id, grid, home }, root);
+			}
 			await relocated(id, folder, root);
 		}
 	});
@@ -117,11 +120,12 @@ export async function moveOut(site: Site, agents: readonly Agent[], sectors: rea
 }
 
 /** Opens the messaging of `agents`, who left the grid, but of those on another still. */
-export const openAgain = async (site: Site, agents: readonly Agent[]): Promise<void> =>
-	inTurn(await onNone(agents, site), (agent) => unfence(agent, site.root));
+export const openAgain = async (site: Pick<Site, "grid" | "root">, agents: readonly Agent[]): Promise<void> =>
+	// One that is archived already can't be asked.
+	inTurn(await onNone(agents, site), (agent) => unfence(agent, site.root).catch(() => undefined));
 
 /** Those of `agents` on no other grid: before 0.15 one could be on two. */
-async function onNone(agents: readonly Agent[], { grid, root }: Site): Promise<Agent[]> {
+async function onNone(agents: readonly Agent[], { grid, root }: Pick<Site, "grid" | "root">): Promise<Agent[]> {
 	const store = await root.get(KurowireStore, {});
 	const others = await store.whereAre({ sessions: agents.map(({ id }) => id), but: grid }, root);
 	return agents.filter(({ id }) => !others.some(({ session }) => session === id));

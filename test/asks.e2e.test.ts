@@ -147,6 +147,43 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		);
 		await h.key("Escape");
 	});
+	it("takes one at work off, and puts it back, only once one says so where its folder changes with that", async () => {
+		const fay = await w.add("Fay", [LONG, "ok"], { sector: side.id, x: 520, y: 0 });
+		await w.tell(fay, "Work");
+		await h.click(sectorRow("Side"));
+		await works("Fay");
+		await asks(
+			"remove",
+			() => menu("Fay", "Take off the grid, keep the session…"),
+			"Fay is at work and goes on, in its own session",
+			"From the next step on Fay works in the project's folder",
+			"What it changed so far stays where it is",
+			"Undo puts Fay back on the grid.",
+		);
+		await h.shot("take-off");
+		await h.click(submit("remove"));
+		await h.there(text("[data-kurowire-toast]", `Fay taken off the grid. Now working in ${w.folder}`));
+		await h.gone(card("Fay"));
+		const back = () => h.gridKey("z", { meta: true });
+		await back();
+		await h.says(
+			dialog("back"),
+			"Fay is at work, and goes on in the folder of the branch side from the next step on",
+		);
+		await h.shot("put-back");
+		await h.key("Escape");
+		await h.gone(dialog("back"));
+		assert.equal(
+			(await w.agents()).some(({ id }) => id === fay),
+			false,
+		);
+		await back();
+		await h.click(submit("back"));
+		await h.there(card("Fay"));
+		assert.equal(sure(await w.worksIn(fay)).folder, side.workdir);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
+		await h.click(sectorRow("Core"));
+	});
 	it("removes who rests at once, and asks when that is done again and it works by then", async () => {
 		await w.as(({ edit }, ctx) => edit.addAgent({ name: "Dee", x: 0, y: 640 }, ctx));
 		const dee = await w.agent("Dee");

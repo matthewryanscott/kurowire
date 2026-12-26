@@ -136,7 +136,10 @@ on another.
 
 **Off the grid** a session works where it did before it came, and one that was made there in the project's folder. So it never
 stays behind in the worktree of a sector that is closed later. Undo puts it back in its sector, or in Core where that sector is
-closed by then.
+closed by then. If it is at work, taking it off and putting it back ask first where that changes its folder.
+
+**Delete a grid** in Pi, by its menu in the sidebar, and its agents' sessions, its notes and its sectors' folders and branches
+stay. The sessions go on where they work, and write to other sessions again. Pi asks first, and there is no undo.
 
 ## Cells
 

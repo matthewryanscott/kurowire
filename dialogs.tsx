@@ -3,6 +3,7 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentDialog } from "./dialogs/agent.tsx";
+import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
@@ -69,6 +70,8 @@ export function Dialogs({
 			return <RemoveDialog {...dialog} onClose={onClose} />;
 		case "move":
 			return <MoveDialog {...dialog} onClose={onClose} />;
+		case "back":
+			return <BackDialog {...dialog} onClose={onClose} />;
 		case "protocols":
 			return (
 				<ProtocolsDialog

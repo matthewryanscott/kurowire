@@ -24,7 +24,7 @@ import {
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { useConversationLocation, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { Sector } from "../shapes.ts";
-import { counted } from "../words.ts";
+import { counted, listed } from "../words.ts";
 import styles from "./dialogs.module.css";
 
 const REPORT = ["report"] as const;
@@ -91,9 +91,8 @@ function useGains(session: SessionId, { workspace, to }: Move, isPrivate: boolea
 	}
 	return gain.length > NAMED || gain.some(({ unnamed }) => unnamed)
 		? all
-		: `${AND.format(gain.map(({ name }) => name))} ${gain.length === 1 ? "gets" : "get"} access to it.`;
+		: `${listed(gain.map(({ name }) => name))} ${gain.length === 1 ? "gets" : "get"} access to it.`;
 }
-const AND = new Intl.ListFormat("en");
 
 /** Whether all a move changes is on the page: nobody moves a session without having seen it. */
 export const isSaid = (move: Move | undefined) => move === undefined || move.hold.kind === "ready";
@@ -189,7 +188,7 @@ function Moves({
 /** How many names are said before the rest is counted. */
 const NAMES = 5;
 /** The first of `names`, and how many more there are, with those the person may not see. */
-function listed(names: readonly string[], unseen: number): string {
+function firstOf(names: readonly string[], unseen: number): string {
 	const more = Math.max(0, names.length - NAMES) + unseen;
 	return [...names.slice(0, NAMES), ...(more > 0 ? [`${more} more`] : [])].join(", ");
 }
@@ -198,11 +197,11 @@ function listed(names: readonly string[], unseen: number): string {
 function Taken({ report, from }: { readonly report: MoveReport; readonly from: string }) {
 	const text = useMessageText();
 	const { things, unseenThings, parties, unseenParties, choices, groupUses } = report;
-	const people = listed(
+	const people = firstOf(
 		parties.map(({ name }) => name || "an agent"),
 		unseenParties,
 	);
-	const lost = listed(
+	const lost = firstOf(
 		things.map(({ name }) => name),
 		unseenThings,
 	);

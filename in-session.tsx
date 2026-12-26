@@ -46,11 +46,11 @@ function Delete() {
 	return move === undefined ? null : (
 		<>
 			<Button data-kurowire-delete-grid="" hierarchy="secondary" onClick={() => setAsking(true)} semantic="negative">
-				Delete this grid
+				Delete this grid…
 			</Button>
 			{asking ? (
 				<ConfirmSheet
-					act="Delete"
+					act="Delete grid"
 					data={{ "data-kurowire-confirm": "" }}
 					onClose={() => setAsking(false)}
 					onConfirm={remove}

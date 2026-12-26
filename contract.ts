@@ -105,6 +105,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		settings: Settings,
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** Who works in another folder than the project's once off the grid, where it did before it came. */
+		homes: arr(obj({ id: SessionId, folder: str() })),
 		/** The calling agent's own; `null` for one that isn't on the grid. */
 		desk: union([Desk, nul()]),
 	},
@@ -331,6 +333,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"settings",
 				"tasks",
 				"traffic",
+				"homes",
 				"inspect",
 			],
 			atLeast: viewer,

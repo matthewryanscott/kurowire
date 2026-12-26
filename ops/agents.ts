@@ -281,16 +281,15 @@ export async function remove(site: Site, ids: readonly string[], archive: boolea
 		// Put away while it works, it would go on unseen.
 		await inTurn(agents, (agent) => stop(agent.id, root).catch(() => false));
 	}
-	// Those put away too: brought back from Pi's Archive, their sector may be closed and its folder gone.
+	// Those put away too: who is brought back from Pi's Archive isn't on the grid, and its sector may be closed by then.
 	const left = await moveOut(site, agents, board.sectors);
+	await openAgain(site, agents);
 	if (archive) {
 		await inTurn(agents, (agent) =>
 			setAway(place, agent.id, true, root).catch((error) =>
 				reportError("kurowire: archiving a session", error, root),
 			),
 		);
-	} else {
-		await openAgain(site, agents);
 	}
 	return left;
 }

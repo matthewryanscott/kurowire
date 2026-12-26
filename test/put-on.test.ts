@@ -20,7 +20,7 @@ import {
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { person } from "@earendil-works/pi-roam/v1/testing";
+import { person, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, Whereabouts } from "../contract.ts";
 import type { Root } from "../root.ts";
 import { KurowireStore } from "../store.ts";
@@ -511,14 +511,57 @@ describe("a session that leaves the grid", () => {
 		await works(bob, w.folder);
 	});
 
+	/** Brings a session back from Pi's Archive, as a person does there. */
+	const restore = (session: SessionId) =>
+		w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.archiveWorkspace({ workspace: placeOf(session), archived: false }, ctx);
+		}, context);
+	/** Waits until nothing of ours closes a session's own messaging. */
+	const opens = (session: SessionId) =>
+		w.asServer(async (ctx) => {
+			const { list } = await ctx.get(ThingsList, {
+				workspace: placeOf(session),
+				kind: MessagesKind.name,
+				from: "here",
+			});
+			await until(list, ({ rows }) => rows.length === 0, within("its messaging open", ctx));
+		});
+
+	it("writes to other sessions again once its grid is deleted, and stays in the folder it works in", async () => {
+		const side = await openSide();
+		const ann = await w.makeSession("Ann", w.home, { machine: await w.machine(), folder: await elsewhere() });
+		await putOn({ session: ann, name: "Ann", sector: side.id });
+		const bob = await w.add("Bob", ["ok"]);
+		assert.deepEqual([(await fencesOf(ann)).length, (await fencesOf(bob)).length], [1, 1]);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.removeThing({ thing: w.grid }, ctx);
+		}, context);
+		await opens(ann);
+		await opens(bob);
+		// Nobody closes its sector any more, so its folder stays, and what it does there goes on.
+		assert.equal(sure(await w.worksIn(ann)).folder, side.workdir);
+		const second = await gridIn(w.home, "Second");
+		await on(second, ({ edit }, ctx) => edit.adopt({ session: ann, name: "Ann" }, ctx));
+	});
+
+	it("writes to other sessions again once it is brought back from the archive, and not once that is undone", async () => {
+		const bob = await w.add("Bob", ["ok"]);
+		const removed = await w.agents();
+		await takeOff(bob, true);
+		await restore(bob);
+		await opens(bob);
+		await w.as(({ edit }, ctx) => edit.putBack({ agents: removed, pins: [], links: [] }, ctx));
+		assert.deepEqual([(await w.agent("Bob")).fence], await fencesOf(bob));
+		assert.equal((await fencesOf(bob)).length, 1);
+	});
+
 	it("has a folder that is there when it is brought back from the archive its sector's closing put it in", async () => {
 		const side = await openSide();
 		const bob = await w.add("Bob", ["ok"], { sector: side.id });
 		await closeSide(side.id);
-		await w.link.root(async (ctx) => {
-			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
-			await place.archiveWorkspace({ workspace: placeOf(bob), archived: false }, ctx);
-		}, context);
+		await restore(bob);
 		await works(bob, w.folder);
 	});
 
