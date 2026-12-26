@@ -3,6 +3,7 @@
 import { epochNow } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { GridKind } from "../contract.ts";
+import { dropCards } from "../dismissed.ts";
 import { recall, settleEach } from "../ops/settling.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
@@ -13,6 +14,7 @@ import { protocolCalls } from "./protocols.ts";
 import { sectorCalls } from "./sectors.ts";
 import { gridState } from "./state.ts";
 import { taskCalls } from "./tasks.ts";
+import { wholeCalls } from "./whole.ts";
 
 export function serveGrid(host: PluginHost): void {
 	thingServer(host, GridKind, {
@@ -28,6 +30,7 @@ export function serveGrid(host: PluginHost): void {
 				await recall(row, agents, row.board.sectors, ctx).catch(() => undefined);
 			}
 			await store.drop({ grid: thing }, ctx);
+			await dropCards(thing, ctx);
 			await settleEach(
 				agents.map(({ id }) => id),
 				ctx,
@@ -42,6 +45,7 @@ export function serveGrid(host: PluginHost): void {
 				...sectorCalls(calls),
 				...protocolCalls(calls),
 				...taskCalls(calls),
+				...wholeCalls(calls),
 			};
 		},
 	});

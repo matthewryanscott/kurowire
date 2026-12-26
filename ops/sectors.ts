@@ -25,6 +25,7 @@ import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
 import { counted, problemOf } from "../words.ts";
 import { remove } from "./agents.ts";
+import { callOffGiven, checkEnds } from "./ending.ts";
 import type { Actor, Site } from "./site.ts";
 
 export interface NewSector {
@@ -150,6 +151,7 @@ export async function closeSector(
 	if (sector.state === "preparing") {
 		throw invalid("args", `kurowire: ${sector.name} is still being prepared`);
 	}
+	await checkAway(site, actor, id);
 	const own =
 		sector.kind === "worktree" && sector.folder !== "" && project !== undefined && repository !== undefined
 			? { shell: project.shell, worktree: { ...sector, root: repository.root } }
@@ -165,7 +167,14 @@ export async function closeSector(
 			site,
 			inIt.map((each) => each.id),
 			true,
+			actor.operator,
 		);
+		if (actor.operator !== null) {
+			await callOffGiven(
+				site,
+				inIt.map(({ id: gone }) => gone),
+			);
+		}
 		const recovery = own === undefined ? "" : await removeWorktree(own.shell, { ...own.worktree, squashed });
 		await edit(grid, (now) => withoutSector(now, id), root);
 		return recovery;
@@ -173,6 +182,17 @@ export async function closeSector(
 		await change(site, id, { state: "ready", problem: `It couldn't be closed: ${problemOf(error)}` });
 		throw error;
 	}
+}
+
+/** Refuses to end the work of agents in sector `id` that isn't `actor`'s to end. */
+async function checkAway({ grid, root }: Site, actor: Actor, id: string): Promise<void> {
+	const { board } = await boardOf(grid, root);
+	await checkEnds(
+		actor,
+		board,
+		board.agents.filter((agent) => agent.sector === id),
+		root,
+	);
 }
 
 /** Refuses to let go of a worktree with work in it that is nowhere else. */
@@ -206,6 +226,10 @@ export async function mergeSector(
 	const { sector, project, repository } = await worktreeOf(site, actor, id);
 	if (sector.kind !== "worktree" || project === undefined || repository === undefined) {
 		throw invalid("args", `kurowire: ${sector.name} works in the project's own folder; there is nothing to merge`);
+	}
+	if (close) {
+		// Before the merge: refused after it, it would look as if nothing was merged.
+		await checkAway(site, actor, id);
 	}
 	const words = message === undefined || message.trim() === "" ? `Merge ${sector.name}` : message;
 	const merged = await merge(project.shell, { ...sector, root: repository.root, message: words, squash });

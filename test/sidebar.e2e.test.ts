@@ -123,6 +123,29 @@ describe("the sidebar", { skip: BROWSER_SKIP }, () => {
 			await h.click(fold("Kurowire"));
 			await shows(FOLDED);
 		});
+		it("lists nobody twice in the sidebar of a small window, and in the large one's again", async () => {
+			await h.click(fold("Kurowire"));
+			await shows(OPEN);
+			// Each has a sheet of its own that leaves them out of the list around the folder, and takes it along.
+			const mark = () => h.js("void (window.formerSheets = [...document.adoptedStyleSheets])");
+			const isAnother = () =>
+				h.see(
+					"document.adoptedStyleSheets.length === formerSheets.length && document.adoptedStyleSheets.some((each) => !formerSheets.includes(each))",
+				);
+			const size = { width: 390, height: 844, deviceScaleFactor: 1, mobile: false };
+			await mark();
+			await h.page.browser.call("Emulation.setDeviceMetricsOverride", size);
+			try {
+				await isAnother();
+				await mark();
+			} finally {
+				await h.page.browser.call("Emulation.clearDeviceMetricsOverride", {});
+			}
+			await isAnother();
+			await shows(OPEN);
+			await h.click(fold("Kurowire"));
+			await shows(FOLDED);
+		});
 		it("opens it by the keys", async () => {
 			await h.focus(fold("Kurowire"));
 			await h.key("Enter");

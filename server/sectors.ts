@@ -1,6 +1,7 @@
 // Sectors of a grid: opened, changed, looked at, committed, merged and closed.
 
 import { forbidden } from "@earendil-works/pi-roam/v1";
+import { withSectorChanged } from "../board/changes.ts";
 import { agentOf } from "../board.ts";
 import { closeSector, commitSector, inspect, mergeSector, openSector } from "../ops/sectors.ts";
 import { asThemselves, notHere } from "./callers.ts";
@@ -19,11 +20,7 @@ export const sectorCalls = ({ caller, workspace, asked, changed, onGrid }: Calls
 					seed: args.seed ?? false,
 				}),
 			),
-		updateSector: ({ id, ...change }, ctx) =>
-			changed(ctx, (board) => ({
-				...board,
-				sectors: board.sectors.map((sector) => (sector.id === id ? { ...sector, ...change } : sector)),
-			})),
+		updateSector: ({ id, ...change }, ctx) => changed(ctx, (board) => withSectorChanged(board, id, change)),
 		closeSector: ({ id, discard }, ctx) =>
 			asked(ctx, async (site, actor) => {
 				if (actor.operator?.sector === id) {
