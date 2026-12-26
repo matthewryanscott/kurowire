@@ -103,7 +103,7 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 		...scripted("layout"),
 		description:
 			`Where everything in a sector stands (yours when left out): each agent, note and cell with its place and size, what lies over what, and what all of it takes. x and y are its upper left corner. ${UNITS} ` +
-			"An agent in a cell is a row of it: the cell has the place, and is as large as what is in it.",
+			"An agent in a cell is a row of it: the cell has the place, and is as large as what is in it. What is joined to what is in `overview`.",
 		parameters: obj({ sector: opt(SectorName) }),
 		answers: obj({
 			sector: str(),
@@ -128,7 +128,7 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 		description:
 			"Moves and sizes agents, notes and cells, one or many, one after the other: each `at` x and y (its upper left corner), or `beside` another by its name, " +
 			`where there is room: right of it where no \`side\` is said, and with room for uplinks where no \`gap\` is. What you leave out stays. ${UNITS} ` +
-			" Answers where they stand now and what they lie over. A person can take it back, as anything you arrange.",
+			"Answers where they stand now and what they lie over. A person can take it back, as anything you arrange.",
 		parameters: obj({
 			items: arr(obj({ name: EndName, at: opt(Spot), width: opt(Width), height: opt(Height) }), {
 				min: 1,

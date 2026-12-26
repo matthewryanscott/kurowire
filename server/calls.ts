@@ -41,6 +41,8 @@ export interface Calls {
 	readonly onGrid: <T>(ctx: Root, fn: (site: Site, board: Board) => Promise<T>) => Promise<T>;
 	/** The same, once the caller may change the grid: any person here, or an operator. */
 	readonly asked: <T>(ctx: Root, fn: (site: Site, actor: Actor, board: Board) => Promise<T>) => Promise<T>;
+	/** As `asked`, for a look that changes nothing: allowed while the grid is frozen, too. */
+	readonly looks: Calls["asked"];
 	/** As `asked`, for a change of the grid alone. */
 	readonly changed: (ctx: Root, change: (board: Board, by: "person" | "operator") => Board) => Promise<null>;
 }
@@ -68,6 +70,11 @@ export function callsOf({ thing: grid, workspace, caller, self }: Served): Calls
 		eyes: eyesOf(self, grid),
 		onGrid,
 		asked,
+		looks: (ctx, fn) =>
+			onGrid(ctx, (site, board) => {
+				const thawed = { ...board, settings: { ...board.settings, frozen: false } };
+				return fn(site, actorOf(thawed, caller, workspace), board);
+			}),
 		changed: (ctx, change) =>
 			asked(ctx, async ({ root }, actor) => {
 				await edit(grid, (board) => change(board, actorKind(actor)), root);

@@ -14,6 +14,7 @@ import { modelNamed } from "../models.ts";
 import { endsWith, folderOff } from "../stake.ts";
 import type { StatusStore } from "../stores/statuses.ts";
 import { sure } from "../sure.ts";
+import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 import { cameTo, type Stand } from "../board/answers.ts";
@@ -27,6 +28,7 @@ import {
 	without,
 	withoutCells,
 	withoutLink,
+	withSectorChanged,
 } from "../board/changes.ts";
 import { awayIn, crewOf, crewsOf } from "../board/crews.ts";
 import { nextTime, ruleWords } from "../board/daemons.ts";
@@ -35,7 +37,9 @@ import { branchName, checkName, freeName } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { boxesOn, cellBox, cellSize, crewSpot, freeSpot, NOTE, roomToGrow } from "../board/spots.ts";
 import { grown, guarded, locked, scoped, sized } from "../board/versions.ts";
-import { type Agent, CORE, type Pin } from "../shapes.ts";
+import { type Agent, CORE, type Pin, type Sector } from "../shapes.ts";
+import type { Held } from "../tools/on-grid.ts";
+import { operatorTools } from "../tools/operator.ts";
 
 const id = (name: string) => sessionOf(name as WorkspaceId);
 const agent = (name: string, more: Partial<Agent> = {}): Agent => ({
@@ -463,6 +467,41 @@ it("keeps names apart, whatever their case", () => {
 	assert.equal(freeName(["Builder", "builder 2"], "Builder"), "Builder 3");
 });
 
+describe("a sector", () => {
+	const sector = (name: string, state: Sector["state"] = "ready"): Sector => ({
+		...sure(empty.sectors[0]),
+		id: `s-${name}`,
+		name,
+		kind: "worktree",
+		branch: name.toLowerCase(),
+		state,
+	});
+	const on = { ...board(agent("Boss", { operator: true })), sectors: [...empty.sectors, sector("Login")] };
+
+	it("takes another name while it is opened, none while it is closed, none another has, and Core keeps its own", () => {
+		const all = { ...on, sectors: [...on.sectors, sector("New", "preparing"), sector("Old", "closing")] };
+		const named = (which: string, name: string) =>
+			withSectorChanged(all, which, { name }).sectors.map((each) => each.name);
+		assert.deepEqual(named("s-New", "Newer"), ["Core", "Login", "Newer", "Old"]);
+		// Its own name, written another way.
+		assert.deepEqual(named("s-Login", "LOGIN"), ["Core", "LOGIN", "New", "Old"]);
+		assert.throws(() => named("s-Old", "Older"), /Old is being closed/u);
+		assert.throws(() => named("s-Gone", "Back"), /closed already/u);
+		for (const taken of [" login ", "core", "Old"]) {
+			assert.throws(() => named("s-New", taken), /there is a sector named/u);
+		}
+		assert.throws(() => named(CORE, "Main"), /Core is the project itself/u);
+		assert.equal(sure(withSectorChanged(all, CORE, { hue: "red" }).sectors[0]).hue, "red");
+	});
+	it("is found by its name before another's branch of that name", () => {
+		const renamed = withSectorChanged(on, "s-Login", { name: "Accounts" });
+		const deskWith = (...more: Sector[]) =>
+			sure(deskOf({ ...renamed, sectors: [...renamed.sectors, ...more] }, id("Boss")));
+		assert.equal(sectorNamed(deskWith(), "login"), "s-Login");
+		assert.equal(sectorNamed(deskWith({ ...sector("Login"), id: "s-2", branch: "login-2" }), "login"), "s-2");
+	});
+});
+
 it("finds a free spot, however crowded the sector", () => {
 	let on = board();
 	on = { ...on, pins: [] };
@@ -817,11 +856,35 @@ describe("the guardrails", () => {
 		assert.match(told({}), /Spawn agents with spawn_agent/u);
 		assert.match(told({}), /Merging a sector is the person's.*\n- Pushing is the person's too/u);
 		assert.match(told({ maxAgents: 6 }), /may have 6 agents and has 2/u);
-		assert.doesNotMatch(told({ operatorsSpawn: false }), /spawn_agent|run protocols/u);
+		assert.doesNotMatch(told({ operatorsSpawn: false }), /spawn_agent|run_protocol|bring_back/u);
 		assert.match(
 			told({ operatorsMerge: true, agentsPush: true }),
-			/- Merge a sector into the project's branch\.\n- Push the project's branch/u,
+			/- Merge a sector into the project's branch \(merge_sector, in scripts\)\.\n- Push the project's branch/u,
 		);
+	});
+	it("leave an operator told of each tool it has by its name, and of none that it hasn't", () => {
+		for (const operatorsSpawn of [true, false]) {
+			for (const operatorsMerge of [true, false]) {
+				const change = { operatorsSpawn, operatorsMerge };
+				const desk = sure(deskOf({ ...on, settings: { ...on.settings, ...change } }, id("Boss")));
+				const verbs = (may: typeof desk.may) =>
+					operatorTools({} as Held, may).map(({ name }) => sure(name.split("__").at(-1)));
+				const has = verbs(desk.may);
+				const words = new Set(told(change).match(/[a-z_]+/gu));
+				const all = verbs({ ...desk.may, spawn: true, merge: true });
+				// A name that is a word as well, such as `show`, stands in brackets with the others.
+				const lists = told(change).match(/(?<=\()[a-z_, ]+(?=\))/gu) ?? [];
+				const inBrackets = new Set(lists.flatMap((list) => list.split(", ")));
+				assert.deepEqual(
+					has.filter((verb) => !(verb.includes("_") ? words : inBrackets).has(verb)),
+					[],
+				);
+				assert.deepEqual(
+					all.filter((verb) => !has.includes(verb) && inBrackets.has(verb)),
+					[],
+				);
+			}
+		}
 	});
 	it("bound how many agents operators add", () => {
 		checkRoom(on, 50);

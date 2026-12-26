@@ -4,7 +4,7 @@ import { invalid, type SessionId } from "@earendil-works/pi-roam/v1";
 import { ledBy, withCell, withoutCells } from "../board/changes.ts";
 import { noteSize } from "../board/note-size.ts";
 import { freeSpot } from "../board/spots.ts";
-import { agentOf, type Board, sectorOf } from "../board.ts";
+import { agentOf, type Board, cellOf, sectorOf } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { addNote, setScope } from "../ops/notes.ts";
 import { actorKind } from "../ops/site.ts";
@@ -40,11 +40,16 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 			}),
 		updateCell: ({ id, spawner, ...change }, ctx) =>
 			changed(ctx, (board, by) => {
+				checkCell(board, id);
 				const cells = board.cells.map((cell) => (cell.id === id ? { ...cell, ...change } : cell));
 				const now = { ...board, cells };
 				return spawner === undefined ? now : ledBy(now, id, spawner, by);
 			}),
-		dissolveCell: ({ id }, ctx) => changed(ctx, (board) => withoutCells(board, [id])),
+		dissolveCell: ({ id }, ctx) =>
+			changed(ctx, (board) => {
+				checkCell(board, id);
+				return withoutCells(board, [id]);
+			}),
 		addNote: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
 				const { id, thing } = await addNote(site, actor, {
@@ -87,6 +92,12 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 function sizeOf({ text = "", w, h }: Parameters<Members["addNote"]>[0]) {
 	const fits = noteSize(text, w);
 	return { size: { w: fits.w, h: h ?? fits.h }, grows: w === undefined && h === undefined };
+}
+
+function checkCell(board: Board, id: string): void {
+	if (cellOf(board, id) === undefined) {
+		throw invalid("args", "kurowire: that cell is not on the grid any more");
+	}
 }
 
 /** The sector a new cell goes in: that of who joins it, else `otherwise`. */

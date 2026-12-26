@@ -1,10 +1,10 @@
-// What an operator does with cells and notes.
+// What an operator does with cells.
 
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Goal, Height, Hue, Name, Width } from "../shapes.ts";
-import { At, placeOf, sizeOf } from "./arranging.ts";
-import { AgentName, CellName, cellIn, endNamed, noteOf, peerNamed, Scope, SectorName, sectorNamed } from "./names.ts";
+import { Goal, Hue, Name } from "../shapes.ts";
+import { At, placeOf } from "./arranging.ts";
+import { AgentName, agentNamed, CellName, cellIn, endNamed, peerNamed, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** All of it in scripts. */
@@ -43,47 +43,37 @@ export const cellTools = (held: Held): HarnessTool[] => [
 	}),
 	gridTool(held, {
 		...scripted("change_cell"),
-		description: "Changes a cell's name or goal: only what you give. Its agents are told from their next step.",
-		parameters: obj({ cell: CellName, name: opt(Name), goal: opt(Goal) }),
-		answers: NOTHING,
-		run: ({ cell, ...change }, { use, desk, ctx }) =>
-			done(use.updateCell({ id: cellIn(desk, cell), ...change }, ctx)),
-	}),
-	gridTool(held, {
-		...scripted("add_note"),
 		description:
-			"Makes a note, a Markdown document on the grid with an uplink to you, as large as its text needs: shared memory for what the project should remember, such as context, a roadmap, tasks or ideas. " +
-			"Answers its `document` id, for the document tools.",
+			"Changes a cell's name, goal, colour (`hue`) or who leads it: only what you give. Its agents are told from their next step.",
 		parameters: obj({
-			name: Name,
-			text: opt(str({ max: 200_000 })),
-			scope: opt(Scope),
-			sector: opt(SectorName),
-			at: At,
-			width: opt(described(Width, "Left out: as its text needs. An agent's card is 420 wide.")),
-			height: opt(described(Height, "The same; more scrolls. With neither, it grows as agents write more.")),
+			cell: CellName,
+			name: opt(Name),
+			goal: opt(Goal),
+			hue: opt(Hue),
+			lead: opt(
+				described(str({ max: 60 }), "The operator that leads it from now on, you or another; empty: nobody."),
+			),
 		}),
-		answers: obj({ document: str() }),
-		run: async ({ name, text, scope, sector, at, width, height }, { use, desk, ctx }) => {
-			const { thing } = await use.addNote(
-				{
-					name,
-					...(text === undefined ? {} : { text }),
-					...(scope === undefined ? {} : { scope }),
-					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
-					...placeOf(desk, at),
-					...sizeOf({ width, height }),
-				},
-				ctx,
-			);
-			return { document: thing as string };
-		},
+		answers: NOTHING,
+		run: ({ cell, lead, ...change }, { use, desk, ctx }) =>
+			done(
+				use.updateCell(
+					{
+						id: cellIn(desk, cell),
+						...change,
+						...(lead === undefined ? {} : { spawner: lead.trim() === "" ? null : agentNamed(desk, lead) }),
+					},
+					ctx,
+				),
+			),
 	}),
 	gridTool(held, {
-		...scripted("change_note"),
-		description: "Says which agents see a note, from their next step.",
-		parameters: obj({ note: described(Name, "The note's name."), scope: Scope }),
+		...scripted("dissolve_cell"),
+		description:
+			"Dissolves a cell: its agents stay on the grid, each on a card of its own, and go on with what they do. What they reached as a cell, " +
+			"each other among it, they reach no more.",
+		parameters: obj({ cell: CellName }),
 		answers: NOTHING,
-		run: ({ note, scope }, { use, desk, ctx }) => done(use.setScope({ id: noteOf(desk, note), scope }, ctx)),
+		run: ({ cell }, { use, desk, ctx }) => done(use.dissolveCell({ id: cellIn(desk, cell) }, ctx)),
 	}),
 ];

@@ -1,7 +1,7 @@
 // What is read of a session as the server: whether it works, and what was said in it.
 
 import { type SessionId, until, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
-import { AgentConversation, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, ROOT_MAIN, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import type { Root } from "./root.ts";
 
 /** A session's run as its row says it. */
@@ -98,4 +98,15 @@ function saidBy(entry: Entry): Said | undefined {
 	// A final answer: words, and no tool still to run.
 	const steps = parts.some((part) => part.type === "toolCall");
 	return message.role === "assistant" && !steps && text.trim() !== "" ? { kind: "answer", text } : undefined;
+}
+
+/** The conversation of session `session` that a person sees first, and that its tasks are given in. */
+export async function mainOf(session: SessionId, root: Root): Promise<SessionSummary["main"]> {
+	const place = withTicks(await root.get(Workspace, { workspace: session }), "present");
+	if (place === undefined) {
+		return ROOT_MAIN;
+	}
+	// Sent only while followed: one look.
+	const { summary } = await until(place.activity, () => true, root);
+	return (summary as SessionSummary | null)?.main ?? ROOT_MAIN;
 }

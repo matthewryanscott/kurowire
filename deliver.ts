@@ -1,7 +1,7 @@
 // Putting words in front of an agent, and on the grid: messages, tasks and their answers. Each goes under a
 // request id of its own, so one sent again after a restart is placed once.
 
-import { epochNow, type SessionId, type ThingId } from "@earendil-works/pi-roam/v1";
+import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@earendil-works/pi-roam/v1";
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { markOf } from "./board/answers.ts";
@@ -32,8 +32,23 @@ interface Saying {
 	readonly whenBusy: "steer" | "followUp";
 }
 
+/** How often one is tried whose session can't be reached, and how long after the time before. */
+const TRIES = { most: 20, after: 250 };
+
 export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
-	await (await root.get(SessionControl, { session: to })).send(said, root);
+	for (let tried = 1; ; tried++) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: again only where it didn't get there.
+			await (await root.get(SessionControl, { session: to })).send(said, root);
+			return;
+		} catch (error) {
+			// One that was put away and is back already: its former worker is closing still.
+			if (!(error instanceof ChordError && error.code === "unavailable") || tried === TRIES.most) {
+				throw error;
+			}
+			await sleep(TRIES.after, root);
+		}
+	}
 }
 
 /** The most letters of what went between two agents that the grid shows, and of an answer that is brought back. */
@@ -41,14 +56,16 @@ const SHOWN = 300;
 const RESULT = 200_000;
 
 const requestOf = (id: string) => `kurowire:${id}`;
+const offOf = (id: string) => `kurowire:off:${id}`;
 const backOf = ({ id, batch }: Pick<Task, "id" | "batch">) => `kurowire:back:${batch ?? id}`;
 
 /**
  * What Pi knows a task by with its taker, and its answer with who gave it: there it stands under whoever said it
- * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own.
+ * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own. `off`: that it was taken back.
  */
 export const requestsOf = (task: Pick<Task, "id" | "batch" | "from" | "to">) => ({
 	task: `inputs:agent:${task.from}:${requestOf(task.id)}`,
+	off: `inputs:plugin:${kurowirePlugin.name}:${offOf(task.id)}`,
 	back: [`inputs:agent:${task.to}:${backOf(task)}`, `inputs:plugin:${kurowirePlugin.name}:${backOf(task)}`],
 });
 
@@ -112,10 +129,7 @@ export async function callOff(task: Task, root: Root): Promise<void> {
 	}
 	// Said by Kurowire: from who gave the task it would end the answer to another one of theirs.
 	const author = kurowireAuthor();
-	await say(
-		{ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: `kurowire:off:${id}`, whenBusy: "steer" },
-		root,
-	);
+	await say({ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: offOf(id), whenBusy: "steer" }, root);
 }
 const CALLED_OFF =
 	"This task was taken back from you. Nobody waits for its answer any more, and what you say to it reaches nobody. " +

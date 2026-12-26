@@ -66,6 +66,13 @@ dock's **…** menu under **Grid settings**:
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
+An operator stops an agent only if it spawned it, or if nobody else waits for what it is on: work the operator gave, however
+far that was passed on. It never stops one at something you asked it for. That is yours until it is answered: while the agent
+works on it, while a subagent does or another agent it passed it on to, and once their answer is back. A stop ends that one
+run: what waits for the agent stays and is read next, and whoever waits for what it was stopped at is told. An operator can't
+dismiss an agent with work under way that isn't its own to end either, or close its sector. Tasks a dismissed agent had given
+are taken back, and an operator takes back only tasks it gave itself. You can stop any agent and take back any task.
+
 Whatever is set, you can open any agent and write to it, stop one, freeze the grid or pull the kill switch. Kurowire holds
 to these itself, but an agent also has a shell, as in any Pi session: whether it pushes is an instruction, not a sandbox.
 
@@ -179,8 +186,8 @@ An operator can read where everything in a sector stands and arrange it: "put An
 row", "tidy up Core". It can say where a new agent, cell or note goes and how large it is. It can also show you something:
 "show me who works on the login".
 
-- **You can take it back.** The grid says who arranged what, and **⌘Z** undoes it like a step of your own, all that the
-  operator did at one go. What it arranged while you were away is there to undo when you come back. A card you have moved
+- **You can take it back.** The grid says who arranged what, with an **Undo** for all that the operator did at one go. **⌘Z**
+  undoes it like a step of your own. What it arranged while you were away is there to undo when you come back. A card you have moved
   since stays where you put it.
 - **It moves your view only while you wait for it:** when the last thing you touched was its own card, as after you wrote to
   it, and nothing else is open. Otherwise it offers: press **Show** when you like.
@@ -209,6 +216,8 @@ tools, all at the same time. The tag beside its name says which agents are told 
   **N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
 - **Back to one grid:** its document moves back into this project. If grids of other projects show it, Kurowire asks first,
   because they lose it.
+- **One the project has already:** an operator can put a document, a board or a widget on the grid too, if you can open it, give
+  a note another name and take it off again.
 - **Who may choose:** making a note global is for a person who may put things in Pi's Global place. An operator can choose
   between Grid and Linked.
 - **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
@@ -273,6 +282,7 @@ whom, a sector on which files they work.
 - Moving an agent at work to a sector with another folder asks first: it goes on there from its next step.
 - Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that
   wasn't merged is kept in git under `refs/kurowire/closed/…`; `git branch rescued <that ref>` brings it back.
+- You and operators can give a sector another name. Its branch and folder keep theirs, and Core stays Core.
 - Operators may open and close sectors. Merging is yours, unless you allow it in **⋯ → Grid settings**.
 
 ## Limits
@@ -287,11 +297,17 @@ whom, a sector on which files they work.
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
 left to its role, its brief and you. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
-and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `add_note` and `change_note` among them. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
-"low"`) and may change both later. Agents that aren't operators spawn nobody. Its session's own agent-to-agent messaging is switched off while it is on the grid.
+and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
 
-With `layout`, `place`, `line_up` and `tidy` an operator arranges a sector, by names or by numbers. With `views` and `show`
-it knows and moves what you see. `at` says where a new agent, cell or note goes.
+- **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things
+  stand, and `views` what you see.
+- **Arrange:** `place`, `line_up` and `tidy`, by names or by numbers. `at` says where a new agent, cell or note goes. `show`
+  moves your view.
+- **Change:** `make_cell`, `change_sector`, `add_note`, `show_note` and `change_note`, for example. `bring_back` puts an agent
+  it dismissed itself on the grid again as it was, unless you had that one back since.
+
+An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort: "low"`) and may change both later.
+Agents that aren't operators spawn nobody. An agent's own agent-to-agent messaging is switched off while it is on the grid.
 
 ## How it is built
 

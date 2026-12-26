@@ -16,7 +16,8 @@ const TASK = { details: 600, result: 1200 };
 /** The most agents whose former folder the page is told. */
 const HOMES_MAX = 1000;
 
-const shortTask = (task: Task): Task => ({
+/** A task as a list shows it. */
+export const shortTask = (task: Task): Task => ({
 	...task,
 	details: task.details.slice(0, TASK.details),
 	result: task.result.slice(0, TASK.result),

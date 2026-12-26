@@ -6,12 +6,17 @@ import type { Desk } from "../shapes.ts";
 import { arrangingTools, viewTools } from "./arranging.ts";
 import { cellTools } from "./cells.ts";
 import { crewTools, spawnTool } from "./crew.ts";
+import { noteTools } from "./notes.ts";
 import { type Held, scripted } from "./on-grid.ts";
 import { protocolTools } from "./protocols.ts";
 import { mergeTool, openSectorTool, sectorTools } from "./sectors.ts";
+import { wholeTools } from "./whole.ts";
 
 /** Those that put agents on the grid: not there where a person keeps that to themselves. */
-const SPAWNING: ReadonlySet<string> = new Set([TOOLS.spawn, scripted("protocols").name, scripted("run_protocol").name]);
+const SPAWNING: ReadonlySet<string> = new Set([
+	TOOLS.spawn,
+	...["protocols", "run_protocol", "bring_back"].map((verb) => scripted(verb).name),
+]);
 
 export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 	const all = [
@@ -21,9 +26,11 @@ export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 		...cellTools(held),
 		...arrangingTools(held),
 		...viewTools(held),
+		...noteTools(held),
 		...sectorTools(held),
 		...(may.merge ? [mergeTool(held)] : []),
 		...protocolTools(held),
+		...wholeTools(held),
 	];
 	return may.spawn ? all : all.filter(({ name }) => !SPAWNING.has(name));
 }

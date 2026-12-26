@@ -27,6 +27,7 @@ import {
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { Overview, SeenTask } from "./seen.ts";
 import {
 	Agent,
 	Arranged,
@@ -259,6 +260,18 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		removeDaemon: method(obj({ id: Id })),
 		runDaemon: method(obj({ id: Id })),
 		takeBack: method(obj({ id: Id })),
+		/**
+		 * Ends the runs of agents, `ids` theirs or their cells'. `left`: whose run an operator may not end, and why
+		 * (`ops/ending.ts`). `next`: the tasks that waited in their queues, which an operator's stop leaves there.
+		 */
+		stop: method(
+			obj({ ids: arr(Id, { max: 1000 }) }),
+			obj({
+				stopped: arr(str()),
+				left: arr(obj({ name: str(), why: str() })),
+				next: arr(obj({ name: str(), task: str(), from: str() })),
+			}),
+		),
 
 		// A person's alone.
 		/** Puts a session of the project's on the grid: it works in its sector's folder from its next step. */
@@ -310,7 +323,6 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			/** Agents that can't come back, by the names they had, and why. */
 			obj({ refused: arr(obj({ name: str(), why: str() })) }),
 		),
-		stop: method(obj({ ids: arr(SessionId, { max: 1000 }) }), obj({ stopped: int({ min: 0 }) })),
 		setSettings: method(
 			obj({
 				frozen: opt(bool()),
@@ -364,6 +376,43 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ state: str(), answer: str(), waitingOn: arr(str()), model: str(), effort: str() }),
 		),
 		protocols: method(obj({}), arr(obj({ id: Id, name: str(), description: str() }))),
+		// An operator's alone: a person has these on the page.
+		/** The tasks of the grid, newest first, in short; `id`: this one, whole. */
+		seeTasks: method(obj({ id: opt(Id) }), arr(SeenTask)),
+		overview: method(obj({}), Overview),
+		/** Changes what is given of a daemon; the rest stays, its clock too. */
+		changeDaemon: method(
+			obj({
+				id: Id,
+				name: opt(Name),
+				prompt: opt(Words),
+				to: opt(SessionId),
+				rule: opt(DaemonRule),
+				on: opt(bool()),
+				skipBusy: opt(bool()),
+			}),
+		),
+		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
+		showThing: method(
+			obj({
+				thing: ThingId,
+				sector: opt(Id),
+				scope: opt(oneOf("linked", "grid")),
+				x: opt(Coordinate),
+				y: opt(Coordinate),
+				beside: opt(Beside),
+				w: opt(Width),
+				h: opt(Height),
+			}),
+			obj({ id: Id }),
+		),
+		/** Gives a note another name, says who sees it, or both; nothing where one of them may not be. */
+		changeNote: method(obj({ id: Id, name: opt(Name), scope: opt(oneOf("linked", "grid")) })),
+		/** Brings back who was taken off the grid and archived, each by the name it had. */
+		bringBack: method(
+			obj({ names: arr(Name, { min: 1, max: 100 }) }),
+			obj({ agents: arr(obj({ name: str(), sector: str() })) }),
+		),
 	},
 	ticks: {
 		read: {
@@ -403,6 +452,13 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"look",
 				"protocols",
 				"inspect",
+				"stop",
+				"seeTasks",
+				"overview",
+				"changeDaemon",
+				"showThing",
+				"changeNote",
+				"bringBack",
 				"addAgent",
 				"updateAgent",
 				"moveAgents",
@@ -540,7 +596,7 @@ const StandNow = union([
 	obj({ kind: lit("answered"), at: num(), words: str(), entry: int(), next: union([num(), nul()]) }),
 ]);
 
-/** What waits to be read in a session, and what came of what was, for the server alone (`queue.ts`). */
+/** What goes on in a session, what waits to be read there, and what came of what was, for the server alone (`queue.ts`). */
 export const Queue = kurowirePlugin.remote("queue", {
 	version: 1,
 	params: { session: SessionId },
@@ -549,6 +605,13 @@ export const Queue = kurowirePlugin.remote("queue", {
 	methods: {
 		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
 		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/**
+		 * Ends the run that began with entry `first`, if that is what goes on, and nothing else: what waits is read next,
+		 * after `note`. Whether it did.
+		 */
+		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
+		/** Which entry what was said under each of `requests` became; those that weren't read are left out. */
+		read: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), entry: int() }))),
 		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
 		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},
