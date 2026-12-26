@@ -760,6 +760,18 @@ describe("the guardrails", () => {
 	});
 });
 
+describe("a sector's report, as agents are told of it", () => {
+	it("is what somebody last said, by name, and no word on what goes on now", () => {
+		const said = { text: "2 things to fix", state: "review" as const, progress: null, by: "Sill", at: 1 as EpochMs };
+		const on = {
+			...empty,
+			agents: [agent("Boss", { operator: true })],
+			sectors: [{ ...sure(empty.sectors[0]), report: said }],
+		};
+		assert.match(briefing(sure(deskOf(on, id("Boss"))), "grid"), /- Core: Sill last said review: 2 things to fix/u);
+	});
+});
+
 describe("the lists the verification goes by", () => {
 	it("name every test, command, tool and change there is", () => assert.deepEqual(gaps(), []));
 });
