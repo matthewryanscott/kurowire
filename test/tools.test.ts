@@ -68,7 +68,7 @@ describe("an operator's tools", () => {
 		await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "  Answer in German.\n" }, ctx));
 		assert.match(
 			await told(),
-			/You are an operator.*Your brief: Be brief\.\n\nThe person says to every agent on this grid:\n\nAnswer in German\.$/su,
+			/You are an operator.*Your role:\n\nBe brief\.\n\nThe person says to every agent on this grid:\n\nAnswer in German\.$/su,
 		);
 		await w.tell(id, "Go");
 		await w.heard(id, /One\./u);

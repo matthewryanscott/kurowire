@@ -16,7 +16,8 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 	const { data, acts, mayEdit } = useKurowire();
 	const { error, run } = useCalls(onClose);
 	/** What the person wrote to every agent and didn't save yet. */
-	const [draft, setDraft] = useState<string>();
+	const [written, setDraft] = useState<string>();
+	const draft = mayEdit ? written : undefined;
 	const collapsed = useAllCollapsed();
 	const neon = useNeon();
 	const mayDelete = useDeleteGrid() !== undefined;

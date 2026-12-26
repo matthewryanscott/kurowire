@@ -1,5 +1,5 @@
 // What an agent on a grid is told, at each request: who it is, where it works, whom it reaches and what the grid's parts
-// do. It says what an agent can do, and leaves what it should do to its role, its brief and the person: none of the parts
+// do. It says what an agent can do, and leaves what it should do to its role and the person: none of the parts
 // asks to be used. What a person set (the guardrails) is told as a bound. Pure text over its desk, so it is tested as it
 // is read.
 
@@ -56,7 +56,7 @@ export const PIECES: readonly Piece[] = [
 			),
 	},
 	// Its role and the person come last, as the settings say it (`dialogs/told.tsx`).
-	{ key: "kurowire_role", text: ({ me: { brief } }) => when(brief !== "", `Your brief: ${brief}`) },
+	{ key: "kurowire_role", text: ({ me: { brief } }) => when(brief !== "", `Your role:\n\n${brief}`) },
 	{
 		key: "kurowire_person",
 		text: ({ ownWords }) => when(ownWords !== "", `The person says to every agent on this grid:\n\n${ownWords}`),
@@ -71,7 +71,7 @@ const whoText = ({ name, role }: Desk["me"]): string =>
 
 /** What holds for every agent, whatever is on the grid. */
 export const COMMON = together([
-	"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, your brief, the person and what you are asked.",
+	"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, the person and what you are asked.",
 	`With ${TOOLS.assign} you give an agent you reach a piece of work. Its final answer comes back to you by itself, as a later input: end your turn after it, there is nothing to wait for, poll or ask. ` +
 		`${TOOLS.message} tells one something now, and no answer comes of it.`,
 	'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
@@ -208,10 +208,10 @@ const roomText = ({ me, may }: Desk): string =>
 /** An operator is an agent that can spawn others and arrange the grid: an ability, said as one, with no job in it. */
 export function operatorText(may: Pick<Desk["may"], "spawn" | "merge" | "push">, space: string): string {
 	return [
-		`You are an operator: you can ${when(may.spawn, "spawn agents and ")}arrange the grid, and you reach every agent and cell on it, in any sector, without an uplink. That is an ability, not a job. Work alone, with the agents there are or with a crew you put together, as your role, your brief and the person want it. What you can do:`,
+		`You are an operator: you can ${when(may.spawn, "spawn agents and ")}arrange the grid, and you reach every agent and cell on it, in any sector, without an uplink. That is an ability, not a job. Work alone, with the agents there are or with a crew you put together, as your role and the person want it. What you can do:`,
 		[
 			may.spawn
-				? `- Spawn agents with ${TOOLS.spawn}: each has the role and the brief you give it, and the sector, cell, model and effort you choose. A small model does for simple work.`
+				? `- Spawn agents with ${TOOLS.spawn}: each has the role you give it, and the sector, cell, model and effort you choose. A small model does for simple work.`
 				: "- Adding agents is the person's here: if you want another, tell them whom and what for.",
 			`- Open sectors with ${TOOLS.openSector}: each is a grid of its own in this project, ${may.spawn ? "to spawn agents in or move them to" : "to move agents to"}. It can have a git worktree, a branch in a folder of its own, which keeps apart what would get in each other's way: features built at the same time, two attempts at one problem, a risky change. Or it shares the project's folder.`,
 			"- Make cells (make_cell in scripts): agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",

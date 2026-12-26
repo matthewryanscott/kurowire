@@ -113,6 +113,11 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const foot = (words: string) => text(`${dialog("settings")} button`, words);
 			await h.click("[data-kurowire-more]");
 			await h.choose("Grid settings");
+			// All three are in view in a window of a laptop's height, one's own to the end.
+			const end = await h.js<number>(
+				`document.querySelector("[data-kurowire-save-words]").getBoundingClientRect().bottom`,
+			);
+			assert.ok(end < 700, `it ends at ${end}`);
 			await h.click("[data-kurowire-text] summary");
 			await h.says("[data-kurowire-text]", "Only operators");
 			await h.says("[data-kurowire-text]", "You are an operator");

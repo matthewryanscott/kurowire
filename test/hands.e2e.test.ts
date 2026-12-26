@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type SessionId, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { GridKind } from "../contract.ts";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
@@ -1508,6 +1509,31 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Escape");
 			await h.gridKey("Escape");
 			await h.gone(LARGE);
+		});
+		it("reads what is said to every agent, and can't write it, nor once one may no longer", async () => {
+			const mo = { kind: "person", person: h.page.as.person } as const;
+			const client = await w.t.client(h.page.as, context);
+			const says = (words: string) =>
+				client.root(async (ctx) => {
+					const ref = await ctx.get(GridKind.contract, { workspace: w.home, thing: w.grid });
+					await withTicks(ref, "edit")?.setOwnWords({ text: words }, ctx);
+					return sure(await until(sure(withTicks(ref, "read")).ownWords, (now) => now !== undefined, ctx));
+				}, context);
+			await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "Answer in German." }, ctx));
+			assert.equal(await says("Mine"), "Answer in German.");
+			// The settings are open as one's right to change them goes.
+			await w.share(mo, "editor");
+			await h.click("[data-kurowire-more]");
+			await h.choose("Grid settings");
+			await h.click("[data-kurowire-own-words]");
+			await h.write(" And mine.");
+			await h.there("[data-kurowire-save-words]");
+			await w.share(mo, "viewer");
+			await h.gone("[data-kurowire-save-words]");
+			assert.equal(await h.js(`document.querySelector("[data-kurowire-own-words]").readOnly`), true);
+			await h.click(text(`${dialog("settings")} button`, "Done"));
+			await h.gone(dialog("settings"));
+			assert.equal(await w.settled("ownWords"), "Answer in German.");
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

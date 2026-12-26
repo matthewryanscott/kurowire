@@ -743,7 +743,7 @@ describe("what comes with it", () => {
 		const on = board(agent("Boss", { operator: true, role: "Operator", brief: "" }), agent("Ann", { role: "Poet" }));
 		const boss = briefing(sure(deskOf(on, id("Boss"))), "grid");
 		assert.match(boss, /That is an ability, not a job/u);
-		assert.doesNotMatch(boss, /Your brief/u);
+		assert.doesNotMatch(boss, /Your role:/u);
 		// Nobody is told how to work: that is a role's, a brief's and the person's.
 		for (const name of ["Boss", "Ann"]) {
 			assert.match(

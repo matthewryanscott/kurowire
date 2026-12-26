@@ -69,10 +69,12 @@ function KurowireText() {
 	return (
 		<details className={styles.read} data-kurowire-text="">
 			<summary>Read it</summary>
-			<h4>Every agent</h4>
-			<div className={styles.text}>{COMMON}</div>
-			<h4>Only operators</h4>
-			<div className={styles.text}>{operatorText(mayOf(data.settings), agentKind(GridKind.name))}</div>
+			<div className={styles.text}>
+				<h4>Every agent</h4>
+				{COMMON}
+				<h4>Only operators</h4>
+				{operatorText(mayOf(data.settings), agentKind(GridKind.name))}
+			</div>
 			<p>
 				Each also reads what holds for it now: its name, its cell and sector, whom it reaches and which notes it
 				sees. An operator reads the list of sectors too.
