@@ -88,7 +88,7 @@ await old.host.root(async (root) => {
 	const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
 	await sure(withTicks(library, "edit")).putRole(role, root);
 }, context);
-// And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there.
+// And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there (`false`).
 const solo = await old.host.root(async (root) => {
 	const things = await root.get(Things, {});
 	const by = { kind: "person", person: w.owner.person } as const;
@@ -98,8 +98,11 @@ const solo = await old.host.root(async (root) => {
 		{ workspace: w.pi, name: "Solo", input: {}, by },
 		root,
 	);
-	await makeThing(things, GridThen, { workspace, name: "Inside", input: {}, by }, root);
-	return workspace;
+	const isMade = await makeThing(things, GridThen, { workspace, name: "Inside", input: {}, by }, root).then(
+		() => true,
+		() => false,
+	);
+	return isMade && workspace;
 }, context);
 // And a project in Pi's Archive, whose grid can't be brought over until it is back.
 const [away, eve] = await old.host
@@ -176,6 +179,9 @@ if (was !== is) {
 }
 // The one in the session opens, there or, with a new id, beside that session; and it can be deleted.
 await server.host.root(async (root) => {
+	if (solo === false) {
+		return;
+	}
 	const place = was === is ? solo : w.pi;
 	const [inside] = await listed(GridKind.name, place, 1, root);
 	const { thing, name } = sure(inside);

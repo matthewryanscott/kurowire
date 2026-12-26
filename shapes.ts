@@ -243,20 +243,22 @@ export const ReportState = oneOf("working", "blocked", "review", "done");
 export type ReportState = Static<typeof ReportState>;
 
 /** Where the work in a sector stands, in one line, as an agent or a person last said it. */
-export const Report = obj({
+const REPORT = {
 	text: str({ max: 160 }),
 	state: ReportState,
 	/** 0 to 1; `null`: not said. */
 	progress: orNull(num({ min: 0, max: 1 })),
 	by: str({ max: 60 }),
 	at: EpochMs,
+};
+export const Report = obj({
+	...REPORT,
 	/** Whether who said it has begun something else since: it is what was said last, and no more than that. */
 	over: opt(bool()),
 });
 export type Report = Static<typeof Report>;
 
-/** A line of work with a grid of its own: on a git worktree and branch of its own, or in the project's folder. */
-export const Sector = obj({
+const SECTOR = {
 	id: Id,
 	name: Name,
 	hue: Hue,
@@ -270,9 +272,13 @@ export const Sector = obj({
 	state: oneOf("preparing", "ready", "failed", "closing"),
 	/** Why it failed, or what couldn't be brought along; `""`: nothing. */
 	problem: str({ max: 2000 }),
-	report: orNull(Report),
+	report: orNull(obj(REPORT)),
 	at: EpochMs,
-});
+};
+/** A sector as grids had it before a report could be over. */
+export const SectorV1 = obj(SECTOR);
+/** A line of work with a grid of its own: on a git worktree and branch of its own, or in the project's folder. */
+export const Sector = obj({ ...SECTOR, report: orNull(Report) });
 export type Sector = Static<typeof Sector>;
 
 /** A link between two ends, each an agent, a cell or a pin: either way round. */
