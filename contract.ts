@@ -278,6 +278,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				}),
 			}),
 		),
+		/** Which open tasks end as a person stops agents `ids` now. */
+		endedByStop: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(str())),
 		/** Who of `ids` would work in another folder once off the grid, and in which. */
 		foldersAfter: method(obj({ ids: arr(SessionId, { max: 500 }) }), arr(obj({ id: SessionId, folder: str() }))),
 		/** Puts back what a removal took: sessions restored, cards and links as they were. */
@@ -457,6 +459,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"pin",
 				"place",
 				"foldersAfter",
+				"endedByStop",
 				"putBack",
 				"stop",
 				"setSettings",

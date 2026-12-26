@@ -67,6 +67,6 @@ Its button does what it says, and nothing before that.
 - A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
 - What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
 - A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
-- What a question says of folders: `dialogs/ends.tsx edit.foldersAfter`. It changes nothing.
+- What a question says of folders and of tasks: `dialogs/ends.tsx edit.foldersAfter` `dialogs/ends.tsx edit.endedByStop`. Neither changes anything.
 - A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
 - Another thing the project has already: `dialogs/existing.tsx edit.pin`.

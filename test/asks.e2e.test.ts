@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import type { Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -567,6 +568,87 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 			await h.shot(`narrow-${width}`);
 		}
 		await h.page.browser.call("Emulation.clearDeviceMetricsOverride");
+	});
+	it("wrote no error to the page", () => noErrors(h));
+});
+
+describe("what is said to end", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	const ends = (title: string, giver: string) => `“${title}” ends without an answer, and ${giver} is told`;
+	const gives = async (name: string, title: string, y: number) => {
+		const id = await w.add(name, [assign([{ to: "Bob", title, details: "x" }]), "Asked.", "Noted."], {
+			operator: true,
+			x: 0,
+			y,
+		});
+		await w.tell(id, "Go");
+		await w.heard(id, /Asked\./u);
+	};
+	before(async () => {
+		d = await desk();
+		({ h, w } = d);
+		const part = assign([{ to: "Cy", title: "Part", details: "x" }]);
+		const bob = await w.add("Bob", [part, "Waiting for Cy.", LONG, "ok"], { operator: true, x: 900, y: 0 });
+		await w.add("Cy", [LONG, "ok"], { x: 1500, y: 0 });
+		await gives("Lead", "First", 0);
+		await w.heard(bob, /Waiting for Cy/u);
+		await gives("Ann", "Second", 640);
+		await w.heard(bob, /\] Second/u);
+		await gives("Dee", "Third", 1280);
+		await h.there(card("Dee"));
+		await h.fit();
+	});
+	after(() => d?.close());
+
+	it("names the tasks that end where one waits for a helper too, and not the one that goes on", async () => {
+		await h.menuOn(card("Bob"));
+		await h.choose("Stop Bob…");
+		const stops = dialog("stop");
+		for (const words of [ends("Second", "Ann"), ends("Third", "Dee"), "Bob waits for Cy too"]) {
+			await h.says(stops, words);
+		}
+		assert.doesNotMatch(await h.words(stops), /First/u);
+		await h.shot("stop-ends");
+		await h.key("Escape");
+		await h.gone(stops);
+	});
+	it("says the same by the kill switch, of all who work", async () => {
+		await h.click("[data-kurowire-working]");
+		for (const words of [ends("Second", "Ann"), ends("Third", "Dee"), ends("Part", "Bob"), "Bob waits for Cy too"]) {
+			await h.there(text("li", words));
+		}
+		assert.equal(await h.has(text("li", "“First”")), false);
+		await h.shot("kill-ends");
+		await h.click(text("button", "Cancel"));
+		await h.gone(text("button", "Kill switch"));
+	});
+	it("says of a grid that is deleted that runs go on, and that nobody is told", async () => {
+		await h.click("[data-kurowire-more]");
+		await h.choose("Grid settings");
+		await h.click("[data-kurowire-delete-grid]");
+		await h.says(dialog("delete"), "Bob and Cy are at work and go on, in their own sessions");
+		await h.says(dialog("delete"), "4 open tasks on it end with it. Whoever waits for an answer isn't told");
+		await h.shot("delete-ends");
+		await h.key("Escape");
+		await h.gone(dialog("delete"));
+	});
+	it("keeps the message with where a closed sector's work is until it is closed", async () => {
+		const { workdir } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));
+		await writeFile(join(workdir, "a.txt"), "a\n");
+		await h.hover(await h.at(sectorRow("Side")));
+		await h.click('[data-kurowire-sector-menu="Side"]');
+		await h.choose("Close sector…");
+		await h.says(submit("close"), "Close without merging");
+		await h.click(submit("close"));
+		const kept = text("[data-kurowire-toast]", "Side closed. Its work is kept at refs/kurowire/closed/");
+		await h.there(kept);
+		await h.calm();
+		await nap(9000);
+		await h.shot("closed-kept");
+		await h.click(`js:${found(kept)}.querySelector('[aria-label="Dismiss"]')`);
+		await h.gone(kept);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

@@ -43,7 +43,11 @@ function Close({
 		run(async (edit, ctx) => {
 			const { recovery } = await edit.closeSector({ id, discard: unmerged }, ctx);
 			acts.show(CORE);
-			acts.say(recovery === "" ? `${name} closed` : `${name} closed. Its work is kept at ${recovery}`);
+			if (recovery === "") {
+				acts.say(`${name} closed`);
+			} else {
+				acts.keep(`${name} closed. Its work is kept at ${recovery}`);
+			}
 		});
 	if (!(isThere || pending)) {
 		return <Over name="close" onClose={onClose} title={`Close ${name}?`} words="Somebody closed it meanwhile." />;
