@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { removal } from "../grid/leaving-steps.ts";
 import { useKurowire } from "../kurowire.ts";
+import type { Agent } from "../shapes.ts";
 import { agentsIn, stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { listed } from "../words.ts";
 import { Ask } from "./ask.tsx";
-import { LeaveEnds, wordsFor } from "./ends.tsx";
+import { LeaveEnds, useFoldersAfter, wordsFor } from "./ends.tsx";
+
+const NONE: readonly Agent[] = [];
 
 export function RemoveDialog({
 	ids,
@@ -24,6 +27,7 @@ export function RemoveDialog({
 	const { data, statuses } = useKurowire();
 	useStatuses(statuses);
 	const agents = agentsIn(data, ids);
+	const after = useFoldersAfter(archive ? NONE : agents);
 	const { gone, name: now } = removal(data, ids);
 	const [asked] = useState(now);
 	const name = gone.length === 0 ? asked : now;
@@ -36,6 +40,7 @@ export function RemoveDialog({
 	return (
 		<Ask
 			ends={archive || lost.length > 0}
+			looking={after === undefined}
 			name="remove"
 			onClose={onClose}
 			onYes={() => {
@@ -47,7 +52,7 @@ export function RemoveDialog({
 			yes={archive ? `Remove ${name}` : `Take ${name} off`}
 		>
 			<ul>
-				<LeaveEnds agents={agents} archive={archive} />
+				<LeaveEnds after={after} agents={agents} archive={archive} />
 				{archive ? <li>{wordsFor(agents).away}</li> : null}
 			</ul>
 			<p>

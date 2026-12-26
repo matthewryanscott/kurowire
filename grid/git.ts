@@ -23,7 +23,7 @@ export function useGit(read: Read | undefined, { statuses }: Scene, { agents, se
 	const changed = sectors.map(({ id, state }) => `${id} ${state}`).join();
 	useEffect(() => {
 		if (changed !== "") {
-			look();
+			void look();
 		}
 	}, [look, changed]);
 	useEffect(() => reader.follow(statuses), [reader, statuses]);
@@ -35,9 +35,9 @@ class GitReader {
 	readonly #onRead: (states: ReadonlyMap<string, GitState>) => void;
 	#read: Read | undefined;
 	#agents: Data["agents"] = [];
-	/** A look goes on; one asked for meanwhile follows it. */
-	#going = false;
-	#again = false;
+	/** The look that goes on, and the one that follows it. */
+	#going: Promise<boolean> | undefined;
+	#next: Promise<boolean> | undefined;
 
 	constructor(onRead: (states: ReadonlyMap<string, GitState>) => void) {
 		this.#onRead = onRead;
@@ -49,29 +49,32 @@ class GitReader {
 		this.#agents = agents;
 	}
 
-	readonly look = (): void => {
-		if (this.#going) {
-			this.#again = true;
-			return;
+	/** Looks anew. Whether it was read, once a look is over that began after this was asked: one under way may have missed it. */
+	readonly look = (): Promise<boolean> => {
+		if (this.#going === undefined) {
+			this.#going = this.#readAll().finally(() => {
+				this.#going = undefined;
+			});
+			return this.#going;
 		}
-		this.#going = true;
-		void this.#lookOn();
+		this.#next ??= this.#going.then(() => {
+			this.#next = undefined;
+			return this.look();
+		});
+		return this.#next;
 	};
 
-	async #lookOn(): Promise<void> {
-		this.#again = false;
+	async #readAll(): Promise<boolean> {
 		try {
 			const found = await this.#read?.inspect({}, BACKGROUND_CONTEXT);
 			if (found !== undefined) {
 				this.#onRead(new Map(found.map((state) => [state.sector, state])));
 			}
+			return found !== undefined;
 		} catch {
 			// Shown as it was; the next look tries again.
+			return false;
 		}
-		if (this.#again) {
-			await this.#lookOn();
-		}
-		this.#going = false;
 	}
 
 	/** Looks whenever an agent is done, and now and then, until the returned call. */
@@ -88,7 +91,7 @@ class GitReader {
 		});
 		const timer = setInterval(() => {
 			if (document.visibilityState === "visible") {
-				this.look();
+				void this.look();
 			}
 		}, EVERY);
 		return () => {

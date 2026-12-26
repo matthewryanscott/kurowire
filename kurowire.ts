@@ -142,7 +142,7 @@ export interface Acts {
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
 	/** Reads the sectors' git state again. */
-	readonly look: () => void;
+	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
 	readonly fit: () => void;
 }

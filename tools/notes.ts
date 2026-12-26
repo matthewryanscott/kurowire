@@ -60,7 +60,7 @@ export const noteTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("show_note"),
 		description:
-			"Shows a document, a board or a widget that is in the project already as a note on the grid, with an uplink to you. A new one is " +
+			"Shows a document, a board or a widget that is in the project already as a note on the grid, with an uplink to you. One that sector shows already stays as it is: `place` moves it. A new one is " +
 			"made with `add_note`.",
 		parameters: obj({
 			thing: described(ThingId, "Its id, as Pi's own tools for it and for the project list it."),

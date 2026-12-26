@@ -13,6 +13,7 @@ export function Ask({
 	yes,
 	ends = true,
 	over,
+	looking = false,
 	pending = false,
 	error,
 	onYes,
@@ -27,6 +28,8 @@ export function Ask({
 	readonly ends?: boolean;
 	/** Why there is nothing left to do; `undefined`: there is. Its own doing isn't meant (`pending`). */
 	readonly over?: string | undefined;
+	/** Whether something is still being read that one should know first. */
+	readonly looking?: boolean;
 	readonly pending?: boolean;
 	readonly error?: string | undefined;
 	readonly onYes: () => void;
@@ -41,8 +44,8 @@ export function Ask({
 		<Frame name={name} onClose={onClose} title={title}>
 			<div className={styles.form}>
 				<div className={styles.explained}>{children}</div>
-				<Actions error={error} onClose={onClose}>
-					<Submit onClick={onYes} pending={pending} {...(ends ? { semantic: "negative" } : {})}>
+				<Actions error={error} holds={true} onClose={onClose}>
+					<Submit disabled={looking} onClick={onYes} pending={pending} {...(ends ? { semantic: "negative" } : {})}>
 						{yes}
 					</Submit>
 				</Actions>

@@ -277,7 +277,8 @@ whom, a sector on which files they work.
   for; who needs you, before both. Below that is what an agent last reported. While that is true it says so ("Ready to
   review"). Once work has begun again it is only what was said "Last:". A sector folded in Pi's sidebar has its mark too.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
-- **Merge…** shows what would be merged, and merges nothing until you say so there. It also closes the sector unless you
+- **Merge…** shows what would be merged, and merges nothing until you say so there. It looks at git anew first, and its
+  button is off until it has. It also closes the sector unless you
   switch that off, and names whose sessions go to the archive with it.
 - Moving an agent at work to a sector with another folder asks first: it goes on there from its next step.
 - Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that

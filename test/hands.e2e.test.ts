@@ -1,6 +1,8 @@
 // Everything on the grid by hand: each control pressed, dragged and typed into as a person does. Runs with the browser
 // tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -660,17 +662,6 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there(sectorRow(name));
 			return named(await w.settled("sectors"), name);
 		};
-		/**
-		 * Opens the merge of sector `name` by its row's menu, which stays where it is. The bar over the grid is of the sector
-		 * before for a moment, and its button moves as git is read: a press on it could miss, or be on the other one.
-		 */
-		const merging = async (name: string) => {
-			await h.click(`[data-kurowire-sector-menu="${name}"]`);
-			await h.choose("Merge…");
-			await h.says(dialog("merge"), `Merge ${name}`);
-			// A look at git that began before the commits still lists their files: with them goes what one is about to press.
-			await h.gone("[data-kurowire-commit]");
-		};
 
 		it("opens one that shares the project's folder", async () => {
 			const sector = await open("Shared", () => h.click(text(`${dialog("sector")} button`, "The project's folder")));
@@ -698,7 +689,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				await run(folder, "sh", "-c", `echo ${words} > a.txt`);
 				await run(folder, "git", "commit", "-qam", words);
 			}
-			await merging("Clash");
+			await h.click("[data-kurowire-merge]");
 			await h.says(dialog("merge"), "would conflict");
 			await h.shot("conflict");
 			assert.match(await h.words(dialog("merge")), /a\.txt/u);
@@ -714,15 +705,69 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			);
 			const commits = async () => Number(await run(w.folder, "git", "rev-list", "--count", "HEAD"));
 			const had = await commits();
-			await merging("Tidy");
+			await h.click("[data-kurowire-merge]");
 			await h.says(dialog("merge"), "2 commits");
 			await h.click(text(`${dialog("merge")} label`, "As a single commit"));
 			await h.click('[data-kurowire-toggle="close"]');
-			await h.says(dialog("merge"), "The sector stays as it is.");
 			await h.click(submit("merge"));
 			await h.gone(dialog("merge"));
 			assert.equal(await commits(), had + 1);
 			await h.there(sectorRow("Tidy"));
+		});
+		it("does nothing on an old look at git, and keeps what one presses in its place as the new one comes", async () => {
+			// Has git take its time to say what changed.
+			const slow = join(w.folder, ".git", "slow.sh");
+			await writeFile(slow, "#!/bin/sh\nsleep 0.6\nexit 1\n", { mode: 0o755 });
+			const isSlow = (is: boolean) =>
+				run(w.folder, "git", "config", ...(is ? ["core.fsmonitor", slow] : ["--unset", "core.fsmonitor"]));
+			const isOff = (name: string) => h.js<boolean>(`${found(submit(name))}.disabled`);
+			const boxes = (...all: readonly string[]) => Promise.all(all.map((each) => h.box(each)));
+			const wayOut = (name: string) => text(`${dialog(name)} button`, "Cancel");
+			const still = () => h.see(`document.querySelector("[data-kurowire-dialog]").getAnimations().length === 0`);
+			const sector = await open("Slow");
+			await run(sector.folder, "sh", "-c", "for n in 1 2 3 4 5; do echo $n > new-$n.txt; done");
+			await h.click('[data-kurowire-sector-menu="Slow"]');
+			await h.choose("Merge…");
+			await h.says(dialog("merge"), "5 files not committed yet");
+			await h.key("Escape");
+			await h.gone(dialog("merge"));
+			await run(sector.folder, "sh", "-c", "git add -A && git commit -qm five");
+			await isSlow(true);
+			const bar = await h.box("[data-kurowire-merge]");
+			await h.click("[data-kurowire-merge]");
+			await h.says(dialog("merge"), "Looking…");
+			await still();
+			assert.ok(await isOff("merge"));
+			assert.ok(await h.js(`${found("[data-kurowire-commit]")}.disabled`));
+			const pressed = [submit("merge"), wayOut("merge"), '[data-kurowire-toggle="close"]'];
+			const had = await boxes(...pressed);
+			await h.shot("merge-looking");
+			await h.says(dialog("merge"), "1 commit");
+			await h.gone("[data-kurowire-commit]");
+			assert.deepEqual(await boxes(...pressed), had);
+			await h.shot("merge-known");
+			await h.see(`!${found(submit("merge"))}.disabled`);
+			await h.key("Escape");
+			await h.gone(dialog("merge"));
+			await h.says("[data-kurowire-sector-bar]", "1 commit to merge");
+			assert.equal((await h.box("[data-kurowire-merge]")).left, bar.left);
+			// Closed, it says what goes only once that is known.
+			await isSlow(false);
+			const other = await open("Sleepy");
+			await run(other.folder, "sh", "-c", "echo z > sleepy.txt && git add -A && git commit -qm sleepy");
+			await isSlow(true);
+			await h.click('[data-kurowire-sector-menu="Sleepy"]');
+			await h.choose("Close sector…");
+			await h.says(dialog("close"), "Looking for work that isn't merged");
+			await still();
+			assert.ok(await isOff("close"));
+			const stood = await boxes(submit("close"), wayOut("close"));
+			await h.says(dialog("close"), "1 commit");
+			assert.equal(await h.words(submit("close")), "Close without merging");
+			assert.deepEqual(await boxes(submit("close"), wayOut("close")), stood);
+			await h.key("Escape");
+			await h.gone(dialog("close"));
+			await isSlow(false);
 		});
 		it("goes through the sectors by the keys, and folds their list", async () => {
 			await h.gridKey("]");
