@@ -144,7 +144,7 @@ export function Welcome({
 					<p>
 						{bounds(data.settings)}{" "}
 						<button className={shared.textButton} onClick={() => acts.open({ kind: "settings" })} type="button">
-							Guardrails
+							Guardrails…
 						</button>
 					</p>
 					<Button
@@ -185,11 +185,11 @@ export function Welcome({
 			</div>
 			<div className={styles.otherStarts}>
 				<button className={shared.textButton} onClick={() => acts.open({ kind: "agent" })} type="button">
-					Spawn a single agent
+					Spawn a single agent…
 				</button>
 				{offered.length > STARTERS ? (
 					<button className={shared.textButton} onClick={() => acts.open({ kind: "protocols" })} type="button">
-						All {offered.length} protocols
+						All {offered.length} protocols…
 					</button>
 				) : null}
 			</div>

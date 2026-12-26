@@ -3,6 +3,7 @@
 import { Button, IconButton, Popover } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { DockToRightIcon, SearchIcon, StopCircleIcon } from "@earendil-works/pi-roam/v1/web";
+import { StopEnds } from "../dialogs/ends.tsx";
 import shared from "../kurowire.module.css";
 import { type Doing, doing, useKurowire } from "../kurowire.ts";
 import { useStatuses } from "../stores/statuses.ts";
@@ -27,11 +28,7 @@ export function TopControls({
 	return (
 		<div className={styles.top} data-kurowire-solid="">
 			{data.settings.frozen ? (
-				<Button
-					data-kurowire-unfreeze=""
-					hierarchy="primary"
-					onClick={() => void acts.run((edit, ctx) => edit.setSettings({ frozen: false }, ctx))}
-				>
+				<Button data-kurowire-unfreeze="" hierarchy="primary" onClick={() => acts.freeze(false)}>
 					Frozen · Unfreeze
 				</Button>
 			) : null}
@@ -43,7 +40,7 @@ export function TopControls({
 				</Hint>
 			) : null}
 			{working.length > 0 && mayEdit ? <Running working={working} /> : null}
-			<Hint label="Find an agent" of="findAgent">
+			<Hint label="Find an agent…" of="findAgent">
 				<IconButton
 					aria-label="Find an agent"
 					data-kurowire-find=""
@@ -91,17 +88,22 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 				<Popover.Positioner align="end">
 					<Popover.Popup className={styles.stopCard} data-kurowire-look="">
 						<p>
-							<b>Freeze</b> lets agents finish but holds what they send each other. The <b>kill switch</b> ends
-							every run now.
+							<b>Freeze</b> lets agents finish, and holds what they send each other until you unfreeze the grid.
+							Nothing is lost.
 						</p>
+						<p>
+							The <b>kill switch</b> ends every run on the grid:
+						</p>
+						<StopEnds agents={data.agents.filter(({ id }) => working.includes(id))} />
+						{data.settings.frozen ? null : (
+							<p>Freeze first, and nobody is told or set to work again until you unfreeze.</p>
+						)}
 						<div className={shared.actions}>
+							<Popover.Close render={<Button hierarchy="tertiary">Cancel</Button>} />
 							{data.settings.frozen ? null : (
 								<Popover.Close
 									render={
-										<Button
-											hierarchy="secondary"
-											onClick={() => void acts.run((edit, ctx) => edit.setSettings({ frozen: true }, ctx))}
-										>
+										<Button hierarchy="secondary" onClick={() => acts.freeze(true)}>
 											Freeze
 										</Button>
 									}
@@ -112,7 +114,9 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 									<Button
 										hierarchy="secondary"
 										iconStart={<StopCircleIcon />}
-										onClick={() => acts.stop(working)}
+										onClick={() =>
+											void acts.run((edit, ctx) => edit.stop({ ids: [...working] }, ctx), "Every run ended")
+										}
 										semantic="negative"
 									>
 										Kill switch

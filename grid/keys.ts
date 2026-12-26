@@ -81,15 +81,15 @@ function useToolKeys({ setTool }: Scene, { acts, steps }: Hands, { may, data }: 
 	useKey(COMMANDS.hand, () => setTool("hand"));
 	useKey(
 		COMMANDS.undo,
-		when(may, () => void steps.undo()),
+		when(may, () => steps.undo()),
 	);
 	useKey(
 		COMMANDS.redo,
-		when(may, () => void steps.redo()),
+		when(may, () => steps.redo()),
 	);
 	useKey(
 		COMMANDS.freeze,
-		when(may, () => void acts.run((edit, ctx) => edit.setSettings({ frozen: !data.settings.frozen }, ctx))),
+		when(may, () => acts.freeze(!data.settings.frozen)),
 	);
 }
 

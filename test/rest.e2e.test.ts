@@ -169,7 +169,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await saved("roles", (all) => all.some(({ name }) => name === "Poet"));
 			// Its brief changed: the same role, not another of its name.
 			await h.fill(field("brief"), "Rhyme everything twice.");
-			await h.click(text(`${dialog("agent")} button`, "Save “Poet”"));
+			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
+			await h.says(dialog("replace"), "The brief it had is gone");
+			await h.key("Escape");
+			await h.gone(dialog("replace"));
+			assert.ok((await saved("roles", () => true)).some(({ brief }) => brief === "Rhyme everything."));
+			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
+			await h.click(submit("replace"));
 			const roles = await saved("roles", (all) => all.some(({ brief }) => brief === "Rhyme everything twice."));
 			assert.equal(roles.filter(({ name }) => name === "Poet").length, 1);
 			await h.key("Escape");
@@ -187,9 +193,17 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 				`js:[...document.querySelectorAll('[data-kurowire-library] ${tag}')].find((each) => each.textContent.includes(${JSON.stringify(words)}))?.querySelector("button")`;
 			await h.reach(deletes("Just Ann", "article"));
 			await h.click(deletes("Just Ann", "article"));
+			await h.says(dialog("delete"), "Agents, cells and notes that came from it stay");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			assert.ok((await saved("protocols", () => true)).some(({ name }) => name === "Just Ann"));
+			await h.click(deletes("Just Ann", "article"));
+			await h.click(submit("delete"));
 			await saved("protocols", (all) => all.every(({ name }) => name !== "Just Ann"));
 			await h.reach(deletes("Poet", "li"));
 			await h.click(deletes("Poet", "li"));
+			await h.says(dialog("delete"), "Agents that have it keep it");
+			await h.click(submit("delete"));
 			await saved("roles", (all) => all.every(({ name }) => name !== "Poet"));
 			// What comes with it has no way to go.
 			assert.equal(await h.count("[data-kurowire-library] button"), 0);
@@ -490,6 +504,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("is every grid when it is global: another project's shows it from its own list of them", async () => {
 			await h.menuOn(head("Style"));
 			await pick("global");
+			await h.says(dialog("scope"), "Every agent on every grid is told of it");
+			await h.key("Escape");
+			await h.gone(dialog("scope"));
+			await scopeOf("Style", "grid");
+			await h.menuOn(head("Style"));
+			await pick("global");
+			await h.click(submit("scope"));
 			await scopeOf("Style", "global");
 			await opens(blog);
 			assert.equal(await h.count(NOTE), 0);
@@ -856,6 +877,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there("[data-kurowire-working]");
 			await h.menuOn(`${CELL} header button`);
 			await h.choose("Stop the cell");
+			await h.click(submit("stop"));
 			await h.gone("[data-kurowire-working]");
 		});
 		it("edits one of it, which can't be an operator there", async () => {

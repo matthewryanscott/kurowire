@@ -8,6 +8,7 @@ import { againWhen, thingHarness, thingTools } from "@earendil-works/pi-roam/v1/
 import { briefing } from "./briefing.ts";
 import { GridKind } from "./contract.ts";
 import { NOTE_LOCK } from "./lock.ts";
+import { serveQueue } from "./queue.ts";
 import type { Desk } from "./shapes.ts";
 import { sure } from "./sure.ts";
 import { deskAt, gridAt } from "./tools/on-grid.ts";
@@ -26,7 +27,8 @@ function toolsFor(desk: Desk | null): string {
 	return me.operator ? `operator${may.spawn ? " spawns" : ""}${may.merge ? " merges" : ""}` : "on";
 }
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	serveQueue(host);
 	thingTools(self, GridKind, {
 		description:
 			"Kurowire grids: agents side by side, arranged as one likes with uplinks, cells, git sectors, notes and daemons.",

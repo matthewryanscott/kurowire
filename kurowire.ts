@@ -34,6 +34,11 @@ export interface Data {
 	readonly traffic: readonly Traffic[];
 }
 
+/** What is asked before a step that would end something under way. */
+export type Question =
+	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly name: string; readonly archive: boolean }
+	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string };
+
 export type Dialog =
 	| {
 			readonly kind: "agent";
@@ -45,11 +50,15 @@ export type Dialog =
 			readonly cell?: string;
 	  }
 	| { readonly kind: "note"; readonly at?: Point; readonly linkTo?: string }
-	/** A global note that would leave `others` grids of other projects. */
+	/** A note that is to be global, or a global one that would leave `others` grids of other projects. */
 	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
+	| { readonly kind: "takeBack"; readonly task: Task }
+	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
+	/** `yes` does it. */
+	| (Question & { readonly yes: () => void })
 	| { readonly kind: "protocols"; readonly saving?: boolean }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	| { readonly kind: "settings" }
@@ -77,17 +86,20 @@ export interface Acts {
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */
 	readonly show: (sector: string, at?: string) => void;
+	/** Takes cards off the grid; asks first where that ends something for good, as `move` and `stop` do. */
 	readonly remove: (ids: readonly string[], archive?: boolean) => void;
 	readonly link: (a: string, b: string) => void;
 	readonly unlink: (a: string, b: string) => void;
-	/** Says who sees note `id`; asks first where other projects' grids would lose it, unless told to `leave` them. */
-	readonly scope: (id: string, scope: NoteScope, leave?: boolean) => void;
+	/** Says who sees note `id`; asks first where that concerns other projects, unless the person is `sure`. */
+	readonly scope: (id: string, scope: NoteScope, sure?: boolean) => void;
 	readonly move: (ids: readonly SessionId[], sector: string) => void;
 	readonly cell: (ids: readonly SessionId[]) => void;
 	readonly ungroup: (cell: string) => void;
 	/** Lets agents out of their cell, beside it. */
 	readonly letOut: (ids: readonly SessionId[]) => void;
 	readonly stop: (ids: readonly SessionId[]) => void;
+	/** Holds what the agents send each other, or lets it go on. */
+	readonly freeze: (frozen: boolean) => void;
 	/** Runs a call on the grid, its refusal shown; whether it was done. */
 	readonly run: (
 		call: (edit: Edit, context: Parameters<Edit["link"]>[1]) => Promise<unknown>,

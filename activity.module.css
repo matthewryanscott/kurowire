@@ -108,12 +108,7 @@
 	color: var(--quiet);
 	overflow-wrap: anywhere;
 }
-.takeBack {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 20px;
-}
-:is(.takeBack, .whoLink):hover {
+.whoLink:hover {
 	text-decoration: underline;
 }
 

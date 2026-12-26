@@ -10,6 +10,7 @@ import shared from "../kurowire.module.css";
 import { type Dialog, type Edit, useKurowire } from "../kurowire.ts";
 import { SCOPE_ORDER, SCOPES, writersOf } from "../scope.tsx";
 import { type GlobalNote, NAME_MAX, type NoteScope } from "../shapes.ts";
+import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Choice, type Context, Form, Frame, Submit, useCalls } from "./frame.tsx";
 
@@ -136,7 +137,7 @@ function GlobalPicks({
 	);
 }
 
-/** Before a global note is one grid's own again, and with that leaves the grids of other projects. */
+/** Before agents of every project see a note, or a global one is this project's again and leaves the grids of others. */
 export function ScopeDialog({
 	dialog: { id, scope, others },
 	onClose,
@@ -148,24 +149,27 @@ export function ScopeDialog({
 	const name = data.pins.find((pin) => pin.id === id)?.name ?? "This note";
 	const [where, those] =
 		others === 1 ? ["a grid in another project", "that grid"] : [`${others} grids in other projects`, "those"];
-	return (
-		<Frame name="scope" onClose={onClose} title={`Take ${name} back into this project?`}>
-			<div className={styles.form}>
-				<p className={shared.muted}>
-					It is also on {where}. It leaves {those}, and agents there can't open it any more. Its text stays as it
-					is.
-				</p>
-				<Actions onClose={onClose}>
-					<Submit
-						onClick={() => {
-							onClose();
-							acts.scope(id, scope, true);
-						}}
-					>
-						Take it back
-					</Submit>
-				</Actions>
-			</div>
-		</Frame>
+	const ask = {
+		name: "scope",
+		onClose,
+		onYes: () => {
+			onClose();
+			acts.scope(id, scope, true);
+		},
+	};
+	return scope === "global" ? (
+		<Ask {...ask} ends={false} title={`Make ${name} global?`} yes="Make it global">
+			<ul>
+				<li>Every agent on every grid is told of it and can read it, in every project.</li>
+				<li>It moves out of this project, to Pi's Global place. {writersOf(scope, data.settings)}</li>
+			</ul>
+			<p>Undo brings it back into this project. What agents read by then, they have read.</p>
+		</Ask>
+	) : (
+		<Ask {...ask} title={`Take ${name} back into this project?`} yes="Take it back">
+			<p>
+				It is also on {where}. It leaves {those}, and agents there can't open it any more. Its text stays as it is.
+			</p>
+		</Ask>
 	);
 }

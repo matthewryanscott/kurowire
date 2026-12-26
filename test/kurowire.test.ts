@@ -221,6 +221,62 @@ describe("a task", () => {
 		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: false }, ctx));
 		await w.heard(lead, /It is 42.*Thanks/su);
 	});
+
+	/** Lead gives Bob tasks called `titles`; Lead's id, and theirs. */
+	const given = async (...titles: readonly string[]) => {
+		const lead = await w.add(
+			"Lead",
+			[assign(titles.map((title) => ({ to: "Bob", title, details: "x" }))), "Asked.", "Noted.", "Noted too."],
+			{ operator: true },
+		);
+		await w.tell(lead, "Go");
+		const tasks = await w.tasks((all) => all.length === titles.length && all);
+		return { lead, ids: titles.map((title) => sure(tasks.find((task) => task.title === title)).id) };
+	};
+	const takeBack = (id: string | undefined) => w.as(({ edit }, ctx) => edit.takeBack({ id: sure(id) }, ctx));
+	const resultOf = (id: string | undefined) =>
+		w.tasks((all) => all.find((task) => task.id === id && task.state !== "open")?.result);
+
+	it("never reaches one who hasn't read it when it is taken back, and leaves its talk and its other task alone", async () => {
+		const bob = await w.add("Bob", [call("bash", { command: "sleep 6" }), "That is how it is.", "Second done."]);
+		await w.tell(bob, "How is it?");
+		await w.heard(bob, /How is it/u);
+		const { lead, ids } = await given("First", "Second");
+		await takeBack(ids[0]);
+		assert.equal(await resultOf(ids[1]), "Second done.");
+		assert.equal(await resultOf(ids[0]), "It was taken back before it was answered.");
+		await w.heard(lead, /\[Cancelled: task \w+: First\]/u);
+		const all = await w.spoken(bob);
+		assert.match(all, /How is it\?.*That is how it is\..*\] Second.*Second done\./su);
+		assert.doesNotMatch(all, /First|taken back/u);
+	});
+
+	it("is over for one at work on it when it is taken back: it is told, and goes on with its other task", async () => {
+		const bob = await w.add("Bob", [call("bash", { command: "sleep 4" }), "I leave it there.", "Second done."]);
+		const { lead, ids } = await given("First", "Second");
+		await w.heard(bob, /\] First/u);
+		await takeBack(ids[0]);
+		assert.equal(await resultOf(ids[1]), "Second done.");
+		const told = /\[Cancelled: task \w+: First\]\n\nThis task was taken back.*I leave it there\..*\] Second/su;
+		assert.match(await w.spoken(bob), told);
+		await w.heard(lead, /First\]\n\nIt was taken back before it was answered/u);
+		assert.doesNotMatch(await w.spoken(lead), /I leave it there/u);
+		await assert.rejects(takeBack(ids[0]), /over already/u);
+	});
+
+	it("is over for one that waits for a helper when it is taken back: it is told at once", async () => {
+		const bob = await w.add(
+			"Bob",
+			[assign([{ to: "Cy", title: "Sub", details: "y" }]), "Waiting for Cy.", "I leave it there."],
+			{ operator: true },
+		);
+		const cy = await w.add("Cy", [call("bash", { command: "sleep 60" }), "Never."]);
+		const { ids } = await given("First");
+		await w.heard(bob, /Waiting for Cy/u);
+		await takeBack(ids[0]);
+		await w.heard(bob, /This task was taken back.*I leave it there/su);
+		await w.as(({ edit }, ctx) => edit.stop({ ids: [cy] }, ctx));
+	});
 });
 
 describe("an operator", () => {

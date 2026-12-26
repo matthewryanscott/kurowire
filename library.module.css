@@ -1,6 +1,7 @@
 /* The library's own page. */
 
 .library {
+	--operator: var(--kurowire-operator);
 	--accent: var(--semantic-color-text-information);
 	--quiet: var(--semantic-color-text-secondary);
 	--line: var(--semantic-color-border-secondary);

@@ -406,7 +406,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.fit();
 			await h.menuOn(card("Slow"));
 			await h.choose("Take off the grid");
-			await h.says("[data-kurowire-toast]", `Slow removed. Now working in ${blog.folder}`);
+			await h.says("[data-kurowire-toast]", `Slow taken off the grid. Now working in ${blog.folder}`);
 			assert.equal(sure(await w.worksIn(slow.id)).folder, blog.folder);
 			await h.click(text("[data-kurowire-toast] button", "Undo"));
 			await h.there(card("Slow"));

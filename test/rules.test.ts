@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type EpochMs, type KindName, sessionOf, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { gaps } from "../.agents/skills/verify-kurowire/scripts/map.ts";
 import { agentOf, type Board, checkRoom, emptyBoard, joined, notesOf, reached, voiceOf } from "../board.ts";
 import { askedOf, asOne, briefing } from "../briefing.ts";
 import { planOf } from "../crew.ts";
@@ -757,4 +758,8 @@ describe("the guardrails", () => {
 			hourly: 9,
 		});
 	});
+});
+
+describe("the lists the verification goes by", () => {
+	it("name every test, command, tool and change there is", () => assert.deepEqual(gaps(), []));
 });

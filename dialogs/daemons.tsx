@@ -8,6 +8,7 @@ import { DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
+import { DeleteDaemon } from "./delete.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Choice, Form, Frame, Refusal, Submit, useCalls } from "./frame.tsx";
 
@@ -40,6 +41,7 @@ export function DaemonsDialog({ onClose, to }: { readonly onClose: () => void; r
 function List() {
 	const { data } = useKurowire();
 	const { error, run } = useCalls();
+	const [deleting, setDeleting] = useState<Daemon>();
 	if (data.daemons.length === 0) {
 		return null;
 	}
@@ -47,24 +49,32 @@ function List() {
 		<>
 			<ul className={styles.daemons}>
 				{data.daemons.map((daemon) => (
-					<Row daemon={daemon} key={daemon.id} run={run} />
+					<Row daemon={daemon} key={daemon.id} onDelete={() => setDeleting(daemon)} run={run} />
 				))}
 			</ul>
 			<Refusal error={error} />
+			{deleting === undefined ? null : <DeleteDaemon daemon={deleting} onClose={() => setDeleting(undefined)} />}
 		</>
 	);
 }
 
 const CAME: Partial<Record<Daemon["outcome"], string>> = { failed: " failed", skipped: " skipped, it was busy" };
 
-function Row({ daemon, run }: { readonly daemon: Daemon; readonly run: ReturnType<typeof useCalls>["run"] }) {
+function Row({
+	daemon,
+	run,
+	onDelete,
+}: {
+	readonly daemon: Daemon;
+	readonly run: ReturnType<typeof useCalls>["run"];
+	readonly onDelete: () => void;
+}) {
 	const { data } = useKurowire();
 	const { id, name, prompt, to, rule, skipBusy, on, last, outcome } = daemon;
 	const agent = data.agents.find((each) => each.id === to);
 	const change = (next: boolean) =>
 		run((edit, ctx) => edit.putDaemon({ id, name, prompt, to, rule, skipBusy, on: next }, ctx), { stay: true });
 	const send = () => run((edit, ctx) => edit.runDaemon({ id }, ctx), { stay: true, say: "Sent" });
-	const remove = () => run((edit, ctx) => edit.removeDaemon({ id }, ctx), { stay: true });
 	return (
 		<li>
 			<div>
@@ -78,8 +88,8 @@ function Row({ daemon, run }: { readonly daemon: Daemon; readonly run: ReturnTyp
 			<button className={shared.textButton} onClick={() => void send()} type="button">
 				Run now
 			</button>
-			<button className={shared.textButton} onClick={() => void remove()} type="button">
-				Delete
+			<button className={shared.textButton} onClick={onDelete} type="button">
+				Delete…
 			</button>
 			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>
 				<Switch.Thumb />

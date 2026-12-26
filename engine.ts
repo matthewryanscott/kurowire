@@ -227,6 +227,10 @@ async function settle(session: SessionId, rows: readonly Live[], root: Root): Pr
 		const { grid, task } = one;
 		const { board } = await boardOf(grid, root);
 		const outcome = await outcomeOf(one, { board, run, rows }, root);
+		// Taken back while it was looked at: it stays so.
+		if ((await store.task({ id: task.id }, root))?.task.state !== "open") {
+			return;
+		}
 		const from = agentOf(board, task.from);
 		if (outcome === "again" && from !== undefined) {
 			await give(grid, from, [task], root);

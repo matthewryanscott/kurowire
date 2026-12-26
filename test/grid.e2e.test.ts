@@ -196,7 +196,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 			"The redirect is fixed.",
 		]);
 		await tell("Fixer", "Fix the login redirect");
-		await h.says("[data-kurowire-sector-bar]", "2 uncommitted");
+		await h.says("[data-kurowire-sector-bar]", "2 files to commit first");
 		await shot("11-sector-working");
 		await h.click("[data-kurowire-merge]");
 		await h.thereAre(1, "[data-kurowire-commit]");

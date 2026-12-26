@@ -558,6 +558,11 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(
 				`js:[...document.querySelectorAll(${JSON.stringify(`${dialog("protocols")} article`)})].find((each) => each.textContent.includes("My crew")).querySelector("button:last-child")`,
 			);
+			await h.says(dialog("delete"), "No grid offers it any more, in any project");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			await h.click(text(`${dialog("protocols")} button`, "Delete"));
+			await h.click(submit("delete"));
 			await h.gone('[data-kurowire-protocol="My crew"]');
 		});
 		it("starts a daemon, runs it, holds it and deletes it", async () => {
@@ -574,6 +579,12 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${dialog("daemons")} [aria-label="Tick on"]`);
 			await w.settled("daemons", ([daemon]) => daemon?.on === false);
 			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.says(dialog("delete"), "Tick");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			assert.equal((await w.settled("daemons")).length, 1);
+			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.click(submit("delete"));
 			await w.settled("daemons", (daemons) => daemons.length === 0);
 		});
 		it("freezes the grid and unfreezes it, and the kill switch stops who works", async () => {
@@ -594,6 +605,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-unfreeze]");
 			await w.settled("settings", ({ frozen }) => !frozen);
 			await h.click("[data-kurowire-working]");
+			await h.there(text("li", "Ann is at work. Its run ends"));
 			await h.click(text("button", "Kill switch"));
 			await h.gone("[data-kurowire-working]");
 		});
@@ -722,7 +734,24 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("i");
 			await h.there('[data-kurowire-task="Long job"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
-			await h.click(text("[data-kurowire-activity-panel] button", "Take back"));
+			const takeBack = text("[data-kurowire-activity-panel] button", "Take back");
+			// Every way out leaves the task as it is: Enter too, which stands on Cancel.
+			for (const key of ["Escape", "Enter"]) {
+				await h.click(takeBack);
+				await h.says(dialog("takeBack"), "Ann gave this task to Bob");
+				await h.says(dialog("takeBack"), "What Bob changed so far stays as it is");
+				await h.key(key);
+				await h.gone(dialog("takeBack"));
+			}
+			assert.deepEqual(
+				(await w.settled("tasks")).map(({ state }) => state),
+				["open"],
+			);
+			await h.click(takeBack);
+			await h.there(dialog("takeBack"));
+			await h.shot("take-back");
+			await h.click(submit("takeBack"));
+			await h.gone(dialog("takeBack"));
 			await w.settled("tasks", ([task]) => task?.state === "cancelled");
 			await h.gone("[data-kurowire-flow]");
 			await h.says(card("Ann"), "Never mind.");
@@ -732,6 +761,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gone("[data-kurowire-activity-panel]");
 			await h.click(`${card("Bob")} [data-kurowire-menu]`);
 			await h.choose("Stop Bob");
+			await h.click(submit("stop"));
 			await h.gone("[data-kurowire-working]");
 		});
 		it("is as it was after the page is loaded again", async () => {

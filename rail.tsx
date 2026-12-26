@@ -67,7 +67,7 @@ function NewSector({ folded }: { readonly folded: boolean }) {
 			iconStart={<AddIcon />}
 			onClick={onClick}
 		>
-			New sector <Keys of="openSector" />
+			New sector… <Keys of="openSector" />
 		</Button>
 	);
 }

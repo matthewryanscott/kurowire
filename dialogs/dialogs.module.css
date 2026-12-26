@@ -258,7 +258,7 @@
 	gap: 8px;
 	font: var(--semantic-typography-ui-secondary);
 }
-.explained ul {
+:is(.explained ul, .dialogBody .list) {
 	list-style: disc;
 	display: flex;
 	flex-direction: column;
@@ -272,6 +272,16 @@
 .path {
 	font: var(--semantic-typography-code-secondary);
 	overflow-wrap: anywhere;
+}
+.explained blockquote {
+	max-block-size: 120px;
+	margin: 0;
+	padding-inline-start: 12px;
+	overflow-y: auto;
+	border-inline-start: 2px solid var(--line);
+	color: var(--quiet);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
 }
 .toggle {
 	display: flex;

@@ -11,6 +11,7 @@ What operators may do by themselves is set by the person, and everything can be 
 - `limit-hourly` messages an hour.
 - `freeze` nothing goes out.
 - `kill` all who work stop.
+- `asks` what ends work or can't be undone in full asks first.
 
 ## How to get to it (user POV)
 
@@ -26,6 +27,7 @@ Preconditions:
 
 - **Set.** Run `verify prove "offers protocols, daemons and settings"`. Run `verify prove "keeps the limits one types in"`. They are stored, for every person.
 - **Freeze and stop.** Run `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"`. Run `verify prove "freezes from its settings, and says so on the grid until it is taken back"`. Run `verify prove "is held while the grid is frozen"`. Run `verify prove "has its answer held when the grid is frozen meanwhile, and told once it goes on"`. Run `verify prove "nothing goes out while it is frozen, not a daemon either"`. No session runs; a held task goes on after.
+- **Asks first.** Run `verify prove "removes who is at work only once one says so, by the menu and by the key"`. Run `verify prove "takes one off the grid only once one says so where a task or a daemon ends with that"`. Run `verify prove "removes who rests at once, and asks when that is done again and it works by then"`. Run `verify prove "stops only once one says so, and says who goes on by what it still waits for"`. Run `verify prove "says so when who was to be stopped is through meanwhile"`. Run `verify prove "says of a cut uplink and a dissolved cell that they are undone by a press"`. Escape and Enter leave the grid as it was; the button does it. Every action there is, and why it asks or doesn't, is in [actions](../references/actions.md); run `verify prove "name every test, command, tool and change there is"`, which fails with a change that isn't on it.
 - **How many.** Run `verify prove "adds no more agents than a person set, however many it asks for at once, and none once told not to"`. Run `verify prove "bound how many agents operators add"`. The refusal says the limit.
 - **Merging.** Run `verify prove "may not merge by default, and an agent that isn't one may do nothing of it"`. Run `verify prove "a merge is refused to an operator that isn't allowed, and there is no such tool"`. Git's log has no merge.
 - **Global notes.** Run `verify prove "is read by an agent, which changes it only once a person lets those of its grid do that"`. Run `verify prove "is as closed to a subagent, and to a session on no grid whatever a grid allows"`. Run `verify prove "is looked at and not touched where it is a board or a widget"`. Run `verify prove "is asked about by its id whatever an agent does to it, and nothing else is"`. Run `verify prove "is the person's to change while it is global, unless they let the grid's agents do it"`. The document's own text, and what the agent was told.
