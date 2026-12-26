@@ -108,8 +108,11 @@ export function stepsOf(scene: Scene) {
 		const asks = (scope: NoteScope) => () => (scope === "global" ? question(scope, 0) : undefined);
 		/** Whether the grids that would lose it may. */
 		let leave = false;
-		/** The server knows how many there are: with some, nothing is done until the person said yes, and then it is `again`. */
-		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean> => {
+		/**
+		 * The server knows how many there are: with some, nothing is done until the person said yes (`null`), and then it is
+		 * `again`.
+		 */
+		const put = async (scope: NoteScope, again: () => Promise<unknown>): Promise<boolean | null> => {
 			let others = 0;
 			const done = await call(async (edit, ctx) => {
 				({ others } = await edit.setScope({ id, scope, leave }, ctx));
@@ -120,8 +123,9 @@ export function stepsOf(scene: Scene) {
 					leave = true;
 					return again();
 				});
+				return null;
 			}
-			return done && others === 0;
+			return done;
 		};
 		const one: Step = {
 			label: "Change who sees it",
@@ -134,7 +138,7 @@ export function stepsOf(scene: Scene) {
 			step(
 				one,
 				() => SEEN[to](name),
-				() => put(to, start),
+				async () => (await put(to, start)) === true,
 			);
 		whenSure(asks(to)(), start);
 	};

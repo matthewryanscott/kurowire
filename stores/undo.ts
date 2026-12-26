@@ -9,7 +9,7 @@ export interface Step {
 	readonly on: () => readonly string[];
 	/** What else has to be there still for it to be taken back. */
 	readonly needs?: readonly string[];
-	/** `false`: refused, which was said; a text: for what it wasn't done, and why. */
+	/** `false`: refused, which was said; `null`: it asks first; a text: for what it wasn't done, and why. */
 	readonly undo: () => Promise<unknown>;
 	readonly redo: () => Promise<unknown>;
 	/** What is asked before it is taken back, or done again: `undefined` while nothing under way is touched by it. */
@@ -32,6 +32,8 @@ interface Undone {
 /** The uplink between `a` and `b`, whichever way round, as a step is on it. */
 export const pairOf = (a: string, b: string): string =>
 	[a, b].toSorted((one, other) => (one < other ? -1 : 1)).join(" ");
+
+const isDone = (done: unknown): boolean => done !== false && done !== null;
 
 /** How many steps back one can go. */
 const STEPS = 100;
@@ -86,11 +88,12 @@ export class UndoStack extends Signal {
 		const undone = { step, undoing: Promise.resolve(step.undo()) };
 		this.#set(this.#done, [...this.#undone, undone]);
 		const done = await undone.undoing;
-		if (done !== false) {
+		if (isDone(done)) {
 			return typeof done === "string" ? done : true;
 		}
+		const back = done === false ? { ...kept, refused: true as const } : kept;
 		this.#set(
-			kept.refused === true ? this.#done : this.#done.toSpliced(at, 0, { ...kept, refused: true }),
+			done === false && kept.refused === true ? this.#done : this.#done.toSpliced(at, 0, back),
 			this.#undone.filter((each) => each !== undone),
 		);
 		return false;
@@ -108,10 +111,10 @@ export class UndoStack extends Signal {
 		);
 		await kept.undoing;
 		const doing = Promise.resolve(step.redo());
-		const again = { step, doing: doing.then((was) => was !== false) };
+		const again = { step, doing: doing.then(isDone) };
 		this.#set([...this.#done, again]);
 		const done = await doing;
-		if (done !== false) {
+		if (isDone(done)) {
 			return typeof done === "string" ? done : true;
 		}
 		this.#set(
