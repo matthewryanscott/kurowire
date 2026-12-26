@@ -7,11 +7,12 @@ import { agentKind, defineFacet } from "@earendil-works/pi-roam/v1";
 import { againWhen, thingHarness, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
 import { briefing } from "./briefing.ts";
 import { GridKind } from "./contract.ts";
+import { goingOn } from "./going-on.ts";
 import { NOTE_LOCK } from "./lock.ts";
 import { serveQueue } from "./queue.ts";
 import type { Desk } from "./shapes.ts";
 import { sure } from "./sure.ts";
-import { deskAt, gridAt } from "./tools/on-grid.ts";
+import { deskAt, gridAt, type Held } from "./tools/on-grid.ts";
 import { operatorTools } from "./tools/operator.ts";
 import { sharedTools } from "./tools/shared.ts";
 import { beginTool, makeTool, renameTool } from "./tools/start.ts";
@@ -29,6 +30,8 @@ function toolsFor(desk: Desk | null): string {
 }
 
 export default defineFacet((host, self) => {
+	let on: Held | undefined;
+	const hooks = [goingOn(host, () => on)];
 	serveQueue(host);
 	tellWoke(host);
 	thingTools(self, GridKind, {
@@ -45,12 +48,14 @@ export default defineFacet((host, self) => {
 		);
 		// The nearest grid this session is on.
 		const held = things.findLast((each) => deskAt(each) !== null);
+		on = held;
 		if (held === undefined) {
 			return { again };
 		}
 		const desk = sure(deskAt(held));
 		return {
 			again,
+			hooks,
 			tools: [...sharedTools(held), ...(desk.me.operator ? operatorTools(held, desk.may) : [])],
 			prompt: [
 				{

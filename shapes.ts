@@ -143,6 +143,8 @@ export const Report = obj({
 	progress: orNull(num({ min: 0, max: 1 })),
 	by: str({ max: 60 }),
 	at: EpochMs,
+	/** Whether who said it has begun something else since: it is what was said last, and no more than that. */
+	over: opt(bool()),
 });
 export type Report = Static<typeof Report>;
 
@@ -360,6 +362,8 @@ export const Desk = obj({
 		brief: str(),
 		operator: bool(),
 		cell: str(),
+		/** When it said how a sector stands, unless that is over. */
+		reported: orNull(EpochMs),
 	}),
 	sector: obj({ id: str(), name: str(), kind: str(), branch: str(), folder: str() }),
 	/** The agents it may reach: the linked ones and its cell's; for an operator, every one on the grid. */
