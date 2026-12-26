@@ -196,7 +196,7 @@ export function talksOn(t: TestServer, by: PagePerson) {
 		t.host.root(async (root) => {
 			const at = { session: id, conversation: ROOT_CONVERSATION };
 			const feed = sure(withTicks(await root.get(AgentConversation, at), "read"));
-			return JSON.stringify((await feed.entries({ order: "ascending", limit: 9 }, root)).items);
+			return JSON.stringify((await feed.entries({ order: "ascending", limit: 30 }, root)).items);
 		}, context);
 	return { tell, said, spoken, heard, entriesIn };
 }
