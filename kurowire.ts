@@ -214,10 +214,16 @@ function waitedOn({ agents, cells, tasks }: Data, id: string): readonly string[]
 	return [...new Set(names)];
 }
 
+/** The task agent `id` has in hand: the first it was given of those open, as it reads them one after the other. */
+export const taskOf = (tasks: readonly Task[], id: string): Task | undefined =>
+	tasks
+		.filter(({ state, to }) => state === "open" && to === id)
+		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
 	const { activity, answeredAt, reason } = statuses.of(id);
-	const task = data.tasks.find(({ state, to }) => state === "open" && to === id);
+	const task = taskOf(data.tasks, id);
 	switch (activity) {
 		case "working":
 			return { tone: "working", words: task === undefined ? "Running" : task.title };
