@@ -16,7 +16,7 @@ import { kurowirePlugin } from "./plugin.ts";
 import { Folder } from "./sidebar/folder.tsx";
 import { GridEnd, GridIcon } from "./sidebar/grid-row.tsx";
 import { useLeftOut } from "./sidebar/left-out.ts";
-import { SHOW_ON_GRID } from "./sidebar/on-grid.ts";
+import { PUT_ON_GRID, SHOW_ON_GRID } from "./sidebar/on-grid.ts";
 import { useOpening } from "./sidebar/pi.ts";
 
 /** The folders of every grid the sidebar shows, each in its grid's row. */
@@ -48,7 +48,7 @@ function Awaited({ workspace, model }: { readonly workspace: WorkspaceId; readon
 }
 
 export const RAIL_ROWS: readonly CodingRailRow[] = [{ kind: GridKind.name, icon: GridIcon, line: GridEnd }];
-export const RAIL_ACTIONS: readonly RailAction[] = [SHOW_ON_GRID];
+export const RAIL_ACTIONS: readonly RailAction[] = [SHOW_ON_GRID, PUT_ON_GRID];
 export const RAIL_SECTIONS: readonly CodingRailSection[] = [
 	// In the header, where a section stands with no box around it: it draws nothing there.
 	{ slot: "header", part: kurowirePlugin.id("folders"), order: 99, component: Folders },

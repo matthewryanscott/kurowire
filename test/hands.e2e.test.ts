@@ -527,6 +527,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.shot("existing");
 			await h.click(text(`${dialog("existing")} button`, "Dee"));
 			await h.gone(dialog("existing"));
+			await h.click(submit("put-on"));
+			await h.gone(dialog("put-on"));
 			await h.there(card("Dee"));
 		});
 		it("uplinks what is selected, shows what went over it, and cuts it", async () => {

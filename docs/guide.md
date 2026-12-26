@@ -7,12 +7,15 @@ card says in large letters how it does. Zoom in and it is a conversation again.
 
 ## Start
 
-In a project: **New → Kurowire grid**. There are three ways in, and you can mix them:
+In a project: **New → Kurowire grid**. A grid is never in a session: its agents are sessions, and a session holds no others.
+There are three ways in, and you can mix them:
 
 - **Write to an operator**, an agent that can spawn others. Ask it to do something by itself, or put a crew together with
   it ("add someone for security, on a small model").
 - **Start from a protocol.** Eight come with Kurowire as examples. Change anything once it is on the grid.
 - **Spawn agents yourself** and connect them by hand.
+
+A session you have already can go on a grid too, with all that was said in it: [Put a session on a grid](#put-a-session-on-a-grid).
 
 Save an arrangement you want to use again as a protocol, or ask the operator to. Every grid offers it from then on.
 
@@ -103,6 +106,31 @@ is the mark of who makes its model, such as Anthropic, OpenAI or Google.
 What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
 the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.
 
+## Put a session on a grid
+
+- **From the session:** in Pi's sidebar, its menu has **Put on a grid…**. Pick the grid, say its name, its role and whether
+  it is an operator. Where its project has no grid yet, one is made for it.
+- **From the grid:** right-click it, or **⋯** in the dock, and **Add something already here…**. It lists the project's sessions,
+  and those of other projects as you search. Who is on a grid already isn't listed.
+
+The dialog says what changes for the session before you do it, and refuses what can't be done before anything moves:
+
+- **Its folder.** From its next step it works where its sector does: in the project's folder, or in the sector's worktree. A
+  step it is on is finished where it began. What it changed before stays there. One on another machine comes to the project's.
+- **Its project**, if the grid is in another one. The session moves there, and with that whoever has access to that project gets
+  access to it. The dialog names who gets access and who loses it, and what the session can't reach any more. It takes the same
+  rights as **Move to…** in Pi.
+- **Whom it writes to.** On the grid it reaches the agents it has an uplink to, an operator all of them, and no other session.
+- **Its name.** Another name you give it is its session's too. A title that is too long for a card, or a name somebody there has
+  already, changes on the card alone.
+
+You need Editor in the session. **A session is on one grid at a time**, of all the projects in this Pi: take it off one to put it
+on another.
+
+**Off the grid** a session works where it did before it came, and one that was made there in the project's folder. So it never
+stays behind in the worktree of a sector that is closed later. Undo puts it back in its sector, or in Core where that sector is
+closed by then.
+
 ## Cells
 
 A cell is one card for a group of agents: a row for each, with its face, whose model it is, what it was asked for, how it
@@ -192,7 +220,7 @@ whom, a sector on which files they work.
 - A sector's folder is beside the project, in `.kurowire/<project>/<branch>`. What git ignores (dependencies, `.env`) is
   copied there so it runs at once; build outputs are not. **Agents there can read what is in `.env`.**
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
-- Closing a sector deletes its folder and branch and archives its agents. Work that wasn't merged is kept in git under
+- Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that wasn't merged is kept in git under
   `refs/kurowire/closed/…`; `git branch rescued <that ref>` brings it back.
 - Operators may open and close sectors. Merging is yours, unless you allow it in **⋯ → Grid settings**.
 

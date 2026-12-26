@@ -194,6 +194,29 @@ await step("spawns an agent by its form", async () => {
 	await page.locator(submit("agent")).click();
 	await page.locator(card("Dee")).waitFor();
 });
+await step("puts a session on the grid, the button in view though the window is low", async () => {
+	const fay = await w.makeSession("Fay");
+	// A menu closes as the conversation of a new card arrives.
+	await page.locator(composer("Dee")).waitFor();
+	await calm();
+	await page.locator("[data-kurowire-more]").click();
+	await page.getByRole("menuitem", { name: "Add something already here" }).click();
+	await page.locator(dialog("existing")).getByText("Fay").click();
+	await page.locator(submit("put-on")).waitFor();
+	await page.setViewportSize({ width: 1680, height: 560 });
+	await calm();
+	const box = sure(await page.locator(submit("put-on")).boundingBox());
+	assert.ok(box.y > 0 && box.y + box.height <= 560, `it is at ${box.y}`);
+	picturing = true;
+	await page.screenshot({ path: join(proof, "put-on-low.png") });
+	await drawn();
+	picturing = false;
+	await page.locator(submit("put-on")).click();
+	await page.locator(card("Fay")).waitFor();
+	await page.setViewportSize({ width: 1680, height: 980 });
+	// With one more card the note after this is too small to write in.
+	await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
+});
 await step("writes in a note, and goes on while agents arrive", async () => {
 	const note = page.locator(NOTE);
 	await press("Shift+!");

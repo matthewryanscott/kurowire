@@ -9,6 +9,8 @@ import { closePage, modelsNamed, pluginCopy, type World, world } from "./kit.ts"
 export interface Desk {
 	readonly h: Hands;
 	readonly w: World;
+	/** The folder of the plugin it runs. */
+	readonly plugin: string;
 	readonly close: () => Promise<void>;
 }
 
@@ -22,20 +24,23 @@ export async function desk({
 	phone = false,
 	dark = false,
 	models,
+	more = [],
 }: {
 	looksOnly?: boolean;
 	phone?: boolean;
 	dark?: boolean;
 	/** More models than the scripted one, by id and name. */
 	models?: Readonly<Record<string, string>>;
+	/** Other plugins to have there, by their folders. */
+	more?: readonly string[];
 } = {}): Promise<Desk> {
 	const plugin = await pluginCopy();
 	const provider = models === undefined ? undefined : await modelsNamed(models);
 	const page = await openPage(
 		{
 			...(provider === undefined
-				? { plugins: [plugin, TEST_MODEL_PROVIDER] }
-				: { plugins: [plugin], shipped: [provider] }),
+				? { plugins: [plugin, TEST_MODEL_PROVIDER, ...more] }
+				: { plugins: [plugin, ...more], shipped: [provider] }),
 			as: looksOnly ? (server, ctx) => person(server, { name: "Mo" }, ctx) : owner,
 			viewport: phone ? { width: 390, height: 844, phone } : { width: 1680, height: 980, phone },
 			...(dark ? { colorScheme: "dark" as const } : {}),
@@ -53,6 +58,7 @@ export async function desk({
 	return {
 		h,
 		w,
+		plugin,
 		close: async () => {
 			await closePage(page);
 			await w.close();

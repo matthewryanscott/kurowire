@@ -7,6 +7,7 @@ An empty grid asks what one wants to do; an operator is asked for it, or a perso
 - `start-goal` a goal starts an operator, and its crew comes into view.
 - `start-protocol` a protocol lays out a crew.
 - `start-single` one agent by itself.
+- `start-place` a grid is in a project, never in a session.
 - `start-promise` the page says what operators may do under the guardrails set.
 
 ## How to get to it (user POV)
@@ -30,6 +31,7 @@ Preconditions:
 - **A sector's own.** Run `verify prove "starts a sector's work from its own goal, its operator named apart from the others"`. The new operator has a name nobody has.
 - **Promise.** Change the guardrails. Run `verify prove "says what holds, as it is set, and leads to the guardrails"`. The sentence under the field says the new ones.
 - **A small window.** Run `verify prove "keeps what an empty grid says in reach where the window is small"`. The field is there, and the wheel brings the last line.
+- **Never in a session.** Run `verify prove "is offered to a person, made and moved where sessions are, never in a session"`. Run `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"`. Run `verify prove "opens, and can be deleted, where an earlier version made it in a session"`. Pi's New has none in a session; an old one says so, and goes.
 
 ## Gotchas
 

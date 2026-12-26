@@ -11,6 +11,12 @@ export const capital = (words: string): string => `${words.slice(0, 1).toUpperCa
 /** Whether a role's own words say it is an operator already. */
 export const OPERATOR = /\boperator\b/iu;
 
+/** Where a session is that is on a grid, for whoever wants it on another; `grid` is `""` where they may not see it. */
+export const onGridWords = ({ grid, place }: { readonly grid: string; readonly place: string }): string =>
+	grid === ""
+		? "on a grid you can't see. Whoever works there has to take it off first"
+		: `on the grid ${grid} in ${place}. Take it off there first`;
+
 const REFUSER = /^(?:kurowire|args|forbidden|invalid): /u;
 /** A refusal as a person reads it: without the name of who refused in front. */
 export const worded = (text: string | undefined): string => capital((text ?? "It didn't work").replace(REFUSER, ""));
