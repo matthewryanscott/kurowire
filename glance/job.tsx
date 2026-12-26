@@ -12,9 +12,8 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, memo } from "react";
 import { NotesIcon } from "../icons.tsx";
-import { taskOf, useStill } from "../kurowire.ts";
+import { useTask } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
-import { useNow } from "../stores/now.ts";
 import type { Using } from "../tool-words.ts";
 import { useGlimpse } from "./ended.ts";
 import styles from "./glance.module.css";
@@ -31,11 +30,10 @@ const TOOLS: Readonly<Record<Using, readonly [ComponentType, string]>> = {
 	tool: [BuildIcon, "Other tools"],
 };
 
-/** What agent `agent` was asked to do: the task it has in hand, else what it was asked last; `""`: nothing yet. */
+/** What agent `agent` was asked to do: the task it is at or gets next, else what it was asked last; `""`: nothing yet. */
 export function useJob(agent: Agent): string {
-	const { now } = useStill();
 	const glimpse = useGlimpse(agent.id);
-	const task = useNow(now, ({ data }) => taskOf(data.tasks, agent.id)?.title ?? "");
+	const task = useTask(agent.id);
 	return task || glimpse.job;
 }
 

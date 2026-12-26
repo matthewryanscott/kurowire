@@ -254,12 +254,19 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 	const agents = board.agents.map((each) => (each.id === id ? next : each));
 	return {
 		...board,
+		sectors: signedAnew(board.sectors, agent.name, next.name),
 		// A brief that came with the name says what it is to say.
 		agents: agents.map((each) =>
 			each.id === id && brief !== undefined ? each : toldAnew(each, agent.name, next.name),
 		),
 	};
 }
+
+/** Reports are signed by name: those of agent `from` go on under its new one. */
+export const signedAnew = (sectors: readonly Sector[], from: string, by: string): Sector[] =>
+	sectors.map((sector) =>
+		sector.report?.by === from && from !== by ? { ...sector, report: { ...sector.report, by } } : sector,
+	);
 
 /** `agent`, which may be told of another one by its name in its brief, told of it as `to`. */
 export function toldAnew(agent: Agent, from: string, to: string): Agent {

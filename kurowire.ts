@@ -236,16 +236,45 @@ function waitedOn({ agents, cells, tasks }: Data, id: string): readonly string[]
 	return [...new Set(names)];
 }
 
-/** The task agent `id` has in hand: the first it was given of those open, as it reads them one after the other. */
-export const taskOf = (tasks: readonly Task[], id: string): Task | undefined =>
-	tasks
-		.filter(({ state, to }) => state === "open" && to === id)
+/** How long after a task was given one that rests has read it, its session woken for it. */
+const READ_MS = 15_000;
+
+/**
+ * The task agent `id` is at, or the next one of an agent that rests. A task given to one at work waits until that is
+ * done, and one that waits for a helper may be asked other things: `undefined` where it can't be known which it is at.
+ */
+export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Task | undefined {
+	const { activity, answeredAt, begunAt, touchedAt } = statuses.of(id);
+	const open = data.tasks.filter(({ state, to }) => state === "open" && to === id);
+	// Whom it asked before it last answered, and still waited for then: a task it was at by then is open with that.
+	const helpers = data.tasks.filter(
+		({ from, at, endedAt }) => from === id && at <= answeredAt && (endedAt === null || endedAt >= answeredAt),
+	);
+	const isBack = helpers.every(({ endedAt }) => endedAt !== null && endedAt <= touchedAt);
+	const isAt = ({ at }: Task) => {
+		if (activity !== "working" && activity !== "needs-you") {
+			// What it answered while the grid is frozen is open still, and not to come.
+			return at > answeredAt || helpers.some(({ endedAt }) => endedAt === null);
+		}
+		// What waited as it last answered, it reads next.
+		return at <= answeredAt ? isBack && !data.settings.frozen : at <= begunAt && begunAt - at <= READ_MS;
+	};
+	return open
+		.filter(isAt)
 		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+}
+
+/** The title of that task, on its card; `""`: none. */
+export function useTask(id: string): string {
+	const { now, statuses } = useStill();
+	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	return useSyncExternalStore(subscribe, () => taskOf({ data: now.value.data, statuses }, id)?.title ?? "");
+}
 
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
 	const { activity, answeredAt, reason } = statuses.of(id);
-	const task = taskOf(data.tasks, id);
+	const task = taskOf({ data, statuses }, id);
 	switch (activity) {
 		case "working":
 			return { tone: "working", words: task === undefined ? "Running" : task.title };

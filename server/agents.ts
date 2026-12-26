@@ -1,7 +1,7 @@
 // Agents on a grid: spawned, changed, moved, stopped, taken off and put back; and where every card stands.
 
 import { forbidden, invalid, type SessionId, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
-import { toldAnew, withChanged, withLink, withoutLink } from "../board/changes.ts";
+import { signedAnew, toldAnew, withChanged, withLink, withoutLink } from "../board/changes.ts";
 import { checkName, folded } from "../board/names.ts";
 import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
@@ -164,6 +164,7 @@ function withName(
 	checkName(board, name, id);
 	return {
 		...board,
+		sectors: signedAnew(board.sectors, from, name),
 		agents: board.agents.map((each) => {
 			const told = toldAnew(each, from, name);
 			return each.id === id ? { ...told, name, role: role ?? each.role } : told;

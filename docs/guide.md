@@ -252,7 +252,9 @@ whom, a sector on which files they work.
   copied there so it runs at once; build outputs are not. **Agents there can read what is in `.env`.**
 - The list of sectors says what goes on in each, from what its agents do: a ring and who works, on which task; whom they wait
   for; who needs you, before both. Below that is what an agent last reported. While that is true it says so ("Ready to
-  review"). Once work has begun again it is only what was said "Last:". A sector folded in Pi's sidebar has its mark too.
+  review"). Once work has begun again it is only what was said "Last:", also when that work is over. "Blocked" stays until
+  who said so goes on, or somebody reports anew. One gap: write to who reported yourself, and once it is through with that,
+  its report shows as true again. A sector folded in Pi's sidebar has its mark too.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
 - **Merge…** shows what would be merged, and merges nothing until you say so there. It also closes the sector unless you
   switch that off, and names whose sessions go to the archive with it.

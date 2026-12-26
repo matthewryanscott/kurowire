@@ -16,11 +16,21 @@ export interface Status {
 	readonly answeredAt: number;
 	/** When it was last asked for something, or last answered. */
 	readonly touchedAt: number;
+	/** When it was asked for what it is at, as far as this page saw; 0: it isn't at work. */
+	readonly begunAt: number;
 	/** Its main conversation, once its session said. */
 	readonly main: string | undefined;
 }
 
-const UNKNOWN: Status = { activity: "new", reason: "", since: 0, answeredAt: 0, touchedAt: 0, main: undefined };
+const UNKNOWN: Status = {
+	activity: "new",
+	reason: "",
+	since: 0,
+	answeredAt: 0,
+	touchedAt: 0,
+	begunAt: 0,
+	main: undefined,
+};
 
 /** What each agent does, as its session's row says it, and which answers this person has seen. */
 export class StatusStore extends Signal {
@@ -32,12 +42,24 @@ export class StatusStore extends Signal {
 		return this.#statuses.get(id) ?? UNKNOWN;
 	}
 
-	set(id: string, next: Omit<Status, "activity" | "since"> & { readonly run: Exclude<Standing, "answered"> }): void {
+	/** Whether agent `id`'s session said how it stands yet. */
+	knows(id: string): boolean {
+		return this.#statuses.has(id);
+	}
+
+	set(
+		id: string,
+		next: Omit<Status, "activity" | "begunAt" | "since"> & { readonly run: Exclude<Standing, "answered"> },
+	): void {
 		const before = this.of(id);
 		const { run, ...rest } = next;
 		const activity = run === "idle" && next.answeredAt > seenAt(id, next.answeredAt) ? "answered" : run;
 		const goesOn = before.activity === "working" ? before.since : Date.now();
 		const since = activity === "working" ? goesOn : 0;
+		const atWork = activity === "working" || activity === "needs-you";
+		// Told something meanwhile, it is at the same thing still; once it answered, at the next.
+		const began = before.begunAt > rest.answeredAt ? before.begunAt : rest.touchedAt;
+		const begunAt = atWork ? began : 0;
 		if (
 			before.activity === activity &&
 			before.reason === rest.reason &&
@@ -48,7 +70,7 @@ export class StatusStore extends Signal {
 		) {
 			return;
 		}
-		this.#statuses.set(id, { ...rest, activity, since });
+		this.#statuses.set(id, { ...rest, activity, begunAt, since });
 		this.#changed();
 	}
 

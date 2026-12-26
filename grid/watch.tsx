@@ -20,6 +20,10 @@ export const Watch = memo(function WatchView({
 	const activity = hold.kind === "ready" ? hold.held.data.activity : undefined;
 	useEffect(() => {
 		if (activity === undefined) {
+			// One whose session can't be read is new as far as anybody knows, and nothing waits for it.
+			if ((hold.kind === "failed" || hold.kind === "unavailable") && !statuses.knows(id)) {
+				statuses.set(id, { run: "new", reason: "", answeredAt: 0, touchedAt: 0, main: undefined });
+			}
 			return;
 		}
 		const summary = activity.summary as SessionSummary | null;
@@ -30,7 +34,7 @@ export const Watch = memo(function WatchView({
 			touchedAt: activity.touchedAt,
 			main: summary?.main,
 		});
-	}, [activity, id, statuses]);
+	}, [activity, hold.kind, id, statuses]);
 	return null;
 });
 
