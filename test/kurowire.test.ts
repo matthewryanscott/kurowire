@@ -482,6 +482,23 @@ describe("an operator", () => {
 	});
 });
 
+it("keeps an agent's report its own as it is renamed, by a person or by an agent", async () => {
+	const ann = await w.add("Ann", [call("report_status", { text: "Which one?", state: "blocked" }), "Asked."]);
+	const asker = await w.makeSession("Renamer");
+	await w.tell(ann, "Pick one");
+	await w.heard(ann, /Asked\./u);
+	const by = async () => (await w.settled("sectors")).find(({ id }) => id === CORE)?.report?.by;
+	assert.equal(await by(), "Ann");
+	await w.as(({ edit }, ctx) => edit.updateAgent({ id: ann, name: "Bea" }, ctx));
+	assert.equal(await by(), "Bea");
+	const rename = `await tools.pasevin__kurowire__grid__rename({ grid: "${w.grid}", agents: [{ agent: "Bea", name: "Cleo" }] });`;
+	await w.scripted(asker, [script(rename), "Renamed."]);
+	await w.share({ kind: "agent", session: asker }, "editor");
+	await w.tell(asker, "Rename Bea");
+	await w.heard(asker, /Renamed\./u);
+	assert.equal(await by(), "Cleo");
+});
+
 it("is started by an agent only where it may make sessions itself", async () => {
 	const asker = await w.makeSession("Asker");
 	const begin = script(

@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { EpochMs } from "@earendil-works/pi-roam/v1";
-import { taskOf } from "../kurowire.ts";
+import { type Data, taskOf } from "../kurowire.ts";
 import { type Doer, storyOf } from "../rail/story.ts";
 import type { Report, Task } from "../shapes.ts";
+import { StatusStore } from "../stores/statuses.ts";
 import "./proof.ts";
 
 const at = (time: number) => time as EpochMs;
@@ -49,12 +50,59 @@ describe("what goes on in a sector", () => {
 		assert.equal(now(ann, doer("Dee", "needs")), "Dee needs you · 1 at work");
 		assert.equal(now(doer("Dee", "failed"), doer("Eve", "needs")), "2 need you");
 	});
-	it("is the first of the tasks an agent has, which it is at, not the newest", () => {
-		const task = (title: string, begun: number, state: Task["state"] = "open") =>
-			({ ...given("Boss", "Ann", begun), state, title }) as unknown as Task;
-		const tasks = [task("Third", 3), task("Second", 2), task("First", 1, "done")];
-		assert.equal(taskOf(tasks, "Ann")?.title, "Second");
-		assert.equal(taskOf(tasks, "Bob"), undefined);
+});
+
+describe("the task an agent is at", () => {
+	const task = (title: string, way: Parameters<typeof given>) => ({ ...given(...way), title }) as unknown as Task;
+	const build = task("Build it", ["Boss", "Bob", 100_000]);
+	/** What Bob is at, after his session's row said each of `rows`: when he was last told something, and last answered. */
+	const isAt = (
+		tasks: readonly Task[],
+		rows: readonly (readonly [run: "working" | "idle", touched: number, answered: number])[],
+		frozen = false,
+	) => {
+		const statuses = new StatusStore();
+		for (const [run, touchedAt, answeredAt] of rows) {
+			statuses.set("Bob", { run, reason: "", touchedAt, answeredAt, main: undefined });
+		}
+		const data = { tasks, settings: { frozen } } as unknown as Data;
+		return taskOf({ data, statuses }, "Bob")?.title;
+	};
+
+	it("is the one it was given at rest, whatever it is told meanwhile, and the first of those that waited", () => {
+		assert.equal(isAt([build], [["working", 100_500, 90_000]]), "Build it");
+		assert.equal(
+			isAt(
+				[build],
+				[
+					["working", 100_500, 90_000],
+					["working", 300_000, 90_000],
+				],
+			),
+			"Build it",
+		);
+		const second = task("Second", ["Boss", "Bob", 110_000]);
+		assert.equal(isAt([second, build], [["working", 150_100, 150_000]]), "Build it");
+		assert.equal(isAt([second, build], [["working", 100_500, 90_000]]), "Build it");
+		assert.equal(isAt([build], [["idle", 90_000, 90_000]]), "Build it", "it comes next");
+	});
+	it("isn't one that waits while it talks with the person", () => {
+		const talks = ["working", 95_000, 90_000] as const;
+		assert.equal(isAt([build], [talks]), undefined);
+		assert.equal(isAt([build], [talks, ["working", 105_000, 90_000]]), undefined, "told a second thing");
+		assert.equal(isAt([build], [["working", 300_000, 90_000]]), undefined, "the page came later: it can't be known");
+	});
+	it("isn't one that waits for a helper while it does another, and is it once that helper is through", () => {
+		const helper = (ended?: number) => task("Look it up", ["Bob", "Cy", 110_000, ended]);
+		const second = task("Second thing", ["Boss", "Bob", 130_000]);
+		assert.equal(isAt([build, helper(), second], [["working", 130_500, 120_000]]), "Second thing");
+		assert.equal(isAt([build, helper()], [["working", 130_500, 120_000]]), undefined, "the person asked something");
+		assert.equal(isAt([build, helper()], [["idle", 120_000, 120_000]]), "Build it");
+		assert.equal(isAt([build, helper(140_000)], [["working", 140_100, 120_000]]), "Build it");
+	});
+	it("isn't one it has answered, which stays open while the grid is frozen", () => {
+		assert.equal(isAt([build], [["idle", 120_000, 120_000]], true), undefined);
+		assert.equal(isAt([build], [["working", 130_000, 120_000]], true), undefined);
 	});
 });
 
@@ -88,10 +136,12 @@ describe("a sector's last report", () => {
 		assert.equal(stands(said, helped), false, "it was through, and is at something else");
 		assert.equal(stands(said, [doer("Ann", "answered"), doer("Bob", "working", { askedAt: 90 })]), false);
 	});
-	it("says it is blocked until work begins after that", () => {
+	it("says it is blocked until its author goes on, whoever else begins beside it", () => {
 		const ann = doer("Ann", "answered", { askedAt: 90, answeredAt: 110 });
-		assert.ok(stands(report("blocked"), [ann, doer("Bob", "working", { askedAt: 50 })]));
-		assert.equal(stands(report("blocked"), [ann, doer("Bob", "working", { askedAt: 150 })]), false);
+		for (const askedAt of [50, 150]) {
+			assert.ok(stands(report("blocked"), [ann, doer("Bob", "working", { askedAt })]));
+		}
+		assert.ok(stands(report("blocked"), [doer("Ann", "working", { askedAt: 90 })]));
 		assert.equal(stands(report("blocked"), [doer("Ann", "working", { askedAt: 150, answeredAt: 110 })]), false);
 	});
 	it("is ready while its author waits for a helper it asked after that, not for one asked before", () => {

@@ -89,8 +89,12 @@ function isTrue(
 	if (state === "working") {
 		return author !== undefined && goesOn(author);
 	}
+	// Others at work beside it don't end what one needs: that one goes on, or somebody reports anew.
+	if (state === "blocked") {
+		return author === undefined || goesOn(author);
+	}
 	// Nothing is ready, or done, while somebody is at it.
-	if (state !== "blocked" && working.length > 0) {
+	if (working.length > 0) {
 		return false;
 	}
 	return busy.every((agent) => (agent === author ? goesOn(agent) : wasOn(agent)));

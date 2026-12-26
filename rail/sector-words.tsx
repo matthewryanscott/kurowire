@@ -11,7 +11,11 @@ import styles from "./rail.module.css";
 import { type Doer, type Story, storyOf } from "./story.ts";
 
 /** Who is in `sector`, and what goes on there: rendered again only when that changes. */
-function useStory({ id: sector, report }: Sector): { readonly doers: readonly Doer[]; readonly story: Story } {
+function useStory({ id: sector, report }: Sector): {
+	readonly doers: readonly Doer[];
+	readonly story: Story;
+	readonly known: boolean;
+} {
 	const { data, statuses } = useKurowire();
 	// As one text, which is the same while nothing of it changed.
 	const said = useSyncExternalStore(
@@ -21,10 +25,11 @@ function useStory({ id: sector, report }: Sector): { readonly doers: readonly Do
 				.filter((agent) => agent.sector === sector)
 				.map(({ id, name }): Doer => {
 					const { answeredAt, touchedAt } = statuses.of(id);
-					const task = taskOf(data.tasks, id)?.title ?? "";
+					const task = taskOf({ data, statuses }, id)?.title ?? "";
 					return { id, name, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
 				});
-			return JSON.stringify({ doers, story: storyOf(report, doers, data.tasks) });
+			const known = doers.every(({ id }) => statuses.knows(id));
+			return JSON.stringify({ doers, known, story: storyOf(report, doers, data.tasks) });
 		}, [data, statuses, sector, report]),
 	);
 	return useMemo(() => JSON.parse(said) as ReturnType<typeof useStory>, [said]);
@@ -33,29 +38,35 @@ function useStory({ id: sector, report }: Sector): { readonly doers: readonly Do
 /** How long what went on stands after its end: a run that follows on the next begins within that. */
 const LINGERS = 1500;
 
-/** `story`, but for a moment longer what it was while somebody worked: so the list doesn't flicker between two runs. */
-function useLingering(story: Story): Story {
-	const [shown, setShown] = useState(story);
+/**
+ * `story`, but for a moment longer what it was while somebody worked: so the list doesn't flicker between two runs. Not
+ * once one of `doers` came or left: what went on may be that one's.
+ */
+function useLingering(story: Story, doers: readonly Doer[]): Story {
+	const who = doers.map(({ id }) => id).join(" ");
+	const [{ shown, by }, setShown] = useState({ shown: story, by: who });
 	useEffect(() => {
-		const wait = setTimeout(() => setShown(story), shown.working && !story.working ? LINGERS : 0);
+		const wait = setTimeout(() => setShown({ shown: story, by: who }), shown.working && !story.working ? LINGERS : 0);
 		return () => clearTimeout(wait);
-	}, [story, shown]);
-	return shown.working && !story.working && story.needs === 0 ? shown : story;
+	}, [story, shown, who]);
+	return by === who && shown.working && !story.working && story.needs === 0 ? shown : story;
 }
 
 const Ring = () => <span aria-hidden="true" className={`${glances.spinner} ${styles.ring}`} data-kurowire-ring="" />;
 
 /** In a folded list: whether anybody there works, and whether something asks for a look. */
 export function SectorMarks({ sector }: { readonly sector: Sector }) {
-	const { needs, fresh, stands, now, working, waiting } = useLingering(useStory(sector).story);
-	const state = stands ? sector.report?.state : undefined;
+	const { doers, known, story } = useStory(sector);
+	const { needs, fresh, stands, now, working, waiting } = useLingering(story, doers);
+	const state = stands && known ? sector.report?.state : undefined;
+	const blocked = state === "blocked" ? `Blocked: ${sector.report?.text}` : "";
 	const [tone] = [
 		...(needs > 0 || state === "blocked" ? ["needs"] : []),
 		...(fresh > 0 || state === "review" || state === "done" ? ["answered"] : []),
 		...(waiting && !working ? ["waiting"] : []),
 	];
 	return (
-		<span className={styles.marks} title={now}>
+		<span className={styles.marks} title={[blocked, now].filter((words) => words !== "").join(" · ")}>
 			{tone === undefined ? null : <StatusDot tone={tone} />}
 			{working ? <Ring /> : null}
 		</span>
@@ -69,7 +80,7 @@ const DOTS = 12;
 export function SectorWords({ sector, naming }: { readonly sector: Sector; readonly naming: boolean }) {
 	const { git } = useKurowire();
 	const { id, kind } = sector;
-	const { doers, story } = useStory(sector);
+	const { doers, known, story } = useStory(sector);
 	const { needs, fresh } = story;
 	return (
 		<span className={styles.sectorWords}>
@@ -78,7 +89,7 @@ export function SectorWords({ sector, naming }: { readonly sector: Sector; reado
 				{needs > 0 ? <b data-tone="needs">{needs}</b> : null}
 				{needs === 0 && fresh > 0 ? <b data-tone="answered">{fresh}</b> : null}
 			</span>
-			<Goings empty={doers.length === 0} sector={sector} story={story} />
+			<Goings doers={doers} known={known} sector={sector} story={story} />
 			<span className={styles.sectorFoot}>
 				<span className={styles.dots}>
 					{doers.slice(0, DOTS).map((agent) => (
@@ -104,18 +115,24 @@ export function SectorWords({ sector, naming }: { readonly sector: Sector; reado
 function Goings({
 	sector: { state, report },
 	story,
-	empty,
+	doers,
+	known,
 }: {
 	readonly sector: Sector;
 	readonly story: Story;
-	readonly empty: boolean;
+	readonly doers: readonly Doer[];
+	/** Whether all their sessions said how they stand: until then the page doesn't know what is true. */
+	readonly known: boolean;
 }) {
-	const shown = useLingering(story);
+	const shown = useLingering(story, doers);
 	if (state !== "ready") {
 		return <span className={styles.report}>{state === "preparing" ? "Preparing its folder…" : "Closing…"}</span>;
 	}
 	if (report === null) {
-		return empty ? null : <Now story={shown} />;
+		return doers.length === 0 ? null : <Now story={shown} />;
+	}
+	if (!known) {
+		return <span className={styles.goings} />;
 	}
 	const { working, needs, stands } = shown;
 	const alone = stands && report.state !== "working" && !working && needs === 0;
