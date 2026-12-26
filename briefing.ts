@@ -186,7 +186,7 @@ function rolesText({ roles }: Desk): string {
 		return those.length === 0 ? [] : [`- ${where}: ${those.join(", ")}`];
 	});
 	return [
-		"Roles there are. An agent you spawn with one by its name gets its brief, as a copy of its own:",
+		"Roles there are. An agent you spawn with one by its name gets what it says, as a copy of its own:",
 		...lines,
 	].join("\n");
 }

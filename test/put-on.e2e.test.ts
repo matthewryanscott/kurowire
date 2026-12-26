@@ -298,7 +298,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.there(submit("put-on"));
 			// The grid is the one it was begun on.
 			assert.equal(await h.has("[data-kurowire-which]"), false);
-			await h.fill(field("role"), "Critic");
+			await h.role("Critic");
 			await h.key("Enter");
 			await h.gone(PUT_ON);
 			await h.see(inView("Solo"));
@@ -319,7 +319,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 					await opened();
 					// What it was opened from gives the focus back a moment later.
 					await nap(500);
-					assert.equal(await h.js("document.activeElement.dataset.kurowireField"), "name");
+					assert.equal(await h.js("document.activeElement.dataset.kurowireField"), "role");
 					await h.key("Escape");
 					await h.gone(PUT_ON);
 				}
