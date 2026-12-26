@@ -75,6 +75,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   Ctrl/⌘ and scroll, or pinch, to zoom.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
+- **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An
+  agent that gave part of it to others is done once it has read their answers. Tasks that pile up while it works are read
+  together, and get one answer. Whoever gave a task also hears when the agent was stopped, or its run failed.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.

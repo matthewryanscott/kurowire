@@ -291,9 +291,12 @@ export async function world(
 	};
 }
 
-export async function kurowireServer(): Promise<{ t: TestServer; close: () => Promise<void> }> {
+/** `provider`: another scripted one than Pi's own (`modelsNamed`). */
+export async function kurowireServer(provider?: string): Promise<{ t: TestServer; close: () => Promise<void> }> {
 	const plugin = await pluginCopy();
-	const t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER], idleMs: 60_000 }, context);
+	const given =
+		provider === undefined ? { plugins: [plugin, TEST_MODEL_PROVIDER] } : { plugins: [plugin], shipped: [provider] };
+	const t = await testServer({ ...given, idleMs: 60_000 }, context);
 	return {
 		t,
 		close: async () => {

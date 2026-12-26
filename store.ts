@@ -3,12 +3,14 @@
 // both hold. Nothing here checks a caller: the grid's methods do.
 
 import {
+	and,
 	arr,
 	bool,
 	EpochMs,
 	eq,
 	evolveTable,
 	forbidden,
+	gte,
 	int,
 	json,
 	method,
@@ -16,6 +18,7 @@ import {
 	obj,
 	queries,
 	query,
+	SessionId,
 	type Static,
 	str,
 	ThingId,
@@ -35,6 +38,9 @@ export const TASKS_SHOWN = 200;
 
 const BoardRow = obj({ grid: ThingId, place: WorkspaceId, revision: int(), board: Board });
 const TaskRow = obj({ grid: ThingId, delivered: bool(), task: Task });
+/** Who gave a task to whom and when, without its words. */
+const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, batch: union([str(), nul()]) });
+export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
 const WITH = { cards: 3, limits: 4, scopes: 5 };
@@ -148,6 +154,7 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		boards: queries(BoardRow, { one: obj({ grid: ThingId }), all: obj({}) }),
 		globals: queries(GlobalRow, { all: obj({}) }),
 		tasks: queries(TaskRow, { live: obj({}), of: obj({ grid: ThingId }) }),
+		given: queries(GivenRow, { since: obj({ grid: ThingId, at: EpochMs }) }),
 		traffic: queries(Traffic, { of: obj({ grid: ThingId }) }),
 		start: method(obj({ grid: ThingId, place: WorkspaceId, at: EpochMs })),
 		/** Fills grid `grid`, made for it, with `whole`; one somebody changed since stays as it is. */
@@ -213,6 +220,19 @@ export function serveStore(host: PluginHost): void {
 						query(Tasks)
 							.where((row) => eq(row.grid, grid))
 							.orderBy((row) => row.at, "desc"),
+				},
+			),
+			given: self.queries(
+				tasks,
+				{
+					map: ({ task: { id, from, to, at, batch } }) => ({ id, from, to, at, batch }),
+					reads: ["task"],
+				},
+				{
+					since: ({ grid, at }: { grid: ThingId; at: EpochMs }) =>
+						query(Tasks)
+							.where((row) => and(eq(row.grid, grid), gte(row.at, at)))
+							.orderBy((row) => row.at, "asc"),
 				},
 			),
 			traffic: self.queries(

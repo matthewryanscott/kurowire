@@ -9,6 +9,7 @@ import {
 	editor,
 	int,
 	KindName,
+	lit,
 	method,
 	nul,
 	num,
@@ -425,7 +426,15 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	},
 });
 
-/** What waits to be read in a session, for the server alone (`queue.ts`). */
+/** How something said to an agent stands with it (`Stand` in `board/answers.ts`). */
+const StandNow = union([
+	obj({ kind: lit("waits") }),
+	obj({ kind: lit("left"), reason: str() }),
+	obj({ kind: lit("ended"), reason: str(), read: bool() }),
+	obj({ kind: lit("answered"), at: num(), words: str(), entry: int(), next: union([num(), nul()]) }),
+]);
+
+/** What waits to be read in a session, and what came of what was, for the server alone (`queue.ts`). */
 export const Queue = kurowirePlugin.remote("queue", {
 	version: 1,
 	params: { session: SessionId },
@@ -434,5 +443,7 @@ export const Queue = kurowirePlugin.remote("queue", {
 	methods: {
 		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
 		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
+		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},
 });
