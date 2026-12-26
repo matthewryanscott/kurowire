@@ -75,7 +75,7 @@ export const crewTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("roster"),
 		description:
-			"Lists every agent you reach, with its role, sector, cell and whether an uplink joins you, and every sector.",
+			"Lists every agent you reach, with its role, sector, cell and whether an uplink joins you, and every sector, with what was last reported there.",
 		parameters: obj({}),
 		answers: obj({
 			agents: arr(obj({ name: str(), role: str(), operator: bool(), sector: str(), cell: str(), linked: bool() })),
