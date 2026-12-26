@@ -4,7 +4,6 @@
 import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@earendil-works/pi-roam/v1";
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import { markOf } from "./board/answers.ts";
 import { agentOf, type Board } from "./board.ts";
 import { Queue } from "./contract.ts";
 import { inTurn } from "./lists.ts";
@@ -96,7 +95,7 @@ export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Ro
 }
 
 /** What the taker of `task` reads. */
-const taskText = (task: Task) => `${markOf(task.id)} ${task.title}\n\n${task.details}`;
+const taskText = (task: Task) => `[Task ${task.id}] ${task.title}\n\n${task.details}`;
 
 /** Gives `task` to its taker once that does nothing else; what came of it (`say` in `contract.ts`). */
 export const hand = (task: Task, from: Agent | undefined, wakes: boolean, root: Root) =>
@@ -153,10 +152,7 @@ export const ended = (task: Task, state: End, result: string): Task => ({
 export async function callOff(task: Task, root: Root): Promise<void> {
 	const queue = await queueOf(task.to, root);
 	const { task: request, off } = requestsOf(task);
-	if (
-		(await queue.withdraw({ mark: markOf(task.id) }, root)) ||
-		(await queue.stands({ requests: [request] }, root)).length === 0
-	) {
+	if ((await queue.withdraw({ request }, root)) || (await queue.stands({ requests: [request] }, root)).length === 0) {
 		return;
 	}
 	// Said by Kurowire: from who gave the task it would be theirs.

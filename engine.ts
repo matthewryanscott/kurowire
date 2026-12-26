@@ -166,8 +166,12 @@ class Engine {
 		// One that rests isn't asked again and again: that would keep its worker awake.
 		if (this.#quiet.get(session) !== news) {
 			this.#quiet.delete(session);
-			await goOn(session, has, { isThere: run !== undefined, stoppedAt: this.#stopped.get(session) }, root);
-			this.#quiet.set(session, news);
+			const how = { isThere: run !== undefined, stoppedAt: this.#stopped.get(session) };
+			const isAtOne = await goOn(session, has, how, root);
+			// What it does itself is news once it is over; what a subagent does for it need not be.
+			if (!isAtOne || run?.state === "working") {
+				this.#quiet.set(session, news);
+			}
 		}
 	}
 

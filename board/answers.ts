@@ -6,9 +6,6 @@ import type { Task } from "../shapes.ts";
 export const waitsOn = <T extends Pick<Task, "from">>(open: readonly T[], session: string): readonly T[] =>
 	open.filter((task) => task.from === session);
 
-/** What marks a task's input in a transcript. */
-export const markOf = (id: string) => `[Task ${id}]`;
-
 /** From when to when what an agent gave on was for one thing it was told; `null`: it has read nothing else since. */
 export interface Span {
 	readonly from: number;
@@ -31,10 +28,11 @@ export type Stand =
 			readonly entry: number;
 	  };
 
-/** What a task came to so far: as its input stands, or as what its helpers' answers led to does. */
-export type Came = Stand | { readonly kind: "unplaced" };
-
-const WAITS: Stand = { kind: "waits" };
+/**
+ * What a task came to so far: as its input stands, or as what its helpers' answers led to does. `waits`: its taker isn't
+ * through with something it was told. `out`: it is, but a helper's answer hasn't reached it.
+ */
+export type Came = Stand | { readonly kind: "unplaced" | "out" };
 
 /**
  * How all stands that belongs to a task whose own input stands as `own`: that, and the answers of the tasks its taker gave
@@ -45,16 +43,16 @@ function partsOf<G extends { readonly at: number }>(
 	own: Stand,
 	given: readonly G[],
 	back: (part: G) => Stand | undefined,
-): Stand[] {
+): Came[] {
 	const parts = new Set<G>();
-	const all = [own];
+	const all: Came[] = [own];
 	// It grows while it is read.
 	for (const run of all) {
 		if (run.kind === "answered") {
 			const isIn = ({ at }: G) => run.spans.some(({ from, to }) => at >= from && (to === null || at < to));
 			for (const part of given.filter((one) => !parts.has(one) && isIn(one))) {
 				parts.add(part);
-				all.push(back(part) ?? WAITS);
+				all.push(back(part) ?? { kind: "out" });
 			}
 		}
 	}
@@ -80,5 +78,9 @@ export function cameTo<G extends { readonly at: number }>(
 		return over === own ? own : { kind: "ended", reason: over.reason, read: true };
 	}
 	const answers = all.filter((one) => one.kind === "answered");
-	return answers.length < all.length ? WAITS : answers.reduce((last, one) => (one.entry > last.entry ? one : last));
+	return (
+		all.find(({ kind }) => kind === "waits") ??
+		all.find(({ kind }) => kind === "out") ??
+		answers.reduce((last, one) => (one.entry > last.entry ? one : last))
+	);
 }

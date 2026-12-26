@@ -5,7 +5,7 @@
 // to an agent in a run of its own, and so is an answer it waits for, unless it was given in the run that goes on.
 
 import { type EpochMs, reportError, type SessionId, type ThingId } from "@earendil-works/pi-roam/v1";
-import { type Came, cameTo, markOf, type Stand } from "../board/answers.ts";
+import { type Came, cameTo, type Stand } from "../board/answers.ts";
 import { agentOf, type Board } from "../board.ts";
 import { Queue } from "../contract.ts";
 import { bringBack, callOff, type End, ended, hand, requestsOf } from "../deliver.ts";
@@ -78,8 +78,11 @@ interface How {
 	readonly stoppedAt: EpochMs | undefined;
 }
 
-/** Tells `session` what is there for it, ends the tasks it has answered, or won't, and gives it the next. */
-export async function goOn(session: SessionId, has: Has, { isThere, stoppedAt }: How, root: Root): Promise<void> {
+/**
+ * Tells `session` what is there for it, ends the tasks it has answered, or won't, and gives it the next. Whether it does
+ * something with them now: a subagent may, while the agent itself rests, and nothing says when that is over.
+ */
+export async function goOn(session: SessionId, has: Has, { isThere, stoppedAt }: How, root: Root): Promise<boolean> {
 	const there = await stillOn(has.tasks, isThere, root);
 	const isNew = (at: EpochMs | null) => stoppedAt === undefined || (at ?? 0) > stoppedAt;
 	/** Answers it won't read, as a person stopped it. They stay, for when it works again. */
@@ -97,16 +100,17 @@ export async function goOn(session: SessionId, has: Has, { isThere, stoppedAt }:
 			}
 		}
 	});
-	const waiting = await endThose(there, kept, root);
+	const { waiting, isAtOne } = await endThose(there, kept, root);
 	for (const one of waiting) {
 		// biome-ignore lint/performance/noAwaitInLoops: the next one is given once this one isn't.
 		if (!(await wasRefused(one, isNew(one.task.at), root))) {
-			return;
+			return true;
 		}
 	}
+	return isAtOne;
 }
 
-/** Gives the taker of `one` that task, if it does nothing else; whether it was stopped and won't have it. */
+/** Gives the taker of `one` that task, if it does nothing else; whether that is over without. */
 async function wasRefused({ grid, board, task }: OnBoard, wakes: boolean, root: Root): Promise<boolean> {
 	const from = agentOf(board, task.from);
 	const said = await hand(task, from, wakes, root);
@@ -167,10 +171,17 @@ export async function endTasksOf(session: SessionId, root: Root): Promise<void> 
 	await stillOn(onBoards, isThere, root);
 }
 
-/** Ends those of `tasks`, all of one taker, that it has answered, or won't; those it hasn't been given. */
-async function endThose(tasks: readonly OnBoard[], kept: ReadonlySet<string>, root: Root): Promise<readonly OnBoard[]> {
+/**
+ * Ends those of `tasks`, all of one taker, that it has answered, or won't. Those it hasn't been given, and whether it isn't
+ * through with something it was told for one of the others.
+ */
+async function endThose(
+	tasks: readonly OnBoard[],
+	kept: ReadonlySet<string>,
+	root: Root,
+): Promise<{ readonly waiting: readonly OnBoard[]; readonly isAtOne: boolean }> {
 	if (tasks.length === 0) {
-		return [];
+		return { waiting: [], isAtOne: false };
 	}
 	const all = await allCome(tasks, kept, root);
 	const cameOf = ({ task }: OnBoard) => sure(all.get(task.id));
@@ -182,11 +193,14 @@ async function endThose(tasks: readonly OnBoard[], kept: ReadonlySet<string>, ro
 			await end(one.task, endOf(came.reason, came.read), root);
 		} else if (came.kind === "left") {
 			// Of before tasks were given one at a time. Taken out first: whoever gave it may give it again.
-			await (await root.get(Queue, { session: one.task.to })).withdraw({ mark: markOf(one.task.id) }, root);
+			await (await root.get(Queue, { session: one.task.to })).withdraw({ request: requestsOf(one.task).task }, root);
 			await end(one.task, endOf(came.reason, false), root);
 		}
 	});
-	return tasks.filter((one) => cameOf(one).kind === "unplaced");
+	return {
+		waiting: tasks.filter((one) => cameOf(one).kind === "unplaced"),
+		isAtOne: tasks.some((one) => cameOf(one).kind === "waits"),
+	};
 }
 
 /** Whether `task` is open now: it may have been taken back while it was looked at. */

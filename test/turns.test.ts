@@ -140,6 +140,22 @@ describe("a task", () => {
 		assert.match(await w.spoken(bob), /Waiting for my subagent.*First is 7.*\] Second.*Second is 42/su);
 	});
 
+	it("is answered though its agent stopped its subagent itself, which then reports nothing", async () => {
+		const lead = await w.add(
+			"Lead",
+			[assign([task("Bob", "First"), task("Bob", "Second")]), "Asked.", "Noted.", "Noted."],
+			operator,
+		);
+		const stops = `
+			try { await tools.pi__subagents__tools__spawn({ name: "side", task: "go" }); } catch { return await tools.bash({ command: "sleep 60" }); }
+			await tools.bash({ command: "sleep 2" });
+			return await tools.pi__subagents__tools__stop({ name: "side" });`;
+		await w.add("Bob", [script(stops), "First is 7.", "Second is 42."]);
+		await w.tell(lead, "Go");
+		assert.equal((await over("First")).result, "First is 7.");
+		assert.equal((await over("Second")).result, "Second is 42.");
+	});
+
 	it("that waits for another agent lets its own rest: nothing keeps it awake", async () => {
 		const own = await kurowireServer({ idleMs: 2000 });
 		const mine = await world(own.t);

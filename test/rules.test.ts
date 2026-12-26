@@ -143,7 +143,7 @@ describe("a task's answer", () => {
 	});
 	it("is the one given once all its helpers' answers were read, theirs too", () => {
 		const asked = run(1, "asked Bob", 10);
-		assert.equal(words(came(asked, [[2, undefined]])), "waits");
+		assert.equal(words(came(asked, [[2, undefined]])), "out");
 		assert.equal(words(came(asked, [[2, { kind: "waits" }]])), "waits");
 		assert.equal(words(came(asked, [[2, run(20, "all done")]])), "all done");
 		// Read in another order than given, and one leads to another.

@@ -548,8 +548,8 @@ export const Queue = kurowirePlugin.remote("queue", {
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
 	methods: {
-		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
-		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/** Takes what was said under `request` out before its agent reads it; `false`: it isn't there, or was read. */
+		withdraw: method(obj({ request: str() }), bool()),
 		/**
 		 * Ends the run that began with entry `first`, if that is what goes on, and nothing else: what waits is read next,
 		 * after `note`. Whether it did.
