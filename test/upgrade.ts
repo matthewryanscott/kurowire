@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
+	type FolderPath,
 	ThingsList,
 	until,
 	Workspace,
@@ -17,6 +18,7 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
@@ -99,6 +101,31 @@ const solo = await old.host.root(async (root) => {
 	await makeThing(things, GridThen, { workspace, name: "Inside", input: {}, by }, root);
 	return workspace;
 }, context);
+// And a project in Pi's Archive, whose grid can't be brought over until it is back.
+const [away, eve] = await old.host
+	.root(async (root) => {
+		const things = await root.get(Things, {});
+		const by = { kind: "person", person: w.owner.person } as const;
+		const input = { folder: plugin as FolderPath };
+		const { workspace } = await makeWorkspace(things, Project, { workspace: w.pi, name: "Away", input, by }, root);
+		const { thing } = await makeThing(things, GridThen, { workspace, name: "Put away", input: {}, by }, root);
+		return [workspace, thing] as const;
+	}, context)
+	.then(async ([workspace, thing]) => {
+		const person = await old.client(w.owner, context);
+		const { id } = await person.root(async (root) => {
+			const grid = await root.get(GridThen.contract, { workspace, thing: thing as never });
+			return sure(withTicks(grid, "edit")).addAgent({ name: "Eve" }, root);
+		}, context);
+		return [workspace, id] as const;
+	});
+/** Puts that project in the archive of server `on`, or brings it back. */
+const putAway = (on: TestServer, archived: boolean) =>
+	on.host.root(async (root) => {
+		const place = sure(withTicks(await root.get(Workspace, { workspace: w.pi }), "move"));
+		await place.archiveWorkspace({ workspace: away, archived }, root);
+	}, context);
+await putAway(old, true);
 /** Who sees the note: whoever is linked to it, before a note said so itself (0.12), and as it was since. */
 const scope = await w.as(async ({ read }, ctx) => {
 	const [note] = await until(read.pins, (all) => all.length === 1, within("the note, then", ctx));
@@ -222,9 +249,17 @@ await server.host.root(
 	context,
 );
 await grids(0);
+await putAway(server, false);
 server = await server.restart(context);
 await nap(1500);
 await grids(0);
+// The one that was put away comes over once it is back, with who was on it.
+await server.host.root(async (root) => {
+	const [back] = await listed(GridKind.name, away, 1, root);
+	const { read } = await gridAs(root, away, sure(back).thing as never);
+	const [agent] = await until(read.agents, (all) => all.length === 1, within("Eve", root));
+	assert.deepEqual([sure(agent).id, sure(agent).name], [eve, "Eve"]);
+}, context);
 
 console.log(was === is ? "All of it is there" : `All of it came over from ${was}`);
 await server.close(context);
