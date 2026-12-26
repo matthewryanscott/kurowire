@@ -14,7 +14,10 @@ export interface Step {
 	readonly redo: () => Promise<unknown>;
 	/** What is asked before it is taken back, or done again: `undefined` while nothing under way is touched by it. */
 	readonly asks?: { readonly undo?: Ask; readonly redo?: Ask };
+	/** Whether nothing would come of that any more: it is passed over then. */
+	readonly isOver?: (way: Way) => boolean;
 }
+type Way = "undo" | "redo";
 /** Of agents off the grid the page has to find out first. */
 type Ask = () => Question | undefined | Promise<Question | undefined>;
 
@@ -62,12 +65,16 @@ export class UndoStack extends Signal {
 	canUndo(step: Step): boolean {
 		const at = this.#done.findLastIndex((each) => each.step === step);
 		const on = new Set([...step.on(), ...(step.needs ?? [])]);
-		return at >= 0 && !this.#done.slice(at + 1).some((later) => later.step.on().some((id) => on.has(id)));
+		return (
+			at >= 0 &&
+			step.isOver?.("undo") !== true &&
+			!this.#done.slice(at + 1).some((later) => later.step.on().some((id) => on.has(id)))
+		);
 	}
 
 	/** What the next undo takes back, and the next redo does again. */
-	next(way: "undo" | "redo"): Step | undefined {
-		return (way === "undo" ? this.#done : this.#undone).at(-1)?.step;
+	next(way: Way): Step | undefined {
+		return (way === "undo" ? this.#done : this.#undone).findLast(({ step }) => step.isOver?.(way) !== true)?.step;
 	}
 
 	/**

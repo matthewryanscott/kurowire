@@ -7,6 +7,7 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - `note-add` a new one, written in place.
 - `note-read` given to agents and cells by an uplink.
 - `note-scope` visible to linked agents, to the grid or, as a global note, to every project.
+- `note-size` as large as its text needs, until somebody sizes it.
 - `note-off` off the grid, still in the project.
 - `thing-add` what the project has already.
 
@@ -25,6 +26,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Add and write.** Run `verify prove "adds a note, and one writes in it"`. The document holds the words.
+- **Its size.** Run `verify prove "is as large as what is written in it, whatever that is, and scrolls once that is long"`. All of the text shows, with little room left. Run `verify prove "add a note as large as its text, which grows as agents write more, until somebody sizes it"`. Its size on the grid. The rules: `verify prove "is what its text needs, by its lines, headings, lists, tables and code"`, `verify prove "gets wider for a table or for code, and for text only once it is long"`, `verify prove "gives a line that ends where it says so a line of its own, and capitals and diagrams the room they take"`, `verify prove "takes no time, whatever is in a line"`, `verify prove "ends where a note would get larger than a card one looks at, and scrolls"`, `verify prove "gets larger as far as nothing stands beside it or below"`, `verify prove "stays what it was on a grid from before"`.
 - **Large.** Run `verify prove "adds a note from the dock, opens it large and closes it"`. The whole document.
 - **The document itself.** Run `verify prove "goes to the document itself, and comes back"`. The address is the document's.
 - **Off and on.** Run `verify prove "takes a note off the grid, not out of the project, and puts it back from what is here"`. The same document is back.
@@ -39,4 +41,5 @@ Preconditions:
 
 ## Gotchas
 
+- A note's size is worked out from its Markdown, not measured. When an update of Pi draws documents with other sizes, the page test says so: the numbers are at the top of `board/note-size.ts`.
 - A note's editor is in a shadow root: `document.activeElement` is its host, and the host takes no focus itself.

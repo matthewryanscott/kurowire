@@ -63,6 +63,10 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 type Focusable = HTMLElement | SVGElement;
 const isFocusable = (one: unknown): one is Focusable => one instanceof HTMLElement || one instanceof SVGElement;
 
+/** The card whose composer `field` is; `undefined`: it is none. */
+const composerCard = (field: Element): string | undefined =>
+	field.closest("[data-composer-field]")?.closest<HTMLElement>("[data-kurowire-card]")?.dataset.kurowireCard;
+
 /** How soon after a press or a key in its card a composer may take the focus: it was meant for it. */
 const MEANT = 600;
 
@@ -91,6 +95,18 @@ class FocusKeeper {
 		this.#intent = intent;
 	}
 
+	/**
+	 * Hears first that something loses the focus. A menu would close on that, though it has the focus back at once: so
+	 * nobody is told where a composer only takes it for itself.
+	 */
+	readonly onLeave = (event: FocusEvent): void => {
+		const { relatedTarget: field } = event;
+		if (!this.#restoring && field instanceof Element && this.#isTaking(field)) {
+			this.onBlur(event);
+			event.stopPropagation();
+		}
+	};
+
 	readonly onBlur = (event: FocusEvent): void => this.#keepCaret(event.composedPath()[0]);
 	readonly onSelection = (): void => this.#keepCaret(focused());
 
@@ -99,17 +115,20 @@ class FocusKeeper {
 		if (this.#restoring || !(field instanceof Element)) {
 			return;
 		}
-		const card = field.closest("[data-composer-field]")?.closest<HTMLElement>("[data-kurowire-card]") ?? null;
-		if (card === null) {
+		if (composerCard(field) === undefined) {
 			const [inner] = event.composedPath();
 			this.#inner = isFocusable(inner) ? inner : undefined;
-			return;
-		}
-		const { at, card: meant } = this.#intent.current;
-		if (performance.now() - at >= MEANT || meant !== card.dataset.kurowireCard) {
+		} else if (this.#isTaking(field)) {
 			this.#giveBack(field, before);
 		}
 	};
+
+	/** Whether `field` is a composer the person didn't mean. */
+	#isTaking(field: Element): boolean {
+		const card = composerCard(field);
+		const { at, card: meant } = this.#intent.current;
+		return card !== undefined && (performance.now() - at >= MEANT || meant !== card);
+	}
 
 	#keepCaret(field: EventTarget | null | undefined): void {
 		if (!this.#restoring && field instanceof Element) {
@@ -154,10 +173,13 @@ export function useKeptFocus(root: RefObject<HTMLElement | null>, { stage, inten
 		element.addEventListener("focusin", keeper.onFocus);
 		element.addEventListener("focusout", keeper.onBlur);
 		document.addEventListener("selectionchange", keeper.onSelection);
+		// Menus and dialogs are beside the grid on the page.
+		document.addEventListener("focusout", keeper.onLeave, true);
 		return () => {
 			element.removeEventListener("focusin", keeper.onFocus);
 			element.removeEventListener("focusout", keeper.onBlur);
 			document.removeEventListener("selectionchange", keeper.onSelection);
+			document.removeEventListener("focusout", keeper.onLeave, true);
 		};
 	}, [root, stage, intent]);
 }

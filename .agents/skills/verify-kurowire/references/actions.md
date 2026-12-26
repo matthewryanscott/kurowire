@@ -45,6 +45,7 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Uplink, cut an uplink | A drag, `L`, its card, its menu, a cell's notes | `grid/steps.ts edit.link` `grid/steps.ts edit.unlink` |
 | Group into a cell, dissolve one, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.dissolveCell` ×2 `grid/cell-steps.ts edit.updateAgent` ×4 `grid/cell-steps.ts edit.putBack` ×2 |
 | Move, resize, tidy up | Drags, arrows, `⇧T` | `grid/steps.ts edit.place` |
+| Take back what an operator arranged, or do it again | Undo beside "Boss arranged cards in Core", ⌘Z, ⇧⌘Z | `grid/arranged.ts edit.place`. Each message takes back its own; a card somebody moved since stays where it is, and one of which nothing stands any more is passed over. Proven by `verify prove "says that it arranged something, which one takes back and does again as one's own"`, `verify prove "says so of what it arranged while nobody looked, once somebody does"` |
 | Who sees a note, on this grid | Its tag | `grid/steps.ts edit.setScope` |
 
 ## Is done at once, and changed back by hand
@@ -57,6 +58,16 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Run a daemon now | Daemons | `dialogs/daemons.tsx edit.runDaemon` | It is what it says: one prompt, as if one wrote it |
 | Rename a cell or a sector | A double click, the menu | `cells/head.tsx edit.updateCell` `rail/sector-row.tsx edit.updateSector` | Named back |
 
+## Changes only what one sees
+
+Nothing on the grid, for nobody else: no call, and so none that is held to this list.
+
+| Action | From | What it does |
+| --- | --- | --- |
+| Show | Beside "Boss wants to show you Ann" | Goes there, and closes the card one had open large. What one was writing stays, and what one types next goes there: `verify prove "only offers it to somebody who writes, whose words and caret stay"` |
+| Back | Beside "Boss moved your view to Ann", `⇧B` | Goes back to where one looked, folds the crews again that were unfolded for it, and says so where that sector is closed: `verify prove "brings one back as it was: its crew folded, not from a sector one went to oneself, nor to one that is closed"` |
+| A sector's row | The list | Shows the sector; the one that is shown comes back to its cards: `verify prove "leaves no one looking at an empty place"` |
+
 ## A form filled in first
 
 Its button does what it says, and nothing before that.
@@ -67,6 +78,6 @@ Its button does what it says, and nothing before that.
 - A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
 - What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
 - A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
-- What a question says of folders: `dialogs/ends.tsx edit.foldersAfter`. It changes nothing.
+- What a question says of folders and of tasks: `dialogs/ends.tsx edit.foldersAfter` `dialogs/ends.tsx edit.endedByStop`. Neither changes anything.
 - A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
 - Another thing the project has already: `dialogs/existing.tsx edit.pin`.

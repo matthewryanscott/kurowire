@@ -36,8 +36,15 @@ export const NOTE_MAX = 50_000;
 export const Name = str({ min: 1, max: NAME_MAX });
 export const Brief = str({ max: BRIEF_MAX });
 export const Words = str({ min: 1, max: 50_000 });
-export const Coordinate = num({ min: -1_000_000, max: 1_000_000 });
-export const Extent = num({ min: 40, max: 10_000 });
+/** How far from its origin things may stand on a grid. */
+export const EDGE = 1_000_000;
+export const Coordinate = num({ min: -EDGE, max: EDGE });
+const LARGEST = 10_000;
+export const Extent = num({ min: 40, max: LARGEST });
+/** The smallest a card is made, by a person and by an operator: less, and nothing on it can be read. */
+export const SMALLEST = { w: 300, h: 220 };
+export const Width = num({ min: SMALLEST.w, max: LARGEST });
+export const Height = num({ min: SMALLEST.h, max: LARGEST });
 /** An id the grid gives: a pin's, a cell's, a sector's, a daemon's. */
 export const Id = str({ min: 1, max: 80 });
 
@@ -85,7 +92,7 @@ export const NoteScope = oneOf("linked", "grid", "global");
 export type NoteScope = Static<typeof NoteScope>;
 
 /** A thing of the project shown on the grid: a note (a document), a board, a widget. */
-export const Pin = obj({
+const PIN_V1 = {
 	id: Id,
 	thing: ThingId,
 	kind: KindName,
@@ -93,6 +100,13 @@ export const Pin = obj({
 	sector: Id,
 	scope: NoteScope,
 	...BOX,
+};
+/** As grids had it before a note grew by itself. */
+export const PinV1 = obj(PIN_V1);
+export const Pin = obj({
+	...PIN_V1,
+	/** Whether it gets larger as agents write more in it: nobody has said how large it is to be. */
+	grows: bool(),
 });
 export type Pin = Static<typeof Pin>;
 
@@ -109,6 +123,99 @@ export const SHOWN_KINDS: Readonly<Record<string, readonly string[]>> = {
 /** A global note, on this grid or not. */
 export const GlobalNote = obj({ thing: ThingId, kind: KindName, name: str() });
 export type GlobalNote = Static<typeof GlobalNote>;
+
+/** Next to what something is put, by its id, on which side of it, and how far off. */
+export const Beside = obj({
+	id: str(),
+	side: oneOf("right", "left", "below", "above"),
+	gap: opt(num({ min: 0, max: 5000 })),
+});
+export type Beside = Static<typeof Beside>;
+
+/** What an operator does with what stands on the grid. An agent in a cell has no place of its own: the cell has. */
+export const Arrangement = union([
+	/** One after the other. What is left out stays as it is; a cell is as large as what is in it. */
+	obj({
+		kind: lit("place"),
+		items: arr(
+			obj({
+				id: str(),
+				x: opt(Coordinate),
+				y: opt(Coordinate),
+				beside: opt(Beside),
+				w: opt(Width),
+				h: opt(Height),
+			}),
+			{ min: 1, max: 500 },
+		),
+	}),
+	/** In this order, from the spot given, or from where the first stands. */
+	obj({
+		kind: lit("line"),
+		ids: arr(str(), { min: 1, max: 500 }),
+		as: oneOf("row", "column", "grid"),
+		x: opt(Coordinate),
+		y: opt(Coordinate),
+		gap: opt(num({ min: 0, max: 5000 })),
+	}),
+	obj({ kind: lit("tidy"), sector: Id }),
+]);
+export type Arrangement = Static<typeof Arrangement>;
+
+/** `grows`: a note that grew by itself until it was sized. */
+const Stood = obj({ id: str(), ...BOX, grows: opt(bool()) });
+/** What an operator arranged at one go: where it all stood, and where it put it. A person can take it back. */
+export const Arranged = obj({
+	id: Id,
+	operator: SessionId,
+	by: Name,
+	sector: Id,
+	began: EpochMs,
+	at: EpochMs,
+	from: arr(Stood),
+	to: arr(Stood),
+});
+export type Arranged = Static<typeof Arranged>;
+
+/** Something on the grid as an operator is told of it. `holds`: who is in a cell. */
+export const Standing = obj({
+	id: str(),
+	name: str(),
+	kind: oneOf("agent", "note", "cell"),
+	holds: arr(SessionId),
+	...BOX,
+});
+export type Standing = Static<typeof Standing>;
+
+const SHOWN = {
+	ids: arr(str(), { max: 500 }),
+	spot: opt(obj({ x: Coordinate, y: Coordinate })),
+	zoom: opt(num({ min: 0.1, max: 2 })),
+};
+/** What an operator would have a person look at: these, a spot, or all of a sector; left out: where these are, or its own. */
+export const ShowWish = obj({ sector: opt(Id), ...SHOWN });
+export type ShowWish = Static<typeof ShowWish>;
+/** The same as a page is told it: an agent in a cell is seen there. */
+export const Show = obj({ sector: Id, ...SHOWN });
+export type Show = Static<typeof Show>;
+
+const ASKING = { operator: SessionId, by: Name, show: opt(Show) };
+/** What an operator asks of the people who look at the grid: what they see, and to be shown something else. */
+export const Asking = obj(ASKING);
+/** The same as every page with the grid on it hears it. */
+export const Asked = obj({ id: Id, ...ASKING });
+export type Asked = Static<typeof Asked>;
+
+/** What a page answers: who looks, at what, and whether the view was moved; `why` it wasn't. */
+export const Look = obj({
+	who: str({ max: 200 }),
+	sector: Id,
+	view: obj({ x: num(), y: num(), w: num(), h: num() }),
+	zoom: num(),
+	moved: bool(),
+	why: str({ max: 200 }),
+});
+export type Look = Static<typeof Look>;
 
 /** What a cell is for, as its agents are told it. */
 export const GOAL_MAX = 400;
@@ -308,6 +415,8 @@ export const Protocol = obj({
 			scope: opt(NoteScope),
 			/** The document a global one is: put on a grid it is that one again, as long as it is global. */
 			thing: opt(ThingId),
+			/** Whether it gets larger with its text. */
+			grows: opt(bool()),
 			...BOX,
 		}),
 		{ max: 100 },

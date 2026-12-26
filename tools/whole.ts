@@ -16,8 +16,8 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("overview"),
 		description:
-			"What is on the grid besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes you may open " +
-			"with their `document` ids, daemons with their `id`s, and whom you dismissed and can bring back.",
+			"What is on the grid, in every sector, besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes " +
+			"you may open with their `document` ids, daemons with their `id`s, and whom you dismissed and can bring back. Where they stand is in `layout`.",
 		parameters: obj({}),
 		answers: Overview,
 		replay: "safe",

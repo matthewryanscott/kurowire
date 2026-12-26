@@ -5,25 +5,24 @@ import { DescriptionIcon, useKindIcon } from "@earendil-works/pi-roam/v1/web";
 import { createElement, memo, useState } from "react";
 import { useCollapsed } from "../collapsed.ts";
 import { NotesIcon } from "../icons.tsx";
-import { useStill } from "../kurowire.ts";
+import { useFar, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { Hosted } from "../parts/hosted.tsx";
 import { ScopeMark, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useBox } from "../stores/boxes.ts";
-import { useCamera } from "../stores/camera.ts";
 import { useLive } from "../stores/live.ts";
 import styles from "./cards.module.css";
 import afar from "./pin-card.module.css";
 import { Shell } from "./shell.tsx";
 
 export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin }) {
-	const { boxes, camera, live, mayEdit, workspace } = useStill();
+	const { boxes, live, mayEdit, workspace } = useStill();
 	const { id, kind, name, thing } = pin;
 	const box = useBox(boxes, id);
 	const shows = useLive(live, id);
-	const isFar = useCamera(camera, ({ far }) => far);
+	const isFar = useFar(id);
 	const collapsed = useCollapsed({ id, kind: "pin" });
 	const [piece, setPiece] = useState<readonly string[]>([]);
 	if (box === undefined) {

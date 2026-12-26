@@ -11,8 +11,12 @@ export class BoxStore extends Signal {
 	/** Where every card is now: one list while none changes, so what is worked out from it is worked out once. */
 	#all: readonly Placed[] = [];
 	#dragging: ReadonlySet<string> = new Set();
+	/** A card of another sector that is drawn on, out of sight: it is none of those that stand here. */
+	#aside: Placed | undefined;
 
-	base(boxes: readonly Placed[]): void {
+	base(boxes: readonly Placed[], aside?: Placed): void {
+		const isAside = this.#aside?.id !== aside?.id;
+		this.#aside = aside;
 		const next = new Map<string, Placed>();
 		for (const box of boxes) {
 			const before = this.#base.get(box.id);
@@ -21,7 +25,7 @@ export class BoxStore extends Signal {
 				before !== undefined && same(before, box) ? before : { id: box.id, x: box.x, y: box.y, w: box.w, h: box.h },
 			);
 		}
-		if (next.size === this.#base.size && [...next].every(([id, box]) => this.#base.get(id) === box)) {
+		if (!isAside && next.size === this.#base.size && [...next].every(([id, box]) => this.#base.get(id) === box)) {
 			return;
 		}
 		this.#base = next;
@@ -48,7 +52,7 @@ export class BoxStore extends Signal {
 	}
 
 	of(id: string): Placed | undefined {
-		return this.#over.get(id) ?? this.#base.get(id);
+		return this.#over.get(id) ?? this.#base.get(id) ?? (this.#aside?.id === id ? this.#aside : undefined);
 	}
 
 	all(): readonly Placed[] {

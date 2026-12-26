@@ -45,6 +45,21 @@ describe("a step", () => {
 		await history.undo(gone);
 		assert.ok(history.canUndo(cut));
 	});
+	it("nothing would come of any more is passed over, both ways, and its message has no Undo", async () => {
+		const history = new UndoStack();
+		let over = false;
+		const [ann, bob] = [step("Ann", ["ann"]), step("Bob", ["bob"], { isOver: () => over })];
+		await history.do(ann);
+		await history.do(bob);
+		assert.ok(history.canUndo(bob));
+		over = true;
+		assert.equal(history.canUndo(bob), false);
+		assert.equal(history.next("undo"), ann);
+		over = false;
+		await history.undo(bob);
+		over = true;
+		assert.equal(history.next("redo"), undefined);
+	});
 	it("that is refused twice is let go, and one that only asked first is not", async () => {
 		const history = new UndoStack();
 		const [first, asks, no] = [
@@ -116,6 +131,29 @@ describe("a message", () => {
 		assert.deepEqual(texts(store), ["", "D"]);
 		store.hold(undefined);
 		assert.deepEqual(texts(store), ["", "D"]);
+	});
+	it("stays until it is closed where what it says is nowhere else, however many come after it", () => {
+		const store = new ToastStore();
+		store.say("Kept at refs/x", { kept: true });
+		for (const text of ["A", "B", "C", "D"]) {
+			store.say(text);
+		}
+		assert.deepEqual(texts(store), ["Kept at refs/x", "D", "B", "C"]);
+		mock.timers.tick(600_000);
+		assert.deepEqual(texts(store), ["Kept at refs/x"]);
+		store.close(store.toasts[0]?.id ?? 0);
+		assert.deepEqual(texts(store), []);
+	});
+	it("about one thing takes the place of the one before it, and stays as long as it says", () => {
+		const store = new ToastStore();
+		store.say("To Ann", { about: "view", stays: 20_000 });
+		store.say("Else");
+		store.say("To Bob", { about: "view", stays: 20_000 });
+		assert.deepEqual(texts(store), ["To Bob", "Else"]);
+		mock.timers.tick(19_000);
+		assert.deepEqual(texts(store), ["To Bob"]);
+		mock.timers.tick(2000);
+		assert.deepEqual(texts(store), []);
 	});
 	it("gives its room to the next one where there are many", () => {
 		const store = new ToastStore();

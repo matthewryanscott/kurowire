@@ -11,6 +11,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-whole` `overview` and `tasks`: all of the grid, not only what is one's own.
 - `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `change_daemon`, `end_daemon`.
+- `tool-surface` `layout`, `place`, `line_up`, `tidy`, `views`, `show`: [Operators arrange the grid](arranging.md).
 - `tool-outside` `make`, `begin`, `rename`.
 
 ## How to get to it (user POV)
@@ -44,11 +45,13 @@ Preconditions:
 - **A person's work.** Run `verify prove "leaves a person's work that was passed on, while it is away and once its answer is back"`. Run `verify prove "leaves a subagent at what a person asked for, though its agent is through, and what it brings back"`. Run `verify prove "tells a person's work from what came after they stopped it, or it ended without a word"`. Neither a stop nor a dismissal ends it.
 - **What work began with.** Run `verify prove "is what it was given in this run, and nothing before it"`. Run `verify prove "is, for an answer, what it was on as it passed that work on"`. Run `verify prove "is, for a subagent and what it brings back, what its agent was on as it was given that"`. Run `verify prove "asks for what was said further back, and can't be told where nothing says it"`. Run `verify prove "goes by what Pi says an input is, not by a heading an agent wrote itself"`. Run `verify prove "takes back the task itself, and no message that begins as it does"`. A person, tasks by their ids, or unknown.
 - **Put away at work.** Run `verify prove "puts nobody away whose work isn't its own to end: not by a dismissal, a close or a merge that closes"`. Refused as a whole while one of them has work under way, its own, a subagent's or passed on, that isn't the operator's to end; the agent goes on, and the grid is as it was. Who does nothing may go.
+- **What they are told.** Run `verify prove "are told again only of what changed: nothing for a report, the agents for one more"`. Run `verify prove "comes in pieces, and what changes on the grid renews the one that tells of it"`. The system entries in the agent's conversation, each under its piece's name.
 - **Sectors.** Run `verify prove "work on sectors: inspect, commit, close_sector with its recovery, merge_sector where allowed"`. Run `verify prove "opens a sector, spawns on it, has it report, and may merge and close it when allowed"`. Run `verify prove "refuse a merge that would conflict, both sides as they were"`. Run `verify prove "open a sector as asked, and leave nothing where one can't be"`. Checked in git itself.
 - **A sector's name.** Run `verify prove "give a sector another name: change_sector, its branch and folder as they were, who works there told"`. Run `verify prove "refuse a sector's new name: taken, Core's, or from an agent that is no operator"`. The grid and git, what the agent there is told, and the refusals' words.
 - **More of it.** Run `verify prove "see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol"`. Run `verify prove "rename: nobody by that name, and who there is"`. The answer names who there is.
 - **Off the grid.** Run `verify prove "are told so when a person takes them off the grid while they work"`. The tool is refused.
 - **Not an operator.** Run `verify prove "an agent that is no operator has none of its tools, and one taken off the grid none at all"`. Run `verify prove "is refused by the server to an agent that is no operator, and changes nothing while the grid is frozen"`. They aren't in its list, and the server refuses each.
+- **What it is told.** Run `verify prove "leave an operator told of each tool it has by its name, and of none that it hasn't"`. With and without what a person keeps to themselves.
 - **From outside.** Run `verify prove "makes a grid of its own and starts a crew it describes: make, begin"`. Run `verify prove "is started by an agent only where it may make sessions itself"`. Run `verify prove "is refused to an agent that makes it in its session, which is told where to make it"`. Run `verify prove "is started by an agent with a crew it describes, each on the model it says"`. The grid is there, its operator told.
 
 ## Gotchas

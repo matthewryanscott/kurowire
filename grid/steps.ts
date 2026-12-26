@@ -6,7 +6,7 @@ import type { Placed } from "../geometry.ts";
 import type { Question } from "../kurowire.ts";
 import type { NoteScope } from "../shapes.ts";
 import { pairOf, type Step } from "../stores/undo.ts";
-import { run, type Scene } from "./scene.ts";
+import { NONE, run, type Scene } from "./scene.ts";
 
 export type Steps = ReturnType<typeof stepsOf>;
 
@@ -59,15 +59,29 @@ export function stepsOf(scene: Scene) {
 		label: "Move" | "Resize" | "Tidy up",
 	): Promise<void> => {
 		// Its size goes along only where that is what changed: a collapsed card keeps the one it opens at.
-		const put = (all: readonly Placed[]) =>
+		const put = (all: readonly Placed[], grown: ReadonlySet<string> = NONE) =>
 			call((edit, ctx) =>
 				edit.place(
-					{ boxes: all.map(({ id, x, y, w, h }) => (label === "Resize" ? { id, x, y, w, h } : { id, x, y })) },
+					{
+						boxes: all.map(({ id, x, y, w, h }) => ({
+							id,
+							x,
+							y,
+							...(label === "Resize" ? { w, h, grows: grown.has(id) } : {}),
+						})),
+					},
 					ctx,
 				),
 			);
+		// Back at the size it had by itself, a note grows on.
+		const growing = new Set(now().data.pins.flatMap(({ id, grows }) => (grows ? [id] : [])));
 		boxes.drag(to);
-		await step({ label, on: () => to.map(({ id }) => `at ${id}`), redo: () => put(to), undo: () => put(from) });
+		await step({
+			label,
+			on: () => to.map(({ id }) => `at ${id}`),
+			redo: () => put(to),
+			undo: () => put(from, growing),
+		});
 		boxes.drop(to.map(({ id }) => id));
 	};
 

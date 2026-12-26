@@ -13,6 +13,7 @@ import {
 	snapped,
 	UNIT,
 } from "../geometry.ts";
+import { SMALLEST } from "../shapes.ts";
 import type { AllSteps } from "./cell-steps.ts";
 import { cellUnder, pointAt, type Scene, sectorUnder } from "./scene.ts";
 
@@ -91,8 +92,6 @@ function drag(
 		},
 	};
 }
-
-const SMALLEST = { w: 300, h: 220 };
 
 /** A card made larger or smaller by its corner. */
 export function resize(scene: Scene, { place }: AllSteps, event: PointerEvent, box: Placed): Gesture {

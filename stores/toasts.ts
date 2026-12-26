@@ -15,6 +15,12 @@ export interface Toast {
 	readonly act?: string | undefined;
 	/** Whether it says that something went wrong. */
 	readonly bad?: boolean;
+	/** Of those about one thing only the last shows, in the place of the one before it. */
+	readonly about?: string;
+	/** How long it stays, in milliseconds, where that isn't as usual. */
+	readonly stays?: number;
+	/** Whether it stays until it is closed: what it says is nowhere else. */
+	readonly kept?: boolean;
 	/** Over: its room is kept. */
 	readonly gone?: boolean;
 }
@@ -36,20 +42,29 @@ export class ToastStore extends Signal {
 	readonly say: Say = (text, more = {}) => {
 		this.#ids += 1;
 		const id = this.#ids;
-		const showing = this.toasts.filter(({ gone }) => gone !== true);
-		const oldest = showing.length < MOST ? undefined : showing.reduce((a, b) => (this.#isOlder(b, a) ? b : a));
+		const showing = this.toasts.filter(({ gone, kept }) => !(gone === true || kept === true));
+		const { about } = more;
+		const before = showing.find((toast) => about !== undefined && toast.about === about && toast.id !== this.#held);
+		const oldest =
+			showing.length < MOST || before !== undefined
+				? undefined
+				: showing.reduce((a, b) => (this.#isOlder(b, a) ? b : a));
 		const all = this.toasts.map((toast) => (toast === oldest ? over(toast) : toast));
-		const free = this.#held === undefined ? all.findIndex(({ gone }) => gone === true) : -1;
+		const room = this.#held === undefined ? all.findIndex(({ gone }) => gone === true) : -1;
+		const free = before === undefined ? room : all.indexOf(before);
 		const said = { id, text, ...more };
 		this.#set(free < 0 ? [...all, said] : all.with(free, said));
-		const stays = more.step === undefined && more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long;
+		if (more.kept === true) {
+			return;
+		}
+		const usual = more.step === undefined && more.undo === undefined && more.bad !== true ? STAYS.short : STAYS.long;
 		setTimeout(() => {
 			if (this.#held === id) {
 				this.#due.add(id);
 			} else {
 				this.close(id);
 			}
-		}, stays);
+		}, more.stays ?? usual);
 	};
 
 	readonly close = (id: number): void =>

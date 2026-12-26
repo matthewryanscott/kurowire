@@ -15,7 +15,7 @@ import { type View, viewOf } from "./view.ts";
 export type Hands = ReturnType<typeof handsOf>;
 
 /** `look`: reads the sectors' git state again. */
-export function handsOf(scene: Scene, look: () => void) {
+export function handsOf(scene: Scene, look: Acts["look"]) {
 	const view = viewOf(scene);
 	const steps = stepsOf(scene);
 	const leaving = leavingStepsOf(scene, view, steps);
@@ -41,6 +41,7 @@ export function handsOf(scene: Scene, look: () => void) {
 		freeze: (frozen) => void freeze(scene, frozen),
 		run: (call, done) => run(scene, call, done),
 		say: (text, undo, act) => scene.say(text, { undo, act }),
+		keep: (text) => scene.say(text, { kept: true }),
 		collapse: layout.collapseCards,
 		collapseAll: layout.collapseEvery,
 		foldCrew: layout.foldCrew,

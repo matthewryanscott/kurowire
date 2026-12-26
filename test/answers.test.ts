@@ -8,6 +8,7 @@ import type { Task } from "../shapes.ts";
 import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { assign, call, kurowireServer, modelsNamed, type World, world } from "./kit.ts";
+import { sorted } from "./lists.ts";
 import "./proof.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
@@ -254,6 +255,33 @@ describe("an answer", () => {
 });
 
 describe("no answer", () => {
+	it("is what a stop leaves of what its agent is on and what waits for it, not of what waits for a helper", async () => {
+		const lead = await leads("Lead", [task("Bob", "First")]);
+		const [ann, dee] = [await leads("Ann", [task("Bob", "Second")]), await leads("Dee", [task("Bob", "Third")])];
+		const bob = await w.add("Bob", [assign([task("Cy", "Part")]), "Waiting for Cy.", sleeps(60), "First done."], {
+			operator: true,
+		});
+		const cy = await w.add("Cy", [sleeps(15), "My part."]);
+		const ends = async (...ids: SessionId[]) => {
+			const said = await w.as(({ edit }, ctx) => edit.endedByStop({ ids }, ctx));
+			const all = await w.settled("tasks");
+			return all.filter(({ id }) => said.includes(id)).map(({ title }) => title);
+		};
+		await lead.go();
+		await w.heard(bob, /Waiting for Cy/u);
+		await ann.go();
+		await w.heard(bob, /\] Second/u);
+		await dee.go();
+		await w.heard(dee.id, /Asked\./u);
+		assert.deepEqual(sorted(await ends(bob)), ["Second", "Third"]);
+		assert.deepEqual(await ends(cy), ["Part"]);
+		await stop(bob);
+		assert.equal((await over("Third")).found.state, "cancelled");
+		const { found, stateOf: state } = await over("Second");
+		assert.deepEqual([found.state, state("First")], ["cancelled", "open"]);
+		assert.equal((await over("First")).found.result, "First done.");
+	});
+
 	it("is told once to who gave it when its agent is taken off or removed, whatever that says later", async () => {
 		for (const archive of [false, true]) {
 			const name = archive ? "Cy" : "Bob";

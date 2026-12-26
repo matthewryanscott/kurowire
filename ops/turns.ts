@@ -41,13 +41,18 @@ interface Has {
 	readonly out: readonly Task[];
 }
 
-/** What of `rows` is for `session`, but for what is on a frozen grid. */
-export async function hasNow(session: SessionId, rows: readonly Live[], root: Root): Promise<Has> {
+/** What of `rows` is for `session`. Nothing is done on a frozen grid: what is there counts only `withFrozen`. */
+export async function hasNow(
+	session: SessionId,
+	rows: readonly Live[],
+	root: Root,
+	{ withFrozen = false }: { readonly withFrozen?: boolean } = {},
+): Promise<Has> {
 	const own = rows.filter(({ task }) => task.from === session || (task.to === session && isOpen(task)));
 	const boards = new Map<ThingId, Board>();
 	await inTurn(new Set(own.map(({ grid }) => grid)), async (grid) => {
 		const { board } = await boardOf(grid, root);
-		if (!board.settings.frozen) {
+		if (withFrozen || !board.settings.frozen) {
 			boards.set(grid, board);
 		}
 	});
@@ -154,6 +159,21 @@ async function stillOn(tasks: readonly OnBoard[], isThere: boolean, root: Root):
 		await end(task, last?.kind === "answered" ? answerOf(last.words) : LEFT, root);
 	});
 	return tasks.filter(isOn);
+}
+
+/** Which of the open tasks of `sessions` end as a person stops them now. One that only waits for a helper goes on. */
+export async function endedByStop(sessions: readonly SessionId[], root: Root): Promise<string[]> {
+	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, LIVE_MAX, root);
+	const all = await Promise.all(
+		sessions.map(async (session) => {
+			const { tasks, backs } = await hasNow(session, items, root, { withFrozen: true });
+			// What is back and waits for its turn won't be read then.
+			const kept = new Set(backs.flat().map(({ task }) => task.id));
+			const came = tasks.length === 0 ? new Map<string, Came>() : await allCome(tasks, kept, root);
+			return [...came].flatMap(([id, { kind }]) => (kind === "out" || kind === "answered" ? [] : [id]));
+		}),
+	);
+	return all.flat();
 }
 
 /**

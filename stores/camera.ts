@@ -1,8 +1,18 @@
 // Where on the grid the view is, and how close.
 
 import { useSyncExternalStore } from "react";
-import { type Box, type Camera, clampZoom, type Insets, type Point, zoomedTo } from "../geometry.ts";
+import {
+	type Box,
+	type Camera,
+	clampZoom,
+	type Placed,
+	type Point,
+	type ViewSize,
+	viewOf,
+	zoomedTo,
+} from "../geometry.ts";
 import { keyOf } from "../kept.ts";
+import { foundAgain, type Left, leftAt } from "./framing.ts";
 import { Signal } from "./signal.ts";
 
 const still = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,27 +32,44 @@ const EASE = 3;
 /** How long after the last move where the view is gets written down. */
 const SAVE = 250;
 
+/** Where the view went, with what was there to see: written down once it rests, or as one leaves. */
+interface Moved {
+	readonly to: Camera;
+	readonly size: ViewSize;
+	readonly boxes: readonly Placed[];
+}
+
 /** The camera of the sector shown, kept per grid and sector on this device. */
 export class CameraStore extends Signal {
 	value: Camera = { x: 0, y: 0, zoom: 1 };
-	size = { width: 0, height: 0 };
+	size: ViewSize = { width: 0, height: 0 };
 	/** Whether it is too far away for a card's text: decided once the view rests, so a zoom swaps nothing under way. */
 	far = false;
 	moving = false;
 	#key = "";
 	#frame = 0;
+	#moved: Moved | undefined;
 	#saving: ReturnType<typeof setTimeout> | undefined;
 	#rest: ReturnType<typeof setTimeout> | undefined;
+	readonly #boxes: () => readonly Placed[];
 
-	/** Shows `key`'s camera as it was left; whether there was one. */
-	open(key: string): boolean {
+	/** `boxes`: where every card of the sector shown is now. */
+	constructor(boxes: () => readonly Placed[]) {
+		super();
+		this.#boxes = boxes;
+	}
+
+	/** Shows the view of `key`, the one shown when left out, as it was left; `false`: that would no longer do. */
+	open(key = this.#key): boolean {
+		// Where one went last in the sector one leaves is still to be written down.
+		this.#save();
 		this.#key = key;
-		cancelAnimationFrame(this.#frame);
-		const kept = stored(key);
-		if (kept !== undefined) {
-			this.jump(kept);
+		const left = stored(key);
+		const again = left === undefined ? undefined : foundAgain(left, this.size, this.#boxes());
+		if (again !== undefined) {
+			this.jump(again);
 		}
-		return kept !== undefined;
+		return again !== undefined;
 	}
 
 	set(next: Camera): void {
@@ -86,11 +113,12 @@ export class CameraStore extends Signal {
 			const part = Math.min(1, (now - began) / ms);
 			const eased = 1 - (1 - part) ** EASE;
 			const zoom = clampZoom(from.zoom * (to.zoom / from.zoom) ** eased);
-			this.#put({
+			const at = {
 				x: start.x + (end.x - start.x) * eased - width / 2 / zoom,
 				y: start.y + (end.y - start.y) * eased - height / 2 / zoom,
 				zoom,
-			});
+			};
+			this.#put(at, to);
 			if (part < 1) {
 				this.#frame = requestAnimationFrame(step);
 			}
@@ -108,13 +136,12 @@ export class CameraStore extends Signal {
 
 	/** What of the grid shows. */
 	view(): Box {
-		const { x, y, zoom } = this.value;
-		return { x, y, w: this.size.width / zoom, h: this.size.height / zoom };
+		return viewOf(this.value, this.size);
 	}
 
 	stop(): void {
 		cancelAnimationFrame(this.#frame);
-		clearTimeout(this.#saving);
+		this.#save();
 		clearTimeout(this.#rest);
 	}
 
@@ -128,35 +155,42 @@ export class CameraStore extends Signal {
 		this.tell();
 	}
 
-	#put(next: Camera): void {
+	/** Is at `next` now, on its way to `to`. */
+	#put(next: Camera, to = next): void {
 		this.value = next;
 		this.moving = true;
 		clearTimeout(this.#rest);
 		this.#rest = setTimeout(() => this.#settle(), REST);
 		this.tell();
 		clearTimeout(this.#saving);
-		const key = this.#key;
-		this.#saving = setTimeout(() => {
-			try {
-				localStorage.setItem(keyOf(`camera.${key}`), JSON.stringify(next));
-			} catch {
-				// A full or closed storage only forgets where the view was.
-			}
-		}, SAVE);
+		this.#moved = { to, size: this.size, boxes: this.#boxes() };
+		this.#saving = setTimeout(() => this.#save(), SAVE);
+	}
+
+	#save(): void {
+		clearTimeout(this.#saving);
+		if (this.#moved === undefined) {
+			return;
+		}
+		const { to, size, boxes } = this.#moved;
+		this.#moved = undefined;
+		try {
+			localStorage.setItem(keyOf(`camera.${this.#key}`), JSON.stringify(leftAt(to, size, boxes)));
+		} catch {
+			// A full or closed storage only forgets where the view was.
+		}
 	}
 }
 
-function stored(key: string): Camera | undefined {
+/** The view of `key` as this device kept it. One of before 0.15 doesn't say what it showed: it is none. */
+function stored(key: string): Left | undefined {
 	try {
-		const value = JSON.parse(localStorage.getItem(keyOf(`camera.${key}`)) ?? "null") as Camera | null;
-		return value !== null && [value.x, value.y, value.zoom].every(Number.isFinite) ? value : undefined;
+		const value = JSON.parse(localStorage.getItem(keyOf(`camera.${key}`)) ?? "null") as Left | null;
+		return value !== null && [value.x, value.y, value.zoom, value.width].every(Number.isFinite) ? value : undefined;
 	} catch {
 		return undefined;
 	}
 }
-
-/** Room the floating controls take at each edge: what a fit keeps clear. */
-export const INSETS: Insets = { top: 72, right: 48, bottom: 96, left: 48 };
 
 export function useCamera<T>(store: CameraStore, pick: (store: CameraStore) => T): T {
 	return useSyncExternalStore(store.subscribe, () => pick(store));
