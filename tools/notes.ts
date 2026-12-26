@@ -1,24 +1,88 @@
-// What an operator does with notes the project has already: puts one on the grid, and takes one off.
+// What an operator does with notes: makes one, shows what the project has already, changes one and takes it off.
 
-import { described, obj, opt, ThingId } from "@earendil-works/pi-roam/v1";
+import { described, obj, oneOf, opt, str, ThingId } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
+import { Height, Name, Width } from "../shapes.ts";
+import { At, placeOf, sizeOf } from "./arranging.ts";
 import { NoteName, noteOf, Scope, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 export const noteTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
+		...scripted("add_note"),
+		description:
+			"Makes a note, a Markdown document on the grid with an uplink to you, as large as its text needs: shared memory for what the project should remember, such as context, a roadmap, tasks or ideas. " +
+			"Answers its `document` id, for the document tools.",
+		parameters: obj({
+			name: Name,
+			text: opt(str({ max: 200_000 })),
+			scope: opt(Scope),
+			sector: opt(SectorName),
+			at: At,
+			width: opt(described(Width, "Left out: as its text needs.")),
+			height: opt(described(Height, "The same; more scrolls. With neither, it grows as agents write more.")),
+		}),
+		answers: obj({ document: str() }),
+		run: async ({ name, text, scope, sector, at, width, height }, { use, desk, ctx }) => {
+			const { thing } = await use.addNote(
+				{
+					name,
+					...(text === undefined ? {} : { text }),
+					...(scope === undefined ? {} : { scope }),
+					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
+					...placeOf(desk, at),
+					...sizeOf({ width, height }),
+				},
+				ctx,
+			);
+			return { document: thing as string };
+		},
+	}),
+	gridTool(held, {
+		...scripted("change_note"),
+		description:
+			"Changes a note's name, which is its document's everywhere, or which agents see it, from their next step: only what you give.",
+		parameters: obj({
+			note: NoteName,
+			name: opt(Name),
+			scope: opt(
+				described(
+					oneOf("linked", "grid"),
+					"Who sees it from now on: all on the grid (`grid`), or those an uplink joins to it, and operators (`linked`); left out: as " +
+						"now. A person can make one global.",
+				),
+			),
+		}),
+		answers: NOTHING,
+		run: ({ note, ...change }, { use, desk, ctx }) =>
+			done(use.changeNote({ id: noteOf(desk, note), ...change }, ctx)),
+	}),
+	gridTool(held, {
 		...scripted("show_note"),
 		description:
-			"Shows a document, a board or a widget that is in the project already as a note on the grid, with an uplink to you. A new one is " +
+			"Shows a document, a board or a widget that is in the project already as a note on the grid, with an uplink to you. One that sector shows already stays as it is: `place` moves it. A new one is " +
 			"made with `add_note`.",
 		parameters: obj({
 			thing: described(ThingId, "Its id, as Pi's own tools for it and for the project list it."),
 			sector: opt(SectorName),
 			scope: opt(Scope),
+			at: At,
+			width: opt(described(Width, "420 when left out.")),
+			height: opt(described(Height, "360 when left out; more scrolls.")),
 		}),
 		answers: NOTHING,
-		run: ({ sector, ...note }, { use, desk, ctx }) =>
-			done(use.showThing({ ...note, ...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }) }, ctx)),
+		run: ({ sector, at, width, height, ...note }, { use, desk, ctx }) =>
+			done(
+				use.showThing(
+					{
+						...note,
+						...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
+						...placeOf(desk, at),
+						...sizeOf({ width, height }),
+					},
+					ctx,
+				),
+			),
 	}),
 	gridTool(held, {
 		...scripted("take_off_note"),

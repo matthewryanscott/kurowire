@@ -9,6 +9,7 @@ import type { CellView } from "../cells/cell-card.tsx";
 import { type Collapses, foldedCrews, isCollapsed, onCollapse, SMALL, useCollapses } from "../collapsed.ts";
 import type { Placed } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
+import { EDGE } from "../shapes.ts";
 import { NONE } from "./scene.ts";
 
 /** What the conversation of an agent opened in its cell takes beside the rows. */
@@ -30,31 +31,46 @@ export function useCrews({ agents, cells, links }: Data, hinting: string | undef
 	return { crews, away, hinted };
 }
 
-/** The cards of sector `sector`, and the box of each. */
-export function useShown({ agents, pins, cells, links }: Data, sector: string, away: ReadonlySet<string>) {
+/** Where a card stands that isn't in this sector: over the edge of the grid, where nobody comes. */
+const ASIDE = { x: -2 * EDGE, y: 0 };
+
+/**
+ * The cards of sector `sector`, and the box of each. `kept`: the one the person writes in, which is drawn on wherever they
+ * look, so the caret stays in it; `aside`: its box, where it is in another sector.
+ */
+export function useShown(
+	{ agents, pins, cells, links }: Data,
+	sector: string,
+	{ away, kept }: { readonly away: ReadonlySet<string>; readonly kept: string | undefined },
+) {
 	const collapses = useCollapses();
 	/** What has a card of its own: an agent in a cell is a row of the cell's. */
 	const cards = useMemo(
 		() =>
 			[...agents.filter((agent) => agent.cell === null), ...pins].filter(
-				(each) => each.sector === sector && !away.has(each.id),
+				(each) => (each.sector === sector && !away.has(each.id)) || each.id === kept,
 			),
-		[agents, pins, sector, away],
+		[agents, pins, sector, away, kept],
 	);
 	const cellViews = useMemo(() => {
 		const board = { agents, pins, cells, links };
 		return cells
-			.filter((cell) => cell.sector === sector && !away.has(cell.id))
+			.filter((cell) => (cell.sector === sector && !away.has(cell.id)) || cell.id === kept)
 			.map((cell): CellView => ({ cell, members: membersOf(board, cell.id), notes: notesOf(board, cell.id) }));
-	}, [agents, pins, cells, links, sector, away]);
-	const drawn = useMemo(
-		(): readonly Placed[] => [
+	}, [agents, pins, cells, links, sector, away, kept]);
+	const { drawn, aside } = useMemo(() => {
+		const here = ({ sector: at }: { readonly sector: string }) => at === sector;
+		const all = [...cards, ...cellViews.map(({ cell }) => cell)];
+		const other = all.find((each) => !here(each));
+		const isHere = ({ id }: Placed) => id !== other?.id;
+		const boxes = [
 			...cards.map((card) => cardBox(card, collapses)),
 			...cellViews.map((view) => cellViewBox(view, collapses)),
-		],
-		[cards, cellViews, collapses],
-	);
-	return { cards, cellViews, drawn };
+		];
+		const box = boxes.find((each) => !isHere(each));
+		return { drawn: boxes.filter(isHere), aside: box === undefined ? undefined : { ...box, ...ASIDE } };
+	}, [cards, cellViews, collapses, sector]);
+	return { cards, cellViews, drawn, aside };
 }
 
 export type Card = Data["agents"][number] | Data["pins"][number];

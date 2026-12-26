@@ -1,21 +1,10 @@
-// What an operator does with cells and notes.
+// What an operator does with cells.
 
-import { arr, described, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Goal, Hue, Name } from "../shapes.ts";
-import {
-	AgentName,
-	agentNamed,
-	CellName,
-	cellIn,
-	endNamed,
-	NoteName,
-	noteOf,
-	peerNamed,
-	Scope,
-	SectorName,
-	sectorNamed,
-} from "./names.ts";
+import { At, placeOf } from "./arranging.ts";
+import { AgentName, agentNamed, CellName, cellIn, endNamed, peerNamed, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** All of it in scripts. */
@@ -33,9 +22,10 @@ export const cellTools = (held: Held): HarnessTool[] => [
 			notes: opt(arr(described(Name, "A note's name."), { max: 100 })),
 			sector: opt(SectorName),
 			hue: opt(Hue),
+			at: At,
 		}),
 		answers: NOTHING,
-		run: ({ name, members, goal, notes, sector, hue }, { use, desk, ctx }) =>
+		run: ({ name, members, goal, notes, sector, hue, at }, { use, desk, ctx }) =>
 			done(
 				use.makeCell(
 					{
@@ -45,6 +35,7 @@ export const cellTools = (held: Held): HarnessTool[] => [
 						...(notes === undefined ? {} : { notes: notes.map((each) => endNamed(desk, each)) }),
 						...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
 						...(hue === undefined ? {} : { hue }),
+						...placeOf(desk, at),
 					},
 					ctx,
 				),
@@ -84,49 +75,5 @@ export const cellTools = (held: Held): HarnessTool[] => [
 		parameters: obj({ cell: CellName }),
 		answers: NOTHING,
 		run: ({ cell }, { use, desk, ctx }) => done(use.dissolveCell({ id: cellIn(desk, cell) }, ctx)),
-	}),
-	gridTool(held, {
-		...scripted("add_note"),
-		description:
-			"Makes a note, a Markdown document on the grid with an uplink to you: shared memory for what the project should remember, such as context, a roadmap, tasks or ideas. " +
-			"Answers its `document` id, for the document tools.",
-		parameters: obj({
-			name: Name,
-			text: opt(str({ max: 200_000 })),
-			scope: opt(Scope),
-			sector: opt(SectorName),
-		}),
-		answers: obj({ document: str() }),
-		run: async ({ name, text, scope, sector }, { use, desk, ctx }) => {
-			const { thing } = await use.addNote(
-				{
-					name,
-					...(text === undefined ? {} : { text }),
-					...(scope === undefined ? {} : { scope }),
-					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
-				},
-				ctx,
-			);
-			return { document: thing as string };
-		},
-	}),
-	gridTool(held, {
-		...scripted("change_note"),
-		description:
-			"Changes a note's name, which is its document's everywhere, or which agents see it, from their next step: only what you give.",
-		parameters: obj({
-			note: NoteName,
-			name: opt(Name),
-			scope: opt(
-				described(
-					oneOf("linked", "grid"),
-					"Who sees it from now on: all on the grid (`grid`), or those an uplink joins to it, and operators (`linked`); left out: as " +
-						"now. A person can make one global.",
-				),
-			),
-		}),
-		answers: NOTHING,
-		run: ({ note, ...change }, { use, desk, ctx }) =>
-			done(use.changeNote({ id: noteOf(desk, note), ...change }, ctx)),
 	}),
 ];

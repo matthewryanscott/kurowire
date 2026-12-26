@@ -1,6 +1,8 @@
 // Everything on the grid by hand: each control pressed, dragged and typed into as a person does. Runs with the browser
 // tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -688,7 +690,6 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				await run(folder, "git", "commit", "-qam", words);
 			}
 			await h.click("[data-kurowire-merge]");
-			await h.there(dialog("merge"));
 			await h.says(dialog("merge"), "would conflict");
 			await h.shot("conflict");
 			assert.match(await h.words(dialog("merge")), /a\.txt/u);
@@ -712,6 +713,61 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gone(dialog("merge"));
 			assert.equal(await commits(), had + 1);
 			await h.there(sectorRow("Tidy"));
+		});
+		it("does nothing on an old look at git, and keeps what one presses in its place as the new one comes", async () => {
+			// Has git take its time to say what changed.
+			const slow = join(w.folder, ".git", "slow.sh");
+			await writeFile(slow, "#!/bin/sh\nsleep 0.6\nexit 1\n", { mode: 0o755 });
+			const isSlow = (is: boolean) =>
+				run(w.folder, "git", "config", ...(is ? ["core.fsmonitor", slow] : ["--unset", "core.fsmonitor"]));
+			const isOff = (name: string) => h.js<boolean>(`${found(submit(name))}.disabled`);
+			const boxes = (...all: readonly string[]) => Promise.all(all.map((each) => h.box(each)));
+			const wayOut = (name: string) => text(`${dialog(name)} button`, "Cancel");
+			const still = () => h.see(`document.querySelector("[data-kurowire-dialog]").getAnimations().length === 0`);
+			const sector = await open("Slow");
+			await run(sector.folder, "sh", "-c", "for n in 1 2 3 4 5; do echo $n > new-$n.txt; done");
+			await h.click('[data-kurowire-sector-menu="Slow"]');
+			await h.choose("Merge…");
+			await h.says(dialog("merge"), "5 files not committed yet");
+			await h.key("Escape");
+			await h.gone(dialog("merge"));
+			await run(sector.folder, "sh", "-c", "git add -A && git commit -qm five");
+			await isSlow(true);
+			const bar = await h.box("[data-kurowire-merge]");
+			await h.click("[data-kurowire-merge]");
+			await h.says(dialog("merge"), "Looking…");
+			await still();
+			assert.ok(await isOff("merge"));
+			assert.ok(await h.js(`${found("[data-kurowire-commit]")}.disabled`));
+			const pressed = [submit("merge"), wayOut("merge"), '[data-kurowire-toggle="close"]'];
+			const had = await boxes(...pressed);
+			await h.shot("merge-looking");
+			await h.says(dialog("merge"), "1 commit");
+			await h.gone("[data-kurowire-commit]");
+			assert.deepEqual(await boxes(...pressed), had);
+			await h.shot("merge-known");
+			await h.see(`!${found(submit("merge"))}.disabled`);
+			await h.key("Escape");
+			await h.gone(dialog("merge"));
+			await h.says("[data-kurowire-sector-bar]", "1 commit to merge");
+			assert.equal((await h.box("[data-kurowire-merge]")).left, bar.left);
+			// Closed, it says what goes only once that is known.
+			await isSlow(false);
+			const other = await open("Sleepy");
+			await run(other.folder, "sh", "-c", "echo z > sleepy.txt && git add -A && git commit -qm sleepy");
+			await isSlow(true);
+			await h.click('[data-kurowire-sector-menu="Sleepy"]');
+			await h.choose("Close sector…");
+			await h.says(dialog("close"), "Looking for work that isn't merged");
+			await still();
+			assert.ok(await isOff("close"));
+			const stood = await boxes(submit("close"), wayOut("close"));
+			await h.says(dialog("close"), "1 commit");
+			assert.equal(await h.words(submit("close")), "Close without merging");
+			assert.deepEqual(await boxes(submit("close"), wayOut("close")), stood);
+			await h.key("Escape");
+			await h.gone(dialog("close"));
+			await isSlow(false);
 		});
 		it("goes through the sectors by the keys, and folds their list", async () => {
 			await h.gridKey("]");
@@ -1273,6 +1329,96 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there(card("Snake builder"));
 			await h.click(sectorRow("Core"));
 			await h.there(`${boss} [data-kurowire-stub="Snake builder"]:not([data-folded])`);
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("an operator with many uplinks to other sectors", () => {
+		const boss = card("Boss");
+		const more = `${boss} [data-kurowire-stubs-more]`;
+		const isOpen = (open: boolean) => h.there(`${more}[aria-expanded="${open}"]`);
+		const shown = () => h.count(`${boss} [data-kurowire-stub]`);
+		before(async () => {
+			d = await desk();
+			({ h, w } = d);
+			const id = await w.add("Boss", ["Done."], { x: 0, y: 0, operator: true });
+			await w.add("Ann", ["Done."], { x: 0, y: 620 });
+			const side = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+			for (let n = 0; n < 40; n++) {
+				const other = await w.as(({ edit }, ctx) => edit.addAgent({ name: `Agent ${n}`, sector: side.id }, ctx));
+				await w.as(({ edit }, ctx) => edit.link({ a: id, b: other.id }, ctx));
+			}
+			await h.says(more, "+36");
+			await h.gridKey("!", { shift: true });
+			await h.calm();
+		});
+		after(() => d?.close());
+
+		it("shows the rest of them by its +36, over the card below, and folds them again", async () => {
+			const first = `${boss} [data-kurowire-stub="Agent 0"]`;
+			const [was, below] = [await h.box(first), await h.box(card("Ann"))];
+			assert.equal(await h.js(`${found(more)}.getAttribute("aria-label")`), "Show 36 more uplinks to other sectors");
+			await h.click(more);
+			await isOpen(true);
+			assert.equal(await shown(), 40);
+			assert.equal(await h.count("[data-selected]"), 0, "the press selected a card");
+			// Nothing moves, and the last one is reached by scrolling.
+			assert.deepEqual([await h.box(first), await h.box(card("Ann"))], [was, below]);
+			const { bottom } = await h.box(`${boss} [data-kurowire-stubs]`);
+			assert.ok(bottom > below.top && bottom < below.bottom, "it isn't over the card below, or hides all of it");
+			for (const theme of ["dark", "light"]) {
+				await h.page.browser.call("Emulation.setEmulatedMedia", {
+					features: [{ name: "prefers-color-scheme", value: theme }],
+				});
+				// Its colours change slowly.
+				await nap(400);
+				await h.shot(`stubs-${theme}`);
+			}
+			await h.wheel(await h.at(first), { down: 5000 });
+			await h.at(`${boss} [data-kurowire-stub="Agent 39"]`);
+			await h.click(more);
+			await isOpen(false);
+			assert.equal(await shown(), 4);
+			assert.equal(await h.count("[data-selected]"), 0);
+		});
+		it("folds them once one presses elsewhere, and by Escape, with the keys back on its button", async () => {
+			const hasKeys = `document.activeElement === ${found(more)}`;
+			await h.click(more);
+			await isOpen(true);
+			await h.click(composer("Ann"));
+			await isOpen(false);
+			await h.click(more);
+			await isOpen(true);
+			// Ann is selected: Enter opens her large, but not from a button.
+			await h.key("Enter");
+			await isOpen(false);
+			await h.key("Enter");
+			await isOpen(true);
+			await h.key("Tab", { shift: true });
+			assert.equal(await h.js(hasKeys), false);
+			await h.key("Escape");
+			await isOpen(false);
+			assert.equal(await h.js(hasKeys), true);
+			assert.equal(await h.has(LARGE), false);
+			await h.there(`${card("Ann")}[data-selected]`);
+		});
+		it("shows all marks of those folded away with its crew, too, and goes to one", async () => {
+			await h.click(`${boss} [data-kurowire-crew]`);
+			await h.says(more, "+30");
+			await h.click(more);
+			await h.thereAre(40, `${boss} [data-kurowire-stub][data-folded]`);
+			await h.shot("stubs-marks");
+			await h.click(`${boss} [data-kurowire-stub="Agent 32"]`);
+			await h.there(card("Agent 32"));
+			await h.click(sectorRow("Core"));
+			await isOpen(false);
+		});
+		it("shows them in neon", async () => {
+			await h.gridKey("n", { shift: true });
+			await h.click(more);
+			await isOpen(true);
+			await h.shot("stubs-neon");
+			await h.gridKey("n", { shift: true });
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

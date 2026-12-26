@@ -43,7 +43,7 @@ Preconditions:
 - **Its machine hidden in it.** Run `verify prove "isn't put on the grid, and works where it did"`. Run `verify prove "stays in its sector when it is moved, also twice at once, and the others go"`. Run `verify prove "isn't brought back by an undo, but the others are, and is in Pi's archive again"`. Its card stands where it works, and the others' too.
 - **A project in Pi's archive.** Run `verify prove "leaves a project in Pi's archive alone as the server starts, its agents as they were once that is back"`. Its agents go on in their folders.
 - **The grid deleted.** Run `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`. It names who works where then.
-- **The keys.** Run `verify prove "has the keys in its first field each time it is opened, from the grid and from the sidebar"`. Three times each: the first alone proves nothing.
+- **The keys.** Run `verify prove "leaves a menu open though the composer of a card that was just put on takes the keys for itself"`. Run `verify prove "has the keys in its first field each time it is opened, from the grid and from the sidebar"`. Three times each: the first alone proves nothing.
 - **A low window.** Run `verify prove "keeps what a dialog does in view where the window is low"`. The button can be pressed without scrolling, in this dialog and the others.
 - **Phone, dark, neon.** Run `verify prove "is in the session's sheet, and leads to its card"`. Run `verify prove "reads the same in the dark and in neon, over the page as over the grid"`. Look at the pictures.
 

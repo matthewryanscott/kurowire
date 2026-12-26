@@ -28,7 +28,19 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { settled } from "./board/changes.ts";
-import { BoardV1, BoardV2, BoardV3, BoardV4, BoardV5, grown, guarded, locked, scoped } from "./board/versions.ts";
+import {
+	BoardV1,
+	BoardV2,
+	BoardV3,
+	BoardV4,
+	BoardV5,
+	BoardV6,
+	grown,
+	guarded,
+	locked,
+	scoped,
+	sized,
+} from "./board/versions.ts";
 import { agentOf, Board, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
@@ -45,7 +57,7 @@ const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, b
 export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
-const WITH = { cards: 3, limits: 4, scopes: 5 };
+const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6 };
 
 /** A board as version 4 had it. A row is brought there from whichever version it was written in, in one step. */
 function toV4(old: unknown, from: number): Static<typeof BoardV4> {
@@ -56,6 +68,8 @@ function toV4(old: unknown, from: number): Static<typeof BoardV4> {
 }
 const toV5 = (old: unknown, from: number): Static<typeof BoardV5> =>
 	from === WITH.scopes ? (old as Static<typeof BoardV5>) : scoped(toV4(old, from));
+const toV6 = (old: unknown, from: number): Static<typeof BoardV6> =>
+	from === WITH.locks ? (old as Static<typeof BoardV6>) : locked(toV5(old, from));
 
 /** The tables under the name of plugin `by`: this one's, or the one's it was before (`former.ts`). */
 export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
@@ -96,8 +110,13 @@ export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
 	);
 
 	/** Version 6: a person says whether agents may change a global note. */
-	const Boards = evolveTable(BoardsV5, (t) =>
-		t.json("board", json(Board, { version: 6, migrate: (old, from) => locked(toV5(old, from)) })),
+	const BoardsV6 = evolveTable(BoardsV5, (t) =>
+		t.json("board", json(BoardV6, { version: 6, migrate: (old, from) => toV6(old, from) })),
+	);
+
+	/** Version 7: a note nobody sized grows with its text, and what an operator arranged can be taken back. */
+	const Boards = evolveTable(BoardsV6, (t) =>
+		t.json("board", json(Board, { version: 7, migrate: (old, from) => sized(toV6(old, from)) })),
 	);
 
 	/** `live`: open, or ended with its answer not brought back yet. */
@@ -136,6 +155,27 @@ const Globals = kurowirePlugin.table("globals", {
 	indexes: { by_at: ["at"] },
 });
 const GlobalRow = obj({ thing: ThingId });
+
+/** Which grids show document `thing` in a note that grows with it: asked each time an agent anywhere has written in one. */
+const Growing = kurowirePlugin.table("growing", {
+	version: 1,
+	columns: { thing: ThingId, grid: ThingId },
+	key: ["thing", "grid"],
+	indexes: { by_grid: ["grid"] },
+});
+const GrowingRow = obj({ grid: ThingId });
+const isGrowing = ({ pins }: Board, thing: ThingId) => pins.some((pin) => pin.thing === thing && pin.grows);
+/** Says of each document whether it grows on `now`, where that is another than on `before`. */
+function followGrowing(before: Board, now: Board, say: (thing: ThingId, grows: boolean) => void): void {
+	for (const thing of new Set([...before.pins, ...now.pins].map((pin) => pin.thing))) {
+		const grows = isGrowing(now, thing);
+		if (grows !== isGrowing(before, thing)) {
+			say(thing, grows);
+		}
+	}
+}
+const globalsAll = (_none: Record<never, never>) => query(Globals).orderBy((row) => row.at, "asc");
+const growingOf = ({ thing }: { thing: ThingId }) => query(Growing).where((row) => eq(row.thing, thing));
 /** How many of them there may be: each is a line in what every agent is told. */
 export const GLOBALS_MAX = 100;
 
@@ -158,6 +198,7 @@ export const KurowireStore = kurowirePlugin.local("store", {
 	members: {
 		boards: queries(BoardRow, { one: obj({ grid: ThingId }), all: obj({}) }),
 		globals: queries(GlobalRow, { all: obj({}) }),
+		growing: queries(GrowingRow, { of: obj({ thing: ThingId }) }),
 		tasks: queries(TaskRow, { live: obj({}), of: obj({ grid: ThingId }) }),
 		given: queries(GivenRow, { since: obj({ grid: ThingId, at: EpochMs }) }),
 		traffic: queries(Traffic, { of: obj({ grid: ThingId }) }),
@@ -239,6 +280,8 @@ async function whereIn(
 	return found;
 }
 
+const boardRow = ({ grid, place, revision, board }: Static<typeof BoardRow>) => ({ grid, place, revision, board });
+
 /** Those of `rows` that session `session` was given or gave. */
 async function tasksIn(rows: AsyncIterable<{ readonly task: Task }>, session: SessionId): Promise<Given[]> {
 	const found: Given[] = [];
@@ -257,16 +300,14 @@ export function serveStore(host: PluginHost): void {
 		const tasks = self.table(Tasks);
 		const traffics = self.table(Traffics);
 		const globals = self.table(Globals);
+		const growing = self.table(Growing);
 		return {
-			globals: self.queries(
-				globals,
-				{ map: ({ thing }) => ({ thing }), reads: ["thing"] },
-				{ all: (_none: Record<never, never>) => query(Globals).orderBy((row) => row.at, "asc") },
-			),
+			growing: self.queries(growing, { map: ({ grid }) => ({ grid }), reads: ["grid"] }, { of: growingOf }),
+			globals: self.queries(globals, { map: ({ thing }) => ({ thing }), reads: ["thing"] }, { all: globalsAll }),
 			boards: self.queries(
 				boards,
 				{
-					map: ({ grid, place, revision, board }) => ({ grid, place, revision, board }),
+					map: boardRow,
 					reads: ["grid", "place", "revision", "board"],
 				},
 				{
@@ -314,9 +355,7 @@ export function serveStore(host: PluginHost): void {
 			read: ({ grid }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(boards, { grid });
-					return row === undefined
-						? null
-						: { grid: row.grid, place: row.place, revision: row.revision, board: row.board };
+					return row === undefined ? null : boardRow(row);
 				}, ctx),
 			write: ({ grid, revision, board }, ctx) =>
 				self.tx(async (tx) => {
@@ -331,6 +370,9 @@ export function serveStore(host: PluginHost): void {
 						return { written: false, elsewhere };
 					}
 					tx.update(boards, { grid }, { revision: revision + 1, board });
+					followGrowing(row.board, board, (thing, grows) =>
+						grows ? tx.put(growing, { thing, grid }) : tx.delete(growing, { thing, grid }),
+					);
 					return { written: true, elsewhere };
 				}, ctx),
 			whereAre: ({ sessions, but }, ctx) => self.tx((tx) => whereIn(tx.rows(boards, EVERY), sessions, but), ctx),
@@ -378,6 +420,7 @@ export function serveStore(host: PluginHost): void {
 					tx.delete(boards, { grid });
 					tx.deleteWhere(tasks, (row) => eq(row.grid, grid));
 					tx.deleteWhere(traffics, (row) => eq(row.grid, grid));
+					tx.deleteWhere(growing, (row) => eq(row.grid, grid));
 					return null;
 				}, ctx),
 		};

@@ -1,22 +1,22 @@
-// What waits to be read by an agent, and what came of what it read, on its session's worker. A task given to an agent at
-// work is read once that work is done, and until then it can be taken out again. Pi lets only a person do that, with their
-// own words. And Pi alone knows for sure which of an agent's words answer what: it keeps that with each input.
+// What an agent is told, on its session's worker, and what came of it (`stands.ts`). Pi has an agent read all that waits
+// for it at once, and it answers in one. So what somebody waits for an answer to is said in a run of its own.
 //
+// What waits can be taken out again before it is read. Pi lets only a person do that, with their own words.
 // A run can be ended here with all that waits left as it is: Pi's own Stop drops what other agents gave.
 
-import { AssistantEntry, allow, type Context, constant, deny, epochNow, until } from "@earendil-works/pi-roam/v1";
-import { conversationId, inputAuthor, inputDraft, saidParts } from "@earendil-works/pi-roam/v1/harness";
-import { type ConversationId, InboxDoc, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
+import { allow, type Context, constant, deny, epochNow, until } from "@earendil-works/pi-roam/v1";
+import { conversationId, type InputAuthor, inputAuthor, inputDraft } from "@earendil-works/pi-roam/v1/harness";
+import { type ConversationId, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
 import { type OpenHarness, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Stand } from "./board/answers.ts";
+import { STOPPED } from "./board/matters.ts";
 import { Queue } from "./contract.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost } from "./root.ts";
+import { awaitsSubagent, type Entry, standOf, timeOf } from "./stands.ts";
 import { sure } from "./sure.ts";
 
 const AUTHOR = { kind: "plugin", plugin: kurowirePlugin.name, name: "Kurowire" } as const;
-
-type Waiting = NonNullable<ReturnType<typeof InboxDoc.definition.initial>>["items"][number];
 
 export function serveQueue(host: PluginHost): void {
 	/** The stop that is under way, or the last one. */
@@ -33,16 +33,15 @@ export function serveQueue(host: PluginHost): void {
 				return now?.known ? { open, durable: open.durable, id: conversationId(now.main) } : undefined;
 			};
 			return {
-				withdraw: async ({ mark }, ctx) => {
+				withdraw: async ({ request }, ctx) => {
 					const at = await main(ctx);
 					if (at === undefined) {
 						return false;
 					}
 					const { durable, id } = at;
-					const items = (await durable.snapshot(InboxDoc, id, ctx))?.items ?? [];
-					const task = items.find((item) => isTask(item, mark));
-					// It may be read in this very moment: then it isn't withdrawn.
-					return task !== undefined && (await durable.abortSubmission(task.id, ctx, id)) === "aborted";
+					const input = await durable.commit((tx) => tx.submissionByRequest(id, request), ctx);
+					// Once it was read, Pi leaves it.
+					return input !== undefined && (await durable.abortSubmission(input.id, ctx, id)) === "aborted";
 				},
 				stop: ({ first, note }, ctx) => {
 					stopping = (async () => {
@@ -80,6 +79,16 @@ export function serveQueue(host: PluginHost): void {
 								}
 								return all;
 							}, ctx);
+				},
+				say: async (asked, ctx) => {
+					await stopping.catch(() => false);
+					const at = await main(ctx);
+					if (at === undefined) {
+						return "lost";
+					}
+					// As Pi does before it says anything: the run it starts needs its tools.
+					await at.open.ready(ctx);
+					return sayIn(at.durable, at.id, asked, ctx);
 				},
 				stands: async ({ requests }, ctx) => {
 					// Between the end of a run and the next what waits looks as if nobody would have it read.
@@ -134,54 +143,60 @@ async function endedRun(
 	}
 }
 
-/** Whether `item` is the task marked `mark`, and not words that only name it. */
-function isTask(item: Waiting, mark: string): boolean {
-	if (item.mode === "write" || inputAuthor(item.entry)?.kind !== "agent" || typeof item.content === "string") {
-		return false;
-	}
-	const [said] = saidParts(item.content, item.entry);
-	return said?.type === "text" && said.text.startsWith(mark);
+interface Words {
+	readonly request: string;
+	readonly author: InputAuthor;
+	readonly text: string;
+	readonly alone: boolean;
+	readonly since: number | null;
+	readonly wakes: boolean;
 }
 
-/** How the input `request` of conversation `id` stands; `undefined`: there is none. */
-async function standOf(tx: Tx, id: ConversationId, request: string): Promise<Stand | undefined> {
-	const input = await tx.submissionByRequest(id, request);
-	if (input?.type !== "input") {
-		return undefined;
+/** Says something in conversation `id`; `say` in `contract.ts` tells how. */
+async function sayIn(durable: OpenHarness["durable"], id: ConversationId, words: Words, ctx: Context) {
+	const { request, author, text, alone, since, wakes } = words;
+	const conversation = sure(await durable.conversation(id, ctx));
+	const said = await durable.commit(async (tx) => {
+		if ((await tx.submissionByRequest(id, request)) !== undefined) {
+			return "said";
+		}
+		const { run, runFailure } = await tx.doc(LiveDoc, id);
+		if (run === undefined && !wakes && runFailure?.reason === "aborted" && !(await isOperators(tx, id))) {
+			return "stopped";
+		}
+		if (alone && (run === undefined ? await awaitsSubagent(tx) : !(await beganBefore(tx, run.first, since)))) {
+			return "busy";
+		}
+		// Kept through a stop: it is read as soon as the agent works again.
+		const draft = {
+			...inputDraft(author, text, []),
+			onAbort: "keep",
+			whenBusy: "steer",
+			requestId: request,
+		} as const;
+		await conversation.admit(tx, draft);
+		return "said";
+	}, ctx);
+	if (said !== "said") {
+		return said;
 	}
-	if (input.status === "unanswered") {
-		return { kind: "ended", reason: input.reason, read: input.entry !== undefined };
-	}
-	if (input.status === "done") {
-		const next = await tx.scanEntries(
-			{ conversationId: id, order: "ascending", minEntryId: (input.answer + 1) as typeof input.answer },
-			AFTER,
-		);
-		return {
-			kind: "answered",
-			at: timeOf(await tx.entry(input.entry)) ?? 0,
-			words: wordsOf(await tx.entry(AssistantEntry, input.answer)),
-			entry: input.answer,
-			next: timeOf(next.items.find((entry) => inputAuthor(entry) !== undefined)) ?? null,
-		};
-	}
-	const live = await tx.doc(LiveDoc, id);
-	return input.status === "queued" && live.run === undefined
-		? { kind: "left", reason: live.runFailure?.reason ?? "" }
-		: { kind: "waits" };
+	const isKnown = await durable.commit(async (tx) => (await standOf(tx, id, request)) !== undefined, ctx);
+	return isKnown ? "said" : "lost";
 }
 
-/** How many entries after an answer the next input is looked for in: it comes at once, but for a note of Pi's between. */
-const AFTER = 20;
-
-type Entry = Awaited<ReturnType<Tx["scanEntries"]>>["items"][number];
-
-const timeOf = (entry: Pick<Entry, "model"> | undefined): number | undefined => entry?.model?.[0]?.timestamp;
-
-/** The words of an answer. */
-function wordsOf(entry: Pick<Entry, "model"> | undefined): string {
-	const message = entry?.model?.[0];
-	return message?.role === "assistant"
-		? message.content.map((part) => (part.type === "text" ? part.text : "")).join("")
-		: "";
+/** Whether the run whose first entry is `first` began before `since`. */
+async function beganBefore(tx: Tx, first: Entry["id"] | undefined, since: number | null): Promise<boolean> {
+	const began = first === undefined ? undefined : timeOf(await tx.entry(first));
+	return since !== null && began !== undefined && began <= since;
 }
+
+/** Whether the stop that ended the last run was an operator's, which leaves what comes next to the agent: it says so last. */
+async function isOperators(tx: Tx, id: ConversationId): Promise<boolean> {
+	const { items } = await tx.scanEntries({ conversationId: id, order: "descending" }, LAST);
+	const last = items.find((entry) => inputAuthor(entry) !== undefined);
+	const author = inputAuthor(last);
+	const text = last?.model?.[0]?.content;
+	return author?.kind === "plugin" && author.plugin === kurowirePlugin.name && JSON.stringify(text).includes(STOPPED);
+}
+/** How many entries it is looked for in: nothing but a note of Pi's follows it. */
+const LAST = 5;

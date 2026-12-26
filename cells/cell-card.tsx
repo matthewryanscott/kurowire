@@ -8,11 +8,10 @@ import { Ports } from "../cards/ports.tsx";
 import { Stubs } from "../cards/stubs.tsx";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
-import { useStill } from "../kurowire.ts";
+import { useFar, useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
 import { useBox } from "../stores/boxes.ts";
-import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted } from "../words.ts";
 import { useCellDoing } from "./cell-doing.ts";
@@ -42,8 +41,11 @@ const isSame = (before: Shown, after: Shown) =>
 	sameList(before.members, after.members) &&
 	sameList(before.notes, after.notes);
 
-/** What a press on `target` selects: the agent whose row or conversation it is in, else the cell. */
+/** What a press on `target` selects: the agent whose row or conversation it is in, else the cell; nothing below it. */
 function pressedIn(target: Element, cell: string, reading: string | undefined): string | undefined {
+	if (target.closest("[data-kurowire-stubs]") !== null) {
+		return undefined;
+	}
 	const row = target.closest<HTMLElement>("[data-kurowire-member-id]");
 	if (row !== null) {
 		return row.dataset.kurowireMemberId;
@@ -52,10 +54,11 @@ function pressedIn(target: Element, cell: string, reading: string | undefined): 
 }
 
 export const CellCard = memo(function CellCardView({ cell, members, notes, target }: Shown) {
-	const { acts, boxes, camera, mayEdit, now } = useStill();
+	const { acts, boxes, mayEdit, now } = useStill();
 	const { id, name } = cell;
 	const box = useBox(boxes, id);
-	const isFar = useCamera(camera, ({ far }) => far);
+	const kept = useNow(now, (value) => value.kept === id);
+	const isFar = useFar(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const ids = useMemo(() => members.map((agent) => agent.id), [members]);
@@ -113,7 +116,9 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 				)}
 				<Foot cell={cell} ids={ids} notes={notes} onGrab={onGrab} running={does.running} />
 			</div>
-			{reading === undefined ? null : <Reader agent={reading} cell={id} isFar={isFar} reads={inView && !isFar} />}
+			{reading === undefined ? null : (
+				<Reader agent={reading} cell={id} isFar={isFar} reads={kept || (inView && !isFar)} />
+			)}
 			{isFar ? <FarCell cell={cell} does={does} members={members} onGrab={onGrab} /> : null}
 			{mayEdit ? <Ports id={id} name={name} /> : null}
 			<Stubs of={id} sector={cell.sector} />

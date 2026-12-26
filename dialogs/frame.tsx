@@ -2,7 +2,15 @@
 
 import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-react";
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
-import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { type Edit, useKurowire } from "../kurowire.ts";
 import { problemOf, worded } from "../words.ts";
 import styles from "./dialogs.module.css";
@@ -169,18 +177,37 @@ export const Refusal = ({ error }: { readonly error: string | undefined }) => (
 	<ErrorLine {...(error === undefined ? {} : { text: error })} />
 );
 
+/**
+ * Keeps the foot of a dialog where it was as it opened: what is read or happens meanwhile makes the dialog grow upwards,
+ * and what one is about to press stays under the pointer.
+ */
+function useHeld(holds: boolean): RefObject<HTMLDivElement | null> {
+	const foot = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const dialog = foot.current?.closest<HTMLElement>("[data-kurowire-dialog]");
+		if (holds && dialog) {
+			dialog.style.setProperty("--opened", `${dialog.offsetHeight}px`);
+			dialog.dataset.kurowireHolds = "";
+		}
+	}, [holds]);
+	return foot;
+}
+
 /** The foot of a dialog, in view however far one scrolls: what was refused, the way out, and what it does. */
 export function Actions({
 	onClose,
 	children,
 	error,
+	holds = false,
 }: {
 	readonly onClose: () => void;
 	readonly children?: ReactNode;
 	readonly error?: string | undefined;
+	/** Whether it stays where it is though what stands above it changes by itself. */
+	readonly holds?: boolean;
 }) {
 	return (
-		<div className={styles.foot}>
+		<div className={styles.foot} ref={useHeld(holds)}>
 			<Refusal error={error} />
 			<Modal.Actions>
 				<Button hierarchy="tertiary" onClick={onClose}>

@@ -1,15 +1,18 @@
 // What stands in a global note holds in every project, so changing one is a person's, unless they let a grid's agents do
 // that too (`agentsEditGlobals`). This stands before each tool of every agent in this Pi, on a grid or not, and asks the
 // server about those that would change something. Pi's roles can't say it: whoever works in a project may write in what
-// comes down to it from above.
+// comes down to it from above. After one that wrote in a document, the server is told: a note on a grid may grow with it.
 
-import { type JsonValue, toolOfAgent, Workspace } from "@earendil-works/pi-roam/v1";
+import { type JsonValue, reportError, toolOfAgent, Workspace } from "@earendil-works/pi-roam/v1";
 import { chord, hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
 import { NoteLock } from "./contract.ts";
 import { SHOWN_KINDS } from "./shapes.ts";
 
 /** The tools for a thing of any kind that change one. */
 const CHANGES = new Set(["rename", "move", "remove"]);
+
+/** Those that change what a document says. */
+const WRITES = new Set(["write", "edit"]);
 
 /** What a call of tool `tool` would change, by its id; `undefined`: nothing that can be a note. */
 export function changedBy(tool: string, args: Readonly<Record<string, JsonValue>>): string | undefined {
@@ -32,6 +35,16 @@ export const NOTE_LOCK = [
 			}
 			const why = await chord(async (ctx) => (await ctx.get(NoteLock, {})).why({ thing }, ctx), context);
 			return why === "" ? undefined : { block: why };
+		},
+		afterTool: async (call, result, _api, context) => {
+			const thing = changedBy(call.name, call.arguments as Readonly<Record<string, JsonValue>>);
+			if (thing === undefined || result.isError === true || !WRITES.has(toolOfAgent(call.name)?.verb ?? "")) {
+				return;
+			}
+			// What it wrote is written, whatever becomes of the note's size.
+			await chord(async (ctx) => (await ctx.get(NoteLock, {})).wrote({ thing }, ctx), context).catch((error) =>
+				reportError("kurowire: a note's size", error),
+			);
 		},
 	}),
 ];

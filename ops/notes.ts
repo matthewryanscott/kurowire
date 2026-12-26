@@ -15,8 +15,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { type Place, spotAt } from "../board/arranging.ts";
 import { withLink, without } from "../board/changes.ts";
-import { freeSpot, NOTE } from "../board/spots.ts";
+import { noteSize } from "../board/note-size.ts";
+import { freeSpot, roomToGrow, type Size } from "../board/spots.ts";
 import { agentOf } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
@@ -31,8 +33,10 @@ interface NewNote {
 	readonly text: string;
 	readonly sector: string;
 	readonly scope: NoteScope;
-	readonly at: { readonly x: number; readonly y: number } | undefined;
-	readonly size?: { readonly w: number; readonly h: number };
+	readonly at: Place | undefined;
+	readonly size: Size;
+	/** Whether it gets larger as agents write more in it. */
+	readonly grows: boolean;
 }
 
 /** Makes a note, a document of the project or a global one, and shows it. */
@@ -71,7 +75,7 @@ export async function showNote(
 	{ grid, root }: Site,
 	actor: Actor,
 	thing: ThingId,
-	{ name, sector, scope, at, size = NOTE }: Omit<NewNote, "text">,
+	{ name, sector, scope, at, size, grows }: Omit<NewNote, "text">,
 ): Promise<Pin> {
 	const id = `pin-${newId()}`;
 	const isIt = (pin: Pin) => pin.thing === thing && pin.sector === sector;
@@ -82,8 +86,11 @@ export async function showNote(
 				return now;
 			}
 			const near = actor.operator === null ? undefined : agentOf(now, actor.operator.id);
-			const spot = at ?? freeSpot(now, sector, size, near?.sector === sector ? near : undefined);
-			const pin: Pin = { id, thing, kind: DocumentKind.name, name, sector, scope, ...spot, ...size };
+			const spot =
+				at === undefined
+					? freeSpot(now, sector, size, near?.sector === sector ? near : undefined)
+					: spotAt(now, sector, size, at);
+			const pin: Pin = { id, thing, kind: DocumentKind.name, name, sector, scope, grows, ...spot, ...size };
 			const added = { ...now, pins: [...now.pins, pin] };
 			return actor.operator === null ? added : withLink(added, id, actor.operator.id, "operator");
 		},
@@ -149,6 +156,40 @@ export async function whyLocked(thing: ThingId, session: SessionId, root: Root):
 	}
 	const how = on.length === 0 ? "" : ", or that they can let you, in the grid's settings under Guardrails";
 	return `kurowire: this is a global note, which agents in every project read, so changing it is the person's. You can tell them what should change${how}`;
+}
+
+/** What document `thing` says now, as it is read in `place`. */
+export async function textOf(thing: ThingId, place: WorkspaceId, root: Root): Promise<string> {
+	const document = await root.get(DocumentKind.contract, { workspace: place, thing: thing as never });
+	return (await withTicks(document, "read")?.readText({}, root))?.markdown ?? "";
+}
+
+/** On how many grids one document grows. */
+const GROWN_MAX = 100;
+
+/**
+ * Has the notes that show document `thing`, on any grid, grow with what an agent wrote in it, as far as there is room. One
+ * somebody has sized stays as it is, and none gets smaller by itself.
+ */
+export async function growNotes(thing: ThingId, root: Root): Promise<void> {
+	const { growing } = await root.get(KurowireStore, {});
+	const { items } = await growing.of.page({ thing }, GROWN_MAX, root);
+	await inTurn(items, async ({ grid }) => {
+		const { place } = await boardOf(grid, root);
+		const text = await textOf(thing, place, root);
+		await edit(
+			grid,
+			(now) => {
+				const pins = now.pins.map((pin) =>
+					pin.thing === thing && pin.grows ? { ...pin, ...roomToGrow(now, pin, (w) => noteSize(text, w)) } : pin,
+				);
+				return pins.some((pin, at) => pin.w !== now.pins[at]?.w || pin.h !== now.pins[at]?.h)
+					? { ...now, pins }
+					: now;
+			},
+			root,
+		);
+	});
 }
 
 /** Refuses an operator what changes what the agents of every project are told. */

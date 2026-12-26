@@ -12,23 +12,22 @@ import { GlanceFeed } from "../glance/feed.tsx";
 import { Foot } from "../glance/foot.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
-import { useDoing, useStill } from "../kurowire.ts";
+import { useDoing, useFar, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import type { Agent } from "../shapes.ts";
 import { useBox } from "../stores/boxes.ts";
-import { useCamera } from "../stores/camera.ts";
 import { useLive } from "../stores/live.ts";
 import { Conversation } from "./conversation.tsx";
 import { Shell } from "./shell.tsx";
 import { Stubs } from "./stubs.tsx";
 
 export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent: Agent }) {
-	const { boxes, camera, live, mayEdit } = useStill();
+	const { boxes, live, mayEdit } = useStill();
 	const { id, name } = agent;
 	const box = useBox(boxes, id);
 	const shows = useLive(live, id);
-	const isFar = useCamera(camera, ({ far }) => far);
+	const isFar = useFar(id);
 	const collapsed = useCollapsed({ id, kind: "agent" });
 	const does = useDoing(id);
 	if (box === undefined) {

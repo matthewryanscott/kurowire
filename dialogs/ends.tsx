@@ -65,40 +65,58 @@ function Tasks({ had, gave }: { readonly had: readonly Task[]; readonly gave: re
 	);
 }
 
-/** What the server says to `ask` of `agents`, asked again as `more` changes; `none` until then. `ask` stays the same one. */
+/**
+ * What the server says to `ask` of `agents`, asked again as `more` changes; `undefined` until it has said so. `ask` stays
+ * the same one.
+ */
 function useAsked<T>(
 	agents: readonly Agent[],
-	ask: (edit: Edit, ids: SessionId[], ctx: Context) => Promise<T>,
-	none: T,
+	ask: (edit: Edit, ids: SessionId[], ctx: Context) => Promise<readonly T[]>,
 	more = "",
-): T {
+): readonly T[] | undefined {
 	const { acts } = useKurowire();
-	const [said, setSaid] = useState(none);
+	const [told, setTold] = useState<{ readonly of: string; readonly said: readonly T[] }>({ of: "", said: [] });
 	const asked = agents.map(({ id }) => id).join(" ");
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `more` is when it is asked again.
 	useEffect(() => {
+		if (asked === "") {
+			return;
+		}
 		let isOver = false;
-		void acts.run(async (edit, ctx) => {
-			const now = await ask(edit, asked.split(" ").filter(Boolean) as SessionId[], ctx);
+		const look = async () => {
+			let said: readonly T[] = [];
+			// Refused, that was said, and nothing more is known.
+			await acts.run(async (edit, ctx) => {
+				said = await ask(edit, asked.split(" ") as SessionId[], ctx);
+			});
 			if (!isOver) {
-				setSaid(now);
+				setTold({ of: asked, said });
 			}
-		});
+		};
+		void look();
 		return () => {
 			isOver = true;
 		};
 	}, [acts, ask, asked, more]);
-	return said;
+	if (asked === "") {
+		return NOTHING;
+	}
+	return told.of === asked ? told.said : undefined;
 }
+const NOTHING: readonly never[] = [];
 const endedByStop = (edit: Edit, ids: SessionId[], ctx: Context) => edit.endedByStop({ ids }, ctx);
 const foldersAfter = (edit: Edit, ids: SessionId[], ctx: Context) => edit.foldersAfter({ ids }, ctx);
-const NONE: never[] = [];
+
+type After = Readonly<Awaited<ReturnType<Edit["foldersAfter"]>>>;
+/** Who of `agents` works in another folder once they are off the grid; `undefined` until the server has said so. */
+export const useFoldersAfter = (agents: readonly Agent[]) => useAsked<After[number]>(agents, foldersAfter);
 
 /** What ends as `agents`, all at work, are stopped. */
 export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 	const { data } = useKurowire();
 	const open = data.tasks.filter(({ state }) => state === "open");
-	const ended = useAsked<readonly string[]>(agents, endedByStop, NONE, open.map(({ id }) => id).join(" "));
+	// Nobody has to wait for that: an agent that hangs may be the one that is to be stopped.
+	const ended = useAsked(agents, endedByStop, open.map(({ id }) => id).join(" "));
 	/** Whom `agent` waits for: with that answer it goes on with what only waited for it. */
 	const awaited = ({ id }: Agent) => {
 		const on = new Set(waitsOn(open, id).map(({ to }) => to));
@@ -110,7 +128,8 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 			<li>
 				{namesOf(agents)} {words.runEnds}
 			</li>
-			<Tasks gave={[]} had={open.filter(({ id }) => ended.includes(id))} />
+			{ended === undefined ? <li>Looking which tasks end…</li> : null}
+			<Tasks gave={[]} had={open.filter(({ id }) => ended?.includes(id))} />
 			{agents
 				.filter((agent) => awaited(agent).length > 0)
 				.map((agent) => (
@@ -125,10 +144,12 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 	);
 }
 
-/** Where `agents` work once they are off the grid, where that is another folder. */
-export function Folders({ agents }: { readonly agents: readonly Agent[] }) {
+/** Where `agents` work once they are off the grid, where that is another folder; `after`: as `useFoldersAfter` knows it. */
+export function Folders({ agents, after }: { readonly agents: readonly Agent[]; readonly after: After | undefined }) {
 	const { data } = useKurowire();
-	const after = useAsked<Awaited<ReturnType<Edit["foldersAfter"]>>>(agents, foldersAfter, NONE);
+	if (after === undefined) {
+		return <li>Looking where {agents.length === 1 ? "it works" : "they work"} then…</li>;
+	}
 	const by = Map.groupBy(
 		agents.filter(({ id }) => after.some((one) => one.id === id)),
 		({ id }) => {
@@ -145,7 +166,16 @@ export function Folders({ agents }: { readonly agents: readonly Agent[] }) {
 }
 
 /** What ends as `agents` leave the grid; `archive`: their sessions are put away, which ends their runs too. */
-export function LeaveEnds({ agents, archive }: { readonly agents: readonly Agent[]; readonly archive: boolean }) {
+export function LeaveEnds({
+	agents,
+	archive,
+	after,
+}: {
+	readonly agents: readonly Agent[];
+	readonly archive: boolean;
+	/** Where those work that are kept, as `useFoldersAfter` knows it. */
+	readonly after?: After | undefined;
+}) {
 	const { data, statuses } = useKurowire();
 	useStatuses(statuses);
 	const { working, had, gave, daemons } = stakeOf({ data, statuses }, agents);
@@ -157,7 +187,7 @@ export function LeaveEnds({ agents, archive }: { readonly agents: readonly Agent
 					{namesOf(working)} {archive ? words.runEnds : words.runGoesOn}
 				</li>
 			)}
-			{archive ? null : <Folders agents={agents} />}
+			{archive ? null : <Folders after={after} agents={agents} />}
 			<Tasks gave={gave} had={had} />
 			{daemons.map(({ id, name }) => (
 				<li key={id}>The daemon “{name}” is deleted.</li>

@@ -62,15 +62,17 @@ export function Shell({
 }) {
 	const { acts, mayEdit, now } = useStill();
 	const { isFar, collapsed, shows } = seen;
+	const kept = useNow(now, (value) => value.kept === id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const card = useRef<HTMLElement>(null);
 	const inView = useInView(card);
-	useReading(id, collapsed, inView && !isFar);
-	/** A press anywhere in it selects it, without taking the press from what is under it. */
+	useReading(id, collapsed, kept || (inView && !isFar));
+	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
 	const onDown = (event: PointerEvent) => {
+		const at = event.target as Element;
 		// A popup of the card's is drawn elsewhere, though React brings its presses here.
-		const isIn = event.currentTarget.contains(event.target as Node);
+		const isIn = event.currentTarget.contains(at) && at.closest("[data-kurowire-stubs]") === null;
 		if (isIn && event.button === 0 && !event.shiftKey && !now.value.selected.has(id)) {
 			acts.select([id]);
 		}

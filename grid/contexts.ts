@@ -16,12 +16,16 @@ export function useContexts(
 		crews,
 		hinted,
 		away,
-	}: Pick<Kurowire, "sector" | "selected" | "hinted"> & Pick<Still["now"]["value"], "crews" | "away">,
+		kept,
+	}: Pick<Kurowire, "sector" | "selected" | "hinted"> & Pick<Still["now"]["value"], "crews" | "away" | "kept">,
 	{ boxes, camera, statuses, live }: Scene,
 	{ acts, git }: Pick<Kurowire, "acts" | "git">,
 ): { readonly kurowire: Kurowire; readonly still: Still } {
-	const [now] = useState(() => new NowStore<Still["now"]["value"]>({ data, selected, crews, hinted, away }));
-	useLayoutEffect(() => now.set({ data, selected, crews, hinted, away }), [now, data, selected, crews, hinted, away]);
+	const [now] = useState(() => new NowStore<Still["now"]["value"]>({ data, selected, crews, hinted, away, kept }));
+	useLayoutEffect(
+		() => now.set({ data, selected, crews, hinted, away, kept }),
+		[now, data, selected, crews, hinted, away, kept],
+	);
 	const [glimpses] = useState(() => new GlimpseStore());
 	const [turns] = useState(() => new Turns());
 	const offered = useSessionModels(workspace, "new");

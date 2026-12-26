@@ -9,7 +9,7 @@ import { isAtWork } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { counted, listed, worded } from "../words.ts";
 import { Ask } from "./ask.tsx";
-import { Folders, namesOf, wordsFor } from "./ends.tsx";
+import { Folders, namesOf, useFoldersAfter, wordsFor } from "./ends.tsx";
 import { useCalls } from "./frame.tsx";
 
 export function DeleteDaemon({
@@ -47,12 +47,14 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 	const remove = useDeleteGrid();
 	const { pending, error, run } = useAction();
 	const { agents, daemons } = data;
+	const after = useFoldersAfter(agents);
 	const open = data.tasks.filter(({ state }) => state === "open").length;
 	const sectors = data.sectors.filter(({ kind }) => kind === "worktree").map(({ name }) => name);
 	const working = agents.filter(({ id }) => isAtWork(statuses, id));
 	return (
 		<Ask
 			error={error === undefined ? undefined : worded(error)}
+			looking={after === undefined}
 			name="delete"
 			onClose={onClose}
 			onYes={() => void run(async (context) => remove?.(context))}
@@ -72,7 +74,7 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 						{namesOf(working)} {wordsFor(working).runGoesOn}
 					</li>
 				)}
-				<Folders agents={agents} />
+				<Folders after={after} agents={agents} />
 				{open === 0 ? null : (
 					<li>
 						{counted(open, "open task")} on it {open === 1 ? "ends" : "end"} with it. Whoever waits for an answer

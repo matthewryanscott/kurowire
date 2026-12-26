@@ -1,9 +1,12 @@
 // What the grid says for a moment, with a button to take it back or to go there.
 
-import { useSyncExternalStore } from "react";
+import { type MouseEvent, useSyncExternalStore } from "react";
 import type { Toast, ToastStore } from "../stores/toasts.ts";
 import type { Step, UndoStack } from "../stores/undo.ts";
 import styles from "./grid.module.css";
+
+/** A press on it leaves the caret where it is: the button is gone a moment later, and what one types would be lost. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 export function Toasts({
 	store,
@@ -57,11 +60,23 @@ function Message({
 		>
 			<span>{text}</span>
 			{step === undefined && undo === undefined ? null : (
-				<button data-can={can ? "" : undefined} disabled={gone || !can} onClick={press} type="button">
+				<button
+					data-can={can ? "" : undefined}
+					disabled={gone || !can}
+					onClick={press}
+					onMouseDown={keepFocus}
+					type="button"
+				>
 					{act}
 				</button>
 			)}
-			<button aria-label="Dismiss" disabled={gone} onClick={() => store.close(id)} type="button">
+			<button
+				aria-label="Dismiss"
+				disabled={gone}
+				onClick={() => store.close(id)}
+				onMouseDown={keepFocus}
+				type="button"
+			>
 				×
 			</button>
 		</div>

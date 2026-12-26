@@ -25,12 +25,16 @@ import {
 	union,
 	viewer,
 } from "@earendil-works/pi-roam/v1";
-import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { InputAuthor, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { Overview, SeenTask } from "./seen.ts";
 import {
 	Agent,
+	Arranged,
+	Arrangement,
+	Asked,
+	Beside,
 	Brief,
 	Cell,
 	Coordinate,
@@ -41,9 +45,11 @@ import {
 	GitState,
 	GlobalNote,
 	Goal,
+	Height,
 	Hue,
 	Id,
 	Link,
+	Look,
 	ModelWish,
 	Name,
 	NoteScope,
@@ -54,8 +60,11 @@ import {
 	Role,
 	Sector,
 	Settings,
+	ShowWish,
+	Standing,
 	Task,
 	Traffic,
+	Width,
 	Words,
 } from "./shapes.ts";
 
@@ -72,6 +81,9 @@ const NewAgent = {
 	/** Where its card goes; left out: a free spot. */
 	x: opt(Coordinate),
 	y: opt(Coordinate),
+	beside: opt(Beside),
+	w: opt(Width),
+	h: opt(Height),
 	linkTo: opt(arr(str(), { max: 200 })),
 };
 
@@ -108,10 +120,16 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		settings: Settings,
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** What operators arranged last: a person can take it back. */
+		arranged: arr(Arranged),
 		/** Who works in another folder than the project's once off the grid, where it did before it came. */
 		homes: arr(obj({ id: SessionId, folder: str() })),
 		/** The calling agent's own; `null` for one that isn't on the grid. */
 		desk: union([Desk, nul()]),
+	},
+	events: {
+		/** An operator asks what the page shows, or that it show something. */
+		asked: Asked,
 	},
 	methods: {
 		// What a person does, and an operator: the server checks which.
@@ -158,6 +176,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				sector: opt(Id),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
 			}),
 			obj({ id: Id }),
 		),
@@ -175,6 +194,10 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				scope: opt(NoteScope),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
+				/** Left out: as large as its text needs, and larger as agents write more in it. */
+				w: opt(Width),
+				h: opt(Height),
 			}),
 			obj({ id: Id, thing: ThingId }),
 		),
@@ -273,10 +296,18 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		place: method(
 			obj({
-				boxes: arr(obj({ id: str(), x: Coordinate, y: Coordinate, w: opt(Extent), h: opt(Extent) }), {
-					min: 1,
-					max: 1000,
-				}),
+				/** `grows`: a note that is put back to the size it had before somebody sized it grows on by itself. */
+				boxes: arr(
+					obj({
+						id: str(),
+						x: Coordinate,
+						y: Coordinate,
+						w: opt(Extent),
+						h: opt(Extent),
+						grows: opt(bool()),
+					}),
+					{ min: 1, max: 1000 },
+				),
 			}),
 		),
 		/** Which open tasks end as a person stops agents `ids` now. */
@@ -306,6 +337,15 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				hourly: opt(int({ min: 0, max: 100_000 })),
 			}),
 		),
+		/** What a page shows, once an operator asked for it (`asked`). */
+		seen: method(obj({ asked: Id, look: Look })),
+		// An operator's alone.
+		/** All that stands in a sector. */
+		standing: method(obj({ sector: Id }), arr(Standing)),
+		/** Puts things in their places, for a person to take back; then what it was about, and `all` that stands there. */
+		arrange: method(Arrangement, obj({ sector: Id, ids: arr(str()), all: arr(Standing) })),
+		/** What the people see who have the grid open; with `show`, once it moved their view there or offered to. */
+		look: method(obj({ show: opt(ShowWish) }), arr(Look)),
 		// An agent's alone.
 		/** Starts an empty grid from a protocol or a plan of the agent's own, for an agent that may make sessions in its project itself. */
 		begin: method(
@@ -358,7 +398,19 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			}),
 		),
 		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
-		showThing: method(obj({ thing: ThingId, sector: opt(Id), scope: opt(oneOf("linked", "grid")) }), obj({ id: Id })),
+		showThing: method(
+			obj({
+				thing: ThingId,
+				sector: opt(Id),
+				scope: opt(oneOf("linked", "grid")),
+				x: opt(Coordinate),
+				y: opt(Coordinate),
+				beside: opt(Beside),
+				w: opt(Width),
+				h: opt(Height),
+			}),
+			obj({ id: Id }),
+		),
 		/** Gives a note another name, says who sees it, or both; nothing where one of them may not be. */
 		changeNote: method(obj({ id: Id, name: opt(Name), scope: opt(oneOf("linked", "grid")) })),
 		/** Brings back who was taken off the grid and archived, each by the name it had. */
@@ -381,8 +433,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"settings",
 				"tasks",
 				"traffic",
+				"arranged",
 				"homes",
 				"inspect",
+				"asked",
+				"seen",
 			],
 			atLeast: viewer,
 		},
@@ -398,6 +453,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"report",
 				"goOn",
 				"check",
+				"standing",
+				"arrange",
+				"look",
 				"protocols",
 				"inspect",
 				"stop",
@@ -499,7 +557,7 @@ export const LibraryKind = kurowirePlugin.thing("library", {
 	seed: { name: "Kurowire library", input: {} },
 });
 
-/** What stands before the global notes: whether the agents of the calling session may change one. */
+/** What stands around a change of a note by the agents of the calling session: whether they may, and what comes of it. */
 export const NoteLock = kurowirePlugin.remote("note-lock", {
 	version: 1,
 	params: {},
@@ -508,6 +566,8 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	methods: {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
+		/** They changed what `thing` says: a note that shows it may need more room. */
+		wrote: method(obj({ thing: str({ max: 200 }) })),
 	},
 });
 
@@ -540,7 +600,12 @@ const StandNow = union([
 	obj({ kind: lit("waits") }),
 	obj({ kind: lit("left"), reason: str() }),
 	obj({ kind: lit("ended"), reason: str(), read: bool() }),
-	obj({ kind: lit("answered"), at: num(), words: str(), entry: int(), next: union([num(), nul()]) }),
+	obj({
+		kind: lit("answered"),
+		spans: arr(obj({ from: num(), to: union([num(), nul()]) })),
+		words: str(),
+		entry: int(),
+	}),
 ]);
 
 /** What goes on in a session, what waits to be read there, and what came of what was, for the server alone (`queue.ts`). */
@@ -550,8 +615,8 @@ export const Queue = kurowirePlugin.remote("queue", {
 	hostAddress: ({ session }) => Session({ session }),
 	admission: obj({}),
 	methods: {
-		/** Takes the task marked `mark` out before its agent reads it; `false`: it isn't there, or was read. */
-		withdraw: method(obj({ mark: str({ min: 1, max: 100 }) }), bool()),
+		/** Takes what was said under `request` out before its agent reads it; `false`: it isn't there, or was read. */
+		withdraw: method(obj({ request: str() }), bool()),
 		/**
 		 * Ends the run that began with entry `first`, if that is what goes on, and nothing else: what waits is read next,
 		 * after `note`. Whether it did.
@@ -559,6 +624,25 @@ export const Queue = kurowirePlugin.remote("queue", {
 		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
 		/** Which entry what was said under each of `requests` became; those that weren't read are left out. */
 		read: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), entry: int() }))),
+		/**
+		 * Says `text` to the agent as `author`, under `request`: once, however often it is asked. `alone`: in a run of its
+		 * own, so that what the agent says to it is about nothing else, or in the one under way if that began before
+		 * `since`. Else at its next step. `wakes`: also where its last run was stopped by a person.
+		 *
+		 * `said`: it has it now, or will without being asked again. `busy`: it does something else. `stopped`: nothing is
+		 * said to it until it works again. `lost`: Pi doesn't know it by its request.
+		 */
+		say: method(
+			obj({
+				request: str({ min: 1, max: 200 }),
+				author: InputAuthor,
+				text: str({ min: 1 }),
+				alone: bool(),
+				since: union([num(), nul()]),
+				wakes: bool(),
+			}),
+			oneOf("said", "busy", "stopped", "lost"),
+		),
 		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
 		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},

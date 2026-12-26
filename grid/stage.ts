@@ -1,10 +1,11 @@
 // The stage: the endless plane the cards stand on. It follows the camera without React, takes the wheel and the space bar,
-// reaches the edges of its pane, and opens each sector where it was left.
+// reaches the edges of its pane, and opens each sector with its cards well placed.
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { CARD } from "../board/spots.ts";
 import { UNIT } from "../geometry.ts";
 import { keyOf } from "../kept.ts";
+import { useCamera } from "../stores/camera.ts";
+import { sure } from "../sure.ts";
 import { NONE, type Scene } from "./scene.ts";
 import type { View } from "./view.ts";
 
@@ -22,6 +23,12 @@ const COARSE = [
 
 /** How many units there are from one line of the grid to the next at `zoom`. */
 const spread = (zoom: number): number => COARSE.find(({ below }) => zoom < below)?.units ?? 1;
+
+/** Takes the stage's size as it is now. */
+function measureNow({ stage, camera }: Pick<Scene, "stage" | "camera">): void {
+	const { width, height } = sure(stage.current).getBoundingClientRect();
+	camera.resize(width, height);
+}
 
 /** Has the world follow the camera: a pan is one style written. */
 export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): void {
@@ -50,8 +57,7 @@ export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): voi
 				camera.resize(entry.contentRect.width, entry.contentRect.height);
 			}
 		});
-		const { width, height } = element.getBoundingClientRect();
-		camera.resize(width, height);
+		measureNow({ stage, camera });
 		measure.observe(element);
 		paint();
 		return () => {
@@ -134,8 +140,8 @@ export function useSpace({ stage, space, mark }: Scene): void {
 /** How many wrappers around the grid keep room around other views. */
 const WRAPPERS = 6;
 
-/** Marks the wrappers around the grid, so it reaches its pane's edges (`kurowire.module.css`). */
-export function useEdges(root: Ref): void {
+/** Marks the wrappers around the grid, so it reaches its pane's edges (`kurowire.module.css`). Before a sector is opened. */
+export function useEdges(root: Ref, { stage, camera }: Scene): void {
 	useLayoutEffect(() => {
 		const marked: Element[] = [];
 		let at = root.current?.parentElement ?? null;
@@ -144,48 +150,45 @@ export function useEdges(root: Ref): void {
 			marked.push(at);
 			at = at.parentElement;
 		}
+		// The stage is larger for it, and what is fitted now is fitted to that.
+		measureNow({ stage, camera });
 		return () => {
 			for (const each of marked) {
 				each.removeAttribute("data-kurowire-edges");
 			}
 		};
-	}, [root]);
+	}, [root, stage, camera]);
 }
 
-/** Opens each sector as it was left; one never seen, or emptied since, fitted to what is on it. */
+/** Opens each sector as one comes to it, and the one shown again once the grid itself is come back to. */
 export function useSectorView(
 	grid: string,
 	sector: string,
 	any: boolean,
-	{
-		scene,
-		showAll,
-		isBusy,
-	}: { readonly scene: Scene; readonly showAll: View["showAll"]; readonly isBusy: () => boolean },
+	{ scene, open, isBusy }: { readonly scene: Scene; readonly open: View["open"]; readonly isBusy: () => boolean },
 ): void {
 	const { camera, setSelected } = scene;
-	const opened = useRef<string>(undefined);
+	// Behind another page the stage has no size, and nothing can be placed in it.
+	const onPage = useCamera(camera, ({ size }) => size.width > 0);
+	const before = useRef<string>(undefined);
+	const opened = useRef<{ readonly key: string; readonly any: boolean }>(undefined);
 	useLayoutEffect(() => {
 		const key = `${grid}.${sector}`;
 		rememberSector(grid, sector);
-		if (opened.current === key) {
+		if (!onPage) {
+			opened.current = undefined;
 			return;
 		}
-		if (opened.current !== undefined && !isBusy()) {
-			setSelected((before) => (before.size === 1 ? before : NONE));
+		if (opened.current?.key === key && opened.current.any === any) {
+			return;
 		}
-		const kept = camera.open(key);
-		if (!kept && any) {
-			showAll(undefined, false);
+		if (before.current !== undefined && before.current !== key && !isBusy()) {
+			setSelected((selected) => (selected.size === 1 ? selected : NONE));
 		}
-		// The first card goes to the grid's origin: in the middle of the view.
-		else if (!kept) {
-			camera.jump({ x: (CARD.w - camera.size.width) / 2, y: (CARD.h - camera.size.height) / 2, zoom: 1 });
-		}
-		if (kept || any) {
-			opened.current = key;
-		}
-	}, [camera, setSelected, grid, sector, any, showAll, isBusy]);
+		before.current = key;
+		opened.current = { key, any };
+		open(key);
+	}, [setSelected, onPage, grid, sector, any, open, isBusy]);
 }
 
 export const lastSector = (grid: string) => localStorage.getItem(keyOf(`sector.${grid}`)) ?? undefined;

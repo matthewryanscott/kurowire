@@ -178,6 +178,13 @@ describe("what else an operator changes on the grid", () => {
 		await runs(id, `return grid.show_note({ thing: "${thing}" }); `);
 		await runs(id, `return grid.show_note({ thing: "${thing}" }); `);
 		assert.deepEqual(await names(), ["Aside", "Roadmap"]);
+		// Where and how large it is said to be, as with a new one.
+		await runs(
+			id,
+			`await grid.take_off_note({ note: "Roadmap" }); await grid.show_note({ thing: "${thing}", at: { beside: "Aside", side: "below", gap: 40 }, width: 500, height: 300 });`,
+		);
+		const [aside, again] = (await w.settled("pins")).map(({ x, y, w: wide, h }) => ({ x, y, wide, h }));
+		assert.deepEqual(again, { x: sure(aside).x, y: sure(aside).y + sure(aside).h + 40, wide: 500, h: 300 });
 		const back = sure((await w.settled("pins"))[1]);
 		assert.deepEqual([back.thing, back.kind, back.scope], [thing, "pi.markdown-documents.document", "grid"]);
 		assert.ok((await w.settled("links")).some(({ a, b }) => [a, b].includes(back.id) && [a, b].includes(id)));

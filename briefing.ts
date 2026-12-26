@@ -28,34 +28,53 @@ export const askedOf = (text: string): string => text.replace(FOR_CELL, "").repl
 /** `words` where `is` holds, else nothing. */
 const when = (is: boolean, words: string): string => (is ? words : "");
 
-/** `space`: the namespace the other tools are in, as a script calls them. */
-export function briefing(desk: Desk, space: string): string {
-	const { me, peers, notes, frozen } = desk;
-	return [
-		`You are ${me.name}${when(me.role !== "", `, ${me.role}`)}, one of several agents a person runs side by side on a Kurowire grid. Each has its own session.`,
-		when(me.brief !== "", `Your brief: ${me.brief}`),
-		"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, your brief and what you are asked.",
-		ownCell(desk),
-		sectorText(desk),
-		peersText(desk),
-		when(
-			peers.length > 0,
-			`With ${TOOLS.assign} you give an agent you reach a piece of work. Its final answer comes back to you by itself, as a later input: end your turn after it, there is nothing to wait for, poll or ask. ` +
-				`${TOOLS.message} tells one something now, and no answer comes of it.`,
-		),
-		'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
-			"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
-		when(notes.length > 0, notesText(desk)),
-		`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
-		when(me.operator, operatorText(desk, space)),
-		when(
-			frozen,
-			"A person froze the grid: nothing you send goes out until they unfreeze it. Finish what you can and stop.",
-		),
-	]
-		.filter((part) => part !== "")
-		.join("\n\n");
+/** A piece of what an agent is told, under its own name: Pi sends a piece again only when its own words change. */
+export interface Piece {
+	readonly key: string;
+	readonly text: (desk: Desk, space: string) => string;
 }
+
+/**
+ * All of it, in the order it is read. What stays as it is while a crew works is long and stands in pieces of its own; what
+ * changes with every agent, note or sector is short. `space`: the namespace the other tools are in, as a script calls them.
+ */
+export const PIECES: readonly Piece[] = [
+	{ key: "kurowire", text: ({ me }) => together([whoText(me), ...COMMON]) },
+	{ key: "kurowire_operator", text: (desk, space) => when(desk.me.operator, operatorText(desk, space)) },
+	{ key: "kurowire_place", text: (desk) => together([ownCell(desk), sectorText(desk)]) },
+	{ key: "kurowire_agents", text: (desk) => together([roomText(desk), peersText(desk)]) },
+	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
+	{ key: "kurowire_sectors", text: (desk) => when(desk.me.operator, sectorsText(desk)) },
+	{
+		key: "kurowire_frozen",
+		text: ({ frozen }) =>
+			when(
+				frozen,
+				"A person froze the grid: nothing you send goes out until they unfreeze it. Finish what you can and stop.",
+			),
+	},
+];
+
+const together = (parts: readonly string[]): string => parts.filter((part) => part !== "").join("\n\n");
+
+/** All an agent is told, as one text. */
+export const briefing = (desk: Desk, space: string): string => together(PIECES.map(({ text }) => text(desk, space)));
+
+const whoText = ({ name, role, brief }: Desk["me"]): string =>
+	together([
+		`You are ${name}${when(role !== "", `, ${role}`)}, one of several agents a person runs side by side on a Kurowire grid. Each has its own session.`,
+		when(brief !== "", `Your brief: ${brief}`),
+	]);
+
+/** What holds for every agent, whatever is on the grid. */
+const COMMON: readonly string[] = [
+	"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, your brief and what you are asked.",
+	`With ${TOOLS.assign} you give an agent you reach a piece of work. Its final answer comes back to you by itself, as a later input: end your turn after it, there is nothing to wait for, poll or ask. ` +
+		`${TOOLS.message} tells one something now, and no answer comes of it.`,
+	'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
+		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
+	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
+];
 
 /** The cell an agent is in, with whom, and what being in one means. */
 function ownCell({ me, cells }: Desk): string {
@@ -169,29 +188,69 @@ function pushText({ push, merge }: Desk["may"]): string {
 		: "- A sector's agents may push its branch and open a pull request. Pushing the project's own branch is the person's.";
 }
 
-const sectorLine = ({ name, branch, state, report }: Desk["sectors"][number]): string =>
-	`- ${name}${when(branch !== "", ` (branch ${branch})`)}${when(state !== "ready", `, ${state}`)}${when(report !== "", `: ${report}`)}`;
+/** The sectors there are. What was last reported of each changes at every step, so it is looked up and not told. */
+const sectorsText = ({ sectors }: Desk): string =>
+	[
+		"Sectors now; what each last reported is in scripts (roster):",
+		...sectors.map(
+			({ name, branch, state }) =>
+				`- ${name}${when(branch !== "", ` (branch ${branch})`)}${when(state !== "ready", `, ${state}`)}`,
+		),
+	].join("\n");
+
+/** How many agents there may be, where a person set that. */
+const roomText = ({ me, may }: Desk): string =>
+	when(me.operator && may.spawn && may.atMost > 0, `This grid may have ${may.atMost} agents and has ${may.agents}.`);
+
+/** What an operator can do in scripts, by what it is about: each of its tools by name, so that it knows what to look up. */
+function scriptsText({ spawn }: Desk["may"], space: string): string {
+	const lines: readonly (readonly [about: string, words: string])[] = [
+		[
+			"See",
+			"who there is (roster) and what one does now (check); every uplink, cell, note and daemon (overview) and task (tasks); where things stand (layout); the sectors in git (inspect); what the person sees now (views).",
+		],
+		[
+			"Agents",
+			`change, move or dismiss them (change_agent, move_agent, dismiss)${when(spawn, ", bring back one you dismissed (bring_back)")}, stop one you spawned or that is on work you gave (stop), take back a task you gave (take_back).`,
+		],
+		["Uplinks", "between agents, cells and notes (add_uplink, cut_uplink)."],
+		["Cells", "make_cell, change_cell, dissolve_cell."],
+		[
+			"Notes",
+			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note).",
+		],
+		["Sectors", "name one anew, commit what is left in it, close it (change_sector, commit, close_sector)."],
+		[
+			"The layout",
+			"move and size things, by names or by numbers (place), line them up (line_up), lay a sector out anew (tidy); a person can take that back. Show the person something (show).",
+		],
+		["Daemons", "send an agent or you a prompt by the clock (start_daemon, change_daemon, end_daemon)."],
+		[
+			"Protocols",
+			`${when(spawn, "put a saved crew on the grid (protocols, run_protocol), ")}save this one if the person wants it again (save_protocol).`,
+		],
+	];
+	return [
+		`- The rest is in scripts, under \`${space}\` (api("${space}") says how each is used):`,
+		...lines.map(([about, words]) => `  - ${about}: ${words}`),
+	].join("\n");
+}
 
 /** An operator is an agent that can spawn others and arrange the grid: an ability, said as one, with no job in it. */
-function operatorText({ sectors, may }: Desk, space: string): string {
-	const room =
-		may.atMost > 0
-			? `This grid may have ${may.atMost} agents and has ${may.agents}.`
-			: "A small model does for simple work.";
+function operatorText({ may }: Desk, space: string): string {
 	return [
 		`You are an operator: you can ${when(may.spawn, "spawn agents and ")}arrange the grid, and you reach every agent and cell on it, in any sector, without an uplink. That is an ability, not a job. Work alone, with the agents there are or with a crew you put together, as your role, your brief and the person want it. What you can do:`,
 		[
 			may.spawn
-				? `- Spawn agents with ${TOOLS.spawn}: each has the role and the brief you give it, and the sector, cell, model and effort you choose. ${room}`
+				? `- Spawn agents with ${TOOLS.spawn}: each has the role and the brief you give it, and the sector, cell, model and effort you choose. A small model does for simple work.`
 				: "- Adding agents is the person's here: if you want another, tell them whom and what for.",
 			`- Open sectors with ${TOOLS.openSector}: each is a grid of its own in this project, ${may.spawn ? "to spawn agents in or move them to" : "to move agents to"}. It can have a git worktree, a branch in a folder of its own, which keeps apart what would get in each other's way: features built at the same time, two attempts at one problem, a risky change. Or it shares the project's folder.`,
-			"- Make cells (make_cell in scripts): agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",
+			"- Make cells: agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",
 			may.merge
-				? "- Merge a sector into the project's branch."
+				? "- Merge a sector into the project's branch (merge_sector, in scripts)."
 				: "- Merging a sector is the person's: you can tell them one is ready.",
 			pushText(may),
-			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster), what one does now (check), and all uplinks, cells, notes, daemons (overview) and tasks (tasks), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, ${when(may.spawn, "bring back one you dismissed (bring_back), ")}stop one you spawned or that is on work you gave (stop), change and dissolve cells, make notes, show ones the project has, and say who sees them (add_note, show_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set and change daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again.`,
+			scriptsText(may, space),
 		].join("\n"),
-		`Sectors now:\n${sectors.map(sectorLine).join("\n")}`,
 	].join("\n\n");
 }

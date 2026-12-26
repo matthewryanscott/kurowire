@@ -1,6 +1,7 @@
 // A sector that is closed: what goes with it, and what is kept.
 
 import { useState } from "react";
+import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { CORE, type Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
@@ -12,21 +13,26 @@ import { useFreshGit } from "./merge.tsx";
 
 export function CloseDialog({ sector: id, onClose }: { readonly sector: string; readonly onClose: () => void }) {
 	const { data } = useKurowire();
-	useFreshGit();
+	const isFresh = useFreshGit();
 	const now = data.sectors.find((each) => each.id === id);
 	const [asked] = useState(now);
 	const sector = now ?? asked;
-	return sector === undefined ? null : <Close isThere={now !== undefined} onClose={onClose} sector={sector} />;
+	return sector === undefined ? null : (
+		<Close isFresh={isFresh} isThere={now !== undefined} onClose={onClose} sector={sector} />
+	);
 }
 
 function Close({
 	sector: { id, name, kind },
 	isThere,
+	isFresh,
 	onClose,
 }: {
 	readonly sector: Sector;
 	/** Whether it is open still. */
 	readonly isThere: boolean;
+	/** Whether git was read since this was asked. */
+	readonly isFresh: boolean;
 	readonly onClose: () => void;
 }) {
 	const { acts, data, git } = useKurowire();
@@ -34,6 +40,7 @@ function Close({
 	const { ahead = 0, dirty = 0 } = git.get(id) ?? {};
 	const agents = data.agents.filter((agent) => agent.sector === id);
 	const own = kind === "worktree";
+	const looking = own && !isFresh;
 	const unmerged = own && ahead + dirty > 0;
 	const work = [
 		...(ahead > 0 ? [counted(ahead, "commit")] : []),
@@ -67,15 +74,16 @@ function Close({
 						<li>Its notes go off the grid, and stay in the project.</li>
 					) : null}
 				</ul>
-				{unmerged ? (
+				{looking ? <p className={shared.muted}>Looking for work that isn't merged…</p> : null}
+				{unmerged && !looking ? (
 					<p className={styles.warning}>
 						It has work that isn't merged ({work.join(", ")}). Kurowire keeps a copy in git under{" "}
 						<code>refs/kurowire/closed</code>.
 					</p>
 				) : null}
 				<p>There is no undo.</p>
-				<Actions error={error} onClose={onClose}>
-					<Submit onClick={() => void close()} pending={pending} semantic="negative">
+				<Actions error={error} holds={true} onClose={onClose}>
+					<Submit disabled={looking} onClick={() => void close()} pending={pending} semantic="negative">
 						{unmerged ? "Close without merging" : "Close sector"}
 					</Submit>
 				</Actions>

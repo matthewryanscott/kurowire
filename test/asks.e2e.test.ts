@@ -171,6 +171,15 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await w.tell(fay, "Work");
 		await h.click(sectorRow("Side"));
 		await works("Fay");
+		// From its first drawing on: whether it can be pressed, and where the dialog ends.
+		await h.js(`(() => {
+			window.drawn = [];
+			new MutationObserver(() => {
+				const all = document.querySelector('${dialog("remove")}');
+				const button = document.querySelector('${submit("remove")}');
+				if (button) window.drawn.push([button.disabled, all.offsetTop + all.offsetHeight]);
+			}).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+		})()`);
 		await asks(
 			"remove",
 			() => menu("Fay", "Take off the grid, keep the session…"),
@@ -180,6 +189,11 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 			"Undo puts Fay back on the grid.",
 		);
 		await h.shot("take-off");
+		// Where it works then is the server's to say: nothing can be pressed before, nor moves as it is said.
+		const drawn = await h.js<[isOff: boolean, end: number][]>("window.drawn");
+		assert.deepEqual([drawn[0]?.[0], drawn.at(-1)?.[0]], [true, false]);
+		const [open, known] = [drawn.findLast(([isOff]) => isOff), drawn.at(-1)];
+		assert.ok(Math.abs(sure(open)[1] - sure(known)[1]) <= 1, JSON.stringify(drawn));
 		await h.click(submit("remove"));
 		await h.there(text("[data-kurowire-toast]", `Fay taken off the grid. Now working in ${w.folder}`));
 		await h.gone(card("Fay"));

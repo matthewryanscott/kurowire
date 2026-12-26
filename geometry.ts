@@ -63,6 +63,19 @@ export interface ViewSize {
 	readonly height: number;
 }
 
+/** What a view of `size` shows of the grid; `insets`: less what they cover. */
+export const viewOf = ({ x, y, zoom }: Camera, { width, height }: ViewSize, insets?: Insets): Box => {
+	const { top, right, bottom, left } = insets ?? { top: 0, right: 0, bottom: 0, left: 0 };
+	return {
+		x: x + left / zoom,
+		y: y + top / zoom,
+		w: Math.max(0, width - left - right) / zoom,
+		h: Math.max(0, height - top - bottom) / zoom,
+	};
+};
+
+export const shiftedBy = ({ x, y, zoom }: Camera, dx: number, dy: number): Camera => ({ x: x + dx, y: y + dy, zoom });
+
 /** What part of the view's height is above the grid's origin while there is nothing to fit. */
 const ABOVE = 3;
 
@@ -82,6 +95,16 @@ export function fitted(boxes: readonly Box[], { width, height }: ViewSize, inset
 }
 
 export const overlapping = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** How much of `a` lies over `b`. */
+export const overlap = (a: Box, b: Box) =>
+	Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+	Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** How much of a card has to be seen, or how much of the view it has to fill, to be what one looks at. */
+const HALF = 0.5;
+export const isLookedAt = (box: Box, view: Box): boolean =>
+	overlap(box, view) >= HALF * Math.min(box.w * box.h, view.w * view.h);
 
 /** Whether all of `box` is within `view`. */
 export const isWithin = (box: Box, view: Box) =>

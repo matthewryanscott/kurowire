@@ -124,7 +124,7 @@ function NewDaemon({
 		}
 		const name = called.trim() || prompt.slice(0, TITLE);
 		if (await run((edit, ctx) => edit.putDaemon({ name, prompt, to: agent, rule }, ctx), { say: "Daemon started" })) {
-			acts.look();
+			void acts.look();
 		}
 	};
 	const ready = rule !== undefined && prompt !== "";

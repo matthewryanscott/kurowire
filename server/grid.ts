@@ -8,6 +8,7 @@ import { recall, settleEach } from "../ops/settling.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
+import { arrangingCalls } from "./arranging.ts";
 import { callsOf } from "./calls.ts";
 import { cellCalls } from "./cells.ts";
 import { protocolCalls } from "./protocols.ts";
@@ -45,6 +46,7 @@ export function serveGrid(host: PluginHost): void {
 				...sectorCalls(calls),
 				...protocolCalls(calls),
 				...taskCalls(calls),
+				...arrangingCalls(calls),
 				...wholeCalls(calls),
 			};
 		},

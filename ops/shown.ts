@@ -12,6 +12,7 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
+import { type Place, spotAt } from "../board/arranging.ts";
 import { withLink } from "../board/changes.ts";
 import { folded } from "../board/names.ts";
 import { freeSpot } from "../board/spots.ts";
@@ -23,20 +24,23 @@ import { sure } from "../sure.ts";
 import { setScope, whyLocked } from "./notes.ts";
 import { type Actor, readySector, type Site } from "./site.ts";
 
-/** How large it is there, as one a person adds from the project. */
+/** How large it is there where nobody says, as one a person adds from the project. */
 const SIZE = { w: 420, h: 360 };
 
 interface Wanted {
 	readonly thing: ThingId;
 	readonly sector: string;
 	readonly scope: Exclude<NoteScope, "global">;
+	readonly at: Place | undefined;
+	readonly w?: number | undefined;
+	readonly h?: number | undefined;
 }
 
 /** Shows `thing`, which is in the project already; the note that shows it in that sector, if one does. */
 export async function showThing(
 	{ grid, place, root }: Site,
 	actor: Actor,
-	{ thing, sector, scope }: Wanted,
+	{ thing, sector, scope, at, w = SIZE.w, h = SIZE.h }: Wanted,
 ): Promise<Pin> {
 	const things = await root.get(Things, {});
 	const { board } = await boardOf(grid, root);
@@ -66,9 +70,13 @@ export async function showThing(
 				return now;
 			}
 			const near = agentOf(now, actor.operator?.id ?? "");
-			const spot = freeSpot(now, sector, SIZE, near?.sector === sector ? near : undefined);
+			const spot =
+				at === undefined
+					? freeSpot(now, sector, { w, h }, near?.sector === sector ? near : undefined)
+					: spotAt(now, sector, { w, h }, at);
 			const id = `pin-${newId()}`;
-			const added = { ...now, pins: [...now.pins, { id, thing, kind, name, sector, scope, ...spot, ...SIZE }] };
+			const pin: Pin = { id, thing, kind, name, sector, scope, grows: false, ...spot, w, h };
+			const added = { ...now, pins: [...now.pins, pin] };
 			return near === undefined ? added : withLink(added, id, near.id, "operator");
 		},
 		root,

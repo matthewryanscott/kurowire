@@ -158,6 +158,8 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 	});
 
 	it("groups agents into a cell, and the menu offers what one can do", async () => {
+		// A message of the step before is over a card for a moment.
+		await h.gone("[data-kurowire-toast]");
 		await h.select("Kaito", "Iris");
 		await h.gridKey("g", { meta: true });
 		await h.thereAre(1, CELL);
