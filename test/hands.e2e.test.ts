@@ -1110,6 +1110,26 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Escape");
 			await h.gone(dialog("find"));
 		});
+		it("has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble", async () => {
+			await w.tell(await w.add("Dan", [call("bash", { command: "sleep 60" }), "ok"], { x: 0, y: 700 }), "Go");
+			const ring = `${card("Dan")} [data-kurowire-pill="Running"] > span:first-child`;
+			// From afar a card says it in larger letters, over those it has near.
+			const widths = () =>
+				h.js<number[]>(
+					`[...document.querySelectorAll(${JSON.stringify(ring)})].map((each) => parseFloat(getComputedStyle(each).width))`,
+				);
+			await h.gridKey("0");
+			await h.there(`${card("Dan")}:not([data-far])`);
+			await h.there(ring);
+			const near = await widths();
+			for (let n = 0; n < 8; n++) {
+				await h.gridKey("-");
+			}
+			await h.there(`${card("Dan")}[data-far]`);
+			const far = await widths();
+			assert.ok(near.length > 0 && Math.max(...far) > Math.max(...near), `${near} near, ${far} far`);
+			assert.ok([...near, ...far].every(Number.isInteger), `${near} near, ${far} far`);
+		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
 

@@ -181,8 +181,10 @@
 .spinner {
 	flex: none;
 	box-sizing: border-box;
-	inline-size: 1em;
-	block-size: 1em;
+	/* Whole pixels: WebKit draws a ring of 13.02 that starts between two pixels one pixel wider, and turns it around a point
+	   beside its middle, so it wobbles. */
+	inline-size: round(1em, 1px);
+	block-size: round(1em, 1px);
 	border: 0.15em solid color-mix(in srgb, var(--tone) 24%, transparent);
 	border-block-start-color: var(--tone);
 	border-inline-end-color: color-mix(in srgb, var(--tone) 70%, transparent);
