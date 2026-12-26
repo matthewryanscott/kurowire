@@ -456,6 +456,15 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	},
 });
 
+/** Settles the calling session as it wakes, for one that left a grid and wasn't settled then (`ops/settling.ts`). */
+export const Settling = kurowirePlugin.remote("settling", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({ session: SessionId }),
+	methods: { woke: method(obj({})) },
+});
+
 /** Which grid sessions are on, for a person: a session is on one at most, in whatever project. */
 export const Whereabouts = kurowirePlugin.remote("whereabouts", {
 	version: 1,

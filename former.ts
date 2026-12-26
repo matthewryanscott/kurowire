@@ -17,6 +17,7 @@ import {
 	queries,
 	query,
 	reportError,
+	type SessionId,
 	sleep,
 	ThingId,
 	ThingsList,
@@ -177,6 +178,14 @@ export function serveFormer(host: PluginHost): void {
 			}
 		});
 	});
+}
+
+/** Whether `session` is on a grid that isn't brought over yet. */
+export async function isOnFormer(session: SessionId, root: Root): Promise<boolean> {
+	const from = await root.get(FormerStore, {});
+	const grids = await whole((at) => from.grids.all.page({}, PAGE, root, at));
+	const rows = await Promise.all(grids.map(({ grid }) => from.board({ grid }, root)));
+	return rows.some((row) => row?.board.agents.some(({ id }) => id === session));
 }
 
 /** Brings over what it can; how much is left. */

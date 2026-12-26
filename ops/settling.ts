@@ -24,6 +24,7 @@ import { placedLocation } from "@earendil-works/pi-roam/v1/server/environments";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
 import { agentOf, sectorOf } from "../board.ts";
+import { isOnFormer } from "../former.ts";
 import { type Guest, GuestStore } from "../guests.ts";
 import { inTurn } from "../lists.ts";
 import { kurowirePlugin } from "../plugin.ts";
@@ -67,7 +68,45 @@ async function settleNow(session: SessionId, root: Root): Promise<Left | undefin
 		await comeIn(session, at.grid, guest, root);
 		return;
 	}
-	return guest === null ? undefined : goOut(guest, root);
+	if (guest !== null) {
+		return goOut(guest, root);
+	}
+	const left = await leftEarlier(session, root);
+	return left === undefined ? undefined : goOut(left, root);
+}
+
+/** Settles `session` if it is on no grid. */
+export async function settleOff(session: SessionId, root: Root): Promise<void> {
+	const on = await (await root.get(KurowireStore, {})).whereAre({ sessions: [session] }, root);
+	if (on.length === 0) {
+		await settle(session, root);
+	}
+}
+
+/**
+ * What can be told of a session that left a grid before 0.15, which wrote nothing down: its messaging is closed as only
+ * Kurowire does it, and it works in its folder on, unless that is gone. `undefined`: it isn't one, or its grid is one of
+ * the plugin's former name.
+ */
+async function leftEarlier(session: SessionId, root: Root): Promise<Guest | undefined> {
+	if ((await stateOf(session, root)) !== "there") {
+		return;
+	}
+	const fence = await fenceOf(session, root);
+	if (fence === null || !(await isUnchanged(session, fence, root)) || (await isOnFormer(session, root))) {
+		return;
+	}
+	const now = await placeOf(session, root);
+	const isGone = now !== null && (await whyNot(session as string as WorkspaceId, now, root))?.isGone === true;
+	return { session, grid: fence, left: false, stay: { home: null, work: isGone ? now : null, fence } };
+}
+
+/** Whether what closes a session's messaging closes all of it, as it was made to: a person's own of that name may not. */
+async function isUnchanged(session: SessionId, fence: ThingId, root: Root): Promise<boolean> {
+	const at = { workspace: session as string as WorkspaceId, thing: fence as never };
+	const messages = withTicks(await root.get(MessagesKind.contract, at), "read");
+	const disabled = messages === undefined ? [] : await until(messages.disabled, () => true, root);
+	return CLOSED.every((one) => (disabled as readonly string[]).includes(one));
 }
 
 /** Closes the messaging of a session on grid `grid`, and has it work in its sector's folder. */
@@ -171,14 +210,19 @@ const PAGE = 200;
 export async function settleAll(root: Root): Promise<void> {
 	const { guests } = await root.get(GuestStore, {});
 	const boards = await everyBoard(root);
-	await inTurn(boards, async ({ grid, place, board }) =>
+	const places = await (await root.get(Things, {})).archivedOf({ workspaces: boards.map(({ place }) => place) }, root);
+	const archived = new Set(places.filter((one) => one.archived).map(({ workspace }) => workspace));
+	// Nothing can be read in an archived project: its agents are as they were once it is back.
+	const live = boards.filter(({ place }) => !archived.has(place));
+	await inTurn(live, async ({ grid, place, board }) =>
 		recall({ grid, place }, board.agents, board.sectors, root).catch((error) =>
 			reportError("kurowire: reading a grid as the server starts", error, root),
 		),
 	);
-	const on = new Set(boards.flatMap(({ board }) => board.agents.map(({ id }) => id)));
+	const onAny = (some: typeof boards) => new Set(some.flatMap(({ board }) => board.agents.map(({ id }) => id)));
+	const [on, onLive] = [onAny(boards), onAny(live)];
 	const all = await whole((at) => guests.all.page({}, PAGE, root, at));
-	const undone = all.filter(({ session, stay }) => !on.has(session) || stay.work === null);
+	const undone = all.filter(({ session, stay }) => !on.has(session) || (stay.work === null && onLive.has(session)));
 	await settleEach(
 		undone.map(({ session }) => session),
 		root,
@@ -210,6 +254,7 @@ export async function stateOf(session: SessionId, root: Root): Promise<"there" |
 }
 
 const FENCE = "Kurowire uplinks only";
+const CLOSED = [...A2A_SWITCHES, MANAGE] as const;
 
 /**
  * Closes session `session`'s own messaging to other sessions, so uplinks are the one way: the thing that does; `null`
@@ -227,7 +272,7 @@ async function fenced(session: SessionId, root: Root): Promise<ThingId | null> {
 			{
 				workspace: session,
 				name: FENCE,
-				input: { disabled: [...A2A_SWITCHES, MANAGE] },
+				input: { disabled: [...CLOSED] },
 				by: { kind: "plugin", plugin: kurowirePlugin.name },
 			},
 			root,
@@ -297,18 +342,26 @@ export async function checkFolder(place: WorkspaceId, sector: Sector, root: Root
 	if (at === undefined) {
 		return;
 	}
-	try {
-		await placedLocation(place, at, root);
-	} catch (error) {
-		const why = problemOf(error);
+	const no = await whyNot(place, at, root);
+	if (no !== undefined) {
 		throw invalid(
 			"args",
-			why.includes("ENOENT")
+			no.isGone
 				? `kurowire: the folder ${at.folder} isn't there any more`
-				: `kurowire: the folder ${at.folder} can't be used now: ${why}`,
+				: `kurowire: the folder ${at.folder} can't be used now: ${no.why}`,
 		);
 	}
 }
+
+/** Why nobody can work in `at`, and whether that is because it is gone; `undefined`: one can. */
+const whyNot = async (place: WorkspaceId, at: Location, root: Root) =>
+	placedLocation(place, at, root).then(
+		() => undefined,
+		(error: unknown) => {
+			const why = problemOf(error);
+			return { why, isGone: why.includes("ENOENT") };
+		},
+	);
 
 /** A session's agent, which knows where it works. */
 async function agentIn(session: SessionId, root: Root) {

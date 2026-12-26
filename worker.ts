@@ -15,6 +15,7 @@ import { deskAt, gridAt } from "./tools/on-grid.ts";
 import { operatorTools } from "./tools/operator.ts";
 import { sharedTools } from "./tools/shared.ts";
 import { beginTool, makeTool, renameTool } from "./tools/start.ts";
+import { tellWoke } from "./waking.ts";
 
 const SPACE = agentKind(GridKind.name);
 
@@ -29,6 +30,7 @@ function toolsFor(desk: Desk | null): string {
 
 export default defineFacet((host, self) => {
 	serveQueue(host);
+	tellWoke(host);
 	thingTools(self, GridKind, {
 		description:
 			"Kurowire grids: agents side by side, arranged as one likes with uplinks, cells, git sectors, notes and daemons.",

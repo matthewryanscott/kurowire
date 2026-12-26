@@ -9,6 +9,7 @@ import { serveGuests } from "./guests.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
+import { serveSettling } from "./server/settling.ts";
 import { serveWhereabouts } from "./server/whereabouts.ts";
 import { serveStore } from "./store.ts";
 
@@ -18,6 +19,7 @@ export default defineFacet((host) => {
 	serveEngine(host);
 	serveFormer(host);
 	serveLock(host);
+	serveSettling(host);
 	serveWhereabouts(host);
 	serveLibrary(host);
 	serveGrid(host);
