@@ -305,6 +305,18 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.see(inView("Solo"));
 			assert.equal((await w.agent("Solo")).role, "Critic");
 		});
+		it("leaves a menu open though the composer of a card that was just put on takes the keys for itself", async () => {
+			const menu = item("Add something already here");
+			await h.click("[data-kurowire-more]");
+			await h.there(menu);
+			await nap(700);
+			await h.js(`document.querySelector('${card("Solo")} [data-composer-field] [contenteditable]').focus()`);
+			await nap(300);
+			assert.ok(await h.has(menu));
+			assert.ok(await h.js(`document.activeElement.closest('[role="menu"]') !== null`));
+			await h.key("Escape");
+			await h.gone(menu);
+		});
 		it("has the keys in its first field each time it is opened, from the grid and from the sidebar", async () => {
 			await w.makeSession("Moe");
 			await h.there(row("Moe"));
