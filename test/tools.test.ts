@@ -14,11 +14,10 @@ import { briefing } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
-import type { gridAt } from "../tools/on-grid.ts";
 import { assign, call, kurowireServer, run, script, type World, world } from "./kit.ts";
 import { named } from "./lists.ts";
+import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
-import type { Root } from "../root.ts";
 import type { GitState, Link } from "../shapes.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
@@ -32,45 +31,8 @@ beforeEach(async () => {
 afterEach(() => w?.close());
 after(() => server?.close());
 
-/**
- * What an agent does, a step at a time: each time it is asked, it runs what stands in `step.js` with `grid.<verb>` for the
- * grid's tools, and leaves what came of it in `out.json`. One script for all steps: a test model given another one goes
- * on with neither.
- */
-const STEPS = Array.from({ length: 12 }, (_, n) => [
-	script(`
-		const grid = new Proxy({}, { get: (_, verb) => (args = {}) => tools["pasevin__kurowire__grid__" + verb](args) });
-		const why = (error) => ({ refused: String(error?.message ?? error) });
-		const { output } = await tools.bash({ command: "cat step.js" });
-		const step = new (async () => undefined).constructor("tools", "grid", "why", output);
-		const out = await step(tools, grid, why).catch(why);
-		await tools.bash({ command: "cat > out.json <<'END'\\n" + JSON.stringify(out ?? null) + "\\nEND" });`),
-	`Step ${n + 1} is done.`,
-]).flat();
-const steps = new Map<string, number>();
-/** Has agent `id`, made with `STEPS`, do `body`; what it returned. */
-async function runs<T>(id: SessionId, body: string): Promise<T> {
-	const step = (steps.get(id) ?? 0) + 1;
-	steps.set(id, step);
-	await writeFile(join(w.folder, "step.js"), body);
-	await w.tell(id, "Go on");
-	await w.heard(id, new RegExp(`Step ${step} is done`, "u"));
-	return JSON.parse(await readFile(join(w.folder, "out.json"), "utf8")) as T;
-}
-/** Why agent `id` is refused `body`, which it isn't allowed to do. */
-const refusal = async (id: SessionId, body: string) => (await runs<{ refused: string }>(id, body)).refused;
+const { runs, refusal, asAgent } = stepsIn(() => w);
 const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: "Operator", operator: true });
-type Use = NonNullable<ReturnType<typeof gridAt>>;
-/** Does `fn` on the grid as agent `id` itself, past the tools it has. */
-const asAgent = <T>(id: SessionId, fn: (use: Use, ctx: Root) => Promise<T>): Promise<T> =>
-	w.t.host.root(
-		async (ctx) => {
-			const grid = await ctx.get(GridKind.contract, { workspace: id, thing: w.grid });
-			return fn(sure(withTicks(grid, "use")), ctx);
-		},
-		context,
-		{ principal: { kind: "worker", session: id } },
-	);
 /** Whether an uplink joins `a` and `b`, whichever way round it was drawn. */
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
 

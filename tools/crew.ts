@@ -166,7 +166,7 @@ export const crewTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("dismiss"),
 		description:
-			"Takes agents off the grid and archives their sessions (a person can restore them). Only ones whose work is done.",
+			"Takes agents off the grid and archives their sessions (a person can restore them). Refused for one at work that `stop` would leave.",
 		parameters: obj({ agents: arr(AgentName, { min: 1, max: 100 }) }),
 		answers: NOTHING,
 		run: ({ agents }, { use, desk, ctx }) =>

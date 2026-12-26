@@ -8,6 +8,7 @@ import { crewTools, spawnTool } from "./crew.ts";
 import { type Held, scripted } from "./on-grid.ts";
 import { protocolTools } from "./protocols.ts";
 import { mergeTool, openSectorTool, sectorTools } from "./sectors.ts";
+import { wholeTools } from "./whole.ts";
 
 /** Those that put agents on the grid: not there where a person keeps that to themselves. */
 const SPAWNING: ReadonlySet<string> = new Set([TOOLS.spawn, scripted("protocols").name, scripted("run_protocol").name]);
@@ -21,6 +22,7 @@ export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 		...sectorTools(held),
 		...(may.merge ? [mergeTool(held)] : []),
 		...protocolTools(held),
+		...wholeTools(held),
 	];
 	return may.spawn ? all : all.filter(({ name }) => !SPAWNING.has(name));
 }

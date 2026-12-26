@@ -11,15 +11,13 @@ import { inTurn } from "../lists.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
 import type { Agent, Task } from "../shapes.ts";
-import { edit, KurowireStore } from "../store.ts";
+import { edit, KurowireStore, openTasks } from "../store.ts";
 import { sure } from "../sure.ts";
 import { HOUR } from "../time.ts";
 import { runNow, saidIn } from "../transcript.ts";
 import { actorOf, notHere, sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
 
-/** The most open tasks of all grids that are read to see who has something to do. */
-const OPEN_MAX = 1000;
 /** The most letters of an answer that one agent is told of another. */
 const ANSWER = 8000;
 
@@ -92,9 +90,12 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				if (found === null || found.grid !== grid || found.task.state !== "open") {
 					throw invalid("args", "kurowire: that task is over already");
 				}
-				// Whoever gave it may take it back too.
-				if (caller.kind !== "agent" || found.task.from !== caller.session) {
-					actorOf(board, caller, workspace);
+				const { operator } = actorOf(board, caller, workspace);
+				if (operator !== null && found.task.from !== operator.id) {
+					const giver = agentOf(board, found.task.from)?.name ?? "An agent no longer here";
+					throw forbidden(
+						`kurowire: ${giver} gave that task, and an operator takes back only its own. You can message ${giver}, or tell the person, who can take back any`,
+					);
 				}
 				const task = ended(found.task, "cancelled", "It was taken back before it was answered.");
 				await store.putTasks({ grid, tasks: [task], delivered: false }, root);
@@ -143,11 +144,6 @@ const others = (board: Board, cell: string, me: string): readonly string[] =>
 	membersOf(board, cell)
 		.map(({ id }) => id)
 		.filter((id) => id !== me);
-
-async function openTasks(root: Root): Promise<Task[]> {
-	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, OPEN_MAX, root);
-	return items.flatMap(({ task }) => (task.state === "open" ? [task] : []));
-}
 
 /** Who has something to do. */
 const busy = async (root: Root): Promise<ReadonlySet<string>> =>

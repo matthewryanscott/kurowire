@@ -8,6 +8,7 @@ import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
 import { addAgent, adopt, moveAgents, putBack, remove, stop } from "../ops/agents.ts";
+import { checkEnds, endable } from "../ops/ending.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
@@ -46,10 +47,15 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				return null;
 			}),
 		remove: ({ ids, archive }, ctx) =>
-			asked(ctx, async (site, actor) => {
+			asked(ctx, async (site, actor, board) => {
 				if (actor.operator !== null && ids.includes(actor.operator.id)) {
 					throw forbidden("kurowire: you can't take yourself off the grid");
 				}
+				await checkEnds(
+					actor,
+					board.agents.filter(({ id }) => ids.includes(id)),
+					site.root,
+				);
 				await remove(site, ids, archive);
 				return null;
 			}),
@@ -64,10 +70,11 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
-			asked(ctx, async ({ root }, _actor, board) => {
-				const there = ids.filter((id) => agentOf(board, id) !== undefined);
-				const stopped = await Promise.all(there.map((id) => stop(id, root).catch(() => false)));
-				return { stopped: stopped.filter(Boolean).length };
+			asked(ctx, async ({ root }, actor, board) => {
+				const there = board.agents.filter(({ id, cell }) => ids.includes(id) || ids.includes(cell ?? ""));
+				const { ready, left } = await endable(actor, there, root);
+				const ended = await Promise.all(ready.map(({ id }) => stop(id, root).catch(() => false)));
+				return { stopped: ready.filter((_agent, at) => ended[at]).map(({ name }) => name), left: [...left] };
 			}),
 		place: ({ boxes }, ctx) => changed(ctx, (board) => placed(board, boxes)),
 		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, a, b, by)),

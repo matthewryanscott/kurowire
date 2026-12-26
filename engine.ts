@@ -12,14 +12,13 @@ import {
 	type SessionId,
 	sleep,
 	type ThingId,
-	until,
 	untilAborted,
 	Workspace,
 	withCancel,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { ROOT_MAIN, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { runAsServer } from "./as-server.ts";
 import { type Answer, answerTo, markOf, waitsOn } from "./board/answers.ts";
 import { nextTime } from "./board/daemons.ts";
@@ -33,7 +32,7 @@ import type { Daemon, Task } from "./shapes.ts";
 import { boardOf, edit, everyBoard, KurowireStore } from "./store.ts";
 import { sure } from "./sure.ts";
 import { MINUTE } from "./time.ts";
-import { type Run, runNow, runOf, saidIn } from "./transcript.ts";
+import { mainOf, type Run, runNow, runOf, saidIn } from "./transcript.ts";
 
 /** How often everything open is looked at again, and the clock read. */
 const LOOK_MS = 5000;
@@ -276,14 +275,12 @@ async function answeredBy(one: Live, { heard }: Answer, board: Board, root: Root
 }
 
 /**
- * What becomes of a task whose input isn't there while its taker does nothing: a person's Stop withdrew it, or it was
+ * What becomes of a task whose input isn't there while its taker does nothing: a Stop withdrew it, or it was
  * never placed (the Pi went down between writing it and giving it). Given again under its own request id, it is placed
  * once at most.
  */
 const unplaced = ({ state }: Run): Outcome =>
-	state === "stopped"
-		? { state: "cancelled", result: "A person stopped the agent before it started on it." }
-		: "again";
+	state === "stopped" ? { state: "cancelled", result: "The agent was stopped before it started on it." } : "again";
 
 /** Whether a run ended without its agent having said its last word. */
 const isOver = ({ state }: Run) => state === "failed" || state === "stopped";
@@ -292,7 +289,7 @@ const isOver = ({ state }: Run) => state === "failed" || state === "stopped";
 const endOf = ({ state, reason }: Run): Outcome =>
 	state === "failed"
 		? { state: "failed", result: `The agent's run failed${reason === "" ? "" : ` (${reason})`}.` }
-		: { state: "cancelled", result: "A person stopped the agent while it worked on it." };
+		: { state: "cancelled", result: "The agent was stopped while it worked on it." };
 
 /** Whether the taker of `one` gave work on that isn't back: its answer is the one it gives once it is. */
 function waits({ grid, task }: Live, rows: readonly Live[]): boolean {
@@ -342,16 +339,6 @@ async function newest(session: SessionId, root: Root): Promise<string | undefine
 	// One that can't be asked, such as an archived one, says nothing more.
 	const now = await control.answer({ entries: NEWEST }, root).catch(() => ({ state: "idle", answers: [] }) as const);
 	return now.state === "working" ? undefined : JSON.stringify(now.answers.at(-1) ?? null);
-}
-
-async function mainOf(session: SessionId, root: Root): Promise<SessionSummary["main"]> {
-	const place = withTicks(await root.get(Workspace, { workspace: session }), "present");
-	if (place === undefined) {
-		return ROOT_MAIN;
-	}
-	// Sent only while followed: one look.
-	const { summary } = await until(place.activity, () => true, root);
-	return (summary as SessionSummary | null)?.main ?? ROOT_MAIN;
 }
 
 /** Brings back what ended: each alone, a batch once all of it has. */

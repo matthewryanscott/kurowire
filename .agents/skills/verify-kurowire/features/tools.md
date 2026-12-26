@@ -8,6 +8,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-crew` `spawn_agent`, `change_agent`, `move_agent`, `dismiss`, `make_cell`, `change_cell`.
 - `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `take_back`.
 - `tool-sector` `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
+- `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `end_daemon`.
 - `tool-outside` `make`, `begin`, `rename`.
 
@@ -32,7 +33,9 @@ Preconditions:
 - **Words.** Run `verify prove "tell others: message_agent to one, and to all of a cell"`. Each conversation has them.
 - **Protocols.** Run `verify prove "run and list protocols: protocols, run_protocol, all uplinked to it"`. Run `verify prove "keeps a crew as a protocol when asked, once by each name"`. The library has one by that name.
 - **Daemons.** Run `verify prove "keep the clock: start_daemon for itself and another, end_daemon"`. Stored, then gone.
-- **Take back.** Run `verify prove "take a task back before its answer: take_back"`. The task is over.
+- **Take back.** Run `verify prove "take a task back before its answer: take_back"`. Run `verify prove "takes back what it gave itself, and nobody else's: that is the person's"`. The task is over; another's is refused, and says whose it is.
+- **Stop.** Run `verify prove "stops one it spawned and one on its own task, by name or as a cell, and whoever gave the task is told"`. Run `verify prove "leaves one a person talks with, one on another's task, and itself, and says why"`. Run `verify prove "stops one a person talked with before, once it is on something else"`. Whose session still works, and what the giver of the task reads.
+- **Put away at work.** Run `verify prove "puts nobody away whose work isn't its own to end: not by a dismissal, a close or a merge that closes"`. The agent goes on, and the grid is as it was.
 - **Sectors.** Run `verify prove "work on sectors: inspect, commit, close_sector with its recovery, merge_sector where allowed"`. Run `verify prove "opens a sector, spawns on it, has it report, and may merge and close it when allowed"`. Run `verify prove "refuse a merge that would conflict, both sides as they were"`. Run `verify prove "open a sector as asked, and leave nothing where one can't be"`. Checked in git itself.
 - **A sector's name.** Run `verify prove "give a sector another name: change_sector, its branch and folder as they were, who works there told"`. Run `verify prove "refuse a sector's new name: taken, Core's, or from an agent that is no operator"`. The grid and git, what the agent there is told, and the refusals' words.
 - **More of it.** Run `verify prove "see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol"`. Run `verify prove "rename: nobody by that name, and who there is"`. The answer names who there is.

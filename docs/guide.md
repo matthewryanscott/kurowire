@@ -63,6 +63,10 @@ dock's **…** menu under **Grid settings**:
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
+An operator stops an agent only if it spawned it or gave it the task it is on, and never one you are talking with: one whose
+run your message started, or that you have written to since. Until that run is over, an operator can't dismiss such an agent
+either, or close its sector. An operator takes back only tasks it gave. You can stop any agent and take back any task.
+
 Whatever is set, you can open any agent and write to it, stop one, freeze the grid or pull the kill switch. Kurowire holds
 to these itself, but an agent also has a shell, as in any Pi session: whether it pushes is an instruction, not a sandbox.
 

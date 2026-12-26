@@ -210,6 +210,14 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		removeDaemon: method(obj({ id: Id })),
 		runDaemon: method(obj({ id: Id })),
 		takeBack: method(obj({ id: Id })),
+		/**
+		 * Ends the runs of agents, `ids` theirs or their cells'. `left`: whose run an operator may not end, and why
+		 * (`ops/ending.ts`).
+		 */
+		stop: method(
+			obj({ ids: arr(Id, { max: 1000 }) }),
+			obj({ stopped: arr(str()), left: arr(obj({ name: str(), why: str() })) }),
+		),
 
 		// A person's alone.
 		adopt: method(obj({ session: SessionId, name: Name, sector: opt(Id), x: opt(Coordinate), y: opt(Coordinate) })),
@@ -246,7 +254,6 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				cells: opt(arr(obj({ cell: Cell, members: arr(SessionId, { max: 500 }) }), { max: 100 })),
 			}),
 		),
-		stop: method(obj({ ids: arr(SessionId, { max: 1000 }) }), obj({ stopped: int({ min: 0 }) })),
 		setSettings: method(
 			obj({
 				frozen: opt(bool()),
@@ -323,6 +330,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"check",
 				"protocols",
 				"inspect",
+				"stop",
 				"addAgent",
 				"updateAgent",
 				"moveAgents",

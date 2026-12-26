@@ -347,3 +347,12 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 		}
 	}
 }
+
+/** The most open tasks of all grids that are read at once. */
+const OPEN_MAX = 1000;
+
+/** The open tasks of every grid. */
+export async function openTasks(root: Root): Promise<Task[]> {
+	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, OPEN_MAX, root);
+	return items.flatMap(({ task }) => (task.state === "open" ? [task] : []));
+}
