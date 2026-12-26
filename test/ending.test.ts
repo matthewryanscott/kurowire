@@ -132,6 +132,28 @@ describe("whose run an operator ends", () => {
 		assert.equal(all.stopped.length, 4);
 	});
 
+	// Meant so: whoever spawned an agent answers for it. Only a person's words come before that.
+	it("stops one it spawned at another's task too, but not one a person has a word with", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		const [mine, asked] = [await spawned(id, "Mine"), await spawned(id, "Asked")];
+		const theirs = await w.add("Theirs", BUSY);
+		for (const each of [mine, asked, theirs]) {
+			await gives(lead, each);
+			await atWork(each);
+		}
+		await w.tell(asked, "How is it going?");
+		const { stopped, left } = await stops(id, mine, asked, theirs);
+		assert.deepEqual(stopped, ["Mine"]);
+		assert.deepEqual(
+			left.map(({ name, why }) => [name, why.split(".")[0]]),
+			[
+				["Asked", "A person waits for what it is on, or wrote to it since"],
+				["Theirs", "You didn't spawn it, and what it is on isn't for you alone"],
+			],
+		);
+		assert.deepEqual([await isAtWork(mine), await isAtWork(asked), await isAtWork(theirs)], [false, true, true]);
+	});
+
 	it("stops one a person talked with before, once it is on something else", async () => {
 		const id = await boss();
 		const ann = await w.add("Ann", ["Hello.", ...BUSY]);
