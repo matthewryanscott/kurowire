@@ -14,15 +14,17 @@ import {
 	overlapping,
 	type Placed,
 	shiftedBy,
+	toShow,
 	type ViewSize,
 	viewOf,
 } from "../geometry.ts";
-import { highest } from "../lists.ts";
 import type { Show } from "../shapes.ts";
 
 /** What the controls cover at each edge, in pixels, and the map in the corner: it is passed on one side or the other. */
 export const INSETS: Insets = { top: 72, right: 48, bottom: 96, left: 48 };
 const MAP = { right: 230, bottom: 190 };
+/** The same without the air a fit leaves around the cards: what is within it is in sight. */
+const BARS: Insets = { top: 60, right: 0, bottom: 64, left: 0 };
 
 /** The view comes at least this close to a card it shows. */
 export const NEAR = 0.7;
@@ -75,54 +77,79 @@ export function guided(
 /** What of the grid is seen between the controls. */
 const between = (camera: Camera, size: ViewSize): Box => viewOf(camera, size, INSETS);
 
-/** Whether all of `box` is seen, with no control over it. */
-export function isClear(box: Box, camera: Camera, size: ViewSize): boolean {
+/** Whether all of `box` is seen, `insets` off the edges, and not under the map. */
+export function isClear(box: Box, camera: Camera, size: ViewSize, insets = INSETS): boolean {
 	const all = viewOf(camera, size);
 	const [w, h] = [MAP.right / camera.zoom, MAP.bottom / camera.zoom];
 	const map = { x: all.x + all.w - w, y: all.y + all.h - h, w, h };
-	return isWithin(box, between(camera, size)) && !overlapping(box, map);
+	return isWithin(box, viewOf(camera, size, insets)) && !overlapping(box, map);
 }
 
-/** A view as somebody left it: how large the window was, and what they looked at. */
+/** A view as somebody left it: how large the window was, and what it did for them. */
 export interface Left extends Camera, ViewSize {
-	/** Everything was in view: what it all took. */
+	/** It was fitted to all there was: so it is again, to whatever is there then. */
+	readonly fit?: true;
+	/** Else, everything was in view: what it all took. */
 	readonly all?: Box | undefined;
-	/** Else the card in the middle of what was seen; neither: nothing was. */
-	readonly on?: Placed | undefined;
+	/** Else, the cards one looked at, that in the middle first; none: nothing was seen. */
+	readonly seen?: readonly Placed[];
 }
+
+/** How far apart two views are, in pixels, and by what share one is nearer, that are one to the eye. */
+const SAME = { apart: 1, nearer: 0.001 };
+
+const isSameView = (a: Camera, b: Camera): boolean =>
+	Math.hypot(a.x - b.x, a.y - b.y) * a.zoom < SAME.apart && Math.abs(a.zoom / b.zoom - 1) < SAME.nearer;
 
 export function leftAt(camera: Camera, { width, height }: ViewSize, boxes: readonly Placed[]): Left {
 	const [size, view] = [{ width, height }, viewOf(camera, { width, height })];
 	const left = { ...camera, ...size };
+	if (isSameView(camera, framed(boxes, size))) {
+		return { ...left, fit: true };
+	}
 	// Nearer than a fit ever comes, somebody went there to read.
 	if (camera.zoom <= 1 && boxes.every((box) => isWithin(box, view))) {
 		return { ...left, all: boundsOf(boxes) };
 	}
 	const middle = centreOf(view);
-	const seen = boxes.filter((box) => isLookedAt(box, between(camera, size)));
-	const on = highest(seen, (box) => -Math.hypot(centreOf(box).x - middle.x, centreOf(box).y - middle.y));
-	return { ...left, on };
+	const away = (box: Box) => Math.hypot(centreOf(box).x - middle.x, centreOf(box).y - middle.y);
+	const seen = boxes
+		.filter((box) => isLookedAt(box, viewOf(camera, size, BARS)))
+		.toSorted((a, b) => away(a) - away(b));
+	return { ...left, seen };
 }
 
 /**
- * The view `left` again, as long as it shows what it showed, though the window is of another size or the card one looked
- * at was moved; `undefined`: it doesn't, so all there is should be shown.
+ * The view `left` again as long as it still does for one what it did, though the window is of another size, or cards came,
+ * went or were moved; `undefined`: it doesn't, so all there is should be shown.
  */
 export function foundAgain(left: Left, size: ViewSize, boxes: readonly Placed[]): Camera | undefined {
-	const { x, y, zoom, width, height, all, on } = left;
-	if (all !== undefined) {
-		const now = boundsOf(boxes);
-		const isSame = now !== undefined && size.width === width && size.height === height && sameBox(now, all);
-		return isSame ? { x, y, zoom } : undefined;
-	}
-	const card = boxes.find(({ id }) => id === on?.id);
-	if (on === undefined || card === undefined) {
+	const { x, y, zoom, width, height, fit, all, seen = [] } = left;
+	if (fit === true) {
 		return undefined;
 	}
 	// What was in the middle stays there.
 	const here = shiftedBy({ x, y, zoom }, (width - size.width) / 2 / zoom, (height - size.height) / 2 / zoom);
-	const there = shiftedBy(here, card.x - on.x, card.y - on.y);
-	return [here, there].find((camera) => isLookedAt(card, between(camera, size)));
+	if (all !== undefined) {
+		const now = boundsOf(boxes);
+		const isSame = now !== undefined && size.width === width && size.height === height && sameBox(now, all);
+		if (now === undefined || isSame) {
+			return isSame ? here : undefined;
+		}
+		// Aside as far as it must, as near as it was.
+		const by = toShow(now, viewOf(here, size), zoom, INSETS);
+		return [here, shiftedBy(here, by.x, by.y)].find((camera) =>
+			boxes.every((box) => isClear(box, camera, size, BARS)),
+		);
+	}
+	const isSeen = ({ id }: Placed) => boxes.some((box) => box.id === id && isLookedAt(box, viewOf(here, size, BARS)));
+	const [main] = seen;
+	// The one in the middle, or most of several.
+	if (main !== undefined && (isSeen(main) || seen.filter(isSeen).length > seen.length / 2)) {
+		return here;
+	}
+	const card = boxes.find(({ id }) => id === main?.id);
+	return main === undefined || card === undefined ? undefined : shiftedBy(here, card.x - main.x, card.y - main.y);
 }
 
 const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;

@@ -59,7 +59,7 @@ export class CameraStore extends Signal {
 		this.#boxes = boxes;
 	}
 
-	/** Shows the view of `key`, the one shown when left out, as it was left; `false`: it would no longer show what it did. */
+	/** Shows the view of `key`, the one shown when left out, as it was left; `false`: that would no longer do. */
 	open(key = this.#key): boolean {
 		// Where one went last in the sector one leaves is still to be written down.
 		this.#save();

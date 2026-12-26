@@ -14,7 +14,7 @@ import {
 	zoomedTo,
 } from "../geometry.ts";
 import { type Route, routed } from "../routing.ts";
-import { foundAgain, framed, framedOne, isClear, leftAt, NEAR } from "../stores/framing.ts";
+import { foundAgain, framed, framedOne, leftAt, NEAR } from "../stores/framing.ts";
 import "./proof.ts";
 import { sure } from "../sure.ts";
 
@@ -131,30 +131,50 @@ describe("a view one left", () => {
 	const size = { width: 1200, height: 800 };
 	const cards = [card("a", 0, 0), card("b", 1000, 0)];
 	const all = framed(cards, size);
-	it("shows all again as it was while nothing changed, else is none: all of it is to be fitted anew", () => {
-		const left = leftAt(all, size, cards);
-		assert.deepEqual(foundAgain(left, size, cards), all);
+	it("that was fitted to all is fitted to all there is then", () => {
+		assert.equal(foundAgain(leftAt(all, size, cards), size, cards), undefined);
+	});
+	it("one chose oneself is the same as long as all of it is in sight, though a card moved or the window is another", () => {
+		const chosen = { x: all.x - 300, y: all.y - 200, zoom: all.zoom * 0.7 };
+		const left = leftAt(chosen, size, cards);
+		assert.deepEqual(foundAgain(left, size, cards), chosen);
+		assert.deepEqual(foundAgain(left, size, [sure(cards[0]), card("b", 1040, 0)]), chosen);
+		const wider = foundAgain(left, { width: 1300, height: 800 }, cards);
+		assert.deepEqual(wider, { ...chosen, x: chosen.x - 50 / chosen.zoom }, "its middle stays there");
 		assert.equal(foundAgain(left, size, [...cards, card("c", 5000, 0)]), undefined);
-		assert.equal(foundAgain(left, { width: 900, height: 800 }, cards), undefined);
+		const narrower = foundAgain(left, { width: 1000, height: 800 }, cards);
+		assert.equal(narrower?.zoom, chosen.zoom, "it moves aside, as near as it was");
+		assert.ok(narrower.x < 0 && narrower.x + 1000 / chosen.zoom > 1420);
+		assert.equal(foundAgain(left, { width: 500, height: 800 }, cards), undefined);
 	});
 	it("goes with the card one looked at, and is none once that is gone or nothing was seen", () => {
 		const near = framedOne(sure(cards[0]), size, 1);
-		assert.ok(isClear(sure(cards[0]), near, size));
 		const left = leftAt(near, size, cards);
-		assert.equal(left.on?.id, "a");
 		assert.deepEqual(foundAgain(left, size, [...cards, card("c", 5000, 0)]), near);
 		const moved = foundAgain(left, size, [card("a", 9000, 40)]);
 		assert.deepEqual(moved, { ...near, x: near.x + 9000, y: near.y + 40 });
 		assert.equal(foundAgain(left, size, [card("b", 1000, 0)]), undefined);
 		assert.equal(foundAgain(leftAt({ x: 4000, y: 4000, zoom: 1 }, size, cards), size, cards), undefined);
 	});
+	it("of several stays while most of them are there, and doesn't go after the one in the middle", () => {
+		const row = [card("a", 0, 0), card("b", 500, 0), card("c", 1000, 0), card("d", 6000, 0)];
+		const view = { x: 0, y: -100, zoom: 0.8 };
+		const left = leftAt(view, size, row);
+		assert.deepEqual(foundAgain(left, size, [...row.filter(({ id }) => id !== "b"), card("b", 9000, 9000)]), view);
+		const two = [card("b", 9000, 9000), card("c", 9500, 9000), sure(row[0])];
+		assert.equal(foundAgain(left, size, two)?.y, 8900, "it stays with the one that is left at its edge");
+	});
 	it("shows a card clear of the map, or its middle where the window is too small for it", () => {
 		const [narrow, tiny] = [
-			{ width: 760, height: 900 },
+			{ width: 760, height: 800 },
 			{ width: 300, height: 300 },
 		];
 		const one = card("a", 0, 0);
-		assert.ok(isClear(one, framedOne(one, narrow, 1), narrow));
+		const { x, y, zoom } = framedOne(one, narrow, 1);
+		// On the page the map begins 217 pixels from the right and 175 from the bottom, the dock 60.
+		const [side, foot] = [(420 - x) * zoom, (520 - y) * zoom];
+		assert.ok(side < 760 - 217 || foot < 800 - 175, `it reaches to ${side}, ${foot}`);
+		assert.ok(-x * zoom > 0 && -y * zoom > 0 && side < 760 && foot < 800 - 60, "it isn't whole");
 		assert.equal(framedOne(one, tiny, 0.2).zoom, NEAR);
 	});
 });

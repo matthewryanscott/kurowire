@@ -219,6 +219,45 @@ describe("coming to a sector", { skip: BROWSER_SKIP }, () => {
 			await inSight(who);
 		}
 	});
+	it("shows a card clear of the map in the corner", async () => {
+		await add("Bob", 0, 0);
+		await add("Cid", 700, 0);
+		await toSide();
+		await inSight("Bob", "Cid");
+		// Into the corner: whole, above the dock, and under the map.
+		const [cid, stage] = [await h.box(card("Cid")), await h.box(STAGE)];
+		await h.wheel(await h.bare(), { right: cid.right - stage.right + 60, down: cid.bottom - stage.bottom + 110 });
+		await nap(300);
+		assert.deepEqual(await h.js(hidden(["Cid"])), ["Cid"]);
+		await h.gridKey("/");
+		await h.write("Cid");
+		await h.click(text(`${dialog("find")} button`, "Cid"));
+		await inSight("Cid");
+	});
+	it("keeps a view of one's own while everybody is in it, though somebody moved a little or the window did", async () => {
+		await add("Bob", 0, 0);
+		await add("Cid", 520, 0);
+		await toSide();
+		await inSight("Bob", "Cid");
+		await h.gridKey("-");
+		await h.gridKey("-");
+		await h.wheel(await h.bare(), { right: 120, down: 80 });
+		await nap(300);
+		const was = await h.view();
+		await toCore();
+		await put("Cid", 560, 20);
+		await toSide();
+		await inSight("Bob", "Cid");
+		assert.equal(await h.view(), was);
+		await h.gridKey("i");
+		await h.there("[data-kurowire-activity-panel]");
+		await toCore();
+		await toSide();
+		await inSight("Bob", "Cid");
+		assert.equal(await zoom(), 64, "it was fitted anew");
+		await h.gridKey("i");
+		await h.gone("[data-kurowire-activity-panel]");
+	});
 	it("shows the agents after the page is opened anew, wherever they went", async () => {
 		await add("Bob", 0, 0);
 		await toSide();
