@@ -33,12 +33,11 @@ export function Nobody({
 				<Button
 					data-kurowire-solid=""
 					data-kurowire-spawn-in={name}
-					density="compact"
 					hierarchy="secondary"
 					iconStart={<AddIcon />}
 					onClick={() => acts.open({ kind: "agent", cell: id })}
 				>
-					Spawn one
+					Spawn one…
 				</Button>
 			) : null}
 		</div>

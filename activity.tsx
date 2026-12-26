@@ -96,8 +96,8 @@ function Row({ task }: { readonly task: Task }) {
 			) : null}
 			{open && mayEdit && data.agents.some((agent) => agent.id === task.from) ? (
 				<div className={shared.actions}>
-					<Button density="compact" hierarchy="secondary" onClick={() => acts.open({ kind: "takeBack", task })}>
-						Take back
+					<Button hierarchy="secondary" onClick={() => acts.open({ kind: "takeBack", task })}>
+						Take back…
 					</Button>
 				</div>
 			) : null}
