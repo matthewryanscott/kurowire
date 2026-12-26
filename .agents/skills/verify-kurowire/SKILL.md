@@ -25,7 +25,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 - One thing changed: `prove` its feature, then `prove all`.
 - What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`): `upgrade` too.
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
-- Something new was built: write its test, put it on the map; `doctor` fails until it is there.
+- Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.
 
 `prove all` takes about 8 minutes, `coverage` 9, a feature up to 3, `webkit` and `upgrade` half a minute. Exit code 0 is a pass; a test that didn't run is a failure.
 
