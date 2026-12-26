@@ -668,6 +668,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(`[data-kurowire-sector-menu="${name}"]`);
 			await h.choose("Merge…");
 			await h.says(dialog("merge"), `Merge ${name}`);
+			// A look at git that began before the commits still lists their files: with them goes what one is about to press.
+			await h.gone("[data-kurowire-commit]");
 		};
 
 		it("opens one that shares the project's folder", async () => {
@@ -716,6 +718,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.says(dialog("merge"), "2 commits");
 			await h.click(text(`${dialog("merge")} label`, "As a single commit"));
 			await h.click('[data-kurowire-toggle="close"]');
+			await h.says(dialog("merge"), "The sector stays as it is.");
 			await h.click(submit("merge"));
 			await h.gone(dialog("merge"));
 			assert.equal(await commits(), had + 1);
