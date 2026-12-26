@@ -1,6 +1,8 @@
-// Below the card of an agent or a cell: the agents and cells in other sectors it is linked to, each a way there.
+// Below the card of an agent or a cell: the agents and cells in other sectors it is linked to, each a way there. The first
+// few are named, and a button shows the rest: over what is below, so nothing moves, and only until one looks elsewhere.
 
 import { LinkIcon } from "@earendil-works/pi-roam/v1/web";
+import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type Now, useStill } from "../kurowire.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./stubs.module.css";
@@ -53,7 +55,7 @@ function stubsOf({ data, hinted, away }: Now, of: string, sector: string): reado
 		});
 }
 
-/** The most that are named, and the most marks of those folded away. */
+/** The most that are named, and the most marks of those folded away, until one asks for all. */
 const NAMED = 4;
 const MARKS = 10;
 
@@ -66,20 +68,81 @@ export function Stubs({ of, sector }: { readonly of: string; readonly sector: st
 	if (said === "[]") {
 		return null;
 	}
-	const stubs = JSON.parse(said) as Stub[];
-	const shown = [
-		...stubs.filter(({ folded }) => !folded).slice(0, NAMED),
-		...stubs.filter(({ folded }) => folded).slice(0, MARKS),
-	];
-	const more = stubs.length - shown.length;
+	return <Ways stubs={JSON.parse(said) as Stub[]} />;
+}
+
+function Ways({ stubs }: { readonly stubs: readonly Stub[] }) {
+	const [all, setAll] = useState(false);
+	const element = useRef<HTMLDivElement>(null);
+	const named = stubs.filter(({ folded }) => !folded);
+	const marks = stubs.filter(({ folded }) => folded);
+	const first = [...named.slice(0, NAMED), ...marks.slice(0, MARKS)];
+	const more = stubs.length - first.length;
+	const isOpen = all && more > 0;
+	useLeaving(element, isOpen, () => setAll(false));
 	return (
-		<div className={styles.stubs}>
-			{shown.map((stub) => (
-				<StubView key={stub.id} stub={stub} />
-			))}
-			{more > 0 ? <span className={styles.stub}>+{more}</span> : null}
+		<div className={styles.stubs} data-all={isOpen ? "" : undefined} data-kurowire-stubs="" ref={element}>
+			{isOpen ? (
+				<div className={styles.list} data-kurowire-scrolls="">
+					{[...named, ...marks].map(toView)}
+				</div>
+			) : (
+				first.map(toView)
+			)}
+			{more > 0 ? (
+				<button
+					aria-expanded={isOpen}
+					aria-label={
+						isOpen ? "Show fewer uplinks to other sectors" : `Show ${more} more uplinks to other sectors`
+					}
+					className={styles.stub}
+					data-kurowire-stubs-more=""
+					onClick={() => setAll(!isOpen)}
+					onPointerDown={(event) => event.stopPropagation()}
+					title={isOpen ? "Show fewer" : `Show ${more} more`}
+					type="button"
+				>
+					{isOpen ? "Show fewer" : `+${more}`}
+				</button>
+			) : null}
 		</div>
 	);
+}
+
+const toView = (stub: Stub) => <StubView key={stub.id} stub={stub} />;
+
+/** Calls `leave` once the person presses anywhere else than in `element`, or Escape, while it is `open`. */
+function useLeaving(element: RefObject<HTMLElement | null>, open: boolean, leave: () => void): void {
+	const onLeave = useEffectEvent(leave);
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		const onDown = ({ target }: PointerEvent) => {
+			if (!(target instanceof Node && element.current?.contains(target))) {
+				onLeave();
+			}
+		};
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") {
+				return;
+			}
+			// It does this alone: what is selected stays so.
+			event.stopPropagation();
+			// What has the keys may go with the list: its button stays.
+			if (element.current?.contains(document.activeElement)) {
+				element.current.querySelector<HTMLElement>("[data-kurowire-stubs-more]")?.focus();
+			}
+			onLeave();
+		};
+		// Before the press does what it is for: a card may keep it to itself.
+		document.addEventListener("pointerdown", onDown, true);
+		document.addEventListener("keydown", onKey, true);
+		return () => {
+			document.removeEventListener("pointerdown", onDown, true);
+			document.removeEventListener("keydown", onKey, true);
+		};
+	}, [element, open]);
 }
 
 function StubView({ stub: { id, name, sector, at, hue, open, hint, folded } }: { readonly stub: Stub }) {

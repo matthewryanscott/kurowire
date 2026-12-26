@@ -8,6 +8,28 @@
 	inset-block-start: calc(100% + 10px);
 	inset-inline: 0;
 }
+/* All of them, over what is below. Its edge is around the first ones, so those stay where they are. */
+.stubs[data-all] {
+	flex-flow: column nowrap;
+	align-items: flex-start;
+	margin: -9px;
+	padding: 8px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--paper);
+	box-shadow: var(--lift-high);
+}
+.list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	/* It ends in the middle of a row, so one sees that there are more. */
+	max-block-size: 236px;
+	overflow-y: auto;
+}
+:is([data-kurowire-card], [data-kurowire-cell]):has(> .stubs[data-all]) {
+	z-index: 4;
+}
 .stub {
 	display: inline-flex;
 	align-items: center;
@@ -60,7 +82,7 @@
 }
 
 :root[data-kurowire-neon] {
-	.stub {
+	:is(.stub, .stubs[data-all]) {
 		border-radius: 2px;
 	}
 }

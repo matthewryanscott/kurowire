@@ -1,7 +1,7 @@
 // Who has the keys: the grid, or the field the person writes in, and no conversation that takes them for its own as it is
 // drawn.
 
-import { type RefObject, useEffect } from "react";
+import { type KeyboardEvent, type RefObject, useEffect } from "react";
 import { focused } from "../writing.ts";
 import type { Scene } from "./scene.ts";
 
@@ -49,6 +49,12 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 			// Any other: a menu's Enter may give the focus back to its composer.
 			else if (event.key !== "Escape") {
 				touched(event);
+			}
+		},
+		/** On a button these keys press it: they don't open the card that is selected, too. */
+		onKeyDown: ({ key, target, nativeEvent }: KeyboardEvent): void => {
+			if ((key === "Enter" || key === " ") && target instanceof Element && target.closest("button") !== null) {
+				nativeEvent.stopPropagation();
 			}
 		},
 	};

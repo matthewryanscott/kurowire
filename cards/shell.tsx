@@ -68,10 +68,11 @@ export function Shell({
 	const card = useRef<HTMLElement>(null);
 	const inView = useInView(card);
 	useReading(id, collapsed, kept || (inView && !isFar));
-	/** A press anywhere in it selects it, without taking the press from what is under it. */
+	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
 	const onDown = (event: PointerEvent) => {
+		const at = event.target as Element;
 		// A popup of the card's is drawn elsewhere, though React brings its presses here.
-		const isIn = event.currentTarget.contains(event.target as Node);
+		const isIn = event.currentTarget.contains(at) && at.closest("[data-kurowire-stubs]") === null;
 		if (isIn && event.button === 0 && !event.shiftKey && !now.value.selected.has(id)) {
 			acts.select([id]);
 		}
