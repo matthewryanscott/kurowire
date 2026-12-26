@@ -27,6 +27,7 @@ import { agentOf, type Board } from "./board.ts";
 import { bringBack, type End, ended, give, kurowireAuthor, say } from "./deliver.ts";
 import { FORMER_NAME } from "./former.ts";
 import { inTurn } from "./lists.ts";
+import { settleAll, settleBack } from "./ops/settling.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import type { Daemon, Task } from "./shapes.ts";
@@ -106,10 +107,12 @@ class Engine {
 	/** Goes on until the server ends: every few seconds everything is looked at again, and the clock is read. */
 	async run(): Promise<void> {
 		try {
+			await this.#guarded("settling who left while the server was off", () => this.#asServer(settleAll, this.#ctx));
 			while (!this.#over) {
 				// biome-ignore lint/performance/noAwaitInLoops: it is a clock.
 				await sleep(LOOK_MS, this.#ctx);
 				this.sync(this.#rows());
+				await this.#guarded("settling who is back from the archive", () => this.#asServer(settleBack, this.#ctx));
 				await this.#guarded("running daemons", () => this.#asServer(runDaemons, this.#ctx));
 			}
 		} catch (error) {

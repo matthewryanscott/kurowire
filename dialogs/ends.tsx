@@ -84,7 +84,7 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 }
 
 /** Where `agents` work once they are off the grid, where that is another folder. */
-function Folders({ agents }: { readonly agents: readonly Agent[] }) {
+export function Folders({ agents }: { readonly agents: readonly Agent[] }) {
 	const { data } = useKurowire();
 	const by = Map.groupBy(agents, (agent) => folderOff(data, agent) ?? "");
 	return [...by].map(([folder, those]) =>

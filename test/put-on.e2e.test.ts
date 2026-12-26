@@ -305,6 +305,27 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.see(inView("Solo"));
 			assert.equal((await w.agent("Solo")).role, "Critic");
 		});
+		it("has the keys in its first field each time it is opened, from the grid and from the sidebar", async () => {
+			await w.makeSession("Moe");
+			await h.there(row("Moe"));
+			const fromGrid = async () => {
+				await h.click("[data-kurowire-more]");
+				await h.choose("Add something already here");
+				await h.there(dialog("existing"));
+				await h.click(text(`${dialog("existing")} button`, "Moe"));
+				await h.there(submit("put-on"));
+			};
+			for (const opened of [fromGrid, () => ask("Moe")]) {
+				for (let time = 0; time < 3; time++) {
+					await opened();
+					// What it was opened from gives the focus back a moment later.
+					await nap(500);
+					assert.equal(await h.js("document.activeElement.dataset.kurowireField"), "name");
+					await h.key("Escape");
+					await h.gone(PUT_ON);
+				}
+			}
+		});
 		it("finds a session of another project by its name, and brings it", async () => {
 			await h.menuAt(await h.bare());
 			await h.choose("Add something already here");
@@ -434,6 +455,40 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("z", { meta: true });
 			await h.there(card("Slow"));
 		});
+		it("takes back who can come, though Pi has one in its archive or another grid has one, and says who can't", async () => {
+			const [pat, quin] = [await w.makeSession("Pat"), await w.makeSession("Quin")];
+			for (const [name, session] of [["Pat", pat] as const, ["Quin", quin] as const]) {
+				await w.as(({ edit }, ctx) => edit.adopt({ session, name }, ctx));
+				await h.there(card(name));
+			}
+			await w.link.root(async (ctx) => {
+				const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+				await place.archiveWorkspace({ workspace: placeOf(pat), archived: true }, ctx);
+			}, context);
+			await h.gone("[data-kurowire-toast]");
+			await h.fit();
+			await h.click(card("Pat"));
+			await h.click(card("Quin"), { shift: true });
+			await h.menuOn(card("Quin"));
+			await h.choose("Take off the grid, keep the sessions");
+			await h.there(text("[data-kurowire-toast]", "2 cards taken off the grid"));
+			await h.gone(card("Pat"));
+			await h.gone(card("Quin"));
+			const third = await w.makeGrid("Third");
+			await w.link.root(async (ctx) => {
+				await (await gridAs(ctx, w.home, third)).edit.adopt({ session: quin, name: "Quin" }, ctx);
+			}, context);
+			await h.gridKey("z", { meta: true });
+			await h.there(card("Pat"));
+			await h.there(
+				text(
+					"[data-kurowire-toast]",
+					"Undone, but not for Quin. Quin is on the grid Third in Shop. Take it off there first",
+				),
+			);
+			await h.shot("put-on-undone-in-part");
+			assert.equal(await h.has(card("Quin")), false);
+		});
 		it("keeps what a dialog does in view where the window is low", async () => {
 			await h.page.browser.size({ width: 1680, height: 480, phone: false });
 			const isInView = async (name: string) => {
@@ -459,6 +514,35 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.says(CHANGES, "It moves from Blog to Shop");
 			await isInView("put-on");
 			await h.page.browser.size({ width: 1680, height: 980, phone: false });
+		});
+		it("is deleted from its settings once one says so, having said what becomes of who is on it", async () => {
+			const { id, workdir } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Payments" }, ctx));
+			const ivy = await w.makeSession("Ivy");
+			await w.as(({ edit }, ctx) => edit.adopt({ session: ivy, name: "Ivy", sector: id }, ctx));
+			assert.equal(sure(await w.worksIn(ivy)).folder, workdir);
+			const asked = async () => {
+				await h.click("[data-kurowire-more]");
+				await h.choose("Grid settings");
+				await h.click("[data-kurowire-delete-grid]");
+				await h.there(submit("delete"));
+			};
+			await asked();
+			for (const words of [
+				"with all that was said, and can write to other sessions again",
+				"From the next step on Ivy works in the project's folder",
+				"The folder and branch of Payments stay on disk",
+				"There is no undo",
+			]) {
+				await h.says(dialog("delete"), words);
+			}
+			await h.shot("delete-grid");
+			await h.click(text(`${dialog("delete")} button`, "Cancel"));
+			await h.gone(dialog("delete"));
+			assert.ok((await w.agents()).some(({ name }) => name === "Ivy"));
+			await asked();
+			await h.click(submit("delete"));
+			await h.gone(`[data-coding-places] [data-coding-thing="${w.grid}"]`);
+			await eventually(async () => sure(await w.worksIn(ivy)).folder === w.folder);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

@@ -138,8 +138,15 @@ on another.
 stays behind in the worktree of a sector that is closed later. Undo puts it back in its sector, or in Core where that sector is
 closed by then. If it is at work, taking it off and putting it back ask first where that changes its folder.
 
-**Delete a grid** in Pi, by its menu in the sidebar, and its agents' sessions, its notes and its sectors' folders and branches
-stay. The sessions go on where they work, and write to other sessions again. Pi asks first, and there is no undo.
+It gets all of that back whichever way it leaves: taken off, archived with its sector or in Pi, or with the grid itself. In
+Pi's Archive nothing can be done with a session, so one that is there has it a few seconds after you restore it.
+
+**Undo** brings back whoever can come. It names those who can't, because they are on another grid by now or in another
+project, and says why.
+
+**Delete a grid** with **⋯ → Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
+menu in Pi's sidebar, which asks in Pi's own words. Its agents' sessions, its notes and its sectors' folders and branches stay.
+There is no undo.
 
 ## Cells
 

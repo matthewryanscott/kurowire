@@ -53,11 +53,7 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				}
 				return { works: await remove(site, ids, archive) };
 			}),
-		putBack: (args, ctx) =>
-			asked(ctx, async (site, actor) => {
-				await putBack(site, actor, args);
-				return null;
-			}),
+		putBack: (args, ctx) => asked(ctx, async (site, actor) => ({ refused: await putBack(site, actor, args) })),
 		adopt: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
 				const { root } = site;
