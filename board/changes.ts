@@ -2,9 +2,9 @@
 // nothing changes.
 
 import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
-import { agentOf, type Board, cellOf, membersOf, sameLink } from "../board.ts";
-import { type Agent, BRIEF_MAX, type Cell, type Link, type Sponsor } from "../shapes.ts";
-import { checkName, recalled } from "./names.ts";
+import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
+import { type Agent, BRIEF_MAX, type Cell, CORE, type Link, type Sector, type Sponsor } from "../shapes.ts";
+import { checkName, folded, recalled } from "./names.ts";
 import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
 /** `board` with ends `a` and `b` linked; the same board when they are, or an end isn't there. */
@@ -211,6 +211,25 @@ export function movedTo(board: Board, ids: readonly string[], to: string): Board
 		next = { ...others, agents: [...others.agents, { ...agent, ...spot, sector: to, cell: null }] };
 	}
 	return next;
+}
+
+/** `board` with sector `id` as `change` says. One still being prepared may change: its branch has its name already. */
+export function withSectorChanged(board: Board, id: string, change: Partial<Pick<Sector, "name" | "hue">>): Board {
+	const sector = sectorOf(board, id);
+	if (sector === undefined) {
+		throw invalid("args", "kurowire: that sector is closed already");
+	}
+	if (sector.state === "closing") {
+		throw invalid("args", `kurowire: ${sector.name} is being closed`);
+	}
+	const { name } = change;
+	if (name !== undefined && id === CORE) {
+		throw invalid("args", "kurowire: Core is the project itself; it keeps its name");
+	}
+	if (name !== undefined && board.sectors.some((each) => each.id !== id && folded(each.name) === folded(name))) {
+		throw invalid("args", `kurowire: there is a sector named ${name} on this grid already; pick another name`);
+	}
+	return { ...board, sectors: board.sectors.map((each) => (each.id === id ? { ...each, ...change } : each)) };
 }
 
 /** What a person or an operator changes of an agent on the grid. */

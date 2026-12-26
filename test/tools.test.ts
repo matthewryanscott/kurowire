@@ -10,11 +10,13 @@ import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTi
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { within } from "@earendil-works/pi-roam/v1/testing";
+import { briefing } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
 import { assign, call, kurowireServer, run, script, type World, world } from "./kit.ts";
 import { named } from "./lists.ts";
+import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
 import type { GitState, Link } from "../shapes.ts";
 
@@ -29,33 +31,7 @@ beforeEach(async () => {
 afterEach(() => w?.close());
 after(() => server?.close());
 
-/**
- * What an agent does, a step at a time: each time it is asked, it runs what stands in `step.js` with `grid.<verb>` for the
- * grid's tools, and leaves what came of it in `out.json`. One script for all steps: a test model given another one goes
- * on with neither.
- */
-const STEPS = Array.from({ length: 12 }, (_, n) => [
-	script(`
-		const grid = new Proxy({}, { get: (_, verb) => (args = {}) => tools["pasevin__kurowire__grid__" + verb](args) });
-		const why = (error) => ({ refused: String(error?.message ?? error) });
-		const { output } = await tools.bash({ command: "cat step.js" });
-		const step = new (async () => undefined).constructor("tools", "grid", "why", output);
-		const out = await step(tools, grid, why).catch(why);
-		await tools.bash({ command: "cat > out.json <<'END'\\n" + JSON.stringify(out ?? null) + "\\nEND" });`),
-	`Step ${n + 1} is done.`,
-]).flat();
-const steps = new Map<string, number>();
-/** Has agent `id`, made with `STEPS`, do `body`; what it returned. */
-async function runs<T>(id: SessionId, body: string): Promise<T> {
-	const step = (steps.get(id) ?? 0) + 1;
-	steps.set(id, step);
-	await writeFile(join(w.folder, "step.js"), body);
-	await w.tell(id, "Go on");
-	await w.heard(id, new RegExp(`Step ${step} is done`, "u"));
-	return JSON.parse(await readFile(join(w.folder, "out.json"), "utf8")) as T;
-}
-/** Why agent `id` is refused `body`, which it isn't allowed to do. */
-const refusal = async (id: SessionId, body: string) => (await runs<{ refused: string }>(id, body)).refused;
+const { runs, refusal, asAgent } = stepsIn(() => w);
 const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: "Operator", operator: true });
 /** Whether an uplink joins `a` and `b`, whichever way round it was drawn. */
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
@@ -280,6 +256,61 @@ describe("an operator's tools", () => {
 			["Boss"],
 		);
 		assert.deepEqual(await w.settled("pins"), [], "its note stayed on the grid");
+	});
+
+	it("give a sector another name: change_sector, its branch and folder as they were, who works there told", async () => {
+		const id = await boss();
+		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Login" }, ctx));
+		const hand = await w.add("Hand", ["ok"], { sector: sector.id });
+		const toldHand = () =>
+			asAgent(hand, async (use, ctx) => briefing(sure(await until(use.desk, Boolean, ctx)), "grid"));
+		assert.match(await toldHand(), /You work in the sector "Login"/u);
+		assert.deepEqual(
+			await runs(id, `return grid.change_sector({ sector: "Login", name: "Accounts", hue: "red" });`),
+			{},
+		);
+		const renamed = named(await w.settled("sectors"), "Accounts");
+		assert.deepEqual(renamed, { ...sector, name: "Accounts", hue: "red" });
+		assert.match(await run(w.folder, "git", "worktree", "list"), new RegExp(`${sector.folder}.*\\[login\\]`, "u"));
+		const told = await toldHand();
+		assert.match(told, /You work in the sector "Accounts", a git worktree: the branch login,/u);
+		assert.ok(told.includes(sector.folder));
+		// Only the colour: the name stays.
+		await runs(id, `return grid.change_sector({ sector: "Accounts", hue: "teal" });`);
+		assert.equal(named(await w.settled("sectors"), "Accounts").hue, "teal");
+
+		// One named while its folder is still being made, which this hook of git's draws out, keeps that name.
+		await writeFile(join(w.folder, ".git/hooks/post-checkout"), "#!/bin/sh\nsleep 3\n", { mode: 0o755 });
+		const opening = w.as(({ edit }, ctx) => edit.openSector({ name: "Slow" }, ctx));
+		await w.settled("sectors", (all) => all.length === 3);
+		await runs(id, `return grid.change_sector({ sector: "Slow", name: "Quick" });`);
+		assert.equal(named(await w.settled("sectors"), "Quick").state, "preparing");
+		await opening;
+		const quick = named(await w.settled("sectors"), "Quick");
+		assert.deepEqual([quick.state, quick.branch], ["ready", "slow"]);
+	});
+
+	it("refuse a sector's new name: taken, Core's, or from an agent that is no operator", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["ok"]);
+		const { id: side } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+		await w.as(({ edit }, ctx) => edit.openSector({ name: "Other", kind: "shared" }, ctx));
+		const why = await runs<Record<string, { refused: string }>>(
+			id,
+			`const change = (sector, name) => grid.change_sector({ sector, name }).catch(why);
+			return { taken: await change("Side", " other "), core: await change("Core", "Main"), none: await change("Nowhere", "Here") };`,
+		);
+		assert.match(sure(why.taken).refused, /there is a sector named {2}other {2}on this grid already/u);
+		assert.match(sure(why.core).refused, /Core is the project itself/u);
+		assert.match(sure(why.none).refused, /no sector named Nowhere.*Core, Side, Other/u);
+		await assert.rejects(
+			asAgent(ann, (use, ctx) => use.updateSector({ id: side, name: "Mine" }, ctx)),
+			/only an operator does this/u,
+		);
+		assert.deepEqual(
+			(await w.settled("sectors")).map(({ name }) => name),
+			["Core", "Side", "Other"],
+		);
 	});
 
 	it("refuse a merge that would conflict, both sides as they were", async () => {

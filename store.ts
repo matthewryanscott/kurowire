@@ -180,6 +180,8 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		/** Writes `task`, which ended, unless it did already: of two who end one at once, one does. Whether it was written. */
 		endTask: method(obj({ task: Task }), bool()),
 		task: method(obj({ id: str() }), union([TaskRow, nul()])),
+		/** The tasks session `session` was given or gave, whichever grid it was on. */
+		tasksOf: method(obj({ session: SessionId }), arr(GivenRow)),
 		note: method(obj({ grid: ThingId, traffic: Traffic })),
 		/** Whether the document `thing` is a global note. */
 		isGlobal: method(obj({ thing: ThingId }), bool()),
@@ -233,6 +235,18 @@ async function whereIn(
 	for await (const { grid, board } of rows) {
 		const here = grid === but ? [] : sessions.filter((session) => agentOf(board, session) !== undefined);
 		found.push(...here.map((session) => ({ session, grid })));
+	}
+	return found;
+}
+
+/** Those of `rows` that session `session` was given or gave. */
+async function tasksIn(rows: AsyncIterable<{ readonly task: Task }>, session: SessionId): Promise<Given[]> {
+	const found: Given[] = [];
+	for await (const { task } of rows) {
+		const { id, from, to, at, batch } = task;
+		if (from === session || to === session) {
+			found.push({ id, from, to, at, batch });
+		}
 	}
 	return found;
 }
@@ -338,6 +352,7 @@ export function serveStore(host: PluginHost): void {
 					tx.put(tasks, taskRow(row.grid, task, false));
 					return true;
 				}, ctx),
+			tasksOf: ({ session }, ctx) => self.tx((tx) => tasksIn(tx.rows(tasks, query(Tasks)), session), ctx),
 			task: ({ id }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(tasks, { id });
@@ -424,3 +439,14 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 		}
 	}
 }
+
+/** The most open tasks of all grids that are read at once. */
+const OPEN_MAX = 1000;
+
+/** The tasks of every grid that are open, or over with their answer still on its way back. */
+export async function liveTasks(root: Root): Promise<Task[]> {
+	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, OPEN_MAX, root);
+	return items.map(({ task }) => task);
+}
+export const openTasks = async (root: Root): Promise<Task[]> =>
+	(await liveTasks(root)).filter(({ state }) => state === "open");

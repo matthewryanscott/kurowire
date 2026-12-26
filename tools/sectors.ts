@@ -3,9 +3,9 @@
 import { arr, bool, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
-import { GitState, Name } from "../shapes.ts";
+import { GitState, Hue, Name } from "../shapes.ts";
 import { SectorName, sectorNamed } from "./names.ts";
-import { gridTool, type Held, scripted } from "./on-grid.ts";
+import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** Opens one: the other thing an operator has at hand. */
 export const openSectorTool = (held: Held): HarnessTool =>
@@ -52,6 +52,16 @@ export const sectorTools = (held: Held): HarnessTool[] => [
 			use.inspect(sector === undefined ? {} : { sectors: [sectorNamed(desk, sector)] }, ctx),
 	}),
 	gridTool(held, {
+		...scripted("change_sector"),
+		description:
+			"Changes a sector's name or colour (`hue`): only what you give. Its branch and its folder stay as they are, under the names " +
+			"they have. Its agents are told from their next step. Core keeps its name.",
+		parameters: obj({ sector: SectorName, name: opt(Name), hue: opt(Hue) }),
+		answers: NOTHING,
+		run: ({ sector, ...change }, { use, desk, ctx }) =>
+			done(use.updateSector({ id: sectorNamed(desk, sector), ...change }, ctx)),
+	}),
+	gridTool(held, {
 		...scripted("commit"),
 		description: "Commits everything uncommitted in a sector, for when its agents left work behind.",
 		parameters: obj({ sector: SectorName, message: str({ min: 1, max: 5000 }) }),
@@ -63,7 +73,8 @@ export const sectorTools = (held: Held): HarnessTool[] => [
 		...scripted("close_sector"),
 		description:
 			"Closes a sector: its worktree and branch go, its agents are archived. Refused while it has work that isn't merged, unless " +
-			"`discard: true`; that work is then kept under the git ref answered as `recovery`.",
+			"`discard: true`; that work is then kept under the git ref answered as `recovery`. Refused, too, while an agent there has " +
+			"work under way that isn't yours to end, as with `stop`.",
 		parameters: obj({ sector: SectorName, discard: opt(bool()) }),
 		answers: obj({ recovery: str() }),
 		run: ({ sector, discard }, { use, desk, ctx }) =>

@@ -47,7 +47,7 @@ export function glimpseOf({ docs, entries }: ConversationView): Glimpse {
 }
 
 /** What comes back by itself. */
-const COMES_BACK = /^(?:\[(?:Answer to|No answer to|Cancelled:) |All \d+ tasks of this batch)/u;
+const COMES_BACK = /^(?:\[(?:Answer to|No answer to|Cancelled:) |\[Stopped\] |All \d+ tasks of this batch)/u;
 const TASK = /^\[Task [^\]]+\] (?<title>.*)/u;
 
 /**
