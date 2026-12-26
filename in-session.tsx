@@ -1,10 +1,11 @@
 // A grid in a session, where nobody can be: before 0.15 one could be made there. It says so, and how to be rid of it.
 
 import { Button } from "@earendil-works/elanor-react";
-import type { ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ThingId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { ConfirmSheet, useLinks, useLocate, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { ConfirmSheet, useLocate } from "@earendil-works/pi-roam/v1/web";
 import { useMemo, useState } from "react";
+import { useDeleteGrid } from "./deleting.ts";
 import { KuroWaiting } from "./kuro.tsx";
 import { useKurowire } from "./kurowire.ts";
 import styles from "./welcome.module.css";
@@ -30,20 +31,11 @@ export const InSession = () => (
 	</div>
 );
 
-const NOTHING = [] as const;
-
 /** Deletes the grid, for who may. */
 function Delete() {
-	const { workspace, grid } = useKurowire();
-	const place = useWorkspace(workspace, NOTHING);
-	const links = useLinks();
+	const remove = useDeleteGrid();
 	const [asking, setAsking] = useState(false);
-	const move = place.kind === "ready" ? place.held.can.move : undefined;
-	const remove = async (context: Parameters<NonNullable<typeof move>["removeThing"]>[1]) => {
-		await move?.removeThing({ thing: grid as ThingId }, context);
-		links.open({ kind: "workspace", workspace: workspace as WorkspaceId });
-	};
-	return move === undefined ? null : (
+	return remove === undefined ? null : (
 		<>
 			<Button data-kurowire-delete-grid="" hierarchy="secondary" onClick={() => setAsking(true)} semantic="negative">
 				Delete this grid…

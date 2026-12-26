@@ -299,6 +299,11 @@
 	flex-direction: column;
 	gap: 15px;
 }
+
+/* A button is as wide as its words. */
+.settings > button {
+	align-self: start;
+}
 .settings + .settings {
 	margin-block-start: 8px;
 	padding-block-start: 20px;

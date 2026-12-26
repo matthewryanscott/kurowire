@@ -27,10 +27,10 @@ export function stepsOf(scene: Scene) {
 
 	const undo = async (): Promise<void> =>
 		whenSure(await history.asks("undo"), async () => {
-			const label = await history.undo();
+			const said = await history.undo();
 			// Refused, it said why.
-			if (label !== "") {
-				say(label === undefined ? "Nothing to undo" : `Undone: ${label}`);
+			if (said !== "") {
+				say(said ?? "Nothing to undo");
 			}
 		});
 	const redo = async (): Promise<void> =>

@@ -3,6 +3,7 @@
 import { Button, Input, Modal } from "@earendil-works/elanor-react";
 import { useState } from "react";
 import { useAllCollapsed } from "../collapsed.ts";
+import { useDeleteGrid } from "../deleting.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { setNeon, useNeon } from "../look.ts";
@@ -15,6 +16,7 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 	const { error, run } = useCalls(onClose);
 	const collapsed = useAllCollapsed();
 	const neon = useNeon();
+	const mayDelete = useDeleteGrid() !== undefined;
 	const set = (change: Partial<Settings>) => void run((edit, ctx) => edit.setSettings(change, ctx), { stay: true });
 	return (
 		<Frame name="settings" onClose={onClose} title="Grid settings">
@@ -37,6 +39,19 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 						onChange={acts.collapseAll}
 					/>
 				</section>
+				{mayDelete ? (
+					<section className={styles.settings}>
+						<h3>The grid itself</h3>
+						<Button
+							data-kurowire-delete-grid=""
+							hierarchy="secondary"
+							onClick={() => acts.open({ kind: "deleteGrid" })}
+							semantic="negative"
+						>
+							Delete this grid…
+						</Button>
+					</section>
+				) : null}
 				<Refusal error={error} />
 				<Modal.Actions>
 					<Button hierarchy="primary" onClick={onClose}>

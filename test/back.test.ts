@@ -200,6 +200,25 @@ describe("an agent that was dismissed", () => {
 		assert.deepEqual((await bringsBack(id, "Bob")).agents, [{ name: "Bob", sector: "Core" }]);
 	});
 
+	it("is put away again, to be brought back still, where another that was named may not come", async () => {
+		const id = await boss();
+		const [ann, bob] = [await w.add("Ann", ["ok"]), await w.add("Bob", ["ok"])];
+		// Its operator works for Mo, who may change what is in the project, but for Bob.
+		const mo = await person(w.t, { name: "Mo" }, context);
+		const party = { kind: "person", person: mo.person } as const;
+		await w.share(party, "editor");
+		await w.link.root(async (ctx) => {
+			const session = sure(withTicks(await ctx.get(Workspace, { workspace: bob }), "share"));
+			await session.setRole({ party, role: "none" }, ctx);
+		}, context);
+		await w.asServer((root) => editBoard(w.grid, worksFor(mo.person), root));
+		await dismisses(id, ann, bob);
+		await assert.rejects(bringsBack(id, "Ann", "Bob"), /isn't yours to change/u);
+		assert.ok((await isAway(ann)) && (await isAway(bob)));
+		assert.equal((await w.agents()).length, 1);
+		assert.deepEqual((await bringsBack(id, "Ann")).agents, [{ name: "Ann", sector: "Core" }]);
+	});
+
 	it("stays away, and off the grid, where it can't be given a folder to work in", async () => {
 		const id = await boss();
 		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Fix" }, ctx));

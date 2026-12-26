@@ -7,7 +7,7 @@ import { deskOf, type Known } from "../board/desk.ts";
 import { folded } from "../board/names.ts";
 import { agentOf, type Board, cellOf, membersOf, sectorOf } from "../board.ts";
 import { type Dismissed, dismissedBy } from "../dismissed.ts";
-import { bringBack } from "../ops/agents.ts";
+import { bringBack } from "../ops/bring-back.ts";
 import { changeNote, showThing } from "../ops/shown.ts";
 import type { Site } from "../ops/site.ts";
 import type { Root } from "../root.ts";

@@ -6,7 +6,7 @@ import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
-import { serveHomes } from "./homes.ts";
+import { serveGuests } from "./guests.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
@@ -16,7 +16,7 @@ import { serveStore } from "./store.ts";
 export default defineFacet((host) => {
 	serveStore(host);
 	serveDismissed(host);
-	serveHomes(host);
+	serveGuests(host);
 	serveEngine(host);
 	serveFormer(host);
 	serveLock(host);

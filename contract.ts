@@ -285,6 +285,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				/** Cells dissolved, each with who was in it and is on the grid still. */
 				cells: opt(arr(obj({ cell: Cell, members: arr(SessionId, { max: 500 }) }), { max: 100 })),
 			}),
+			/** Agents that can't come back, by the names they had, and why. */
+			obj({ refused: arr(obj({ name: str(), why: str() })) }),
 		),
 		setSettings: method(
 			obj({

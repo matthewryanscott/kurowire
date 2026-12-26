@@ -4,7 +4,7 @@ import { callerKeyOf, type JsonValue, type ThingId, type Watchable } from "@eare
 import { Gives } from "@earendil-works/pi-roam/v1/server";
 import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
-import { HomeStore } from "../homes.ts";
+import { GuestStore } from "../guests.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
@@ -52,9 +52,11 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 			return self.derive([rows], ([{ rows: found }]): Traffic[] => found.toReversed());
 		},
 		homes: () => {
-			const rows = self.liveQuery(self.get(HomeStore, {}).homes.of, { grid }, { first: HOMES_MAX });
+			const rows = self.liveQuery(self.get(GuestStore, {}).guests.on, { grid }, { first: HOMES_MAX });
 			return self.derive([rows], ([{ rows: found }]) =>
-				found.map(({ session, home }) => ({ id: session, folder: home.folder })),
+				found.flatMap(({ session, stay: { home } }) =>
+					home === null ? [] : [{ id: session, folder: home.folder as string }],
+				),
 			);
 		},
 		desk: () =>

@@ -4,8 +4,7 @@ import { epochNow } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { GridKind } from "../contract.ts";
 import { dropCards } from "../dismissed.ts";
-import { HomeStore } from "../homes.ts";
-import { openAgain } from "../ops/settling.ts";
+import { recall, settleEach } from "../ops/settling.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
@@ -24,12 +23,18 @@ export function serveGrid(host: PluginHost): void {
 		},
 		deleted: async (thing, ctx) => {
 			const store = await ctx.get(KurowireStore, {});
-			// Its agents' sessions stay, where they work: with nobody to close its sectors, their folders do too.
+			// Its agents' sessions stay, and are off a grid as any other that left one.
 			const row = await store.read({ grid: thing }, ctx);
-			await openAgain({ grid: thing, root: ctx }, row?.board.agents ?? []);
+			const agents = row?.board.agents ?? [];
+			if (row !== null) {
+				await recall(row, agents, row.board.sectors, ctx).catch(() => undefined);
+			}
 			await store.drop({ grid: thing }, ctx);
-			await (await ctx.get(HomeStore, {})).drop({ grid: thing }, ctx);
 			await dropCards(thing, ctx);
+			await settleEach(
+				agents.map(({ id }) => id),
+				ctx,
+			);
 		},
 		implement: (args) => {
 			const calls = callsOf(args);

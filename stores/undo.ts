@@ -4,6 +4,7 @@ import type { Question } from "../kurowire.ts";
 
 export interface Step {
 	readonly label: string;
+	/** `false`: refused, which was said; a text: what is to be said of it, where not all of it could be taken back. */
 	readonly undo: () => Promise<unknown>;
 	readonly redo: () => Promise<unknown>;
 	/** What is asked before it is taken back, or done again: `undefined` while nothing under way is touched by it. */
@@ -17,7 +18,7 @@ const STEPS = 100;
 
 /** What the person did last on the grid, to take back and do again. */
 export class UndoStack {
-	#done: (Step & { readonly doing: Promise<boolean> })[] = [];
+	#done: (Step & { readonly doing: Promise<boolean>; readonly refused?: true })[] = [];
 	#undone: (Step & { readonly undoing: Promise<unknown> })[] = [];
 
 	/**
@@ -41,7 +42,10 @@ export class UndoStack {
 		return (way === "undo" ? this.#done : this.#undone).at(-1)?.asks?.[way]?.();
 	}
 
-	/** Takes the last step back, and says what it was; one that is refused is there to take back still, and says `""`. */
+	/**
+	 * Takes the last step back, and says so; `""`: it was refused. It is there to try once more then, and refused again
+	 * it is let go: it would stand before all that was done earlier.
+	 */
 	async undo(): Promise<string | undefined> {
 		const step = this.#done.pop();
 		if (step === undefined) {
@@ -54,12 +58,15 @@ export class UndoStack {
 		const undoing = Promise.resolve(step.undo());
 		const undone = { ...step, undoing };
 		this.#undone.push(undone);
-		if ((await undoing) === false) {
+		const done = await undoing;
+		if (done === false) {
 			this.#undone = this.#undone.filter((each) => each !== undone);
-			this.#done.push(step);
+			if (step.refused === undefined) {
+				this.#done.push({ ...step, refused: true });
+			}
 			return "";
 		}
-		return step.label;
+		return typeof done === "string" ? done : `Undone: ${step.label}`;
 	}
 
 	async redo(): Promise<string | undefined> {
