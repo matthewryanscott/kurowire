@@ -3,15 +3,16 @@
 import { Input } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, RolePlaces, type SessionId, sessionOf, type ThingId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useHeld, useKindIcon, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { useHeld, useKindIcon, useNames, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { folded } from "../board/names.ts";
-import { folders } from "../folders.ts";
+import { useIsInSession } from "../in-session.tsx";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
 import { SHOWN_KINDS } from "../shapes.ts";
 import styles from "./dialogs.module.css";
 import { Actions, Frame, useCalls } from "./frame.tsx";
+import { useOnGrid } from "./on-grid.ts";
 import { PickRow } from "./pick-row.tsx";
 import { PutOn } from "./put-on.tsx";
 
@@ -32,12 +33,13 @@ export function ExistingDialog({
 	const [picked, setPicked] = useState<SessionId>();
 	const icon = useKindIcon();
 	const [query, setQuery] = useState("");
-	const { sessions, elsewhere, things } = useFound(query);
+	const isInSession = useIsInSession();
+	const { sessions, elsewhere, things, name: project } = useFound(query, !isInSession);
 	const Session = icon(SessionWorkspace.name);
 	const pin = ({ thing, kind, name }: (typeof things)[number]) =>
 		run((edit, ctx) => edit.pin({ thing: thing as ThingId, kind, name, sector, ...SIZE, ...at }, ctx));
 	if (picked !== undefined) {
-		const which = { workspace, thing: grid as ThingId, name: "", place: "this project" };
+		const which = { workspace, thing: grid as ThingId, name: "", place: project };
 		return <PutOn onClose={onClose} onto={{ which, sector, at }} session={picked} />;
 	}
 	return (
@@ -46,7 +48,7 @@ export function ExistingDialog({
 				aria-label="Search"
 				autoFocus={true}
 				onValueChange={setQuery}
-				placeholder="Search this project, and sessions in others"
+				placeholder={isInSession ? "Search" : "Search this project, and sessions in others"}
 				value={query}
 			/>
 			<div className={styles.pickList}>
@@ -75,13 +77,16 @@ export function ExistingDialog({
 						</PickRow>
 					);
 				})}
-				{sessions.length + elsewhere.length + things.length === 0 ? (
+				{isInSession ? (
+					<p className={shared.muted}>No session can be on this grid: it is in one, which holds no others.</p>
+				) : null}
+				{isInSession || sessions.length + elsewhere.length + things.length > 0 ? null : (
 					<p className={shared.muted}>
 						{query === ""
 							? "Nothing else in this project. Search for a session in another one."
 							: "Nothing by that name."}
 					</p>
-				) : null}
+				)}
 			</div>
 			<Actions error={error} onClose={onClose} />
 		</Frame>
@@ -91,31 +96,33 @@ export function ExistingDialog({
 /** Every session of this Pi the person has a role in. */
 const EVERYWHERE = { under: PI_WORKSPACE, kind: SessionWorkspace.name, containers: false, makes: "", activity: false };
 const LIST = ["list"] as const;
-/** How many of them are listed: who searches says more. */
-const ELSEWHERE_MAX = 30;
+/** How many of them are listed, and how many looked through for that: who searches says more. */
+const ELSEWHERE = { listed: 30, looked: 200 };
+const PLACE = ["info", "children"] as const;
 
 /**
  * The project's sessions and things that aren't here yet and have `query` in their names, and once one searches the
- * sessions of other places too. Those the sidebar knows to be on a grid are left out.
+ * sessions of other places too; `any`: whether a session can be here at all. One on a grid already is left out.
  */
-function useFound(query: string) {
+function useFound(query: string, any: boolean) {
 	const { workspace, data, sector } = useKurowire();
-	const place = useWorkspace(workspace, ["children"] as const);
+	const names = useNames();
+	const place = useWorkspace(workspace, PLACE);
 	const listed = useThings(workspace);
+	const every = useHeld(RolePlaces, any && query.trim() !== "" ? EVERYWHERE : undefined, LIST);
 	const has = ({ name }: { readonly name: string }) => name.toLowerCase().includes(folded(query));
-	const agents = new Set<string>(data.agents.map(({ id }) => id));
-	const pinned = new Set<string>(data.pins.filter((pin) => pin.sector === sector).map(({ thing }) => thing));
-	const rows = place.kind === "ready" ? place.held.data.children.rows : [];
-	const all = listed.kind === "ready" ? listed.rows : [];
-	const every = useHeld(RolePlaces, query.trim() === "" ? undefined : EVERYWHERE, LIST);
+	const { info, children } = place.kind === "ready" ? place.held.data : {};
+	const rows = children?.rows.filter((row) => any && row.kind === SessionWorkspace.name && has(row)) ?? [];
 	const others = every.kind === "ready" ? every.held.data.list.rows : [];
-	const onSome = new Set(folders.listed);
-	const isFree = (session: string) => !(agents.has(session) || onSome.has(session));
+	const away = others.filter((row) => row.path.at(-2)?.workspace !== workspace && has(row)).slice(0, ELSEWHERE.looked);
+	const onGrid = useOnGrid([...rows, ...away].map((row) => row.workspace));
+	const isFree = ({ workspace: id }: { readonly workspace: string }) => onGrid.has(id) && onGrid.get(id) === undefined;
+	const pinned = new Set<string>(data.pins.filter((pin) => pin.sector === sector).map(({ thing }) => thing));
+	const all = listed.kind === "ready" ? listed.rows : [];
 	return {
-		sessions: rows.filter((row) => row.kind === SessionWorkspace.name && isFree(row.workspace) && has(row)),
-		elsewhere: others
-			.filter((row) => row.path.at(-2)?.workspace !== workspace && isFree(row.workspace) && has(row))
-			.slice(0, ELSEWHERE_MAX),
+		name: info === undefined ? "this project" : names.place(info.kind, info.name),
+		sessions: rows.filter(isFree),
+		elsewhere: away.filter(isFree).slice(0, ELSEWHERE.listed),
 		things: all.filter((row) => row.from === null && SHOWN.has(row.kind) && !pinned.has(row.thing) && has(row)),
 	};
 }

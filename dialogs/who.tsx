@@ -23,12 +23,15 @@ export function Fields({
 	roles,
 	onChange,
 	onPick,
+	note,
 }: {
 	readonly draft: Draft;
 	readonly cell: Cell | undefined;
 	readonly roles: readonly Role[];
 	readonly onChange: (some: Partial<Draft>) => void;
 	readonly onPick: (role: Role) => void;
+	/** What is to be said of its name. */
+	readonly note?: string | undefined;
 }) {
 	const known = roleOf(role, roles);
 	return (
@@ -69,6 +72,11 @@ export function Fields({
 					/>
 				</Field.Root>
 			</div>
+			{note === undefined ? null : (
+				<p className={shared.muted} data-kurowire-name-note="">
+					{note}
+				</p>
+			)}
 			<Field.Root>
 				<Field.Label>Brief</Field.Label>
 				<TextArea

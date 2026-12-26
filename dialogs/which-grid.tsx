@@ -82,7 +82,7 @@ export function WhichGrid({
 	);
 }
 
-/** The sectors of a grid with more than Core that agents can work in now. */
+/** The sectors of a grid with more than Core that agents can work in now, and where the one picked is none of them. */
 export function WhichSector({
 	sectors,
 	picked,
@@ -93,7 +93,10 @@ export function WhichSector({
 	readonly onPick: (sector: string) => void;
 }) {
 	const ready = sectors.filter(({ state }) => state === "ready");
-	return ready.length < 2 ? null : (
+	if (ready.length === 0 || (ready.length === 1 && ready[0]?.id === picked)) {
+		return null;
+	}
+	return (
 		<Picks label="Sector">
 			{ready.map(({ id, name }) => (
 				<button

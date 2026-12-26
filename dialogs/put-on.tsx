@@ -20,10 +20,11 @@ import type { Point } from "../geometry.ts";
 import { useLibrary } from "../grid/library.ts";
 import type { Edit } from "../kurowire.ts";
 import { puttingOn } from "../putting-on.ts";
-import { CORE, NAME_MAX } from "../shapes.ts";
+import { CORE, NAME_MAX, type Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
-import { worded } from "../words.ts";
+import { onGridWords, shortened, worded } from "../words.ts";
 import { Actions, Form, Frame, Submit } from "./frame.tsx";
+import { useOnGrid } from "./on-grid.ts";
 import { isSaid, type Move, useMove, useNewFolder, WhatChanges } from "./what-changes.tsx";
 import { useGrids, type Which, WhichGrid, WhichSector } from "./which-grid.tsx";
 import { type Draft, Fields } from "./who.tsx";
@@ -77,12 +78,15 @@ export function PutOn({ session, onto, onClose }: Asked) {
 		<Frame
 			name="put-on"
 			onClose={onClose}
-			title={`Put ${known?.name || "a session"} on ${onto === undefined ? "a" : "the"} grid`}
+			title={`Put ${shortened(known?.name || "a session", TITLE_MAX)} on ${onto === undefined ? "a" : "the"} grid`}
 		>
 			{known === undefined ? null : <Choose known={known} onClose={onClose} onto={onto} session={session} />}
 		</Frame>
 	);
 }
+
+/** How much of a session's title the dialog's own has room for. */
+const TITLE_MAX = 60;
 
 type Given = Asked & { readonly known: Session };
 
@@ -137,13 +141,56 @@ function useGrid({ workspace, thing }: Which) {
 /** Who the session is to be there: what the person says, and else its own name and nothing more. */
 function useWho(name: string, taken: readonly string[]) {
 	const [typed, setTyped] = useState<Partial<Draft>>({});
-	const called = freeName(taken, name.slice(0, NAME_MAX - NUMBERED).trim() || "Session");
-	const draft: Draft = { name: called, role: "", brief: "", operator: false, ...typed };
+	const draft: Draft = { name: nameFor(name, taken), role: "", brief: "", operator: false, ...typed };
+	const said = { ...draft, name: draft.name.trim(), role: draft.role.trim() };
+	// Offered another, it is the card's alone: a long title isn't cut for that.
+	const renames = typed.name !== undefined && said.name !== name;
 	return {
 		draft,
-		said: { ...draft, name: draft.name.trim(), role: draft.role.trim() },
+		said,
 		change: (some: Partial<Draft>) => setTyped({ ...typed, ...some }),
+		renames,
+		note: noteOf(name, said.name, renames),
 	};
+}
+
+/** What becomes of a session's title that is called `name` on the grid, where that is another. */
+function noteOf(title: string, name: string, renames: boolean): string | undefined {
+	if (title === name || name === "") {
+		return undefined;
+	}
+	return renames
+		? `Its session is renamed to “${name}” too.`
+		: `On the grid it is called “${name}”. Its session keeps its title.`;
+}
+
+/** The name offered for a session with title `title`: as much of it as a card's may have, and nobody's there yet. */
+function nameFor(title: string, taken: readonly string[]): string {
+	const most = NAME_MAX - NUMBERED;
+	const short = title.length > most ? title.slice(0, most).replace(CUT_WORD, "") : title;
+	return freeName(taken, short.trim() || "Session");
+}
+const CUT_WORD = /\s\S*$/u;
+
+/** The sector it goes to: the one picked, on the grid it was picked on, though it is closed by now. */
+function useSector({ thing }: Which, sectors: readonly Sector[], first = CORE) {
+	const [picked, setPicked] = useState({ thing, sector: first });
+	const into = picked.thing === thing ? picked.sector : CORE;
+	return {
+		into,
+		sector: sectors.find(({ id }) => id === into),
+		setSector: (sector: string) => setPicked({ thing, sector }),
+	};
+}
+
+/** Why it can't go to `sector`; `undefined`: it can, or the grid isn't known yet. */
+function sectorProblem({ sectors }: ReturnType<typeof useGrid>, sector: Sector | undefined): string | undefined {
+	if (sectors.length === 0 || sector?.state === "ready") {
+		return undefined;
+	}
+	return sector === undefined || sector.state === "closing"
+		? "That sector is closed. Pick another one"
+		: `${sector.name} isn't ready yet: its folder is still being prepared`;
 }
 
 function PutOnForm({
@@ -163,20 +210,24 @@ function PutOnForm({
 	const { roles } = useLibrary();
 	const links = useLinks();
 	const grid = useGrid(which);
-	const [wanted, setSector] = useState(onto?.sector ?? CORE);
-	const sector = grid.sectors.find(({ id }) => id === wanted) ?? grid.sectors[0];
-	const into = sector?.id ?? CORE;
-	const { draft, said, change } = useWho(
+	const { into, sector, setSector } = useSector(which, grid.sectors, onto?.sector);
+	const { draft, said, change, renames, note } = useWho(
 		known.name,
 		grid.agents.map(({ name }) => name),
 	);
 	const move = useMove(session, known.above, which);
 	const folder = useNewFolder(session, which.workspace, sector);
 	const { pending, error, send } = usePutOn(session, which, move);
-	const problem = problemWith(grid, session, said.name);
-	const ready = grid.isKnown && folder !== "loading" && problem === undefined && said.name !== "" && isSaid(move);
+	const onGrid = useOnGrid([session]);
+	const other = onGrid.get(session);
+	const problem =
+		other === undefined || grid.agents.some(({ id }) => id === session)
+			? (problemWith(grid, session, said.name) ?? sectorProblem(grid, sector))
+			: `It is ${onGridWords(other)}`;
+	const isKnown = grid.isKnown && onGrid.has(session) && folder !== "loading" && isSaid(move);
+	const ready = isKnown && problem === undefined && said.name !== "";
 	const put = async () => {
-		const thing = await send({ ...said, ...onto?.at, sector: into }, (made) =>
+		const thing = await send({ ...said, ...onto?.at, sector: into, rename: renames }, (made) =>
 			onMade({ ...which, thing: made, name: NEW_GRID }),
 		);
 		if (thing === undefined) {
@@ -194,7 +245,8 @@ function PutOnForm({
 			<WhichSector onPick={setSector} picked={into} sectors={grid.sectors} />
 			{/* Under what brings it about, and above the first field: Enter there sends it all. */}
 			<WhatChanges
-				folder={folder === "loading" ? undefined : folder}
+				folder={folder === "loading" || sectorProblem(grid, sector) !== undefined ? undefined : folder}
+				isOperator={said.operator}
 				isPrivate={known.isPrivate}
 				isWorking={known.isWorking}
 				move={move}
@@ -203,6 +255,7 @@ function PutOnForm({
 			<Fields
 				cell={undefined}
 				draft={draft}
+				note={note}
 				onChange={change}
 				onPick={({ name, brief, operator }) => change({ role: name, brief, operator })}
 				roles={roles}
@@ -230,7 +283,7 @@ function problemWith({ mayChange, agents }: ReturnType<typeof useGrid>, session:
 }
 const NOT_YOURS = "You can look at this grid, not change it";
 
-type Adopt = Omit<Parameters<Edit["adopt"]>[0], "session">;
+type Adopt = Omit<Parameters<Edit["adopt"]>[0], "session" | "sector"> & { readonly sector: string };
 
 /** Does it: a grid made where there is none, the session moved where it is elsewhere, and then put on. */
 function usePutOn(session: SessionId, { thing, workspace, place }: Which, move: Move | undefined) {
@@ -246,11 +299,12 @@ function usePutOn(session: SessionId, { thing, workspace, place }: Which, move: 
 				if (thing === undefined) {
 					onMade(grid);
 				}
-				// Asked for before the move: a grid one may not change is no reason for one.
+				// All there is to refuse is asked for before the move, which changes who has access to it.
 				const edit = withTicks(await ctx.get(GridKind.contract, { workspace, thing: grid as never }), "edit");
 				if (edit === undefined) {
 					throw new Error(NOT_YOURS);
 				}
+				await edit.checkAdopt({ session, sector: as.sector }, ctx);
 				if (move !== undefined) {
 					const from = withTicks(await ctx.get(Workspace, { workspace: move.parent }), "move");
 					await sure(from).moveWorkspace({ workspace: session as string as WorkspaceId, to: workspace }, ctx);

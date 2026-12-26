@@ -59,18 +59,19 @@ export function stepsOf(scene: Scene, { show }: View) {
 		if (gone.length === 0) {
 			return;
 		}
+		let works: readonly { readonly folder: string }[] = [];
 		const done = await step(
 			`Remove ${name}`,
 			() =>
 				call(async (edit, ctx) => {
-					await edit.remove({ ids: [...gone], archive }, ctx);
+					({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
 					await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
 				}),
 			() => call((edit, ctx) => edit.putBack(back, ctx)),
 		);
 		if (done) {
 			setSelected(NONE);
-			say(`${name} removed`, undoable);
+			say(`${name} removed${archive ? "" : folderWords(works)}`, undoable);
 		}
 	};
 
@@ -142,6 +143,15 @@ export function stepsOf(scene: Scene, { show }: View) {
 	};
 
 	return { undo, redo, undoable, call, step, place, remove, link, unlink, linkAll, setScope, move };
+}
+
+/** Where those work that were taken off and kept, if that is another folder than before. */
+function folderWords(works: readonly { readonly folder: string }[]): string {
+	const folders = [...new Set(works.map(({ folder }) => folder))];
+	if (folders.length === 0) {
+		return "";
+	}
+	return folders.length === 1 ? `. Now working in ${folders[0]}` : ". Each works where it did before";
 }
 
 /** What goes off the grid with the cards `ids`, what it is called, and how it is put back. */

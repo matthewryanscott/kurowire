@@ -13,7 +13,10 @@
 	--bad: var(--semantic-color-text-negative);
 	--lift: 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%);
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--edge: var(--semantic-dimension-space-padding-xxx-large);
 	inline-size: min(560px, calc(100vw - 32px));
+	/* A field one tabs to isn't under the foot. */
+	scroll-padding-block-end: 104px;
 }
 .wide {
 	inline-size: min(880px, calc(100vw - 32px));
@@ -24,6 +27,19 @@
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+/* It stays at the dialog's lower edge while the rest scrolls behind it. */
+.foot {
+	position: sticky;
+	z-index: 1;
+	/* From the inner edge of the dialog's padding, which it covers. */
+	inset-block-end: calc(-1 * var(--edge));
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0 calc(-1 * var(--edge)) calc(-1 * var(--edge));
+	padding: 12px var(--edge) var(--edge);
+	background: var(--ground);
 }
 .form {
 	display: flex;
