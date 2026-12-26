@@ -81,7 +81,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
   projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
   asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
-  that ends in "…" opens something first and changes nothing by itself.
+  that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too.
+- **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
+  to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An
   agent that gave part of it to others is done once it has read their answers. Tasks that pile up while it works are read
   together, and get one answer. Whoever gave a task also hears when the agent was stopped, or its run failed.
@@ -239,6 +241,9 @@ whom, a sector on which files they work.
 
 - A sector's folder is beside the project, in `.kurowire/<project>/<branch>`. What git ignores (dependencies, `.env`) is
   copied there so it runs at once; build outputs are not. **Agents there can read what is in `.env`.**
+- The list of sectors says what goes on in each, from what its agents do: a ring and who works, on which task; whom they wait
+  for; who needs you, before both. Below that is what an agent last reported. While that is true it says so ("Ready to
+  review"). Once work has begun again it is only what was said "Last:". A sector folded in Pi's sidebar has its mark too.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
 - **Merge…** shows what would be merged, and merges nothing until you say so there. It also closes the sector unless you
   switch that off, and names whose sessions go to the archive with it.

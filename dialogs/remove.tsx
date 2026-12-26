@@ -1,5 +1,7 @@
 // Cards that leave the grid with something under way that an undo doesn't bring back.
 
+import { useState } from "react";
+import { removal } from "../grid/leaving-steps.ts";
 import { useKurowire } from "../kurowire.ts";
 import { agentsIn, stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
@@ -9,14 +11,11 @@ import { LeaveEnds, wordsFor } from "./ends.tsx";
 
 export function RemoveDialog({
 	ids,
-	name,
 	archive,
 	yes,
 	onClose,
 }: {
 	readonly ids: readonly string[];
-	/** What all of it is called. */
-	readonly name: string;
 	/** Whether the agents' sessions are put away; else they are kept, and go on. */
 	readonly archive: boolean;
 	readonly yes: () => void;
@@ -25,6 +24,9 @@ export function RemoveDialog({
 	const { data, statuses } = useKurowire();
 	useStatuses(statuses);
 	const agents = agentsIn(data, ids);
+	const { gone, name: now } = removal(data, ids);
+	const [asked] = useState(now);
+	const name = gone.length === 0 ? asked : now;
 	const { working, had, gave, daemons } = stakeOf({ data, statuses }, agents);
 	const lost = [
 		...(archive && working.length > 0 ? ["the work under way"] : []),
@@ -40,6 +42,7 @@ export function RemoveDialog({
 				onClose();
 				yes();
 			}}
+			over={gone.length === 0 ? `Somebody took ${name} off the grid meanwhile.` : undefined}
 			title={archive ? `Remove ${name}?` : `Take ${name} off the grid?`}
 			yes={archive ? `Remove ${name}` : `Take ${name} off`}
 		>

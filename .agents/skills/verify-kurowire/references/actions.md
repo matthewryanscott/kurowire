@@ -1,14 +1,18 @@
 # What a person's press does
 
-Every way the page changes something, and whether it asks first. `verify doctor` holds this list to the plugin: each call of the grid's or the library's methods on the page stands here with its file, so a new one can't come in unnoticed. What agents do with their tools isn't meant.
+Every way the page changes something, and whether it asks first. What agents do with their tools isn't meant.
+
+`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
 
 ## The line
 
 - **Asks first** what ends work under way, what an undo doesn't bring back in full, and what reaches other projects.
 - **Is done at once** what an undo brings back whole, or what only adds. A question for everything teaches people to press past it.
-- The question says by name what ends, what stays and what doesn't come back. The keys start on Cancel. Escape and Cancel change nothing, and its button names the action.
+- The question says by name what ends, what stays and what doesn't come back. The keys start on Cancel, but in Merge, whose first field is its message: Enter there does nothing. Escape and Cancel change nothing, and its button names the action.
+- What it asks may be settled while it is open, by somebody else or by itself: then it says so, and has only the way out.
 - A name with "…" opens something first. "Remove Ann" becomes "Remove Ann…" while it would ask.
 - Undo and redo ask as the step itself does: an agent may have begun to work since.
+- The Undo beside a message takes back what that message says. It goes once something else was done to the same cards. No message moves while others show.
 
 ## Asks first
 
@@ -26,9 +30,8 @@ Every way the page changes something, and whether it asks first. `verify doctor`
 | Delete a protocol | Protocols, the library's page | Always: every grid loses it | `grid/library.ts edit.removeProtocol` `library-view.tsx edit.removeProtocol` | `verify prove "saves the sector as a protocol, puts it on again, and deletes it"`, `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
 | Delete a role | The library's page | Always: every grid loses it | `library-view.tsx edit.removeRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
 | Replace a role of one's own | An agent's dialog | Always: the brief it had is gone | `grid/library.ts edit.putRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
-| Make a note global | Its tag, its menu | Always: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
-| Make a global note this grid's | Its tag, its menu | While grids of other projects show it | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"` |
-
+| Make a note global | Its tag, its menu | Always, by undo and redo too: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
+| Make a global note this grid's | Its tag, its menu | While grids of other projects show it, by undo and redo too | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"`, `verify prove "asks as it is undone and done again, too"` |
 | Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `deleting.ts`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
 | Delete a grid | Grid settings; its menu in Pi's sidebar | Always. Its settings say what becomes of who is on it, by name. Pi's menu asks in Pi's own words: a plugin can't add to them | `deleting.ts`, by Pi's own `removeThing` | `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`, `verify prove "lists every agent as Pi does once their grid is deleted"` |
 
@@ -36,10 +39,11 @@ Every way the page changes something, and whether it asks first. `verify doctor`
 
 | Action | From | Call |
 | --- | --- | --- |
-| Remove agents at rest, cells and notes | Menus, Delete | `grid/leaving-steps.ts edit.remove`, back by `grid/leaving-steps.ts edit.putBack` |
+| Remove agents at rest, cells and notes | Menus, Delete | `grid/leaving-steps.ts edit.remove`, back by `grid/leaving-steps.ts edit.putBack` ×2 |
+| Put a protocol on | Protocols, the start page | `grid/leaving-steps.ts edit.applyProtocol`. Undo takes off what it put on, and asks where an agent of it works by then. Its notes stay in the project, as any taken off |
 | Move agents at rest | Menus, a drag | `grid/leaving-steps.ts edit.moveAgents`, back in their cells and places by `grid/leaving-steps.ts edit.updateAgent` `grid/leaving-steps.ts edit.place` |
 | Uplink, cut an uplink | A drag, `L`, its card, its menu, a cell's notes | `grid/steps.ts edit.link` `grid/steps.ts edit.unlink` |
-| Group into a cell, dissolve one, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.dissolveCell` `grid/cell-steps.ts edit.updateAgent` `grid/cell-steps.ts edit.putBack` |
+| Group into a cell, dissolve one, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.dissolveCell` ×2 `grid/cell-steps.ts edit.updateAgent` ×4 `grid/cell-steps.ts edit.putBack` ×2 |
 | Move, resize, tidy up | Drags, arrows, `⇧T` | `grid/steps.ts edit.place` |
 | Who sees a note, on this grid | Its tag | `grid/steps.ts edit.setScope` |
 
@@ -49,10 +53,9 @@ Every way the page changes something, and whether it asks first. `verify doctor`
 | --- | --- | --- | --- |
 | Freeze, unfreeze | The card at the top, ⌘K | `grid/acts.ts edit.setSettings` | Nothing is lost; the top says it is frozen, with the way back |
 | Guardrails | Grid settings | `dialogs/settings.tsx edit.setSettings` | Each says what it lets agents do, and is a switch |
-| Switch a daemon on or off, start one | Daemons | `dialogs/daemons.tsx edit.putDaemon` | A switch; a new one is filled in first |
+| Switch a daemon on or off, start one | Daemons | `dialogs/daemons.tsx edit.putDaemon` ×2 | A switch; a new one is filled in first |
 | Run a daemon now | Daemons | `dialogs/daemons.tsx edit.runDaemon` | It is what it says: one prompt, as if one wrote it |
 | Rename a cell or a sector | A double click, the menu | `cells/head.tsx edit.updateCell` `rail/sector-row.tsx edit.updateSector` | Named back |
-| Put a protocol on | Protocols, the start page | `dialogs/protocols.tsx edit.applyProtocol` `welcome.tsx edit.applyProtocol` | It only adds: its agents wait until one writes to them |
 
 ## A form filled in first
 
@@ -64,5 +67,6 @@ Its button does what it says, and nothing before that.
 - A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
 - What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
 - A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
+- What a question says of folders: `dialogs/ends.tsx edit.foldersAfter`. It changes nothing.
 - A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
 - Another thing the project has already: `dialogs/existing.tsx edit.pin`.

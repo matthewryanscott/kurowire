@@ -24,7 +24,7 @@ import { GridKind } from "../contract.ts";
 import { CORE } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, dialog, field, found, item, sectorRow, submit, text } from "./elements.ts";
+import { card, dialog, field, found, item, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, gridAs, machineCopy, type World } from "./kit.ts";
 import { OtherMachine } from "./machine/contract.ts";
@@ -429,7 +429,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.choose("Take off the grid");
 			await h.says("[data-kurowire-toast]", `Slow taken off the grid. Now working in ${blog.folder}`);
 			assert.equal(sure(await w.worksIn(slow.id)).folder, blog.folder);
-			await h.click(text("[data-kurowire-toast] button", "Undo"));
+			await h.click(onMessage("Slow taken off the grid"));
 			await h.there(card("Slow"));
 			await eventually(async () => sure(await w.worksIn(slow.id)).folder === w.folder);
 		});
@@ -520,6 +520,13 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			const ivy = await w.makeSession("Ivy");
 			await w.as(({ edit }, ctx) => edit.adopt({ session: ivy, name: "Ivy", sector: id }, ctx));
 			assert.equal(sure(await w.worksIn(ivy)).folder, workdir);
+			// A person had this one work somewhere else since: it stays there.
+			const jo = await w.makeSession("Jo");
+			await w.as(({ edit }, ctx) => edit.adopt({ session: jo, name: "Jo", sector: id }, ctx));
+			await w.workIn(jo, { machine: await w.machine(), folder: blog.folder });
+			await w.as(({ edit }, ctx) =>
+				edit.putDaemon({ name: "Digest", prompt: "Sum up.", to: ivy, rule: { kind: "every", minutes: 60 } }, ctx),
+			);
 			const asked = async () => {
 				await h.click("[data-kurowire-more]");
 				await h.choose("Grid settings");
@@ -531,6 +538,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 				"with all that was said, and can write to other sessions again",
 				"From the next step on Ivy works in the project's folder",
 				"The folder and branch of Payments stay on disk",
+				"1 daemon on it ends with it",
 				"There is no undo",
 			]) {
 				await h.says(dialog("delete"), words);
@@ -543,6 +551,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(submit("delete"));
 			await h.gone(`[data-coding-places] [data-coding-thing="${w.grid}"]`);
 			await eventually(async () => sure(await w.worksIn(ivy)).folder === w.folder);
+			assert.equal(sure(await w.worksIn(jo)).folder, blog.folder);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

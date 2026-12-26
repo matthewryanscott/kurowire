@@ -1,8 +1,10 @@
 // A sector that is closed: what goes with it, and what is kept.
 
+import { useState } from "react";
 import { useKurowire } from "../kurowire.ts";
 import { CORE, type Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
+import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, useCalls } from "./frame.tsx";
@@ -11,11 +13,22 @@ import { useFreshGit } from "./merge.tsx";
 export function CloseDialog({ sector: id, onClose }: { readonly sector: string; readonly onClose: () => void }) {
 	const { data } = useKurowire();
 	useFreshGit();
-	const sector = data.sectors.find((each) => each.id === id);
-	return sector === undefined ? null : <Close onClose={onClose} sector={sector} />;
+	const now = data.sectors.find((each) => each.id === id);
+	const [asked] = useState(now);
+	const sector = now ?? asked;
+	return sector === undefined ? null : <Close isThere={now !== undefined} onClose={onClose} sector={sector} />;
 }
 
-function Close({ sector: { id, name, kind }, onClose }: { readonly sector: Sector; readonly onClose: () => void }) {
+function Close({
+	sector: { id, name, kind },
+	isThere,
+	onClose,
+}: {
+	readonly sector: Sector;
+	/** Whether it is open still. */
+	readonly isThere: boolean;
+	readonly onClose: () => void;
+}) {
 	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const { ahead = 0, dirty = 0 } = git.get(id) ?? {};
@@ -32,6 +45,9 @@ function Close({ sector: { id, name, kind }, onClose }: { readonly sector: Secto
 			acts.show(CORE);
 			acts.say(recovery === "" ? `${name} closed` : `${name} closed. Its work is kept at ${recovery}`);
 		});
+	if (!(isThere || pending)) {
+		return <Over name="close" onClose={onClose} title={`Close ${name}?`} words="Somebody closed it meanwhile." />;
+	}
 	return (
 		<Frame name="close" onClose={onClose} title={`Close ${name}?`}>
 			<div className={styles.form}>

@@ -192,7 +192,7 @@ function SaveAsRole({
 			<button className={shared.textButton} onClick={() => (isOwn ? setAsking(true) : void keep())} type="button">
 				{isOwn ? `Replace the brief of “${role}” for every grid…` : `Save “${role}” with this brief for every grid`}
 			</button>
-			{asking ? (
+			{asking && isOwn ? (
 				<Ask
 					name="replace"
 					onClose={() => setAsking(false)}

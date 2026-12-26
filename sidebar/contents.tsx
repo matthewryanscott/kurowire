@@ -3,9 +3,10 @@
 import { SideNavigation } from "@earendil-works/elanor-react";
 import { CallSplitIcon, HomeIcon, useLinks, useThing } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
+import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo, useSyncExternalStore } from "react";
 import { GridKind } from "../contract.ts";
-import { type Ask, arranged, folders, type GridRow } from "../folders.ts";
+import { type Ask, arranged, folders, type GridRow, mostUrgent } from "../folders.ts";
 import { CellIcon, NotesIcon } from "../icons.tsx";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -56,6 +57,14 @@ export function Contents({
 	};
 	// Below the grid's row, which stands as deep as its level's: one step a place under the sidebar's root.
 	const depth = path.length - model.rootPath.length + 1;
+	/** What most needs a look among `some`. */
+	const statusOf = (some: readonly Agent[]) =>
+		mostUrgent(
+			some.map(({ id }) => {
+				const { presence } = sure(rows.get(id));
+				return presence.kind === "present" ? markOf(presence) : "idle";
+			}),
+		);
 	const agentAt = (at: number) => (agent: Agent) => (
 		<AgentItem
 			chosen={onPage && chosen?.grid === thing && chosen.ids.has(agent.id)}
@@ -81,6 +90,7 @@ export function Contents({
 						name={sector.name}
 						of={`${thing} sector ${sector.id}`}
 						onOpen={() => ask({ sector: sector.id })}
+						status={statusOf([...loose, ...inIt.flatMap((cell) => cell.agents)])}
 					>
 						{loose.map(agentAt(depth + IN))}
 						{inIt.map(({ cell, agents: members }) => (
@@ -95,6 +105,7 @@ export function Contents({
 								name={cell.name}
 								of={`${thing} cell ${cell.id}`}
 								onOpen={() => ask({ cell: cell.id })}
+								status={statusOf(members)}
 							>
 								{members.map(agentAt(depth + IN * 2))}
 							</Group>

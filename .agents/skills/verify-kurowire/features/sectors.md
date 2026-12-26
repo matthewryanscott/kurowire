@@ -9,6 +9,7 @@ A sector is another grid in the project, with a git worktree and a branch of its
 - `sector-move` agents to another.
 - `sector-merge` as commits or one, conflicts refused.
 - `sector-close` with a recovery ref.
+- `sector-story` what goes on in each, from what its agents do: who works and on what, and what was reported last.
 
 ## How to get to it (user POV)
 
@@ -29,6 +30,9 @@ Preconditions:
 - **The worktree.** Run `verify prove "gives it a worktree beside the project, ready to run, its builds its own"`. Run `verify prove "leaves uncommitted work behind, or brings it"`. Run `verify prove "makes a branch name of any sector name"`. Ignored files such as `.env` are there.
 - **Refused.** Run `verify prove "refuses a base or a name that isn't one"`. Run `verify prove "tells of a refusal where it was asked, and changes nothing"`. The dialog stays and says why.
 - **Go about.** Run `verify prove "goes through the sectors by the keys, and folds their list"`. The sector shown changes.
+- **What goes on.** Run `verify prove "says that work goes on in one that was ready for review, and that it is ready again once nobody is at it"`. Run `verify prove "shows how far one is that says so, and forgets that once it is through"`. Run `verify prove "doesn't flicker between a run and the one that follows on it"`. A ring and who works while somebody does, "Last:" before what was said earlier, and the row as high as before.
+- **Its rules.** Run `verify prove "is who works, how many and on what, then who waits, and who needs the person before both"`. Run `verify prove "is the first of the tasks an agent has, which it is at, not the newest"`. Run `verify prove "is true while nobody has begun anything since, but for one that says it works"`. Run `verify prove "is no longer ready or done while anybody works, whoever said it and whenever that one began"`. Run `verify prove "stands with its progress while who said so is at that work, over what its helpers bring back too"`. Run `verify prove "says it is blocked until work begins after that"`. Run `verify prove "is ready while its author waits for a helper it asked after that, not for one asked before"`. No report stands that isn't true any more.
+- **As agents read it.** Run `verify prove "is what somebody last said, by name, and no word on what goes on now"`. "Sill last said review: …".
 - **In the folded list.** Run `verify prove "says in the folded list where somebody has an answer nobody saw"`. A dot on its row.
 - **Move agents.** Run `verify prove "moves an agent back from its menu, and closes the sector"`. Run `verify prove "moves an agent to another sector, and its work with it"`. Run `verify prove "moves agents where others stand already, each to a spot of its own"`. The session works in the other folder.
 - **At work.** Run `verify prove "moves an agent at work only once one says so, by its menu, by a drag and by an undo"`. Run `verify prove "moves one that rests at once, and an undo puts it back in its cell"`. The question names who works and both folders.

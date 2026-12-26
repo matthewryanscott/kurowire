@@ -25,6 +25,13 @@
 		max-block-size: calc(100% - 160px);
 	}
 }
+/* Below the sector's bar, where that is below what stands top right. */
+@container (width < 900px) {
+	.welcome:has(~ [data-kurowire-sector-bar]) {
+		inset-block-start: 120px;
+		max-block-size: calc(100% - 204px);
+	}
+}
 .welcome h2 {
 	font-size: 25px;
 	font-weight: 680;

@@ -139,31 +139,35 @@ function GlobalPicks({
 
 /** Before agents of every project see a note, or a global one is this project's again and leaves the grids of others. */
 export function ScopeDialog({
-	dialog: { id, scope, others },
+	dialog: { id, scope, others, yes },
 	onClose,
 }: {
 	readonly dialog: Extract<Dialog, { kind: "scope" }>;
 	readonly onClose: () => void;
 }) {
-	const { acts, data } = useKurowire();
-	const name = data.pins.find((pin) => pin.id === id)?.name ?? "This note";
+	const { data } = useKurowire();
+	const pin = data.pins.find((each) => each.id === id);
+	const [name] = useState(pin?.name ?? "This note");
 	const [where, those] =
 		others === 1 ? ["a grid in another project", "that grid"] : [`${others} grids in other projects`, "those"];
+	const isGlobal = scope === "global";
+	const done = isGlobal === (pin?.scope === "global") ? "Somebody did that meanwhile." : undefined;
 	const ask = {
 		name: "scope",
 		onClose,
 		onYes: () => {
 			onClose();
-			acts.scope(id, scope, true);
+			yes();
 		},
+		over: pin === undefined ? `Somebody took ${name} off the grid meanwhile.` : done,
 	};
-	return scope === "global" ? (
+	return isGlobal ? (
 		<Ask {...ask} ends={false} title={`Make ${name} global?`} yes="Make it global">
 			<ul>
 				<li>Every agent on every grid is told of it and can read it, in every project.</li>
 				<li>It moves out of this project, to Pi's Global place. {writersOf(scope, data.settings)}</li>
 			</ul>
-			<p>Undo brings it back into this project. What agents read by then, they have read.</p>
+			<p>It can be brought back into this project. What agents read by then, they have read.</p>
 		</Ask>
 	) : (
 		<Ask {...ask} title={`Take ${name} back into this project?`} yes="Take it back">

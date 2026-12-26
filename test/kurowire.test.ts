@@ -22,6 +22,7 @@ import { GridKind } from "../contract.ts";
 import { PROTOCOLS } from "../library.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
+import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { assign, call, type GridRef, kurowireServer, run, script, talksOn, type World, world } from "./kit.ts";
 import { named, sorted } from "./lists.ts";
@@ -262,6 +263,19 @@ describe("a task", () => {
 		await w.heard(lead, /First\]\n\nIt was taken back before it was answered/u);
 		assert.doesNotMatch(await w.spoken(lead), /I leave it there/u);
 		await assert.rejects(takeBack(ids[0]), /over already/u);
+	});
+
+	it("stays taken back though the engine was looking at it as it was", async () => {
+		const bob = await w.add("Bob", [call("bash", { command: "sleep 2" }), "Too late."]);
+		const { ids } = await given("First");
+		const task = await w.tasks((all) => all.find(({ id }) => id === ids[0]));
+		await takeBack(ids[0]);
+		await w.heard(bob, /Too late\./u);
+		await w.asServer(async (root) => {
+			const late = { ...task, state: "done" as const, result: "Too late.", endedAt: task.at };
+			assert.equal(await (await root.get(KurowireStore, {})).endTask({ task: late }, root), false);
+		});
+		assert.equal(await resultOf(ids[0]), "It was taken back before it was answered.");
 	});
 
 	it("is over for one that waits for a helper when it is taken back: it is told at once", async () => {

@@ -14,6 +14,10 @@ export const countOf = (selector: string) => `document.querySelectorAll(${JSON.s
 export const text = (selector: string, words: string): What =>
 	`js:[...document.querySelectorAll(${JSON.stringify(selector)})].findLast((each) => each.checkVisibility() && each.textContent.trim().startsWith(${JSON.stringify(words)}))`;
 
+/** The button of the message on the grid that starts with `words`: Undo, or Show. */
+export const onMessage = (words: string): What =>
+	`${text("[data-kurowire-toast]", words)}?.querySelector("button:not([aria-label])")`;
+
 export const STAGE = "[data-kurowire-stage]";
 /** A card of any kind: an agent's, a note's. */
 export const CARD = "[data-kurowire-card]";

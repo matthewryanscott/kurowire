@@ -8,7 +8,20 @@ import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import type { Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, countOf, dialog, head, item, member, sectorRow, submit, text } from "./elements.ts";
+import {
+	CELL,
+	card,
+	countOf,
+	dialog,
+	found,
+	head,
+	item,
+	member,
+	onMessage,
+	sectorRow,
+	submit,
+	text,
+} from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { assign, call, run, type World } from "./kit.ts";
 import { named } from "./lists.ts";
@@ -88,6 +101,11 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await w.settled("agents", (all) => named(all, "Ann").sector === "core");
 		const { x, y } = await w.agent("Ann");
 		assert.deepEqual([x, y], [520, 0], "it isn't where it was");
+		await h.gridKey("z", { meta: true, shift: true });
+		await h.says(dialog("move"), "Move Ann to Side?");
+		await h.key("Escape");
+		await h.gone(dialog("move"));
+		assert.equal(await sector(), "core");
 	});
 	it("moves one that rests at once, and an undo puts it back in its cell", async () => {
 		const bob = await w.agent("Bob");
@@ -201,6 +219,16 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await h.click(submit("remove"));
 		await h.gone(card("Dee"));
 	});
+	it("says that who gave a task hears of its end only later while the grid is frozen", async () => {
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
+		await h.there("[data-kurowire-unfreeze]");
+		await menu("Ann", "Stop Ann…");
+		await h.says(dialog("stop"), "Boss is told once you unfreeze the grid");
+		await h.says(dialog("stop"), "Yours go back to where you wrote them");
+		await h.key("Escape");
+		await h.gone(dialog("stop"));
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: false }, ctx));
+	});
 	it("stops only once one says so, and says who goes on by what it still waits for", async () => {
 		await asks("stop", () => menu("Boss", "Stop Boss…"), "Boss is at work", "Boss waits for Ann too");
 		await h.key("Escape");
@@ -230,13 +258,13 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await h.menuOn(`${CELL} header button`);
 		await h.choose("Dissolve it");
 		await h.there(text("[data-kurowire-toast]", "Pair dissolved"));
-		await h.click(text("[data-kurowire-toast] button", "Undo"));
+		await h.click(onMessage("Pair dissolved"));
 		await h.there(`${CELL} ${member("Bob")}`);
 		await h.see(`${countOf("[data-kurowire-link]")} > 0`);
 		await h.point(await h.onUplink());
 		await h.click("[data-kurowire-cut]");
 		await w.settled("links", (all) => all.length < had.length);
-		await h.click(text("[data-kurowire-toast]", "Uplink cut").replace(/$/u, "?.querySelector('button')"));
+		await h.click(onMessage("Uplink cut"));
 		await w.settled("links", (all) => all.length === had.length);
 	});
 	it("offers a merge in a sector's bar once there is something to, and says what closes with it", async () => {
@@ -283,6 +311,260 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await h.key("Escape");
 		await h.gone(dialog("close"));
 		assert.equal((await w.settled("sectors")).length, 2);
+	});
+	it("wrote no error to the page", () => noErrors(h));
+});
+
+describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	const toast = (words: string) => text("[data-kurowire-toast]", words);
+	const names = async () => (await w.agents()).map(({ name }) => name).toSorted();
+	const remove = async (name: string) => {
+		await h.click(head(name));
+		await h.key("Backspace");
+		await h.there(toast(`${name} removed`));
+	};
+	before(async () => {
+		d = await desk();
+		({ h, w } = d);
+	});
+	after(() => d?.close());
+
+	it("puts a protocol on from the start page, and Undo takes all of it off again", async () => {
+		const start = '[data-kurowire-start="Research desk"]';
+		await h.click(start);
+		await h.there(toast("Research desk is on the grid"));
+		const crew = await names();
+		assert.ok(crew.length > 1);
+		await h.click(onMessage("Research desk is on the grid"));
+		await w.settled("agents", (all) => all.length === 0);
+		await w.settled("cells", (all) => all.length === 0);
+		await w.settled("pins", (all) => all.length === 0);
+		await h.there(start);
+		await h.gridKey("z", { meta: true, shift: true });
+		await w.settled("agents", (all) => all.length === crew.length);
+		assert.deepEqual(await names(), crew);
+		await h.gridKey("z", { meta: true });
+		await w.settled("agents", (all) => all.length === 0);
+	});
+	it("opens the protocols with the keys on none of them, and undoes one put on beside others", async () => {
+		await w.add("Ann", ["ok"], { x: 0, y: 0 });
+		await h.there(card("Ann"));
+		await h.gridKey("b");
+		await h.there(dialog("protocols"));
+		await h.key("Enter");
+		await h.key("Enter");
+		await h.key(" ");
+		assert.deepEqual(await names(), ["Ann"]);
+		await h.click('[data-kurowire-protocol="Build and review"]');
+		await h.gone(dialog("protocols"));
+		await w.settled("agents", (all) => all.length > 1);
+		await h.click(onMessage("Build and review is on the grid"));
+		await w.settled("agents", (all) => all.length === 1);
+	});
+	it("takes back what a message says by its own Undo, which goes once it can't by itself", async () => {
+		for (const [index, name] of ["Bob", "Cy", "Dee"].entries()) {
+			await w.add(name, ["ok"], { x: 520 * (index + 1), y: 0 });
+		}
+		await h.there(card("Dee"));
+		await h.calm();
+		await remove("Ann");
+		await remove("Bob");
+		await h.click(onMessage("Ann removed"));
+		await h.there(card("Ann"));
+		assert.deepEqual(await names(), ["Ann", "Cy", "Dee"]);
+		await h.see(`${countOf("[data-kurowire-toast]")} === 0`);
+		// What it was joined to is gone by then: it would come back without.
+		const [cy, dee] = [await w.agent("Cy"), await w.agent("Dee")];
+		await w.as(({ edit }, ctx) => edit.link({ a: cy.id, b: dee.id }, ctx));
+		await h.see(`${countOf("[data-kurowire-link]")} === 1`);
+		await remove("Cy");
+		await h.see(`${found(onMessage("Cy removed"))}.disabled === false`);
+		await remove("Dee");
+		await h.see(`${found(onMessage("Cy removed"))}.disabled`);
+		await h.click(onMessage("Dee removed"));
+		await h.there(card("Dee"));
+		await h.click(onMessage("Cy removed"));
+		await h.there(card("Cy"));
+		await w.settled("links", (all) => all.length === 1);
+	});
+	it("keeps each message where it is while others go, and nothing under a press that was one", async () => {
+		await h.see(`${countOf("[data-kurowire-toast]")} === 0`);
+		await h.gridKey(".");
+		await h.there(toast("No agent needs you now"));
+		await remove("Dee");
+		// Once it is there: it comes from a little above.
+		await h.at(onMessage("Dee removed"));
+		const { top } = await h.box(toast("Dee removed"));
+		await h.gone(toast("No agent needs you now"));
+		assert.ok(Math.abs((await h.box(toast("Dee removed"))).top - top) < 1, "it moved");
+		const at = await h.at(onMessage("Dee removed"));
+		await h.point(at, 2);
+		await h.there(card("Dee"));
+		await h.there(toast("Undone: Remove Dee"));
+		assert.equal(await h.count("[data-kurowire-dialog]"), 0, "the second press went through it");
+		assert.equal(await h.js(`document.elementFromPoint(${at.x}, ${at.y}).closest("[data-kurowire-toast]")`), null);
+	});
+	it("says so when nothing is left of what it asks, and has only the way out", async () => {
+		const over = async (name: string, words: string) => {
+			await h.says(`${dialog(name)} [data-kurowire-over]`, words);
+			assert.equal(await h.count(submit(name)), 0);
+			await h.click(text(`${dialog(name)} button`, "Close"));
+			await h.gone(dialog(name));
+			await h.calm();
+		};
+		// Few enough that all of them are seen from near.
+		const others = (await w.agents()).map(({ id }) => id);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: others, archive: true }, ctx));
+		const side = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));
+		const atWork = async (name: string) => {
+			const id = await w.add(name, [LONG, LONG, LONG], { x: 0, y: 700 });
+			await w.tell(id, "Work");
+			await h.see(`document.querySelector('${card(name)}')?.dataset.tone === "working"`);
+			await h.calm();
+			return id;
+		};
+		const eve = await atWork("Eve");
+		const menu = async (words: string) => {
+			await h.menuOn(head("Eve"));
+			await h.choose(words);
+		};
+		await menu("Side…");
+		await h.there(dialog("move"));
+		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [eve], sector: side.id }, ctx));
+		await over("move", "Somebody moved Eve there meanwhile");
+		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [eve], sector: "core" }, ctx));
+		await h.there(card("Eve"));
+		await h.calm();
+		await menu("Stop Eve…");
+		await h.there(dialog("stop"));
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [eve], archive: true }, ctx));
+		await over("stop", "Eve is no longer on the grid");
+		const fay = await atWork("Fay");
+		await h.click(head("Fay"));
+		await h.key("Backspace");
+		await h.there(dialog("remove"));
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
+		await over("remove", "Somebody took Fay off the grid meanwhile");
+		await h.hover(await h.at(sectorRow("Side")));
+		await h.click('[data-kurowire-sector-menu="Side"]');
+		await h.choose("Close sector…");
+		await h.there(dialog("close"));
+		await w.as(({ edit }, ctx) => edit.closeSector({ id: side.id }, ctx));
+		await over("close", "Somebody closed it meanwhile");
+	});
+	it("says who goes on for a task that is to be taken back, and what became of it meanwhile", async () => {
+		await w.add("Lou", [LONG], { x: 0, y: 0 });
+		await w.add("Mo", [LONG], { x: 520, y: 0 });
+		const kim = [assign([{ to: "Lou", title: "Sub", details: "x" }]), "Waiting for Lou.", "Done without Lou."];
+		await w.add("Kim", kim, { operator: true, x: 1040, y: 0 });
+		const tasks = [
+			{ to: "Kim", title: "Look", details: "x" },
+			{ to: "Mo", title: "Listen", details: "x" },
+		];
+		await w.tell(await w.add("Lead", [assign(tasks), "Asked.", "ok", "ok"], { operator: true, x: 1560, y: 0 }), "Go");
+		await w.settled("tasks", (all) => all.filter(({ state }) => state === "open").length === 3);
+		await h.calm();
+		await h.gridKey("i");
+		const takeBack = async (title: string) => {
+			await h.click(text(`[data-kurowire-task="${title}"] button`, "Take back"));
+			await h.there(dialog("takeBack"));
+		};
+		await takeBack("Look");
+		await h.says(dialog("takeBack"), "What Kim gave to others goes on: “Sub” by Lou");
+		await w.as(async ({ edit }, ctx) => edit.stop({ ids: [(await w.agent("Lou")).id] }, ctx));
+		await h.says(dialog("takeBack"), "Kim answered it meanwhile");
+		await h.key("Escape");
+		await h.gone(dialog("takeBack"));
+		await takeBack("Listen");
+		await w.as(async ({ edit }, ctx) => edit.remove({ ids: [(await w.agent("Mo")).id], archive: true }, ctx));
+		await h.says(dialog("takeBack"), "It ended without an answer meanwhile");
+		assert.equal(await h.count(submit("takeBack")), 0);
+		await h.key("Escape");
+		await h.gone(dialog("takeBack"));
+		await h.gridKey("i");
+		const left = (await w.agents()).map(({ id }) => id);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: left, archive: true }, ctx));
+	});
+	it("keeps an Undo over what is done to others, moved and grouped", async () => {
+		for (const [index, name] of ["Ned", "Pat", "Sue"].entries()) {
+			await w.add(name, ["ok"], { x: 520 * index, y: 0 });
+		}
+		await h.there(card("Sue"));
+		await h.calm();
+		await w.as(({ edit }, ctx) => edit.openSector({ name: "Beside", kind: "shared" }, ctx));
+		await h.see(`${countOf("[data-kurowire-toast]")} === 0`);
+		await remove("Ned");
+		await h.menuOn(head("Pat"));
+		await h.choose("Beside");
+		await h.gone(card("Pat"));
+		await h.click(head("Sue"));
+		await h.gridKey("g", { meta: true });
+		await h.there(CELL);
+		await h.click(onMessage("Ned removed"));
+		await h.there(card("Ned"));
+		const all = await w.agents();
+		assert.equal(
+			named(all, "Pat").sector === "core" || named(all, "Sue").cell === null,
+			false,
+			"another step was undone",
+		);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: all.map(({ id }) => id), archive: true }, ctx));
+		const [cell] = await w.settled("cells", (cells) => cells.length === 1);
+		await w.as(({ edit }, ctx) => edit.dissolveCell({ id: sure(cell).id }, ctx));
+	});
+	it("removes a cell with who joined it while it asked, as it says", async () => {
+		const [gus, hal] = [await w.add("Gus", [LONG]), await w.add("Hal", [LONG])];
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Team", members: [gus] }, ctx));
+		await w.tell(gus, "Work");
+		await w.tell(hal, "Work");
+		await h.see(`document.querySelector('${card("Hal")}')?.dataset.tone === "working"`);
+		await h.calm();
+		await h.menuOn(`${CELL} header button`);
+		await h.choose("Remove it and its agents…");
+		await h.says(dialog("remove"), "Gus is at work. Its run ends");
+		const [cell] = await w.settled("cells", (all) => all.length === 1);
+		await w.as(({ edit }, ctx) => edit.updateAgent({ id: hal, cell: sure(cell).id }, ctx));
+		await h.says(dialog("remove"), "Gus and Hal are at work. Their runs end");
+		await h.click(submit("remove"));
+		await w.settled("cells", (all) => all.length === 0);
+		assert.ok((await names()).every((name) => name !== "Gus" && name !== "Hal"));
+	});
+	it("has every control in reach where the grid is narrow", async () => {
+		const narrow = await w.as(({ edit }, ctx) => edit.openSector({ name: "A sector of some length" }, ctx));
+		await w.add("Ida", ["ok"], { sector: narrow.id, x: 0, y: 0 });
+		await w.add("Jo", ["ok"], { sector: narrow.id, x: 520, y: 0 });
+		await writeFile(join(narrow.workdir, "b.txt"), "b\n");
+		await h.click(sectorRow("A sector of some length"));
+		await h.there("[data-kurowire-merge]");
+		// As a page opens that is so narrow.
+		await h.click('[aria-label="Fold the sectors"]');
+		const size = (width: number, height: number) =>
+			h.page.browser.call("Emulation.setDeviceMetricsOverride", {
+				width,
+				height,
+				deviceScaleFactor: 1,
+				mobile: false,
+			});
+		for (const width of [390, 760, 1024]) {
+			await size(width, 844);
+			for (const control of [
+				"[data-kurowire-merge]",
+				"[data-kurowire-find]",
+				'[data-kurowire-tool="select"]',
+				"[data-kurowire-add-agent]",
+				"[data-kurowire-more]",
+				"[data-kurowire-fit]",
+			]) {
+				// Under something else it can't be pressed, and fails.
+				const { x } = await h.at(control);
+				assert.ok(x > 0 && x < width, `${control} is off the page at ${width}`);
+			}
+			await h.shot(`narrow-${width}`);
+		}
+		await h.page.browser.call("Emulation.clearDeviceMetricsOverride");
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

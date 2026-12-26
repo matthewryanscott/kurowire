@@ -9,10 +9,11 @@ import {
 	Workspace,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import type { Data, Edit, Question } from "../kurowire.ts";
+import type { Acts, Data, Edit, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
-import { CORE } from "../shapes.ts";
+import { CORE, type Protocol } from "../shapes.ts";
 import { agentsIn, endsWith, movedAtWork } from "../stake.ts";
+import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
 import { listed } from "../words.ts";
 import { NONE, type Scene } from "./scene.ts";
@@ -22,19 +23,15 @@ import type { View } from "./view.ts";
 export function leavingStepsOf(
 	{ now, say, setSelected, statuses }: Scene,
 	{ show }: View,
-	{ call, step, undoable, whenSure }: Steps,
+	{ call, step, whenSure }: Steps,
 ) {
-	/** Takes agents, cells and notes off the grid; `archive`: the agents' sessions are put away too. */
-	const remove = (ids: readonly string[], archive = true): void => {
+	const there = () => ({ data: now().data, statuses });
+	/** The step that takes the cards `ids` off the grid, as they are now, and what it is on. */
+	const removing = (ids: readonly string[], archive: boolean) => {
 		const { gone, name, back } = removal(now().data, ids);
-		if (gone.length === 0) {
-			return;
-		}
-		const asks = (): Question | undefined =>
-			endsWith({ data: now().data, statuses }, gone, archive)
-				? { kind: "remove", ids: gone, name, archive }
-				: undefined;
 		let works: Works = [];
+		const asks = (): Question | undefined =>
+			endsWith(there(), gone, archive) ? { kind: "remove", ids: gone, archive } : undefined;
 		/** Back in its sector's folder, one that works by now would change it in the middle of that. */
 		const asksBack = async (): Promise<Question | undefined> => {
 			const working = await atWork(
@@ -43,53 +40,113 @@ export function leavingStepsOf(
 			);
 			return working.length > 0 ? { kind: "back", agents: working, name } : undefined;
 		};
-		const putBack = async (): Promise<boolean | string> => {
-			let refused: readonly { readonly name: string; readonly why: string }[] = [];
-			const done = await call(async (edit, ctx) => {
-				({ refused } = await edit.putBack(back, ctx));
-			});
-			return done && refused.length > 0 ? refusedWords(refused) : done;
+		const ends = back.links.flatMap(({ a, b }) => [a, b]);
+		return {
+			gone,
+			name,
+			works: () => works,
+			/** What its undo and what it does are to a step. */
+			on: () => [...gone, ...back.links.map(({ a, b }) => pairOf(a, b))],
+			needs: ends.filter((id) => !gone.includes(id)),
+			takeOff: () =>
+				call(async (edit, ctx) => {
+					if (gone.length === 0) {
+						return;
+					}
+					({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
+					await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
+				}),
+			/** As `undo` of a step: not all may come back. */
+			putBack: async (): Promise<boolean | string> => {
+				let refused: readonly { readonly name: string; readonly why: string }[] = [];
+				const done = await call(async (edit, ctx) => {
+					({ refused } = await edit.putBack(back, ctx));
+				});
+				return done && refused.length > 0 ? refusedWords(refused) : done;
+			},
+			asks,
+			asksBack: archive ? undefined : asksBack,
 		};
-		whenSure(asks(), async () => {
+	};
+
+	/** Takes agents, cells and notes off the grid; `archive`: the agents' sessions are put away too. */
+	const remove = (ids: readonly string[], archive = true): void => {
+		whenSure(endsWith(there(), ids, archive) ? { kind: "remove", ids, archive } : undefined, async () => {
+			// As they are now: somebody may have joined a cell of them while it was asked.
+			const { gone, name, works, on, needs, takeOff, putBack, asks, asksBack } = removing(ids, archive);
+			if (gone.length === 0) {
+				return;
+			}
 			const done = await step(
-				`Remove ${name}`,
-				() =>
-					call(async (edit, ctx) => {
-						({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
-						await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
-					}),
-				putBack,
-				archive ? { redo: asks } : { undo: asksBack, redo: asks },
+				{
+					label: `Remove ${name}`,
+					on,
+					needs,
+					redo: takeOff,
+					undo: putBack,
+					asks: { redo: asks, ...(asksBack === undefined ? {} : { undo: asksBack }) },
+				},
+				() => (archive ? `${name} removed` : `${name} taken off the grid${folderWords(works())}`),
 			);
 			if (done) {
 				setSelected(NONE);
-				say(archive ? `${name} removed` : `${name} taken off the grid${folderWords(works)}`, undoable);
 			}
 		});
+	};
+
+	/**
+	 * Puts protocol `plan` in sector `sector`; its first agent, `undefined` where it was refused. `run` does the call for
+	 * where it is asked for, which says a refusal.
+	 */
+	const putOn = async (plan: Protocol, sector: string, run: Acts["run"]): Promise<SessionId | undefined> => {
+		let made: Awaited<ReturnType<Edit["applyProtocol"]>> | undefined;
+		const ids = (): readonly string[] =>
+			made === undefined ? [] : [...made.agents.map(({ id }) => id), ...made.cells, ...made.notes];
+		let taken: ReturnType<typeof removing> | undefined;
+		await step(
+			{
+				label: `Put ${plan.name} on`,
+				on: ids,
+				undo: () => {
+					taken = removing(ids(), true);
+					return taken.takeOff();
+				},
+				redo: () => sure(taken).putBack(),
+				asks: {
+					undo: () => (endsWith(there(), ids(), true) ? { kind: "remove", ids: ids(), archive: true } : undefined),
+				},
+			},
+			() => `${plan.name} is on the grid`,
+			() =>
+				run(async (edit, ctx) => {
+					made = await edit.applyProtocol({ protocol: plan.id, sector }, ctx);
+				}),
+		);
+		return made?.agents[0]?.id;
 	};
 
 	/** Moves agents to sector `to`. */
 	const move = (ids: readonly SessionId[], to: string): void => {
 		const { data } = now();
 		const from = data.agents.find((agent) => agent.id === ids[0])?.sector ?? CORE;
-		const name = data.sectors.find((each) => each.id === to)?.name ?? "the sector";
 		const put = (edit: Edit, ctx: Context, sector: string) => edit.moveAgents({ ids: [...ids], sector }, ctx);
 		const asks = (sector: string) => (): Question | undefined =>
-			movedAtWork({ data: now().data, statuses }, ids, sector).length > 0
-				? { kind: "move", ids, to: sector }
-				: undefined;
+			movedAtWork(there(), ids, sector).length > 0 ? { kind: "move", ids, to: sector } : undefined;
+		const cells = data.agents.flatMap(({ id, cell }) => (cell !== null && ids.includes(id) ? [cell] : []));
 		whenSure(asks(to)(), async () => {
-			const done = await step(
-				"Move to sector",
-				() => call((edit, ctx) => put(edit, ctx, to)),
-				() =>
+			const done = await step({
+				label: "Move to sector",
+				on: () => [...ids, ...cells, ...ids.map((id) => `at ${id}`)],
+				redo: () => call((edit, ctx) => put(edit, ctx, to)),
+				undo: () =>
 					call(async (edit, ctx) => {
 						await put(edit, ctx, from);
 						await settle(edit, ctx, data, ids);
 					}),
-				{ undo: asks(from), redo: asks(to) },
-			);
+				asks: { undo: asks(from), redo: asks(to) },
+			});
 			if (done) {
+				const name = now().data.sectors.find((each) => each.id === to)?.name ?? "the sector";
 				say(`${ids.length === 1 ? "Moved" : `${ids.length} agents moved`} to ${name}`, {
 					undo: () => show(to, ids[0]),
 					act: "Show",
@@ -98,13 +155,13 @@ export function leavingStepsOf(
 		});
 	};
 
-	return { remove, move };
+	return { remove, putOn, move };
 }
 
 /** What is said where some come back, and `refused` don't. */
 function refusedWords(refused: readonly { readonly name: string; readonly why: string }[]): string {
 	const why = [...new Set(refused.map((each) => each.why))].join(". ");
-	return `Undone, but not for ${listed(refused.map(({ name }) => name))}. ${why}`;
+	return `not for ${listed(refused.map(({ name }) => name))}. ${why}`;
 }
 
 /** Who of `agents`, off the grid, is in the middle of a run: the grid follows only those on it. */
@@ -146,7 +203,7 @@ export async function settle(edit: Edit, ctx: Context, was: Data, ids: readonly 
 }
 
 /** What goes off the grid with the cards `ids`, what it is called, and how it is put back. */
-function removal(data: Data, ids: readonly string[]) {
+export function removal(data: Data, ids: readonly string[]) {
 	const { cells, links, pins } = data;
 	const goes = ({ id }: { readonly id: string }) => ids.includes(id);
 	const goneCells = cells.filter(goes);

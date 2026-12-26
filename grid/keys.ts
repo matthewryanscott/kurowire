@@ -81,11 +81,11 @@ function useToolKeys({ setTool }: Scene, { acts, steps }: Hands, { may, data }: 
 	useKey(COMMANDS.hand, () => setTool("hand"));
 	useKey(
 		COMMANDS.undo,
-		when(may, () => steps.undo()),
+		when(may, () => void steps.undo()),
 	);
 	useKey(
 		COMMANDS.redo,
-		when(may, () => steps.redo()),
+		when(may, () => void steps.redo()),
 	);
 	useKey(
 		COMMANDS.freeze,

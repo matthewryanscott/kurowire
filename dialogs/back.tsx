@@ -29,6 +29,11 @@ export function BackDialog({
 				onClose();
 				yes();
 			}}
+			over={
+				agents.every(({ id }) => data.agents.some((agent) => agent.id === id))
+					? `Somebody put ${name} back meanwhile.`
+					: undefined
+			}
 			title={`Put ${name} back on the grid?`}
 			yes={`Put ${name} back`}
 		>

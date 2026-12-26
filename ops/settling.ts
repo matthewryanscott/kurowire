@@ -155,15 +155,41 @@ async function goOut(guest: Guest, root: Root): Promise<Left | undefined> {
 	let folder: string | undefined;
 	if (state === "there") {
 		const now = await placeOf(session, root);
-		if (stay.work !== null && isSame(now, stay.work)) {
-			// Where it was may be gone, or its machine out of reach.
-			const project = await folderOf(session as string as WorkspaceId, undefined, root);
-			folder = (await tried(session, now, stay.home, root)) ?? (await tried(session, now, project, root));
-		}
+		folder = await tried(session, now, await folderAfter(guest, now, root), root);
 		await unfence(session, stay.fence, root);
 	}
 	await guests.forget({ session }, root);
 	return folder === undefined ? undefined : { id: session, folder };
+}
+
+/**
+ * Where a session that works in `now` does once it is off the grid: where it did before it came, or else in the project's
+ * folder; `null`: nowhere else. One whose folder a person chose meanwhile stays there.
+ */
+async function folderAfter({ session, stay }: Guest, now: Location | null, root: Root): Promise<Location | null> {
+	if (stay.work === null || !isSame(now, stay.work)) {
+		return null;
+	}
+	const place = session as string as WorkspaceId;
+	// Where it was may be gone, or its machine out of reach.
+	const isThere = stay.home !== null && (await whyNot(place, stay.home, root)) === undefined;
+	return (isThere ? stay.home : await folderOf(place, undefined, root)) ?? null;
+}
+
+/** Who of `sessions` would work in another folder off the grid, and in which. */
+export async function foldersAfter(sessions: readonly SessionId[], root: Root): Promise<Left[]> {
+	const guests = await root.get(GuestStore, {});
+	const all: Left[] = [];
+	await inTurn(sessions, async (session) => {
+		const guest = await guests.read({ session }, root);
+		// One in Pi's archive can't be asked, and is settled once it is back.
+		const now = guest === null ? null : await placeOf(session, root).catch(() => null);
+		const to = guest === null ? null : await folderAfter(guest, now, root);
+		if (to !== null && !isSame(now, to)) {
+			all.push({ id: session, folder: to.folder });
+		}
+	});
+	return all;
 }
 
 /** Settles each of `sessions`, who left a grid: one that can't be is no reason to leave the next. */
