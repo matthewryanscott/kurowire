@@ -10,8 +10,9 @@ import styles from "./controls.module.css";
 
 /** What of a branch is worth saying, in a few words each. */
 const factsOf = ({ ahead, base, behind, dirty }: GitState): readonly string[] => [
-	ahead === 0 ? "nothing to merge yet" : `${counted(ahead, "commit")} to merge`,
-	...(dirty === 0 ? [] : [`${dirty} uncommitted`]),
+	...(ahead + dirty === 0 ? ["nothing to merge yet"] : []),
+	...(ahead === 0 ? [] : [`${counted(ahead, "commit")} to merge`]),
+	...(dirty === 0 ? [] : [`${counted(dirty, "file")} to commit first`]),
 	...(behind === 0 ? [] : [`${behind} behind ${base}`]),
 ];
 
@@ -29,13 +30,13 @@ export function SectorBar() {
 			<span className={shared.muted}>git worktree</span>
 			<span className={shared.muted}>{state === undefined ? null : factsOf(state).join(" · ")}</span>
 			{state === undefined ? null : <Changes state={state} />}
-			{mayEdit ? (
+			{mayEdit && state !== undefined && state.ahead + state.dirty > 0 ? (
 				<Button
 					data-kurowire-merge=""
-					density="compact"
-					hierarchy={state !== undefined && state.ahead > 0 ? "primary" : "secondary"}
+					hierarchy={state.ahead > 0 ? "primary" : "secondary"}
 					iconStart={<PublishedWithChangesIcon />}
 					onClick={() => acts.open({ kind: "merge", sector: sector.id })}
+					title="Shows what would be merged, and where to. Nothing is merged until you say so there"
 				>
 					Merge…
 				</Button>

@@ -1,5 +1,6 @@
 // The feature map, held against the plugin: each test it names is there, and everything there is, a test, a command,
-// a tool of the agents', is on it. So a feature nobody mapped is found by `verify doctor`, not by a person.
+// a tool of the agents', is on it. So a feature nobody mapped is found by `verify doctor`, not by a person. The same for
+// what a person's press changes (`references/actions.md`): a new one says there whether it asks first.
 import { globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { TOOLS } from "../../../../briefing.ts";
@@ -24,6 +25,9 @@ const SECTIONS = ["Sub-features", "How to get to it (user POV)", "Driving it wit
 /** The last test of each group: nothing went wrong on the page, or on the server's log, all the while. */
 const ALWAYS = "wrote no error to the page";
 
+/** A test that is named as proof. */
+const PROVES = /`verify prove "(?<name>[^`]+)"`/gu;
+
 const read = (...path: string[]) => readFileSync(join(...path), "utf8");
 /** The name in `pattern`, each time it is in `text`. */
 const namesIn = (text: string, pattern: RegExp) =>
@@ -38,7 +42,7 @@ export const features = (): readonly Feature[] =>
 			return {
 				id: basename(file, ".md"),
 				title: namesIn(text, /^# (?<name>.+)$/gmu)[0] ?? "",
-				tests: namesIn(text, /`verify prove "(?<name>[^`]+)"`/gu),
+				tests: namesIn(text, PROVES),
 			};
 		});
 
@@ -73,6 +77,26 @@ function wrongOn({ id, tests: named }: Feature, there: Tests): readonly string[]
 	];
 }
 
+/** Every change the page asks the server for, as `file edit.method`. */
+const changes = (): readonly string[] =>
+	sources(REPO).flatMap((file) =>
+		[...new Set(namesIn(read(REPO, file), /(?<name>\bedit\.\w+)\(/gu))].map((call) => `${file} ${call}`),
+	);
+
+/** What is wrong with the list of what a press does. */
+function wrongActions(there: Tests): readonly string[] {
+	const list = read(SKILL, "references/actions.md");
+	const listed = namesIn(list, /`(?<name>\S+ edit\.\w+)`/gu);
+	const made = changes();
+	return [
+		...made.filter((each) => !listed.includes(each)).map((each) => `on no list of actions: ${each}`),
+		...listed.filter((each) => !made.includes(each)).map((each) => `actions: nothing does this: ${each}`),
+		...namesIn(list, PROVES)
+			.filter((name) => !there.has(name))
+			.map((name) => `actions: no such test: ${name}`),
+	];
+}
+
 /** What is wrong with the map; empty when all there is is on it. */
 export function gaps(): readonly string[] {
 	const there = tests();
@@ -97,5 +121,6 @@ export function gaps(): readonly string[] {
 		...[...there.keys()].filter((name) => !proven.has(name)).map((name) => `on no feature: test: ${name}`),
 		...unsaid("command", commands),
 		...unsaid("agents' tool", tools),
+		...wrongActions(there),
 	];
 }

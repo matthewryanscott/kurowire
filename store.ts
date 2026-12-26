@@ -10,12 +10,15 @@ import {
 	evolveTable,
 	forbidden,
 	int,
+	invalid,
 	json,
 	method,
 	nul,
 	obj,
+	opt,
 	queries,
 	query,
+	SessionId,
 	type Static,
 	str,
 	ThingId,
@@ -24,7 +27,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { settled } from "./board/changes.ts";
 import { BoardV1, BoardV2, BoardV3, BoardV4, BoardV5, grown, guarded, locked, scoped } from "./board/versions.ts";
-import { Board, emptyBoard } from "./board.ts";
+import { agentOf, Board, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import { Task, Traffic } from "./shapes.ts";
@@ -131,6 +134,9 @@ const GlobalRow = obj({ thing: ThingId });
 /** How many of them there may be: each is a line in what every agent is told. */
 export const GLOBALS_MAX = 100;
 
+/** A session that is on a grid, and which. */
+const OnGrid = obj({ session: SessionId, grid: ThingId });
+
 /** A task and whether its answer was brought back, and all there is of a grid, as both go to a new one (`former.ts`). */
 export const GivenTask = obj({ delivered: bool(), task: Task });
 export const WholeGrid = obj({
@@ -153,8 +159,17 @@ export const KurowireStore = kurowirePlugin.local("store", {
 		/** Fills grid `grid`, made for it, with `whole`; one somebody changed since stays as it is. */
 		take: method(obj({ grid: ThingId, whole: WholeGrid })),
 		read: method(obj({ grid: ThingId }), union([BoardRow, nul()])),
-		/** Writes `board` over revision `revision`; `false`: another change came first. */
-		write: method(obj({ grid: ThingId, revision: int(), board: Board }), bool()),
+		/**
+		 * Writes `board` over revision `revision`; not `written`: another change came first, or somebody new on it is on
+		 * another grid already (`elsewhere`). That is looked at here, where one write follows the other: of two that put a
+		 * session on two grids at once, one is refused.
+		 */
+		write: method(
+			obj({ grid: ThingId, revision: int(), board: Board }),
+			obj({ written: bool(), elsewhere: arr(OnGrid) }),
+		),
+		/** Which of `sessions` are on a grid, but for grid `but`. */
+		whereAre: method(obj({ sessions: arr(SessionId), but: opt(ThingId) }), arr(OnGrid)),
 		putTasks: method(obj({ grid: ThingId, tasks: arr(Task), delivered: bool() })),
 		task: method(obj({ id: str() }), union([TaskRow, nul()])),
 		note: method(obj({ grid: ThingId, traffic: Traffic })),
@@ -174,6 +189,21 @@ const taskRow = (grid: ThingId, task: Task, delivered: boolean) => ({
 	task,
 });
 const trafficRow = (grid: ThingId, traffic: Traffic) => ({ id: traffic.id, grid, at: traffic.at, traffic });
+
+const EVERY = query(Boards).orderBy((row) => row.grid, "asc");
+/** Which of `sessions` are on a grid but `but`, of all in `rows`. */
+async function whereIn(
+	rows: AsyncIterable<Pick<Static<typeof BoardRow>, "grid" | "board">>,
+	sessions: readonly SessionId[],
+	but?: ThingId,
+) {
+	const found: Static<typeof OnGrid>[] = [];
+	for await (const { grid, board } of rows) {
+		const here = grid === but ? [] : sessions.filter((session) => agentOf(board, session) !== undefined);
+		found.push(...here.map((session) => ({ session, grid })));
+	}
+	return found;
+}
 
 export function serveStore(host: PluginHost): void {
 	host.serve(KurowireStore, (_params, self) => {
@@ -195,7 +225,7 @@ export function serveStore(host: PluginHost): void {
 				},
 				{
 					one: ({ grid }: { grid: ThingId }) => query(Boards).where((row) => eq(row.grid, grid)),
-					all: (_none: Record<never, never>) => query(Boards).orderBy((row) => row.grid, "asc"),
+					all: (_none: Record<never, never>) => EVERY,
 				},
 			),
 			tasks: self.queries(
@@ -256,11 +286,18 @@ export function serveStore(host: PluginHost): void {
 				self.tx(async (tx) => {
 					const row = await tx.get(boards, { grid });
 					if (row === undefined || row.revision !== revision) {
-						return false;
+						return { written: false, elsewhere: [] };
+					}
+					const came = board.agents.filter(({ id }) => agentOf(row.board, id) === undefined);
+					const ids = came.map(({ id }) => id);
+					const elsewhere = ids.length === 0 ? [] : await whereIn(tx.rows(boards, EVERY), ids, grid);
+					if (elsewhere.length > 0) {
+						return { written: false, elsewhere };
 					}
 					tx.update(boards, { grid }, { revision: revision + 1, board });
-					return true;
+					return { written: true, elsewhere };
 				}, ctx),
+			whereAre: ({ sessions, but }, ctx) => self.tx((tx) => whereIn(tx.rows(boards, EVERY), sessions, but), ctx),
 			putTasks: ({ grid, tasks: rows, delivered }, ctx) =>
 				self.tx(async (tx) => {
 					for (const task of rows) {
@@ -342,8 +379,15 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 		// biome-ignore lint/performance/noAwaitInLoops: the first time does nearly always.
 		const { board, revision } = await boardOf(grid, root);
 		const next = settled(board, change(board));
-		if (next === board || (await store.write({ grid, revision, board: next }, root))) {
+		if (next === board) {
 			return next;
+		}
+		const { written, elsewhere } = await store.write({ grid, revision, board: next }, root);
+		if (written) {
+			return next;
+		}
+		if (elsewhere[0] !== undefined) {
+			throw invalid("args", `kurowire: ${agentOf(next, elsewhere[0].session)?.name} is on another grid already`);
 		}
 	}
 }

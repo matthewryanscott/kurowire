@@ -7,7 +7,7 @@ import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
-import { addAgent, adopt, moveAgents, putBack, remove } from "../ops/agents.ts";
+import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
 import { checkEnds, stopAll } from "../ops/ending.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
@@ -36,7 +36,8 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				}
 				const whole = { ...change, ...spotOf({ x, y }) };
 				await edit(grid, (now) => withChanged(now, id, whole, actor.sponsor), root);
-				if (change.name !== undefined) {
+				// One that keeps its name keeps its session's too, which may say more.
+				if (change.name !== undefined && change.name !== agentOf(board, id)?.name) {
 					await nameSession(id, change.name, root);
 				}
 				return null;
@@ -56,17 +57,27 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 					board.agents.filter(({ id }) => ids.includes(id)),
 					site.root,
 				);
-				await remove(site, ids, archive, actor.operator);
-				return null;
+				return { works: await remove(site, ids, archive, actor.operator) };
 			}),
 		putBack: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
 				await putBack(site, actor, args);
 				return null;
 			}),
-		adopt: ({ session, name, sector, ...at }, ctx) =>
+		adopt: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
-				await adopt(site, actor, { session, name, sector: sector ?? CORE, at: spotOf(at) });
+				const { root } = site;
+				const { session, role, sector = CORE } = args;
+				const who = whoOf(args, role === undefined ? undefined : await library.role(role, root));
+				const name = await adopt(site, actor, { ...who, session, sector, at: spotOf(args) });
+				if (args.rename === true) {
+					await nameSession(session, name, root);
+				}
+				return null;
+			}),
+		checkAdopt: ({ session, sector = CORE }, ctx) =>
+			asked(ctx, async (site, actor) => {
+				await checkCanAdopt(site, actor, { session, sector });
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
@@ -91,9 +102,10 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 	}) satisfies Partial<Members>;
 
 type NewArgs = Parameters<Members["addAgent"]>[0];
+type Who = Pick<NewArgs, "name" | "role" | "brief" | "operator" | "cell">;
 
 /** Who a new agent is: as it is said, else as its role says. */
-const whoOf = ({ name, role, brief, operator, cell }: NewArgs, known: Role | undefined) => ({
+const whoOf = ({ name, role, brief, operator, cell }: Who, known: Role | undefined) => ({
 	name,
 	role: known?.name ?? role ?? "",
 	brief: brief ?? known?.brief ?? "",

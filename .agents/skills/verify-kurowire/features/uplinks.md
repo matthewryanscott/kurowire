@@ -33,11 +33,13 @@ Preconditions:
 - **Which answer.** Run `verify prove "is the first final answer after its input"`. Run `verify prove "isn't the answer to a message from the same agent before it"`. Run `verify prove "is the one given once its helpers reported, when it had some"`. Run `verify prove "lets two agents that wait on each other both finish"`. Never another's.
 - **Many at once.** Run `verify prove "is never answered with what its taker said while it waited, however many go round at once"`. Run `verify prove "is of before while it has yet to say something to what a helper brought it"`. Run `verify prove "is one of its own, however many are asked for in a moment"`. Every task has its own answer, none "Waiting for the review.".
 - **A taker that fails.** Run `verify prove "comes back as failed when its taker fails on what it was waiting for"`. Who asked is told so.
-- **Activity.** Run `verify prove "shows what goes round in the activity, and takes a task back"`. Run `verify prove "goes from the activity to who it names"`. The task is over for both.
+- **Activity.** Run `verify prove "shows what goes round in the activity, and takes a task back"`. Run `verify prove "goes from the activity to who it names"`. Escape and Cancel leave the task open; the dialog's button ends it.
+- **Taken back.** Run `verify prove "never reaches one who hasn't read it when it is taken back, and leaves its talk and its other task alone"`. Run `verify prove "is over for one at work on it when it is taken back: it is told, and goes on with its other task"`. Run `verify prove "is over for one that waits for a helper when it is taken back: it is told at once"`. The taker's own conversation says so, or never had the task; its other answers are its own.
 - **A long conversation.** Run `verify prove "a task given long ago in a long conversation still finds its answer"`. Sixty steps later, the right answer.
 - **Over a restart.** Run `verify prove "goes on with an open task after a restart"`. The answer still comes.
 
 ## Gotchas
 
 - An uplink is hit within 8 pixels of its line: take a point of the path (`getPointAtLength`), not the middle of its box.
+- A taker at work reads that a task was taken back at its next step: a `sleep` in its script ends first.
 - An answer is told as an input of the asker, so its script needs one answer more.

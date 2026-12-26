@@ -6,7 +6,7 @@ import { waitsOn } from "../board/answers.ts";
 import { withLink } from "../board/changes.ts";
 import { agentOf, type Board, cellOf, joined, membersOf, reached, voiceOf } from "../board.ts";
 import { asOne } from "../briefing.ts";
-import { ended, give, newId, say, show } from "../deliver.ts";
+import { callOff, ended, give, newId, say, show } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
@@ -15,6 +15,7 @@ import { edit, KurowireStore, openTasks } from "../store.ts";
 import { sure } from "../sure.ts";
 import { HOUR } from "../time.ts";
 import { runNow, saidIn } from "../transcript.ts";
+import { problemOf } from "../words.ts";
 import { actorOf, notHere, sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
 
@@ -92,13 +93,19 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				}
 				const { operator } = actorOf(board, caller, workspace);
 				if (operator !== null && found.task.from !== operator.id) {
-					const giver = agentOf(board, found.task.from)?.name ?? "An agent no longer here";
-					throw forbidden(
-						`kurowire: ${giver} gave that task, and an operator takes back only its own. You can message ${giver}, or tell the person, who can take back any`,
-					);
+					throw othersTask(agentOf(board, found.task.from)?.name ?? "An agent no longer here");
 				}
 				const task = ended(found.task, "cancelled", "It was taken back before it was answered.");
 				await store.putTasks({ grid, tasks: [task], delivered: false }, root);
+				const taker = agentOf(board, task.to);
+				if (taker !== undefined) {
+					await callOff(task, root).catch((error) => {
+						throw invalid(
+							"args",
+							`kurowire: the task is taken back, but ${taker.name} couldn't be told: ${problemOf(error)}`,
+						);
+					});
+				}
 				return null;
 			}),
 		report: ({ text, state, progress }, ctx) =>
@@ -138,6 +145,11 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				};
 			}),
 	}) satisfies Partial<Members>;
+
+const othersTask = (giver: string) =>
+	forbidden(
+		`kurowire: ${giver} gave that task, and an operator takes back only its own. You can message ${giver}, or tell the person, who can take back any`,
+	);
 
 /** Who is in cell `cell` besides `me`. */
 const others = (board: Board, cell: string, me: string): readonly string[] =>

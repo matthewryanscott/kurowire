@@ -30,6 +30,7 @@ import styles from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { ScopeItems } from "./scope.tsx";
 import type { Agent, Cell, Link, Pin } from "./shapes.ts";
+import { endsWith, isAtWork, movedAtWork } from "./stake.ts";
 
 /** Elanor's menu or its context menu: both have these parts. */
 export type Parts = Pick<typeof Menu | typeof ContextMenu, "Item" | "Separator" | "Group" | "GroupLabel">;
@@ -84,6 +85,9 @@ function CollapseItem({ ids, kind, menu: M }: Of<{ readonly ids: readonly string
 	);
 }
 
+/** What stands behind the name of an action that asks before it does something. */
+const asking = (asks: boolean): string => (asks ? "…" : "");
+
 /** The most sectors a menu has room for. */
 const SECTORS = 8;
 
@@ -128,9 +132,9 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 					{folded ? "Show" : "Fold"} the {crew === 1 ? "agent" : `${crew} agents`} it leads
 				</M.Item>
 			)}
-			{ids.some((id) => statuses.of(id).activity === "working") ? (
+			{ids.some((id) => isAtWork(statuses, id)) ? (
 				<M.Item icon={<StopCircleIcon />} onClick={() => acts.stop(ids)}>
-					Stop {what}
+					Stop {what}…
 				</M.Item>
 			) : null}
 			<M.Separator />
@@ -150,6 +154,7 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 					{others.slice(0, SECTORS).map((sector) => (
 						<M.Item icon={<CallSplitIcon />} key={sector.id} onClick={() => acts.move(ids, sector.id)}>
 							{sector.name}
+							{asking(movedAtWork({ data, statuses }, ids, sector.id).length > 0)}
 						</M.Item>
 					))}
 				</M.Group>
@@ -157,9 +162,11 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 			<M.Separator />
 			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove(ids)}>
 				Remove {what}
+				{asking(endsWith({ data, statuses }, ids, true))}
 			</KeyItem>
 			<M.Item icon={<CloseIcon />} onClick={() => acts.remove(ids, false)}>
 				Take off the grid, keep {many ? "the sessions" : "the session"}
+				{asking(endsWith({ data, statuses }, ids, false))}
 			</M.Item>
 		</>
 	);
@@ -199,7 +206,7 @@ export function LinkItems({ link, menu: M }: Of<{ readonly link: Link }>) {
 export function CellItems({ cell, menu: M }: Of<{ readonly cell: Cell }>) {
 	const { acts, data, statuses } = useKurowire();
 	const members = data.agents.filter((agent) => agent.cell === cell.id).map((agent) => agent.id);
-	const running = members.filter((id) => statuses.of(id).activity === "working");
+	const running = members.filter((id) => isAtWork(statuses, id));
 	return (
 		<>
 			{members.length === 0 ? null : (
@@ -220,7 +227,7 @@ export function CellItems({ cell, menu: M }: Of<{ readonly cell: Cell }>) {
 			</M.Item>
 			{running.length === 0 ? null : (
 				<M.Item icon={<StopCircleIcon />} onClick={() => acts.stop(running)}>
-					Stop the cell
+					Stop the cell…
 				</M.Item>
 			)}
 			<M.Separator />
@@ -229,6 +236,7 @@ export function CellItems({ cell, menu: M }: Of<{ readonly cell: Cell }>) {
 			</KeyItem>
 			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove([cell.id])}>
 				Remove it{members.length === 0 ? "" : " and its agents"}
+				{asking(endsWith({ data, statuses }, [cell.id], true))}
 			</KeyItem>
 		</>
 	);

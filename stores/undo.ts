@@ -1,10 +1,16 @@
 // What can be taken back.
 
+import type { Question } from "../kurowire.ts";
+
 export interface Step {
 	readonly label: string;
 	readonly undo: () => Promise<unknown>;
 	readonly redo: () => Promise<unknown>;
+	/** What is asked before it is taken back, or done again: `undefined` while nothing under way is touched by it. */
+	readonly asks?: { readonly undo?: Ask; readonly redo?: Ask };
 }
+/** Of agents off the grid the page has to find out first. */
+type Ask = () => Question | undefined | Promise<Question | undefined>;
 
 /** How many steps back one can go. */
 const STEPS = 100;
@@ -30,6 +36,12 @@ export class UndoStack {
 		return done;
 	}
 
+	/** What is asked before the next undo, or the next redo. */
+	asks(way: "undo" | "redo"): ReturnType<Ask> {
+		return (way === "undo" ? this.#done : this.#undone).at(-1)?.asks?.[way]?.();
+	}
+
+	/** Takes the last step back, and says what it was; one that is refused is there to take back still, and says `""`. */
 	async undo(): Promise<string | undefined> {
 		const step = this.#done.pop();
 		if (step === undefined) {
@@ -40,8 +52,13 @@ export class UndoStack {
 		}
 		// There to do again at once, too.
 		const undoing = Promise.resolve(step.undo());
-		this.#undone.push({ ...step, undoing });
-		await undoing;
+		const undone = { ...step, undoing };
+		this.#undone.push(undone);
+		if ((await undoing) === false) {
+			this.#undone = this.#undone.filter((each) => each !== undone);
+			this.#done.push(step);
+			return "";
+		}
 		return step.label;
 	}
 

@@ -2,13 +2,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type EpochMs, type KindName, sessionOf, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { gaps } from "../.agents/skills/verify-kurowire/scripts/map.ts";
 import { agentOf, type Board, checkRoom, emptyBoard, joined, notesOf, reached, voiceOf } from "../board.ts";
 import { askedOf, asOne, briefing } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
+import type { Data } from "../kurowire.ts";
 import { OPENS_SECTORS, PROTOCOLS, roleNamed } from "../library.ts";
 import { modelNamed } from "../models.ts";
+import { endsWith, folderOff } from "../stake.ts";
+import type { StatusStore } from "../stores/statuses.ts";
 import { sure } from "../sure.ts";
 import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
@@ -794,4 +798,33 @@ describe("the guardrails", () => {
 			hourly: 9,
 		});
 	});
+});
+
+describe("what is at stake", () => {
+	it("knows where one works off the grid, and asks first of one at work whose folder changes", () => {
+		const [core, side] = [sure(emptyBoard(0 as EpochMs).sectors[0]), { id: "side", workdir: "/side" }];
+		const [ann, bob, cid] = [
+			{ ...agent("Ann"), sector: side.id },
+			agent("Bob"),
+			{ ...agent("Cid"), sector: side.id },
+		];
+		const homes = [
+			{ id: bob.id, folder: "/blog" },
+			{ id: cid.id, folder: "/side" },
+		];
+		const data = { agents: [ann, bob, cid], sectors: [core, side], homes, tasks: [], daemons: [] } as unknown as Data;
+		assert.deepEqual(
+			[ann, bob, cid, agent("Dee")].map((each) => folderOff(data, each)),
+			["the project's folder", "/blog", undefined, undefined],
+		);
+		const statuses = (activity: string) => ({ of: () => ({ activity }) }) as unknown as StatusStore;
+		const asks = (who: string, activity: string, archive: boolean) =>
+			endsWith({ data, statuses: statuses(activity) }, [who], archive);
+		assert.deepEqual([asks(ann.id, "working", false), asks(cid.id, "working", false)], [true, false]);
+		assert.deepEqual([asks(ann.id, "idle", false), asks(cid.id, "working", true)], [false, true]);
+	});
+});
+
+describe("the lists the verification goes by", () => {
+	it("name every test, command, tool and change there is", () => assert.deepEqual(gaps(), []));
 });

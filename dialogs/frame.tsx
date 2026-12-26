@@ -65,7 +65,8 @@ export function Frame({
 	return (
 		<Modal.Root onOpenChange={onOpenChange} open={true}>
 			<Modal.Portal>
-				<Modal.Backdrop />
+				{/* Over another dialog too: else the two look like one. */}
+				<Modal.Backdrop forceRender={true} />
 				<Modal.Viewport>
 					<Modal.Popup
 						className={wide ? styles.wide : styles.dialog}
@@ -118,7 +119,7 @@ export const Refusal = ({ error }: { readonly error: string | undefined }) => (
 	<ErrorLine {...(error === undefined ? {} : { text: error })} />
 );
 
-/** The foot of a dialog: what was refused, the way out, and what it does. */
+/** The foot of a dialog, in view however far one scrolls: what was refused, the way out, and what it does. */
 export function Actions({
 	onClose,
 	children,
@@ -129,7 +130,7 @@ export function Actions({
 	readonly error?: string | undefined;
 }) {
 	return (
-		<>
+		<div className={styles.foot}>
 			<Refusal error={error} />
 			<Modal.Actions>
 				<Button hierarchy="tertiary" onClick={onClose}>
@@ -137,7 +138,7 @@ export function Actions({
 				</Button>
 				{children}
 			</Modal.Actions>
-		</>
+		</div>
 	);
 }
 

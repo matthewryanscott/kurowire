@@ -1,18 +1,20 @@
 // An agent: spawned with a role, a brief and a first message, or changed.
 
-import { Field, Input, TextArea } from "@earendil-works/elanor-react";
+import { Field, TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useState } from "react";
-import { calledFor, folded } from "../board/names.ts";
+import { calledFor } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
 import { isBuiltIn } from "../library.ts";
-import { type Agent, BRIEF_MAX, type Cell, NAME_MAX, type Role } from "../shapes.ts";
+import type { Agent, Role } from "../shapes.ts";
 import { newKey } from "../words.ts";
+import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
-import { Actions, Form, Frame, Submit, sendOnEnter, Toggle, useCalls } from "./frame.tsx";
+import { Actions, Form, Frame, Submit, sendOnEnter, useCalls } from "./frame.tsx";
+import { type Draft, Fields, offeredIn, roleOf } from "./who.tsx";
 
 type Asked = Extract<Dialog, { kind: "agent" }>;
 type SaveRole = ((role: Role) => Promise<unknown>) | undefined;
@@ -34,9 +36,6 @@ export function AgentDialog({
 	const agent = data.agents.find((each) => each.id === dialog.id);
 	return agent === undefined ? <Spawn dialog={dialog} write={write} {...given} /> : <Edit agent={agent} {...given} />;
 }
-
-/** What one says of an agent. */
-type Draft = Pick<Agent, "name" | "role" | "brief" | "operator">;
 
 /** What is written so far; `typed`: whether its name is one the person gave. Another role brings another name otherwise. */
 function useDraft(start: Draft, typed: boolean, taken: readonly string[]) {
@@ -165,94 +164,7 @@ function Spawn({
 	);
 }
 
-/** The role `role` is written as, however it is written. */
-const roleOf = (role: string, roles: readonly Role[]) => roles.find(({ name }) => folded(name) === folded(role));
-/** Nobody in a cell spawns, so nobody in one is an operator. */
-const offeredIn = (cell: Cell | undefined, roles: readonly Role[]) =>
-	cell === undefined ? roles : roles.filter(({ operator }) => !operator);
-
-/** Who an agent is: a role to pick or to write, its name, its brief, and whether it is an operator. */
-function Fields({
-	draft: { name, role, brief, operator },
-	cell,
-	roles,
-	onChange,
-	onPick,
-}: {
-	readonly draft: Draft;
-	readonly cell: Cell | undefined;
-	readonly roles: readonly Role[];
-	readonly onChange: (some: Partial<Draft>) => void;
-	readonly onPick: (role: Role) => void;
-}) {
-	const known = roleOf(role, roles);
-	return (
-		<>
-			<fieldset aria-label="Role" className={styles.chips}>
-				{offeredIn(cell, roles).map((each) => (
-					<button
-						aria-pressed={known?.id === each.id}
-						className={styles.chip}
-						data-kurowire-role={each.name}
-						key={each.id}
-						onClick={() => onPick(each)}
-						type="button"
-					>
-						{each.name}
-					</button>
-				))}
-			</fieldset>
-			<div className={styles.pair}>
-				<Field.Root>
-					<Field.Label>Name</Field.Label>
-					<Input
-						autoFocus={true}
-						data-kurowire-field="name"
-						maxLength={NAME_MAX}
-						onFocus={(event) => event.target.select()}
-						onValueChange={(next) => onChange({ name: next })}
-						value={name}
-					/>
-				</Field.Root>
-				<Field.Root>
-					<Field.Label>Role</Field.Label>
-					<Input
-						data-kurowire-field="role"
-						maxLength={NAME_MAX}
-						onValueChange={(next) => onChange({ role: next })}
-						value={role}
-					/>
-				</Field.Root>
-			</div>
-			<Field.Root>
-				<Field.Label>Brief</Field.Label>
-				<TextArea
-					data-kurowire-field="brief"
-					maxLength={BRIEF_MAX}
-					onValueChange={(next) => onChange({ brief: next })}
-					placeholder="How it goes about things, in your words. It can stay empty."
-					rows={5}
-					value={brief}
-				/>
-			</Field.Root>
-			{cell === undefined ? (
-				<Toggle
-					checked={operator}
-					hint="Can spawn agents and arrange the grid: uplinks, cells, sectors. What it does with that is for its brief, and you, to say."
-					label="Operator"
-					name="operator"
-					onChange={(next) => onChange({ operator: next })}
-				/>
-			) : (
-				<p className={shared.muted}>
-					It and the others in {cell.name} all reach each other. Nobody in a cell spawns agents.
-				</p>
-			)}
-		</>
-	);
-}
-
-/** Offers to keep a role that isn't in the library as it is written here. */
+/** Offers to keep a role that isn't in the library as it is written here; asks before that is in the place of another. */
 function SaveAsRole({
 	draft: { role, brief, operator },
 	roles,
@@ -263,19 +175,38 @@ function SaveAsRole({
 	readonly save: SaveRole;
 }) {
 	const { acts } = useKurowire();
+	const [asking, setAsking] = useState(false);
 	const known = roleOf(role, roles);
 	if (save === undefined || role === "" || known?.brief === brief) {
 		return null;
 	}
+	// One that comes with Kurowire stays as it is: this is another one of its name.
+	const isOwn = known !== undefined && !isBuiltIn(known.id);
 	const keep = async () => {
-		// One that comes with Kurowire stays as it is: this is another one of its name.
-		const isOwn = known !== undefined && !isBuiltIn(known.id);
+		setAsking(false);
 		await save({ id: isOwn ? known.id : `role-${newKey()}`, name: role, brief, operator });
 		acts.say(`${role} saved for every grid`);
 	};
 	return (
-		<button className={shared.textButton} onClick={() => void keep()} type="button">
-			Save “{role}” with this brief for every grid
-		</button>
+		<>
+			<button className={shared.textButton} onClick={() => (isOwn ? setAsking(true) : void keep())} type="button">
+				{isOwn ? `Replace the brief of “${role}” for every grid…` : `Save “${role}” with this brief for every grid`}
+			</button>
+			{asking ? (
+				<Ask
+					name="replace"
+					onClose={() => setAsking(false)}
+					onYes={() => void keep()}
+					title={`Replace the role “${role}”?`}
+					yes="Replace role"
+				>
+					<ul>
+						<li>Every grid offers it with the brief you wrote here, in every project.</li>
+						<li>The brief it had is gone. There is no undo.</li>
+						<li>Agents that have the role keep the brief they have.</li>
+					</ul>
+				</Ask>
+			) : null}
+		</>
 	);
 }

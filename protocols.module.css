@@ -74,6 +74,10 @@
 	gap: 14px;
 	margin-block-end: 14px;
 }
+/* Under a word on what a press does. */
+p + .gallery {
+	margin-block-start: 14px;
+}
 .plan {
 	display: flex;
 	flex-direction: column;

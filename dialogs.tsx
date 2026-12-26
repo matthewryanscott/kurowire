@@ -3,16 +3,21 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentDialog } from "./dialogs/agent.tsx";
+import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
+import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { ProtocolsDialog } from "./dialogs/protocols.tsx";
+import { RemoveDialog } from "./dialogs/remove.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { SettingsDialog } from "./dialogs/settings.tsx";
+import { StopDialog } from "./dialogs/stop.tsx";
+import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { Protocol, Role } from "./shapes.ts";
@@ -57,6 +62,16 @@ export function Dialogs({
 			return <MergeDialog onClose={onClose} sector={dialog.sector} />;
 		case "close":
 			return <CloseDialog onClose={onClose} sector={dialog.sector} />;
+		case "takeBack":
+			return <TakeBackDialog onClose={onClose} task={dialog.task} />;
+		case "stop":
+			return <StopDialog ids={dialog.ids} onClose={onClose} />;
+		case "remove":
+			return <RemoveDialog {...dialog} onClose={onClose} />;
+		case "move":
+			return <MoveDialog {...dialog} onClose={onClose} />;
+		case "back":
+			return <BackDialog {...dialog} onClose={onClose} />;
 		case "protocols":
 			return (
 				<ProtocolsDialog

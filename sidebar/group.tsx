@@ -69,7 +69,7 @@ export function Group({
 							className={styles.add}
 							data-kurowire-add-in={name}
 							onClick={add}
-							title={`New ${adds} in ${name}`}
+							title={`New ${adds} in ${name}…`}
 							type="button"
 						>
 							<AddIcon />

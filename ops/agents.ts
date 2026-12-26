@@ -4,7 +4,6 @@ import {
 	type Caller,
 	callerKeyOf,
 	forbidden,
-	idOf,
 	invalid,
 	reportError,
 	type SessionId,
@@ -16,10 +15,10 @@ import {
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
-import { MANAGE, type ModelChoice } from "@earendil-works/pi-roam/v1/harness";
-import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { placedLocation } from "@earendil-works/pi-roam/v1/server/environments";
+import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { checkInCell, movedTo, withLink, without } from "../board/changes.ts";
 import { checkName, freeName } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
@@ -27,12 +26,14 @@ import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
 import { GridKind } from "../contract.ts";
 import { type Card, cardOf, forgetCards, keepCards, stillAway } from "../dismissed.ts";
 import { inTurn } from "../lists.ts";
-import { type Project, projectAt } from "../machine.ts";
+import { projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
 import { type Agent, type Cell, CORE, type Link, type Pin, type Sector, type Sponsor } from "../shapes.ts";
 import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
+import { fenced, folderOf, type Left, moveOut, openAgain, relocated, settleIn } from "./settling.ts";
 import { type Actor, actorKind, readySector, type Site } from "./site.ts";
+import { checkOnNoOther } from "./whereabouts.ts";
 
 export interface NewAgent {
 	readonly name: string;
@@ -89,6 +90,7 @@ export async function addAgent(site: Site, actor: Actor, wanted: NewAgent): Prom
 /** A session of the project's for agent `wanted`, working in the folder of its sector. */
 async function makeSession(site: Site, actor: Actor, wanted: NewAgent, sector: Sector): Promise<SessionId> {
 	const { place, root } = site;
+	await checkHolds(place, root);
 	const project = sector.workdir === "" ? undefined : await projectAt(site, actor);
 	const location =
 		project === undefined
@@ -112,6 +114,16 @@ async function makeSession(site: Site, actor: Actor, wanted: NewAgent, sector: S
 		root,
 	);
 	return sessionOf(workspace);
+}
+
+/** Refuses to make sessions in a session: a grid could be made in one before 0.15, and is there still. */
+async function checkHolds(place: WorkspaceId, root: Root): Promise<void> {
+	if ((await root.get(Workspace, { workspace: place })).info.value.kind === SessionWorkspace.name) {
+		throw invalid(
+			"args",
+			"kurowire: this grid is in a session, which holds no other sessions, so nobody can be on it. Make one in the project",
+		);
+	}
 }
 
 /** `now` with the card of `agent` and its uplinks. All that was checked before its session was made is checked again. */
@@ -139,98 +151,93 @@ function spotFor(now: Board, { at, cell, linkTo, sector, size }: NewAgent, spawn
 	);
 }
 
-/**
- * Closes session `session`'s own messaging to other sessions, so uplinks are the one way: the thing that does; `null`
- * where its session has one of its own already.
- */
-async function fenced(session: SessionId, by: Sponsor, root: Root): Promise<ThingId | null> {
-	const things = await root.get(Things, {});
-	try {
-		const { thing } = await makeThing(
-			things,
-			MessagesKind,
-			{
-				workspace: session,
-				name: "Kurowire uplinks only",
-				input: { disabled: [...A2A_SWITCHES, MANAGE] },
-				by,
-			},
-			root,
-		);
-		return thing;
-	} catch {
-		return null;
-	}
-}
-
-/** Opens `agents`' own messaging again, as it was before they were on the grid. */
-export async function unfence(agents: readonly Agent[], root: Root): Promise<void> {
-	const things = await root.get(Things, {});
-	await inTurn(agents, async ({ fence }) => {
-		if (fence !== null) {
-			await things.remove({ thing: fence }, root).catch(() => undefined);
-		}
-	});
-}
-
 /** Puts session `session` away with what it is, or brings it back. */
 export async function setAway(place: WorkspaceId, session: SessionId, archived: boolean, root: Root): Promise<void> {
 	const move = withTicks(await root.get(Workspace, { workspace: place }), "move");
 	await move?.archiveWorkspace({ workspace: session, archived }, root);
 }
 
-/** Puts a session that is in the project already on the grid, for a person who may change it. */
-export async function adopt(
+export interface Adopted extends Pick<NewAgent, "name" | "role" | "brief" | "operator" | "sector" | "at"> {
+	readonly session: SessionId;
+}
+
+/**
+ * Refuses a session that can't be put on the grid, for all there is to know before: it may be asked before the session
+ * moves to the grid's project, which changes who has access to it.
+ */
+export async function checkCanAdopt(
 	site: Site,
 	actor: Actor,
-	{
-		session,
-		name,
-		sector,
-		at,
-	}: { session: SessionId; name: string; sector: string; at: { x: number; y: number } | undefined },
+	{ session, sector }: Pick<Adopted, "session" | "sector">,
 ): Promise<void> {
-	const { grid, root } = site;
+	const { grid, place, root } = site;
+	await checkHolds(place, root);
 	await checkMayChange(session, actor.caller, root);
-	const { list } = await root.get(ThingsList, { workspace: session, kind: GridKind.name, from: "" });
-	const { rows } = await until(list, () => true, root);
-	if (!rows.some((row) => row.thing === grid)) {
-		throw invalid("args", "kurowire: that session isn't in this grid's project");
-	}
 	const { board } = await boardOf(grid, root);
 	if (agentOf(board, session) !== undefined) {
-		throw invalid("args", "kurowire: that session is on the grid already");
+		throw onIt();
 	}
-	readySector(board, sector);
-	const fence = await fenced(session, actor.sponsor, root);
-	await edit(
-		grid,
-		(now) => ({
-			...now,
-			agents: [
-				...now.agents,
-				{
-					id: session,
-					name: freeName(
-						now.agents.map((agent) => agent.name),
-						name,
-					),
-					role: "",
-					brief: "",
-					operator: false,
-					sector,
-					cell: null,
-					...(at ?? freeSpot(now, sector, CARD)),
-					...CARD,
-					spawner: null,
-					sponsor: null,
-					fence,
-				},
-			],
-		}),
-		root,
-	);
+	await checkOnNoOther([session], grid, actor.caller, root);
+	const into = readySector(board, sector);
+	await projectAt(site, actor);
+	const folder = await folderOf(place, into, root);
+	if (folder !== undefined) {
+		// Refused where the folder is gone, or its machine is out of reach.
+		await placedLocation(place, folder, root);
+	}
+	const { info } = await root.get(Workspace, { workspace: session });
+	const row = await gridIn(session, grid, root);
+	if (row?.hidden === true || (row === undefined && info.value.present && !info.value.showsThings)) {
+		throw invalid(
+			"args",
+			"kurowire: that session hides what comes from the places above it, a grid too. Its settings in Pi say so",
+		);
+	}
 }
+
+/** Grid `grid` as session `session` sees it; `undefined`: the session isn't in its project. */
+async function gridIn(session: SessionId, grid: ThingId, root: Root) {
+	const { list } = await root.get(ThingsList, { workspace: session, kind: GridKind.name, from: "" });
+	return (await until(list, () => true, root)).rows.find((row) => row.thing === grid);
+}
+
+/** Puts a session that is in the project already on the grid, for a person who may change it; the name it got. */
+export async function adopt(site: Site, actor: Actor, wanted: Adopted): Promise<string> {
+	const { grid, root } = site;
+	const { session, name, at, ...who } = wanted;
+	await checkCanAdopt(site, actor, wanted);
+	if ((await gridIn(session, grid, root)) === undefined) {
+		throw invalid("args", "kurowire: that session isn't in this grid's project");
+	}
+	const sponsor = who.operator ? actor.sponsor : null;
+	const agent = { ...who, id: session, cell: null, ...CARD, spawner: null, sponsor, fence: null };
+	const after = await edit(grid, (now) => withAdopted(now, agent, name, at), root);
+	await settled(site, actor, [session]);
+	return sure(agentOf(after, session)).name;
+}
+
+/** Settles agents `ids`, who were just put on; refused, they are off again: told they work in one folder, they would work in another. */
+async function settled(site: Site, actor: Actor, ids: readonly SessionId[]): Promise<void> {
+	try {
+		await settleIn(site, actor, ids);
+	} catch (error) {
+		await remove(site, ids, false);
+		throw error;
+	}
+}
+
+/** `now` with `agent`, whose session was there before, called `name` or as near to it as is free. */
+function withAdopted(now: Board, agent: Omit<Agent, "name" | "x" | "y">, name: string, at: NewAgent["at"]): Board {
+	if (agentOf(now, agent.id) !== undefined) {
+		throw onIt();
+	}
+	readySector(now, agent.sector);
+	const taken = now.agents.map((each) => each.name);
+	const spot = at ?? freeSpot(now, agent.sector, CARD);
+	return { ...now, agents: [...now.agents, { ...agent, name: freeName(taken, name), ...spot }] };
+}
+
+const onIt = () => invalid("args", "kurowire: that session is on the grid already");
 
 /** Refuses a person who may not change session `session` itself (Editor there): the grid acts for them, not past them. */
 async function checkMayChange(session: SessionId, caller: Caller | Sponsor, root: Root): Promise<void> {
@@ -250,9 +257,10 @@ export async function moveAgents(site: Site, actor: Actor, ids: readonly Session
 	if (moving.length === 0) {
 		return;
 	}
-	const project = await projectAt(site, actor);
-	if (project !== undefined) {
-		await inTurn(moving, (id) => relocated(id, project, sector, root));
+	await projectAt(site, actor);
+	const folder = await folderOf(site.place, sector, root);
+	if (folder !== undefined) {
+		await inTurn(moving, (id) => relocated(id, folder, root));
 	}
 	await edit(
 		grid,
@@ -264,30 +272,16 @@ export async function moveAgents(site: Site, actor: Actor, ids: readonly Session
 	);
 }
 
-async function relocated(session: SessionId, project: Project, sector: Sector, root: Root): Promise<void> {
-	const { list } = await root.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
-	const { rows } = await until(list, (now) => now.rows.length > 0, root);
-	const own = rows.find((row) => row.from === null);
-	const thing = own === undefined ? undefined : idOf(AgentKind, own);
-	if (thing === undefined) {
-		return;
-	}
-	const agent = await root.get(AgentKind.contract, { workspace: session, thing });
-	const main = await until(agent.main, (key) => key !== null, root);
-	const folder = sector.workdir === "" ? project.folder : sector.workdir;
-	await withTicks(agent, "configure")?.moveLocation(
-		{ conversation: sure(main), location: { machine: project.machine, folder: folder as never } },
-		root,
-	);
-}
-
-/** Takes `ids` off the grid; `archive`: their sessions put away. `by`: the operator that did, which may bring them back. */
+/**
+ * Takes `ids` off the grid; `archive`: their sessions put away. `by`: the operator that did, which may bring them back.
+ * Those that work in another folder now.
+ */
 export async function remove(
 	site: Site,
 	ids: readonly string[],
 	archive: boolean,
 	by: Agent | null = null,
-): Promise<void> {
+): Promise<Left[]> {
 	const { grid, place, root } = site;
 	const { board } = await boardOf(grid, root);
 	const agents = board.agents.filter((agent) => ids.includes(agent.id));
@@ -298,13 +292,18 @@ export async function remove(
 		root,
 	);
 	if (archive) {
-		await inTurn(agents, async (agent) => {
-			// Put away while it works, it would go on unseen.
-			await stop(agent.id, root).catch(() => false);
-			await setAway(place, agent.id, true, root).catch((error) =>
+		// Put away while it works, it would go on unseen.
+		await inTurn(agents, (agent) => stop(agent.id, root).catch(() => false));
+	}
+	// Those put away too: who is brought back from Pi's Archive isn't on the grid, and its sector may be closed by then.
+	const left = await moveOut(site, agents, board.sectors);
+	await openAgain(site, agents);
+	if (archive) {
+		await inTurn(agents, (agent) =>
+			setAway(place, agent.id, true, root).catch((error) =>
 				reportError("kurowire: archiving a session", error, root),
-			);
-		});
+			),
+		);
 		if (by !== null) {
 			await keepCards(
 				grid,
@@ -312,9 +311,8 @@ export async function remove(
 				root,
 			);
 		}
-	} else {
-		await unfence(agents, root);
 	}
+	return left;
 }
 
 /** What a removal took off a grid. */
@@ -326,22 +324,30 @@ export interface Removed {
 	readonly cells?: readonly { readonly cell: Cell; readonly members: readonly string[] }[] | undefined;
 }
 
-/** Puts back what a removal took, for the person who took it. */
-export async function putBack({ grid, place, root }: Site, actor: Actor, removed: Removed): Promise<void> {
-	const agents: Agent[] = [];
-	await inTurn(removed.agents, async (agent) => {
-		await setAway(place, agent.id, false, root).catch(() => undefined);
-		await checkMayChange(agent.id, actor.caller, root);
-		// What the page says of itself counts for nothing: whom it is an operator for is this person.
-		const fence = (await fenced(agent.id, actor.sponsor, root)) ?? agent.fence;
-		agents.push({ ...agent, fence, sponsor: agent.operator ? actor.sponsor : null });
+/** Puts back what a removal took, for the person who took it: who is on another grid by now stays there. */
+export async function putBack(site: Site, actor: Actor, removed: Removed): Promise<void> {
+	const { grid, place, root } = site;
+	const ids = removed.agents.map(({ id }) => id);
+	await checkOnNoOther(ids, grid, actor.caller, root);
+	await inTurn(ids, async (id) => {
+		await setAway(place, id, false, root).catch(() => undefined);
+		await checkMayChange(id, actor.caller, root);
 	});
+	// What the page says of itself counts for nothing: whom it is an operator for is this person.
+	const agents = removed.agents.map((agent) => ({
+		...agent,
+		fence: null,
+		sponsor: agent.operator ? actor.sponsor : null,
+	}));
+	const { board } = await boardOf(grid, root);
 	await edit(grid, (now) => restored(now, { ...removed, agents }), root);
-	// Whoever had dismissed them: a person has them back.
-	await forgetCards(
-		agents.map(({ id }) => id),
-		root,
+	await settled(
+		site,
+		actor,
+		ids.filter((id) => agentOf(board, id) === undefined),
 	);
+	// Whoever had dismissed them: a person has them back.
+	await forgetCards(ids, root);
 }
 
 /**
@@ -353,8 +359,11 @@ export async function bringBack(site: Site, actor: Actor, cards: readonly Card[]
 	const { grid, place, root } = site;
 	const { board } = await boardOf(grid, root);
 	checkRoom(board, cards.length);
+	const ids = cards.map(({ agent }) => agent.id);
+	await checkOnNoOther(ids, grid, actor.sponsor, root);
 	const agents = cards.map(({ agent }) => ({
 		...agent,
+		fence: null,
 		sector: sectorOf(board, agent.sector)?.state === "ready" ? agent.sector : CORE,
 		sponsor: agent.operator ? actor.sponsor : null,
 	}));
@@ -371,19 +380,13 @@ export async function bringBack(site: Site, actor: Actor, cards: readonly Card[]
 			back.push(card);
 			await checkMayChange(id, actor.sponsor, root);
 		});
-		// Before anybody sees them there: told that they work in one folder, they would work in another.
-		const moved = agents.filter(({ sector }, at) => sector !== cards[at]?.agent.sector);
-		const project = moved.length === 0 ? undefined : await projectAt(site, actor);
-		if (project !== undefined) {
-			await inTurn(moved, ({ id, sector }) => relocated(id, project, readySector(board, sector), root));
-		}
 		after = await edit(grid, (now) => withBack(now, agents, cards), root);
+		await settled(site, actor, ids);
 	} catch (error) {
 		await inTurn(back, ({ agent }) => setAway(place, agent.id, true, root));
 		await keepCards(grid, back, root);
 		throw error;
 	}
-	const ids = agents.map(({ id }) => id);
 	await forgetCards(ids, root);
 	return ids.map((id) => sure(agentOf(after, id)));
 }

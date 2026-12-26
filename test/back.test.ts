@@ -18,7 +18,7 @@ import { person } from "@earendil-works/pi-roam/v1/testing";
 import { kurowireAuthor, say } from "../deliver.ts";
 import { dismissedBy } from "../dismissed.ts";
 import type { Overview } from "../seen.ts";
-import type { Link } from "../shapes.ts";
+import type { Agent, Link } from "../shapes.ts";
 import { edit as editBoard } from "../store.ts";
 import { sure } from "../sure.ts";
 import { call, kurowireServer, type World, world } from "./kit.ts";
@@ -82,9 +82,10 @@ describe("an agent that was dismissed", () => {
 				{ name: "Lead", sector: "Core" },
 			],
 		});
-		const byId = <T extends { readonly id: string }>(all: readonly T[]) => sorted(all, (one) => one.id);
-		// All of it: whom Lead works for, too.
-		assert.deepEqual(byId(await w.agents()), byId(agents));
+		// All of it, whom Lead works for too, but for what closes its messaging: that is made anew.
+		const cards = (all: readonly Agent[]) =>
+			sorted(all, ({ id: one }) => one).map((agent) => ({ ...agent, fence: agent.fence !== null }));
+		assert.deepEqual(cards(await w.agents()), cards(agents));
 		const pairs = (all: readonly Link[]) => sorted(all.map(({ a, b }) => sorted([a, b]).join(" ")));
 		assert.deepEqual(pairs(await w.settled("links")), pairs(links));
 		const cut = await runs<{ refused: string }>(id, `return grid.add_uplink({ a: "Ann", b: "Cy" });`);
@@ -202,14 +203,15 @@ describe("an agent that was dismissed", () => {
 	it("stays away, and off the grid, where it can't be given a folder to work in", async () => {
 		const id = await boss();
 		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Fix" }, ctx));
-		const ann = await w.add("Ann", ["ok"], { sector: sector.id });
-		await asAgent(id, (use, ctx) => use.closeSector({ id: sector.id, discard: true }, ctx));
-		await rename(w.folder, `${w.folder}-gone`);
-		await assert.rejects(bringsBack(id, "Ann"));
-		assert.ok(await isAway(ann));
+		const [ann, bob] = [await w.add("Ann", ["ok"], { sector: sector.id }), await w.add("Bob", ["ok"])];
+		await dismisses(id, ann, bob);
+		await rename(sector.folder, `${sector.folder}-gone`);
+		await assert.rejects(bringsBack(id, "Bob", "Ann"));
+		assert.ok((await isAway(ann)) && (await isAway(bob)));
 		assert.equal((await w.agents()).length, 1);
-		await rename(`${w.folder}-gone`, w.folder);
-		assert.equal((await bringsBack(id, "Ann")).agents.length, 1);
+		await rename(`${sector.folder}-gone`, sector.folder);
+		assert.equal((await bringsBack(id, "Ann", "Bob")).agents.length, 2);
+		assert.equal((await w.worksIn(ann))?.folder, sector.workdir);
 	});
 
 	it("is brought back by the operator that dismissed it, and no other, and acts for that one's person", async () => {

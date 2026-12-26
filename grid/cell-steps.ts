@@ -7,22 +7,25 @@ import type { Point } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { sure } from "../sure.ts";
+import { type leavingStepsOf, settle } from "./leaving-steps.ts";
 import type { Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 
 type Agents = readonly Data["agents"][number][];
 const nameOf = (agents: Agents) => (agents.length === 1 ? sure(agents[0]).name : `${agents.length} agents`);
 
-export type AllSteps = Steps & ReturnType<typeof cellStepsOf>;
+export type AllSteps = Steps & ReturnType<typeof cellStepsOf> & ReturnType<typeof leavingStepsOf>;
 
-export function cellStepsOf({ boxes, now, say, setSelected }: Scene, { call, link, step, undoable }: Steps) {
+export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step, undoable }: Steps) {
 	/** Groups agents into a new cell. */
 	const group = async (ids: readonly SessionId[]): Promise<void> => {
 		if (ids.length === 0) {
 			return;
 		}
-		const { cells } = now().data;
-		const were = boxes.all().filter((box) => ids.some((id) => id === box.id));
+		const { data } = now();
+		const { cells, links } = data;
+		// A cell all of whose agents go into this one is gone with that.
+		const olds = cells.filter(({ id }) => membersOf(data, id).some((agent) => ids.includes(agent.id)));
 		let made: string | undefined;
 		const done = await step(
 			"Group into a cell",
@@ -36,7 +39,16 @@ export function cellStepsOf({ boxes, now, say, setSelected }: Scene, { call, lin
 			() =>
 				call(async (edit, ctx) => {
 					await edit.dissolveCell({ id: sure(made) }, ctx);
-					await edit.place({ boxes: were.map(({ id, x, y }) => ({ id, x, y })) }, ctx);
+					await edit.putBack(
+						{
+							agents: [],
+							pins: [],
+							links: links.filter(({ a, b }) => olds.some(({ id }) => id === a || id === b)),
+							cells: olds.map((cell) => ({ cell, members: membersOf(data, cell.id).map(({ id }) => id) })),
+						},
+						ctx,
+					);
+					await settle(edit, ctx, data, ids);
 				}),
 		);
 		if (done && made !== undefined) {
@@ -53,11 +65,14 @@ export function cellStepsOf({ boxes, now, say, setSelected }: Scene, { call, lin
 		}
 		const members = membersOf(data, id).map((agent) => agent.id);
 		const links = data.links.filter(({ a, b }) => a === id || b === id);
-		await step(
+		const done = await step(
 			"Dissolve the cell",
 			() => call((edit, ctx) => edit.dissolveCell({ id }, ctx)),
 			() => call((edit, ctx) => edit.putBack({ agents: [], pins: [], links, cells: [{ cell, members }] }, ctx)),
 		);
+		if (done) {
+			say(`${cell.name} dissolved`, undoable);
+		}
 	};
 
 	/** `agents` join cell `into`; taken back, each is where it was. */

@@ -43,10 +43,13 @@ export const GRID_READ = [
 	"settings",
 	"tasks",
 	"traffic",
+	"homes",
 ] as const;
 
 export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<typeof GridKind, typeof GRID_READ>) {
 	const data: Data = held.data;
+	// Looked at only as something is pressed or asked: Pi takes what isn't read here for left over.
+	void data.homes;
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;
 	const host = useHost();
