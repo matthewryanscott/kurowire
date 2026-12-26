@@ -28,6 +28,8 @@ export const askedOf = (text: string): string => text.replace(FOR_CELL, "").repl
 /** `words` where `is` holds, else nothing. */
 const when = (is: boolean, words: string): string => (is ? words : "");
 
+const together = (parts: readonly string[]): string => parts.filter((part) => part !== "").join("\n\n");
+
 /** A piece of what an agent is told, under its own name: Pi sends a piece again only when its own words change. */
 export interface Piece {
 	readonly key: string;
@@ -39,8 +41,8 @@ export interface Piece {
  * changes with every agent, note or sector is short. `space`: the namespace the other tools are in, as a script calls them.
  */
 export const PIECES: readonly Piece[] = [
-	{ key: "kurowire", text: ({ me }) => together([whoText(me), ...COMMON]) },
-	{ key: "kurowire_operator", text: (desk, space) => when(desk.me.operator, operatorText(desk, space)) },
+	{ key: "kurowire", text: ({ me }) => together([whoText(me), COMMON]) },
+	{ key: "kurowire_operator", text: (desk, space) => when(desk.me.operator, operatorText(desk.may, space)) },
 	{ key: "kurowire_place", text: (desk) => together([ownCell(desk), sectorText(desk)]) },
 	{ key: "kurowire_agents", text: (desk) => together([roomText(desk), peersText(desk)]) },
 	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
@@ -53,28 +55,29 @@ export const PIECES: readonly Piece[] = [
 				"A person froze the grid: nothing you send goes out until they unfreeze it. Finish what you can and stop.",
 			),
 	},
+	// Its role and the person come last, as the settings say it (`dialogs/told.tsx`).
+	{ key: "kurowire_role", text: ({ me: { brief } }) => when(brief !== "", `Your brief: ${brief}`) },
+	{
+		key: "kurowire_person",
+		text: ({ ownWords }) => when(ownWords !== "", `The person says to every agent on this grid:\n\n${ownWords}`),
+	},
 ];
-
-const together = (parts: readonly string[]): string => parts.filter((part) => part !== "").join("\n\n");
 
 /** All an agent is told, as one text. */
 export const briefing = (desk: Desk, space: string): string => together(PIECES.map(({ text }) => text(desk, space)));
 
-const whoText = ({ name, role, brief }: Desk["me"]): string =>
-	together([
-		`You are ${name}${when(role !== "", `, ${role}`)}, one of several agents a person runs side by side on a Kurowire grid. Each has its own session.`,
-		when(brief !== "", `Your brief: ${brief}`),
-	]);
+const whoText = ({ name, role }: Desk["me"]): string =>
+	`You are ${name}${when(role !== "", `, ${role}`)}, one of several agents a person runs side by side on a Kurowire grid. Each has its own session.`;
 
 /** What holds for every agent, whatever is on the grid. */
-const COMMON: readonly string[] = [
-	"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, your brief and what you are asked.",
+export const COMMON = together([
+	"What follows is how the grid works and what you can do on it, not how you are to work: that comes from your role, your brief, the person and what you are asked.",
 	`With ${TOOLS.assign} you give an agent you reach a piece of work. Its final answer comes back to you by itself, as a later input: end your turn after it, there is nothing to wait for, poll or ask. ` +
 		`${TOOLS.message} tells one something now, and no answer comes of it.`,
 	'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
 		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
 	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
-];
+]);
 
 /** The cell an agent is in, with whom, and what being in one means. */
 function ownCell({ me, cells }: Desk): string {
@@ -179,7 +182,7 @@ function notesText({ notes, may }: Desk): string {
 }
 
 /** What an operator is told of pushing. */
-function pushText({ push, merge }: Desk["may"]): string {
+function pushText({ push, merge }: Pick<Desk["may"], "push" | "merge">): string {
 	if (!push) {
 		return "- Pushing is the person's too, unless they ask you to.";
 	}
@@ -203,7 +206,7 @@ const roomText = ({ me, may }: Desk): string =>
 	when(me.operator && may.spawn && may.atMost > 0, `This grid may have ${may.atMost} agents and has ${may.agents}.`);
 
 /** An operator is an agent that can spawn others and arrange the grid: an ability, said as one, with no job in it. */
-function operatorText({ may }: Desk, space: string): string {
+export function operatorText(may: Pick<Desk["may"], "spawn" | "merge" | "push">, space: string): string {
 	return [
 		`You are an operator: you can ${when(may.spawn, "spawn agents and ")}arrange the grid, and you reach every agent and cell on it, in any sector, without an uplink. That is an ability, not a job. Work alone, with the agents there are or with a crew you put together, as your role, your brief and the person want it. What you can do:`,
 		[

@@ -1,0 +1,81 @@
+/* What agents are told, in the grid's settings: three texts, one under the other. */
+
+.parts {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: part;
+}
+.parts > li {
+	position: relative;
+	padding: 12px 14px 12px 40px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--paper);
+	counter-increment: part;
+}
+.parts > li::before {
+	content: counter(part);
+	position: absolute;
+	inset-block-start: 12px;
+	inset-inline-start: 15px;
+	color: var(--quiet);
+	font-weight: 650;
+}
+.parts p,
+.read h4 {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.parts textarea {
+	margin-block: 8px 6px;
+}
+.tag {
+	margin-inline-start: 8px;
+	padding: 1px 7px;
+	border: 1px solid var(--line);
+	border-radius: 99px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.read summary {
+	inline-size: fit-content;
+	margin-block-start: 6px;
+	color: var(--accent);
+	cursor: pointer;
+}
+.read h4 {
+	margin: 12px 0 4px;
+	font-weight: 650;
+}
+.read > p {
+	margin-block-start: 10px;
+}
+.text {
+	max-block-size: 240px;
+	padding-inline-start: 12px;
+	border-inline-start: 2px solid var(--line);
+	overflow-y: auto;
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.foot {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-block-start: 10px;
+}
+.foot output,
+.foot small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.foot small {
+	margin-inline-start: auto;
+	white-space: nowrap;
+}

@@ -14,7 +14,7 @@ import { briefing } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
-import { assign, call, kurowireServer, run, script, type World, world } from "./kit.ts";
+import { assign, call, type GridRef, kurowireServer, run, script, type World, world } from "./kit.ts";
 import { named } from "./lists.ts";
 import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
@@ -59,6 +59,31 @@ describe("an operator's tools", () => {
 		await w.add("Bob", ["ok"]);
 		await w.tell(id, "Go on");
 		assert.deepEqual(await sent(/Three\./u), [...first, "kurowire_agents"]);
+	});
+
+	it("read what a person says to all of them after Kurowire's own text, and none of them can change it", async () => {
+		const id = await w.add("Ann", ["One."], { operator: true, brief: "Be brief." });
+		const told = () => asAgent(id, async (use, ctx) => briefing(sure(await until(use.desk, Boolean, ctx)), "grid"));
+		assert.doesNotMatch(await told(), /The person says/u);
+		await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "  Answer in German.\n" }, ctx));
+		assert.match(
+			await told(),
+			/You are an operator.*Your brief: Be brief\.\n\nThe person says to every agent on this grid:\n\nAnswer in German\.$/su,
+		);
+		await w.tell(id, "Go");
+		await w.heard(id, /One\./u);
+		assert.match(await w.entriesIn(id), /"kurowire_person":"[^"]*Answer in German/u);
+
+		// By no call: neither the grid's own nor a tool.
+		await assert.rejects(
+			asAgent(id, async (use, ctx) => (use as unknown as GridRef["edit"]).setOwnWords({ text: "Mine" }, ctx)),
+		);
+		assert.deepEqual(await runs(await boss(), "return Object.keys(grid).filter((name) => /word/iu.test(name));"), []);
+		assert.equal(await w.settled("ownWords"), "Answer in German.");
+		await assert.rejects(w.as(({ edit }, ctx) => edit.setOwnWords({ text: "x".repeat(4001) }, ctx)));
+
+		await w.as(({ edit }, ctx) => edit.setOwnWords({ text: " " }, ctx));
+		assert.doesNotMatch(await told(), /The person says/u);
 	});
 
 	it("say who is there: roster, check", async () => {

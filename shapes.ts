@@ -35,6 +35,9 @@ export const NOTE_MAX = 50_000;
 
 export const Name = str({ min: 1, max: NAME_MAX });
 export const Brief = str({ max: BRIEF_MAX });
+/** What a person adds for every agent on a grid: each of them reads all of it. */
+export const OWN_WORDS_MAX = 4000;
+export const OwnWords = str({ max: OWN_WORDS_MAX });
 export const Words = str({ min: 1, max: 50_000 });
 export const Coordinate = num({ min: -1_000_000, max: 1_000_000 });
 export const Extent = num({ min: 40, max: 10_000 });
@@ -391,6 +394,8 @@ export const Desk = obj({
 		atMost: int({ min: 0 }),
 		agents: int({ min: 0 }),
 	}),
+	/** What a person says to every agent on the grid; `""`: nothing. */
+	ownWords: str(),
 	frozen: bool(),
 });
 export type Desk = Static<typeof Desk>;

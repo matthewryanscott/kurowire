@@ -46,6 +46,7 @@ import {
 	ModelWish,
 	Name,
 	NoteScope,
+	OwnWords,
 	orNull,
 	Pin,
 	Protocol,
@@ -105,6 +106,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		links: arr(Link),
 		daemons: arr(Daemon),
 		settings: Settings,
+		/** What a person adds for every agent here. */
+		ownWords: str(),
 		tasks: arr(Task),
 		traffic: arr(Traffic),
 		/** Who works in another folder than the project's once off the grid, where it did before it came. */
@@ -305,6 +308,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				hourly: opt(int({ min: 0, max: 100_000 })),
 			}),
 		),
+		/** A person's alone: no agent changes what every other one reads. Trimmed; `""`: nothing. */
+		setOwnWords: method(obj({ text: OwnWords })),
 		// An agent's alone.
 		/** Starts an empty grid from a protocol or a plan of the agent's own, for an agent that may make sessions in its project itself. */
 		begin: method(
@@ -376,6 +381,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"links",
 				"daemons",
 				"settings",
+				"ownWords",
 				"tasks",
 				"traffic",
 				"homes",
@@ -463,6 +469,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"putBack",
 				"stop",
 				"setSettings",
+				"setOwnWords",
 				"saveProtocol",
 			],
 			atLeast: editor,

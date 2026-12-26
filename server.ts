@@ -7,6 +7,7 @@ import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
+import { serveOwnWords } from "./own-words.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
@@ -18,6 +19,7 @@ export default defineFacet((host) => {
 	serveStore(host);
 	serveDismissed(host);
 	serveGuests(host);
+	serveOwnWords(host);
 	serveEngine(host);
 	serveFormer(host);
 	serveLock(host);
