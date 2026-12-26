@@ -60,6 +60,26 @@ describe("a step", () => {
 		over = true;
 		assert.equal(history.next("redo"), undefined);
 	});
+	it("that is refused twice is let go, and one that only asked first is not", async () => {
+		const history = new UndoStack();
+		const [first, asks, no] = [
+			step("First", ["cy"]),
+			step("Asks", ["bob"], { undo: async () => null }),
+			step("No", ["ann"], { undo: async () => false }),
+		];
+		for (const one of [first, asks, no]) {
+			await history.do(one);
+		}
+		assert.equal(await history.undo(no), false);
+		assert.equal(history.next("undo"), no);
+		assert.equal(await history.undo(no), false);
+		assert.equal(history.next("undo"), asks);
+		for (let time = 0; time < 3; time++) {
+			assert.equal(await history.undo(asks), false);
+			assert.equal(history.next("undo"), asks);
+		}
+		assert.equal(history.next("redo"), undefined);
+	});
 	it("that is refused as it is undone or done again stays where it was", async () => {
 		const history = new UndoStack();
 		const no = step("No", ["ann"], { undo: async () => false });
