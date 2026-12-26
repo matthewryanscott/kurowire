@@ -424,6 +424,20 @@ describe("what an operator's stop leaves as it is", () => {
 		assert.deepEqual((await stops(id, dee)).stopped, ["Dee"]);
 	});
 
+	it("takes back the task itself, and no message that begins as it does", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		const ann = await w.add("Ann", BUSY);
+		const task = await gives(id, ann);
+		await atWork(ann);
+		const text = `[Task ${task}] Job\n\nThe port is 81.`;
+		await asAgent(lead, (use, ctx) => use.message({ to: ann, text, call: "m1" }, ctx));
+		await asAgent(id, (use, ctx) => use.takeBack({ id: task }, ctx));
+		// She had read it, so she is told; and the message still waits for her.
+		assert.deepEqual((await stops(id, ann)).stopped, ["Ann"]);
+		await w.heard(ann, /The port is 81/u);
+		await w.heard(ann, /This task was taken back from you/u);
+	});
+
 	it("ends the run that was looked at, and no other", async () => {
 		const id = await boss();
 		const ann = await spawned(id, "Ann");

@@ -5,8 +5,8 @@
 // A run can be ended here with all that waits left as it is: Pi's own Stop drops what other agents gave.
 
 import { AssistantEntry, allow, type Context, constant, deny, epochNow, until } from "@earendil-works/pi-roam/v1";
-import { conversationId, inputAuthor, inputDraft, saidParts } from "@earendil-works/pi-roam/v1/harness";
-import { type ConversationId, InboxDoc, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
+import { conversationId, inputAuthor, inputDraft } from "@earendil-works/pi-roam/v1/harness";
+import { type ConversationId, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
 import { type OpenHarness, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Stand } from "./board/answers.ts";
 import { Queue } from "./contract.ts";
@@ -15,8 +15,6 @@ import type { PluginHost } from "./root.ts";
 import { sure } from "./sure.ts";
 
 const AUTHOR = { kind: "plugin", plugin: kurowirePlugin.name, name: "Kurowire" } as const;
-
-type Waiting = NonNullable<ReturnType<typeof InboxDoc.definition.initial>>["items"][number];
 
 export function serveQueue(host: PluginHost): void {
 	/** The stop that is under way, or the last one. */
@@ -33,16 +31,15 @@ export function serveQueue(host: PluginHost): void {
 				return now?.known ? { open, durable: open.durable, id: conversationId(now.main) } : undefined;
 			};
 			return {
-				withdraw: async ({ mark }, ctx) => {
+				withdraw: async ({ request }, ctx) => {
 					const at = await main(ctx);
 					if (at === undefined) {
 						return false;
 					}
 					const { durable, id } = at;
-					const items = (await durable.snapshot(InboxDoc, id, ctx))?.items ?? [];
-					const task = items.find((item) => isTask(item, mark));
-					// It may be read in this very moment: then it isn't withdrawn.
-					return task !== undefined && (await durable.abortSubmission(task.id, ctx, id)) === "aborted";
+					const input = await durable.commit((tx) => tx.submissionByRequest(id, request), ctx);
+					// Once it was read, Pi leaves it.
+					return input !== undefined && (await durable.abortSubmission(input.id, ctx, id)) === "aborted";
 				},
 				stop: ({ first, note }, ctx) => {
 					stopping = (async () => {
@@ -132,15 +129,6 @@ async function endedRun(
 			return now?.run !== undefined || now?.runFailure?.taskId === run.taskId;
 		}
 	}
-}
-
-/** Whether `item` is the task marked `mark`, and not words that only name it. */
-function isTask(item: Waiting, mark: string): boolean {
-	if (item.mode === "write" || inputAuthor(item.entry)?.kind !== "agent" || typeof item.content === "string") {
-		return false;
-	}
-	const [said] = saidParts(item.content, item.entry);
-	return said?.type === "text" && said.text.startsWith(mark);
 }
 
 /** How the input `request` of conversation `id` stands; `undefined`: there is none. */

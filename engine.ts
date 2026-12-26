@@ -19,7 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { runAsServer } from "./as-server.ts";
-import { type Came, cameTo, markOf, type Stand } from "./board/answers.ts";
+import { type Came, cameTo, type Stand } from "./board/answers.ts";
 import { nextTime } from "./board/daemons.ts";
 import { agentOf } from "./board.ts";
 import { Queue } from "./contract.ts";
@@ -365,8 +365,8 @@ async function outcomeOf(task: Task, came: Came, root: Root): Promise<Outcome> {
 			return endOf(came.reason, came.read);
 		case "left": {
 			// Nobody would have it read. Taken out first: whoever gave it may give it again.
-			const mark = markOf(task.id);
-			const isOut = await (await root.get(Queue, { session: task.to })).withdraw({ mark }, root);
+			const request = requestsOf(task).task;
+			const isOut = await (await root.get(Queue, { session: task.to })).withdraw({ request }, root);
 			return isOut ? endOf(came.reason, false) : "soon";
 		}
 		case "unplaced":

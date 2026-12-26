@@ -4,7 +4,6 @@
 import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@earendil-works/pi-roam/v1";
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
-import { markOf } from "./board/answers.ts";
 import { agentOf, type Board } from "./board.ts";
 import { Queue } from "./contract.ts";
 import { inTurn } from "./lists.ts";
@@ -75,7 +74,7 @@ export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Ro
 }
 
 /** What the taker of `task` reads. */
-const taskText = (task: Task) => `${markOf(task.id)} ${task.title}\n\n${task.details}`;
+const taskText = (task: Task) => `[Task ${task.id}] ${task.title}\n\n${task.details}`;
 
 /**
  * Gives `tasks` to their takers. One at work reads them once that is done: all that wait by then, together, and answers
@@ -124,7 +123,7 @@ export const ended = (task: Task, state: End, result: string): Task => ({
  */
 export async function callOff(task: Task, root: Root): Promise<void> {
 	const { id, to } = task;
-	if (await (await root.get(Queue, { session: to })).withdraw({ mark: markOf(id) }, root)) {
+	if (await (await root.get(Queue, { session: to })).withdraw({ request: requestsOf(task).task }, root)) {
 		return;
 	}
 	// Said by Kurowire: from who gave the task it would end the answer to another one of theirs.
