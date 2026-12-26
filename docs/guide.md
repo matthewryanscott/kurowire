@@ -215,7 +215,7 @@ whom, a sector on which files they work.
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
 left to its role, its brief and you. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
-and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `change_sector`, `add_note` and `change_note` among them. With `overview` and `tasks` an operator sees all of the grid: every uplink, cell, note, daemon and task, not only its own. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
+and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `change_sector`, `add_note` and `change_note` among them. With `overview` and `tasks` an operator sees all of the grid: every uplink, cell, note, daemon and task, not only its own. `bring_back` puts a dismissed agent on the grid again as it was. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
 "low"`) and may change both later. Agents that aren't operators spawn nobody. Its session's own agent-to-agent messaging is switched off while it is on the grid.
 
 ## How it is built

@@ -1,16 +1,19 @@
-// What an operator sees of its whole grid, whomever it is about, and does with the notes there.
+// What an operator sees of its whole grid, whomever it is about, does with the notes there, and brings back.
 
 import { callerKeyOf, type EpochMs, invalid, type Static, type ThingId } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { waitsOn } from "../board/answers.ts";
 import { deskOf, type Known } from "../board/desk.ts";
+import { folded } from "../board/names.ts";
 import { agentOf, type Board, cellOf, membersOf, sectorOf } from "../board.ts";
+import { type Dismissed, dismissedFrom } from "../dismissed.ts";
+import { bringBack } from "../ops/agents.ts";
 import { renameNote, showThing } from "../ops/shown.ts";
 import type { Site } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import type { Overview, SeenTask } from "../seen.ts";
 import { CORE, type Desk, type Task } from "../shapes.ts";
-import { GLOBALS_MAX, KurowireStore, openTasks, TASKS_SHOWN } from "../store.ts";
+import { boardOf, GLOBALS_MAX, KurowireStore, openTasks, TASKS_SHOWN } from "../store.ts";
 import { sure } from "../sure.ts";
 import { actorOf, sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
@@ -54,12 +57,21 @@ export const wholeCalls = ({ grid, caller, workspace, onGrid, asked }: Calls) =>
 				const { globals } = await root.get(KurowireStore, {});
 				const all = (await globals.all.page({}, GLOBALS_MAX, root)).items.map(({ thing }) => thing);
 				const known = await knownOf([...board.pins.map(({ thing }) => thing), ...all], root);
-				return overviewOf(board, sure(deskOf(board, sessionOfAgent(caller), all, known)).notes);
+				const { notes } = sure(deskOf(board, sessionOfAgent(caller), all, known));
+				return overviewOf(board, notes, await dismissedFrom(grid, board, root));
 			}),
 		showThing: ({ thing, sector, scope }, ctx) =>
 			asked(ctx, async (site, actor) => {
 				const where = sector ?? actor.operator?.sector ?? CORE;
 				return { id: (await showThing(site, actor, { thing, sector: where, scope: scope ?? "grid" })).id };
+			}),
+		bringBack: ({ names }, ctx) =>
+			asked(ctx, async (site, actor, board) => {
+				const all = await dismissedFrom(grid, board, site.root);
+				const wanted = new Set(names.map((name) => dismissedAs(all, name)));
+				const agents = await bringBack(site, actor, [...wanted]);
+				const { board: now } = await boardOf(grid, site.root);
+				return { agents: agents.map(({ name, sector }) => ({ name, sector: sectorOf(now, sector)?.name ?? "" })) };
 			}),
 		renameNote: ({ id, name }, ctx) =>
 			asked(ctx, async (site, actor) => {
@@ -68,6 +80,16 @@ export const wholeCalls = ({ grid, caller, workspace, onGrid, asked }: Calls) =>
 			}),
 	} satisfies Partial<Members>;
 };
+
+/** The one of `all` that was called `name`, the latest of several; refused, with who there is. */
+function dismissedAs(all: readonly Dismissed[], name: string): Dismissed {
+	const found = all.find(({ card }) => folded(card.agent.name) === folded(name));
+	if (found === undefined) {
+		const there = all.map(({ card }) => card.agent.name).join(", ") || "nobody";
+		throw invalid("args", `kurowire: nobody named ${name} was dismissed here. There are: ${there}`);
+	}
+	return found;
+}
 
 const GONE = "an agent no longer here";
 const nameOf = (board: Board, id: string) => agentOf(board, id)?.name ?? GONE;
@@ -88,8 +110,11 @@ function seenTask(board: Board, open: readonly Task[], task: Task): Static<typeo
 	};
 }
 
-/** What is on `board` besides its agents and sectors, which are told apart; `notes`: those the operator may open. */
-function overviewOf(board: Board, notes: Desk["notes"]): Static<typeof Overview> {
+/**
+ * What is on `board` besides its agents and sectors, which are told apart; `notes`: those the operator may open;
+ * `dismissed`: who was taken off.
+ */
+function overviewOf(board: Board, notes: Desk["notes"], dismissed: readonly Dismissed[]): Static<typeof Overview> {
 	const sectorName = (id: string) => sectorOf(board, id)?.name ?? "";
 	const endOf = (id: string) => {
 		const agent = agentOf(board, id);
@@ -134,6 +159,12 @@ function overviewOf(board: Board, notes: Desk["notes"]): Static<typeof Overview>
 			next: timeOf(next),
 			last: timeOf(last),
 			outcome,
+		})),
+		dismissed: dismissed.map(({ at, card: { agent } }) => ({
+			name: agent.name,
+			role: agent.role,
+			sector: sectorName(agent.sector),
+			at: timeOf(at),
 		})),
 	};
 }

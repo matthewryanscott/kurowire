@@ -23,14 +23,16 @@ import { AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-
 import { checkInCell, movedTo, withLink, without } from "../board/changes.ts";
 import { checkName, freeName } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
-import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
+import { agentOf, type Board, cellOf, checkRoom, sameLink, sectorOf } from "../board.ts";
 import { GridKind } from "../contract.ts";
+import { type Dismissed, forgetCards, keepCards } from "../dismissed.ts";
 import { inTurn } from "../lists.ts";
 import { type Project, projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
 import { type Agent, type Cell, CORE, type Link, type Pin, type Sector, type Sponsor } from "../shapes.ts";
-import { boardOf, edit } from "../store.ts";
+import { boardOf, edit, everyBoard } from "../store.ts";
 import { sure } from "../sure.ts";
+import { problemOf } from "../words.ts";
 import { type Actor, actorKind, readySector, type Site } from "./site.ts";
 
 export interface NewAgent {
@@ -232,7 +234,7 @@ export async function adopt(
 }
 
 /** Refuses a person who may not change session `session` itself (Editor there): the grid acts for them, not past them. */
-async function checkMayChange(session: SessionId, caller: Caller, root: Root): Promise<void> {
+async function checkMayChange(session: SessionId, caller: Caller | Sponsor, root: Root): Promise<void> {
 	const things = await root.get(Things, {});
 	const answer = await things.answerOf({ workspace: session, thing: session, callerKey: callerKeyOf(caller) }, root);
 	if (answer?.ticks.includes("rename") !== true) {
@@ -285,6 +287,9 @@ export async function remove(site: Site, ids: readonly string[], archive: boolea
 	const { grid, place, root } = site;
 	const { board } = await boardOf(grid, root);
 	const agents = board.agents.filter((agent) => ids.includes(agent.id));
+	if (archive) {
+		await keepCards(grid, board, agents, root);
+	}
 	await edit(grid, (now) => without(now, ids), root);
 	if (archive) {
 		await inTurn(agents, async (agent) => {
@@ -319,6 +324,57 @@ export async function putBack({ grid, place, root }: Site, actor: Actor, removed
 		agents.push({ ...agent, fence, sponsor: agent.operator ? actor.sponsor : null });
 	});
 	await edit(grid, (now) => restored(now, { ...removed, agents }), root);
+}
+
+/**
+ * Brings back agents that were taken off the grid, from the server's own record of them (`dismissed.ts`): as they were,
+ * whom an operator among them works for too. One whose sector is closed comes to Core, and works in its folder.
+ */
+export async function bringBack(site: Site, actor: Actor, wanted: readonly Dismissed[]): Promise<Agent[]> {
+	const { grid, place, root } = site;
+	const cards = wanted.map(({ card }) => card);
+	const ids = cards.map(({ agent }) => agent.id);
+	checkRoom((await boardOf(grid, root)).board, cards.length);
+	const elsewhere = (await everyBoard(root)).flatMap(({ board }) => ids.flatMap((id) => agentOf(board, id) ?? []));
+	if (elsewhere[0] !== undefined) {
+		throw invalid("args", `kurowire: ${elsewhere[0].name} is on a grid already`);
+	}
+	const back: SessionId[] = [];
+	let after: Board;
+	try {
+		await inTurn(cards, async ({ agent }) => {
+			// Deleted for good, or moved to another project.
+			await setAway(place, agent.id, false, root).catch((error) => {
+				throw invalid("args", `kurowire: the session of ${agent.name} can't be brought back: ${problemOf(error)}`);
+			});
+			back.push(agent.id);
+			await checkMayChange(agent.id, actor.sponsor, root);
+		});
+		after = await edit(grid, (now) => withBack(now, cards), root);
+	} catch (error) {
+		// All of them or none.
+		await inTurn(back, (id) => setAway(place, id, true, root));
+		throw error;
+	}
+	await forgetCards(grid, ids, root);
+	const moved = cards.filter(({ agent }) => agentOf(after, agent.id)?.sector !== agent.sector);
+	const project = moved.length === 0 ? undefined : await projectAt(site, actor);
+	if (project !== undefined) {
+		await inTurn(moved, ({ agent }) => relocated(agent.id, project, readySector(after, CORE), root));
+	}
+	return ids.map((id) => sure(agentOf(after, id)));
+}
+
+/** `now` with the agents of `cards` and their uplinks, but those a person cut. */
+function withBack(now: Board, cards: readonly Dismissed["card"][]): Board {
+	checkRoom(now, cards.length);
+	const agents = cards.map(({ agent }) => agent);
+	const severed = [...now.severed, ...cards.flatMap((card) => card.severed)];
+	const there = restored({ ...now, severed }, { agents, pins: [], links: [] });
+	return cards
+		.flatMap(({ links }) => links)
+		.filter(({ a, b }) => !severed.some((pair) => sameLink(pair, a, b)))
+		.reduce((next, { a, b }) => withLink(next, a, b, "operator"), there);
 }
 
 /** `board` with what was removed, as far as there is a place for it still. */

@@ -2,27 +2,35 @@
 // server has it. No page.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
 	type KindName,
+	type PersonId,
 	type SessionId,
 	type Static,
 	type ThingId,
+	Workspace,
 	type WorkspaceId,
+	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { person } from "@earendil-works/pi-roam/v1/testing";
+import type { Board } from "../board.ts";
+import type { Root } from "../root.ts";
 import type { Overview, SeenTask } from "../seen.ts";
+import type { Agent, Link } from "../shapes.ts";
 import { edit as editBoard } from "../store.ts";
 import { sure } from "../sure.ts";
 import { workOf } from "../transcript.ts";
 import { assign, call, kurowireServer, type World, world } from "./kit.ts";
+import { sorted } from "./lists.ts";
 import "./proof.ts";
-import { STEPS, stepsIn } from "./steps.ts";
+import { STEPS, stepsIn, type Use } from "./steps.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
 let w: World;
@@ -46,6 +54,13 @@ const spawned = async (by: SessionId, name: string, words: readonly string[] = B
 	await w.scripted(id, words);
 	return id;
 };
+/** A grid whose agents all act for `who`. */
+const worksFor =
+	(who: PersonId) =>
+	(board: Board): Board => ({
+		...board,
+		agents: board.agents.map((agent) => ({ ...agent, sponsor: { kind: "person", person: who } })),
+	});
 const SPOT = { sector: "core", x: 0, y: 2000, w: 340, h: 300 };
 let calls = 0;
 /** Gives agent `to` a task from agent `by`; its id. */
@@ -360,20 +375,169 @@ describe("what else an operator changes on the grid", () => {
 		await assert.rejects(shows(await makeIn(alone, "Hidden")), /nothing by that id.*moved to the project first/u);
 		// An operator made by one who may see less than its own session does.
 		const mo = await person(w.t, { name: "Mo" }, context);
-		await w.asServer((root) =>
-			editBoard(
-				w.grid,
-				(board) => ({
-					...board,
-					agents: board.agents.map((agent) => ({
-						...agent,
-						sponsor: { kind: "person", person: mo.person } as const,
-					})),
-				}),
-				root,
-			),
-		);
+		await w.asServer((root) => editBoard(w.grid, worksFor(mo.person), root));
 		await assert.rejects(shows(await makeIn(w.home, "Theirs")), /nothing by that id that you and the person/u);
 		assert.deepEqual(await w.settled("pins"), []);
+	});
+});
+
+describe("an agent that was dismissed", () => {
+	const isAway = (id: SessionId) =>
+		w.link
+			.root((ctx) => ctx.get(Workspace, { workspace: id }), context)
+			.then(
+				() => false,
+				() => true,
+			);
+
+	it("comes back by its name as it was: its card, its cell, its uplinks but one a person cut, and what was said", async () => {
+		const id = await boss(STEPS);
+		const more = { role: "Builder", brief: "Build it.", x: 40, y: 900 };
+		const ann = await w.add("Ann", ["Hello.", "Here again."], more);
+		const [bob, cy] = [await w.add("Bob", ["ok"]), await w.add("Cy", ["ok"])];
+		const lead = await boss(["ok"], "Lead");
+		await w.as(async ({ edit }, ctx) => {
+			await edit.makeCell({ name: "Pair", members: [ann, bob] }, ctx);
+			const { id: note } = await edit.addNote({ name: "Spec", scope: "linked" }, ctx);
+			for (const end of [note, cy, lead]) {
+				await edit.link({ a: ann, b: end }, ctx);
+			}
+			await edit.unlink({ a: ann, b: cy }, ctx);
+		});
+		await w.tell(ann, "Hi");
+		await w.heard(ann, /Hello\./u);
+		const [agents, links] = [await w.agents(), await w.settled("links")];
+		await runs(id, `return grid.dismiss({ agents: ["Ann", "Lead"] });`);
+		assert.ok(await isAway(ann));
+		const { dismissed } = await runs<Static<typeof Overview>>(id, "return grid.overview();");
+		assert.deepEqual(dismissed.map(({ name, role, sector }) => [name, role, sector]).toSorted(), [
+			["Ann", "Builder", "Core"],
+			["Lead", "", "Core"],
+		]);
+		const none = await runs<{ refused: string }>(id, `return grid.bring_back({ agents: ["Ann", "Zoe"] });`);
+		assert.match(none.refused, /nobody named Zoe was dismissed here.*Ann/u);
+		assert.ok(await isAway(ann));
+
+		assert.deepEqual(await runs(id, `return grid.bring_back({ agents: ["ann", "Lead"] });`), {
+			agents: [
+				{ name: "Ann", sector: "Core" },
+				{ name: "Lead", sector: "Core" },
+			],
+		});
+		const byId = <T extends { readonly id: string }>(all: readonly T[]) => sorted(all, (one) => one.id);
+		// All of it: whom Lead works for, too.
+		assert.deepEqual(byId(await w.agents()), byId(agents));
+		const pairs = (all: readonly Link[]) => sorted(all.map(({ a, b }) => sorted([a, b]).join(" ")));
+		assert.deepEqual(pairs(await w.settled("links")), pairs(links));
+		const cut = await runs<{ refused: string }>(id, `return grid.add_uplink({ a: "Ann", b: "Cy" });`);
+		assert.match(cut.refused, /only a person/u);
+		await w.tell(ann, "Still there?");
+		assert.match(await w.heard(ann, /Here again/u), /Hi.*Hello\..*Still there/su);
+		const twice = await runs<{ refused: string }>(id, `return grid.bring_back({ agents: ["Ann"] });`);
+		assert.match(twice.refused, /nobody named Ann was dismissed here. There are: nobody/u);
+	});
+
+	it("comes to Core and works in its folder when its sector is closed", async () => {
+		const id = await boss();
+		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Fix" }, ctx));
+		const ann = await w.add("Ann", [call("bash", { command: "touch here.txt" }), "Done."], { sector: sector.id });
+		await asAgent(id, (use, ctx) => use.closeSector({ id: sector.id, discard: true }, ctx));
+		const back = await asAgent(id, (use, ctx) => use.bringBack({ names: ["Ann"] }, ctx));
+		assert.deepEqual(back.agents, [{ name: "Ann", sector: "Core" }]);
+		await w.tell(ann, "Go");
+		await w.heard(ann, /Done\./u);
+		assert.ok(existsSync(join(w.folder, "here.txt")));
+	});
+
+	it("stays away where operators add nobody, where it is on another grid, for a person who may not change it, or deleted", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["ok"]);
+		await asAgent(id, (use, ctx) => use.remove({ ids: [ann], archive: true }, ctx));
+		const back = () => asAgent(id, (use, ctx) => use.bringBack({ names: ["Ann"] }, ctx));
+		await w.as(({ edit }, ctx) => edit.setSettings({ operatorsSpawn: false }, ctx));
+		await assert.rejects(back(), /adding agents is the person's here/u);
+		await w.as(({ edit }, ctx) => edit.setSettings({ operatorsSpawn: true, maxAgents: 1 }, ctx));
+		await assert.rejects(back(), /may have 1 agents and has 1/u);
+		await w.as(({ edit }, ctx) => edit.setSettings({ maxAgents: 0 }, ctx));
+
+		const second = await w.makeGrid("Second");
+		const put = (agents: Agent[]) => w.asServer((root) => editBoard(second, (now) => ({ ...now, agents }), root));
+		await put([{ ...(await w.agent("Boss")), id: ann, name: "Ann" }]);
+		await assert.rejects(back(), /Ann is on a grid already/u);
+		await put([]);
+
+		const mo = await person(w.t, { name: "Mo" }, context);
+		await w.asServer((root) => editBoard(w.grid, worksFor(mo.person), root));
+		await assert.rejects(back(), /isn't yours to change/u);
+		assert.ok(await isAway(ann));
+		assert.equal((await w.agents()).length, 1);
+
+		await w.asServer((root) => editBoard(w.grid, worksFor(w.owner.person), root));
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.removeWorkspace({ workspace: ann }, ctx);
+		}, context);
+		await assert.rejects(back(), /the session of Ann can't be brought back/u);
+	});
+});
+
+describe("each of these calls", () => {
+	type Does = (use: Use, ctx: Root) => Promise<unknown>;
+	const looks: readonly Does[] = [(use, ctx) => use.overview({}, ctx), (use, ctx) => use.seeTasks({}, ctx)];
+	/** What changes something, each done to what `on` names. */
+	const changesTo = (
+		on: Readonly<Record<"cell" | "note" | "daemon" | "task", string>> & {
+			readonly ann: SessionId;
+			readonly thing: ThingId;
+		},
+	): readonly Does[] => [
+		(use, ctx) => use.stop({ ids: [on.ann] }, ctx),
+		(use, ctx) => use.takeBack({ id: on.task }, ctx),
+		(use, ctx) => use.changeDaemon({ id: on.daemon, name: "x" }, ctx),
+		(use, ctx) => use.runDaemon({ id: on.daemon }, ctx),
+		(use, ctx) => use.updateCell({ id: on.cell, hue: "red" }, ctx),
+		(use, ctx) => use.dissolveCell({ id: on.cell }, ctx),
+		(use, ctx) => use.renameNote({ id: on.note, name: "x" }, ctx),
+		(use, ctx) => use.showThing({ thing: on.thing }, ctx),
+		(use, ctx) => use.remove({ ids: [on.note], archive: false }, ctx),
+		(use, ctx) => use.bringBack({ names: ["Gone"] }, ctx),
+		(use, ctx) => use.updateSector({ id: "core", hue: "red" }, ctx),
+	];
+	const parts = () =>
+		Promise.all((["cells", "pins", "daemons", "agents", "sectors"] as const).map((part) => w.settled(part)));
+
+	it("is refused by the server to an agent that is no operator, and changes nothing while the grid is frozen", async () => {
+		const id = await boss();
+		const [ann, gone] = [await w.add("Ann", ["ok"]), await w.add("Gone", ["ok"])];
+		const [cell, note, daemon] = await w.as(async ({ edit }, ctx) => [
+			await edit.makeCell({ name: "Pair", members: [ann] }, ctx),
+			await edit.addNote({ name: "Plan" }, ctx),
+			await edit.putDaemon({ name: "Look", prompt: "Look.", to: ann, rule: { kind: "every", minutes: 60 } }, ctx),
+		]);
+		await asAgent(id, (use, ctx) => use.remove({ ids: [gone], archive: true }, ctx));
+		const plain = await w.add("Plain", BUSY);
+		const task = await gives(id, plain);
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
+		const changes = changesTo({
+			ann,
+			cell: cell.id,
+			note: note.id,
+			thing: note.thing,
+			daemon: daemon.id,
+			task,
+		});
+		const was = await parts();
+		for (const does of changes) {
+			await assert.rejects(asAgent(id, does), /froze this grid/u, String(does));
+		}
+		for (const does of looks) {
+			await asAgent(id, does);
+		}
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: false }, ctx));
+		for (const does of [...looks, ...changes]) {
+			await assert.rejects(asAgent(plain, does), /only an operator does this/u, String(does));
+		}
+		assert.deepEqual(await parts(), was);
+		await w.as(({ edit }, ctx) => edit.stop({ ids: [plain] }, ctx));
 	});
 });

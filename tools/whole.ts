@@ -17,7 +17,7 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 		...scripted("overview"),
 		description:
 			"What is on the grid besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes you may open " +
-			"with their `document` ids, and daemons with their `id`s.",
+			"with their `document` ids, daemons with their `id`s, and who was dismissed.",
 		parameters: obj({}),
 		answers: Overview,
 		replay: "safe",
@@ -54,6 +54,15 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 			await use.changeDaemon({ id, ...change, ...to }, ctx);
 			return sendNow === true ? done(use.runDaemon({ id }, ctx)) : {};
 		},
+	}),
+	gridTool(held, {
+		...scripted("bring_back"),
+		description:
+			"Brings back agents that were dismissed, by the names they had: each with its session and conversation, its card and its uplinks, but " +
+			"those a person cut. One whose sector is closed comes to Core. Daemons that went to it aren't started again.",
+		parameters: obj({ agents: arr(AgentName, { min: 1, max: 100 }) }),
+		answers: obj({ agents: arr(obj({ name: str(), sector: str() })) }),
+		run: ({ agents }, { use, ctx }) => use.bringBack({ names: agents }, ctx),
 	}),
 	gridTool(held, {
 		...scripted("stop"),

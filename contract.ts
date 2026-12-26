@@ -318,6 +318,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
 		showThing: method(obj({ thing: ThingId, sector: opt(Id), scope: opt(oneOf("linked", "grid")) }), obj({ id: Id })),
 		renameNote: method(obj({ id: Id, name: Name })),
+		/** Brings back who was taken off the grid and archived, each by the name it had. */
+		bringBack: method(
+			obj({ names: arr(Name, { min: 1, max: 100 }) }),
+			obj({ agents: arr(obj({ name: str(), sector: str() })) }),
+		),
 	},
 	ticks: {
 		read: {
@@ -356,6 +361,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"changeDaemon",
 				"showThing",
 				"renameNote",
+				"bringBack",
 				"addAgent",
 				"updateAgent",
 				"moveAgents",

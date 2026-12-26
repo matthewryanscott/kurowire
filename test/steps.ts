@@ -24,7 +24,7 @@ export const STEPS = Array.from({ length: 12 }, (_, n) => [
 	`Step ${n + 1} is done.`,
 ]).flat();
 
-type Use = NonNullable<ReturnType<typeof gridAt>>;
+export type Use = NonNullable<ReturnType<typeof gridAt>>;
 
 /** What agents of the world `of` answers do there. */
 export function stepsIn(of: () => World) {

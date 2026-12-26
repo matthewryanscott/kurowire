@@ -3,6 +3,7 @@
 import { epochNow } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { GridKind } from "../contract.ts";
+import { dropCards } from "../dismissed.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
@@ -21,6 +22,7 @@ export function serveGrid(host: PluginHost): void {
 		},
 		deleted: async (thing, ctx) => {
 			await (await ctx.get(KurowireStore, {})).drop({ grid: thing }, ctx);
+			await dropCards(thing, ctx);
 		},
 		implement: (args) => {
 			const calls = callsOf(args);

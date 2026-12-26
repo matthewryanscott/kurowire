@@ -12,7 +12,10 @@ import { mergeTool, openSectorTool, sectorTools } from "./sectors.ts";
 import { wholeTools } from "./whole.ts";
 
 /** Those that put agents on the grid: not there where a person keeps that to themselves. */
-const SPAWNING: ReadonlySet<string> = new Set([TOOLS.spawn, scripted("protocols").name, scripted("run_protocol").name]);
+const SPAWNING: ReadonlySet<string> = new Set([
+	TOOLS.spawn,
+	...["protocols", "run_protocol", "bring_back"].map((verb) => scripted(verb).name),
+]);
 
 export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 	const all = [
