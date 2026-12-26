@@ -4,7 +4,7 @@
 import { waitsOn } from "../board/answers.ts";
 import { useKurowire } from "../kurowire.ts";
 import type { Agent, Task } from "../shapes.ts";
-import { stakeOf } from "../stake.ts";
+import { folderOff, stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { listed } from "../words.ts";
 
@@ -83,6 +83,20 @@ export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {
 	);
 }
 
+/** Where `agents` work once they are off the grid, where that is another folder. */
+function Folders({ agents }: { readonly agents: readonly Agent[] }) {
+	const { data } = useKurowire();
+	const by = Map.groupBy(agents, (agent) => folderOff(data, agent) ?? "");
+	return [...by].map(([folder, those]) =>
+		folder === "" ? null : (
+			<li key={folder}>
+				From the next step on {namesOf(those)} {those.length === 1 ? "works" : "work"} in {folder}. What{" "}
+				{those.length === 1 ? "it" : "they"} changed so far stays where it is.
+			</li>
+		),
+	);
+}
+
 /** What ends as `agents` leave the grid; `archive`: their sessions are put away, which ends their runs too. */
 export function LeaveEnds({ agents, archive }: { readonly agents: readonly Agent[]; readonly archive: boolean }) {
 	const { data, statuses } = useKurowire();
@@ -96,6 +110,7 @@ export function LeaveEnds({ agents, archive }: { readonly agents: readonly Agent
 					{namesOf(working)} {archive ? words.runEnds : words.runGoesOn}
 				</li>
 			)}
+			{archive ? null : <Folders agents={agents} />}
 			<Tasks gave={gave} had={had} />
 			{daemons.map(({ id, name }) => (
 				<li key={id}>The daemon “{name}” is deleted.</li>

@@ -17,7 +17,7 @@ Every way the page changes something, and whether it asks first. `verify doctor`
 | Stop an agent, several, a cell | Menus | Always | `dialogs/stop.tsx edit.stop` | `verify prove "stops only once one says so, and says who goes on by what it still waits for"`, `verify prove "says so when who was to be stopped is through meanwhile"`, `verify prove "spawns one more by its foot, and stops all of it at once"` |
 | Kill switch | "running" at the top | In its own card, which says the same as Stop | `controls/top.tsx edit.stop` | `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"` |
 | Remove cards | Menus, Delete, redo | While an agent among them works, has or gave a task without an answer, or has a daemon | `grid/leaving-steps.ts edit.remove` `grid/leaving-steps.ts edit.dissolveCell` | `verify prove "removes who is at work only once one says so, by the menu and by the key"`, `verify prove "removes who rests at once, and asks when that is done again and it works by then"` |
-| Take off the grid, keep the session | Menus | The same, but for the run: that goes on | `grid/leaving-steps.ts edit.remove` | `verify prove "takes one off the grid only once one says so where a task or a daemon ends with that"` |
+| Take off the grid, keep the session | Menus, undone by Undo | The same, but for the run: that goes on, and it asks where the folder would be another. Its undo asks then too | `grid/leaving-steps.ts edit.remove` | `verify prove "takes one off the grid only once one says so where a task or a daemon ends with that"`, `verify prove "takes one at work off, and puts it back, only once one says so where its folder changes with that"` |
 | Move to a sector | Menus, a drag on its row, undo, redo | While an agent among them works and its folder would be another | `grid/leaving-steps.ts edit.moveAgents` | `verify prove "moves an agent at work only once one says so, by its menu, by a drag and by an undo"`, `verify prove "moves one that rests at once, and an undo puts it back in its cell"` |
 | Take a task back | Activity | Always | `dialogs/take-back.tsx edit.takeBack` | `verify prove "shows what goes round in the activity, and takes a task back"` |
 | Merge a sector | Its bar, its menu | Always; its button says whether the sector is closed too | `dialogs/merge.tsx edit.mergeSector` | `verify prove "offers a merge in a sector's bar once there is something to, and says what closes with it"` |
@@ -28,6 +28,9 @@ Every way the page changes something, and whether it asks first. `verify doctor`
 | Replace a role of one's own | An agent's dialog | Always: the brief it had is gone | `grid/library.ts edit.putRole` | `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"` |
 | Make a note global | Its tag, its menu | Always: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
 | Make a global note this grid's | Its tag, its menu | While grids of other projects show it | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"` |
+
+| Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `in-session.tsx`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
+| Delete a grid | Its menu in Pi's sidebar, its Settings | Always, in Pi's own words: a plugin can't add what becomes of the agents. Their sessions stay, and write to others again | Pi's `removeThing` | `verify prove "lists every agent as Pi does once their grid is deleted"` |
 
 ## Is done at once, and undone whole
 
@@ -61,4 +64,5 @@ Its button does what it says, and nothing before that.
 - A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
 - What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
 - A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
-- Something the project has already: `dialogs/existing.tsx edit.adopt` `dialogs/existing.tsx edit.pin`.
+- A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
+- Another thing the project has already: `dialogs/existing.tsx edit.pin`.

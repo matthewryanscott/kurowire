@@ -1,7 +1,14 @@
 // Cards taken off the grid, and agents moved to another sector. Where that would end or change a run under way, which no
 // undo brings back in full, it asks first.
 
-import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT,
+	type Context,
+	type SessionId,
+	until,
+	Workspace,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import type { Data, Edit, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { CORE } from "../shapes.ts";
@@ -26,20 +33,29 @@ export function leavingStepsOf(
 			endsWith({ data: now().data, statuses }, gone, archive)
 				? { kind: "remove", ids: gone, name, archive }
 				: undefined;
+		let works: Works = [];
+		/** Back in its sector's folder, one that works by now would change it in the middle of that. */
+		const asksBack = async (): Promise<Question | undefined> => {
+			const working = await atWork(
+				now().host,
+				back.agents.filter(({ id }) => works.some((each) => each.id === id)),
+			);
+			return working.length > 0 ? { kind: "back", agents: working, name } : undefined;
+		};
 		whenSure(asks(), async () => {
 			const done = await step(
 				`Remove ${name}`,
 				() =>
 					call(async (edit, ctx) => {
-						await edit.remove({ ids: [...gone], archive }, ctx);
+						({ works } = await edit.remove({ ids: [...gone], archive }, ctx));
 						await inTurn(back.cells, ({ cell }) => edit.dissolveCell({ id: cell.id }, ctx));
 					}),
 				() => call((edit, ctx) => edit.putBack(back, ctx)),
-				{ redo: asks },
+				archive ? { redo: asks } : { undo: asksBack, redo: asks },
 			);
 			if (done) {
 				setSelected(NONE);
-				say(archive ? `${name} removed` : `${name} taken off the grid`, undoable);
+				say(archive ? `${name} removed` : `${name} taken off the grid${folderWords(works)}`, undoable);
 			}
 		});
 	};
@@ -75,6 +91,32 @@ export function leavingStepsOf(
 	};
 
 	return { remove, move };
+}
+
+/** Who of `agents`, off the grid, is in the middle of a run: the grid follows only those on it. */
+async function atWork(host: ReturnType<Scene["now"]>["host"], agents: Data["agents"]): Promise<Data["agents"]> {
+	const works = await Promise.all(
+		agents.map(({ id }) =>
+			host
+				.root(async (ctx) => {
+					const place = withTicks(await ctx.get(Workspace, { workspace: id }), "present");
+					const { attention } = await until(sure(place).activity, () => true, ctx);
+					return attention === "working" || attention === "needs-you";
+				}, BACKGROUND_CONTEXT)
+				.catch(() => false),
+		),
+	);
+	return agents.filter((_agent, at) => works[at]);
+}
+
+type Works = Awaited<ReturnType<Edit["remove"]>>["works"];
+/** Where those work that were taken off and kept, if that is another folder than before. */
+function folderWords(works: Works): string {
+	const folders = [...new Set(works.map(({ folder }) => folder))];
+	if (folders.length === 0) {
+		return "";
+	}
+	return folders.length === 1 ? `. Now working in ${folders[0]}` : ". Each works where it did before";
 }
 
 /** Puts agents `ids` where they were on the grid `was`: in their cells, those still there, else at their places. */

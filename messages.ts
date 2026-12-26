@@ -8,6 +8,7 @@ export const messages = kurowirePlugin.messages({
 		libraryTitle: "Kurowire library",
 		view: "Grid",
 		showOnGrid: "Show on its grid",
+		putOnGrid: "Put on a grid…",
 		openSession: "Open its session",
 		tickRead: "Look",
 		tickUse: "Work with uplinked agents",

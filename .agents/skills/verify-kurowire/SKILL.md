@@ -90,7 +90,7 @@ Each run removes its own copies and processes. `verify stop` ends the one driven
 - **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, run a small crew in a real Pi on a cheap model.
 - **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things; it is no full run.
 - **Taste, sound and speed on a slow machine.** Look, listen, and `node --import @earendil-works/pi-roam/v1/testing/register test/perf.ts` for the numbers.
-- **Windows, and projects on another machine.** Sectors say they need macOS or Linux; a remote machine was never driven.
+- **Windows, and projects on another machine.** Sectors say they need macOS or Linux. The second machine of the tests is this one under another name; one over SSH was never driven.
 
 ## Upkeep
 

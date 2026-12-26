@@ -33,6 +33,7 @@ export function RemoveDialog({
 	];
 	return (
 		<Ask
+			ends={archive || lost.length > 0}
 			name="remove"
 			onClose={onClose}
 			onYes={() => {

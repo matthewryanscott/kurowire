@@ -1,11 +1,14 @@
 // The rows of what stands on a grid: Pi's own, but a press leads to the card.
 
+import { sessionOf } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { LanIcon, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import type { RailAction, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { folders, type GridRow } from "../folders.ts";
 import { AgentIcon, NoteIcon, OperatorIcon } from "../icons.tsx";
 import { messages } from "../messages.ts";
 import { kurowirePlugin } from "../plugin.ts";
+import { puttingOn } from "../putting-on.ts";
 
 /**
  * The sidebar's model for the agents on `grid`: each row is Pi's for its session, but it has an agent's icon and leads
@@ -71,4 +74,17 @@ export const SHOW_ON_GRID: RailAction = {
 		folders.ask({ grid: on.grid.thing, card: on.card });
 		links.open({ kind: "thing", workspace: on.grid.workspace, thing: on.grid.thing });
 	},
+};
+
+/** Puts a session on a grid, of its project or another: it stands where Show on its grid does once it is on one. */
+export const PUT_ON_GRID: RailAction = {
+	id: kurowirePlugin.id("put-on-grid"),
+	title: messages.message("putOnGrid"),
+	order: 12,
+	icon: LanIcon,
+	appliesTo: (row) =>
+		row.kind === "workspace" &&
+		row.workspaceKind === SessionWorkspace.name &&
+		folders.cardOf(row.workspace) === undefined,
+	run: async (row) => puttingOn.ask(sessionOf(row.workspace)),
 };

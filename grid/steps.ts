@@ -25,17 +25,20 @@ export function stepsOf(scene: Scene) {
 		}
 	};
 
-	const undo = (): void =>
-		whenSure(history.asks("undo"), async () => {
+	const undo = async (): Promise<void> =>
+		whenSure(await history.asks("undo"), async () => {
 			const label = await history.undo();
-			say(label === undefined ? "Nothing to undo" : `Undone: ${label}`);
+			// Refused, it said why.
+			if (label !== "") {
+				say(label === undefined ? "Nothing to undo" : `Undone: ${label}`);
+			}
 		});
-	const redo = (): void =>
-		whenSure(history.asks("redo"), async () => {
+	const redo = async (): Promise<void> =>
+		whenSure(await history.asks("redo"), async () => {
 			const label = await history.redo();
 			say(label === undefined ? "Nothing to redo" : `Done again: ${label}`);
 		});
-	const undoable = { undo };
+	const undoable = { undo: () => void undo() };
 
 	/** Puts cards where they were dragged, for good; shown there meanwhile. */
 	const place = async (

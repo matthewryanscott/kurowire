@@ -17,8 +17,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
-import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
-import { callsAnswer, person, ROOT_CONVERSATION } from "@earendil-works/pi-roam/v1/testing";
+import { callsAnswer, person } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind } from "../contract.ts";
 import { PROTOCOLS } from "../library.ts";
 import { modelOf } from "../models.ts";
@@ -40,13 +39,6 @@ beforeEach(async () => {
 afterEach(() => w?.close());
 after(() => server?.close());
 
-/** Who wrote to agent `id`, as its conversation names them. */
-const authorsIn = (id: SessionId) =>
-	w.asServer(async (root) => {
-		const conversation = await root.get(AgentConversation, { session: id, conversation: ROOT_CONVERSATION });
-		const { items } = await sure(withTicks(conversation, "read")).entries({ order: "ascending", limit: 5 }, root);
-		return JSON.stringify(items);
-	});
 /** The model agent `name` runs on, and how hard it thinks. */
 const runsOn = async (name: string) => {
 	const { id } = await w.agent(name);
@@ -495,7 +487,7 @@ it("is started by an agent only where it may make sessions itself", async () => 
 	assert.deepEqual(operator.sponsor, { kind: "agent", session: asker });
 	await w.heard(operator.id, /Build it/u);
 	// Who asked is named, as in any session.
-	assert.match(await authorsIn(operator.id), /Asker/u);
+	assert.match(await w.entriesIn(operator.id), /Asker/u);
 	// It may name them anew: the session goes along, and the briefs that say the old name.
 	await w.as(({ edit }, ctx) => edit.updateAgent({ id: operator.id, brief: "Have Iris look; not Irises." }, ctx));
 	const { id: iris } = await w.agent("Iris");

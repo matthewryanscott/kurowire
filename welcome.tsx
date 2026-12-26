@@ -5,6 +5,7 @@ import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
 import { calledFor } from "./board/names.ts";
+import { InSession, useIsInSession } from "./in-session.tsx";
 import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
@@ -67,10 +68,14 @@ export function Welcome({
 	readonly onFollow: () => void;
 }) {
 	const { acts, sector, data, mayEdit } = useKurowire();
+	const isInSession = useIsInSession();
 	const [goal, setGoal] = useState("");
 	const [applying, setApplying] = useState<string>();
 	const [idea] = useState(() => IDEAS[Math.floor(Math.random() * IDEAS.length)]);
 	const here = data.sectors.find((each) => each.id === sector);
+	if (isInSession) {
+		return <InSession />;
+	}
 	if (!mayEdit) {
 		return (
 			<div className={styles.welcome}>

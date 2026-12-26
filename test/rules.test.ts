@@ -8,8 +8,11 @@ import { askedOf, asOne, briefing } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
+import type { Data } from "../kurowire.ts";
 import { OPENS_SECTORS, PROTOCOLS, roleNamed } from "../library.ts";
 import { modelNamed } from "../models.ts";
+import { endsWith, folderOff } from "../stake.ts";
+import type { StatusStore } from "../stores/statuses.ts";
 import { sure } from "../sure.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
@@ -769,6 +772,31 @@ describe("a sector's report, as agents are told of it", () => {
 			sectors: [{ ...sure(empty.sectors[0]), report: said }],
 		};
 		assert.match(briefing(sure(deskOf(on, id("Boss"))), "grid"), /- Core: Sill last said review: 2 things to fix/u);
+	});
+});
+
+describe("what is at stake", () => {
+	it("knows where one works off the grid, and asks first of one at work whose folder changes", () => {
+		const [core, side] = [sure(emptyBoard(0 as EpochMs).sectors[0]), { id: "side", workdir: "/side" }];
+		const [ann, bob, cid] = [
+			{ ...agent("Ann"), sector: side.id },
+			agent("Bob"),
+			{ ...agent("Cid"), sector: side.id },
+		];
+		const homes = [
+			{ id: bob.id, folder: "/blog" },
+			{ id: cid.id, folder: "/side" },
+		];
+		const data = { agents: [ann, bob, cid], sectors: [core, side], homes, tasks: [], daemons: [] } as unknown as Data;
+		assert.deepEqual(
+			[ann, bob, cid, agent("Dee")].map((each) => folderOff(data, each)),
+			["the project's folder", "/blog", undefined, undefined],
+		);
+		const statuses = (activity: string) => ({ of: () => ({ activity }) }) as unknown as StatusStore;
+		const asks = (who: string, activity: string, archive: boolean) =>
+			endsWith({ data, statuses: statuses(activity) }, [who], archive);
+		assert.deepEqual([asks(ann.id, "working", false), asks(cid.id, "working", false)], [true, false]);
+		assert.deepEqual([asks(ann.id, "idle", false), asks(cid.id, "working", true)], [false, true]);
 	});
 });
 
