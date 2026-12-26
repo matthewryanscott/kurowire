@@ -7,12 +7,14 @@ An uplink lets two agents give each other work: tasks go over it and answers com
 - `uplink-draw` from port to port, from what is selected, across sectors.
 - `uplink-cut` cut, and stay cut.
 - `uplink-card` what went over it.
+- `uplink-away` below a card, whom it reaches in other sectors: the first few, and all by a press on "+3".
 - `task` given, answered, gathered, held, failed, taken back.
 - `activity` all that goes round.
 
 ## How to get to it (user POV)
 
 - Drag from a dot on a card's edge to another card; `link` (`L`), the dock's chain.
+- Below a card: a name goes there, "+3" shows the rest.
 - Press an uplink for its card, right click it for its menu.
 - `activity` (`I`) and the panel at the right.
 - Agents: `assign_task`, `message_agent`, `report_status`, `take_back`.
@@ -24,6 +26,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Draw.** Run `verify prove "removes a link and draws it again from a port"`. Run `verify prove "draws an uplink into another sector by holding it over that sector"`. Run `verify prove "selects all by the keys, uplinks them with L, and takes that back and does it again"`. The stored links are those drawn.
+- **To other sectors.** Run `verify prove "shows the rest of them by its +36, over the card below, and folds them again"`. Run `verify prove "folds them once one presses elsewhere, and by Escape, with the keys back on its button"`. Run `verify prove "shows all marks of those folded away with its crew, too, and goes to one"`. Run `verify prove "shows them in neon"`. Nothing moves or is selected, and the card below shows again.
 - **Its card and menu.** Run `verify prove "uplinks what is selected, shows what went over it, and cuts it"`. Run `verify prove "cuts an uplink from its own menu, puts it back by undo, and opens its card by the keys"`. The words that went over it, then no link.
 - **Its label.** Run `verify prove "opens an uplink's card by the label of the task that goes over it, and lists what went over it"`. The task is in the list.
 - **Its way.** Run `verify prove "is straight between cards side by side"`. Run `verify prove "goes around a card in between, at right angles"`. Run `verify prove "spreads links that share a side, in the order of their other ends"`. Run `verify prove "never cuts through a card, over many layouts, and stays quick"`. No line under a card.

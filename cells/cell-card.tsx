@@ -42,8 +42,11 @@ const isSame = (before: Shown, after: Shown) =>
 	sameList(before.members, after.members) &&
 	sameList(before.notes, after.notes);
 
-/** What a press on `target` selects: the agent whose row or conversation it is in, else the cell. */
+/** What a press on `target` selects: the agent whose row or conversation it is in, else the cell; nothing below it. */
 function pressedIn(target: Element, cell: string, reading: string | undefined): string | undefined {
+	if (target.closest("[data-kurowire-stubs]") !== null) {
+		return undefined;
+	}
 	const row = target.closest<HTMLElement>("[data-kurowire-member-id]");
 	if (row !== null) {
 		return row.dataset.kurowireMemberId;

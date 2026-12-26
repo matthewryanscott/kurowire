@@ -77,7 +77,8 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **Select:** drag over empty space, or Shift-click. **Look around:** scroll, hold Space and drag, or use the hand.
   Ctrl/⌘ and scroll, or pinch, to zoom.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
-  any uplink for what went over it, or to cut it.
+  any uplink for what went over it, or to cut it. Those to other sectors stand below the card, by name: press one to go
+  there, or **+3** to see the rest.
 - **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
   projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
   asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
