@@ -94,18 +94,25 @@ export const protocolCalls = ({ grid, caller, library, asked, changed, onGrid }:
 				await edit(grid, (board) => withDaemon(board, id, args), root);
 				return { id };
 			}),
+		changeDaemon: ({ id, ...change }, ctx) =>
+			changed(ctx, (board) => withDaemon(board, id, { ...daemonOf(board, id), ...change })),
 		removeDaemon: ({ id }, ctx) =>
 			changed(ctx, (board) => ({ ...board, daemons: board.daemons.filter((each) => each.id !== id) })),
 		runDaemon: ({ id }, ctx) =>
 			asked(ctx, async ({ root }, _actor, board) => {
-				const daemon = board.daemons.find((each) => each.id === id);
-				if (daemon === undefined) {
-					throw invalid("args", "kurowire: that daemon is gone");
-				}
-				await fire(grid, daemon, { late: false, asked: true }, root);
+				await fire(grid, daemonOf(board, id), { late: false, asked: true }, root);
 				return null;
 			}),
 	}) satisfies Partial<Members>;
+
+/** Daemon `id` of `board`; refused once it is gone. */
+function daemonOf(board: Board, id: string): Daemon {
+	const daemon = board.daemons.find((each) => each.id === id);
+	if (daemon === undefined) {
+		throw invalid("args", "kurowire: that daemon is gone");
+	}
+	return daemon;
+}
 
 /** `board` with daemon `id` as `args` say; what they leave open stays as it was. */
 function withDaemon(board: Board, id: string, args: Parameters<Members["putDaemon"]>[0]): Board {
@@ -115,7 +122,9 @@ function withDaemon(board: Board, id: string, args: Parameters<Members["putDaemo
 	}
 	const before = board.daemons.find((each) => each.id === id);
 	const on = args.on ?? before?.on ?? true;
-	const next = nextTime(rule, epochNow()) as EpochMs | null;
+	// With the very rule it has, its clock goes on: another name doesn't put off its turn.
+	const goesOn = before?.on === on && before.rule === rule;
+	const next = goesOn ? before.next : (nextTime(rule, epochNow()) as EpochMs | null);
 	if (on && next === null) {
 		throw invalid("args", "kurowire: that time is past already");
 	}

@@ -22,9 +22,10 @@ export function peerNamed(desk: Desk, name: string): SessionId {
 }
 
 export function sectorNamed(desk: Desk, name: string): string {
-	const sector = desk.sectors.find(
-		(each) => folded(each.name) === folded(name) || each.branch === name || each.id === name,
-	);
+	// By its name first: a sector named anew keeps its branch, and another may have that name by now.
+	const sector =
+		desk.sectors.find((each) => folded(each.name) === folded(name)) ??
+		desk.sectors.find((each) => each.branch === name || each.id === name);
 	if (sector === undefined) {
 		throw invalid("args", `kurowire: there is no sector named ${name}. There are: ${names(desk.sectors)}`);
 	}
@@ -89,6 +90,8 @@ export const Target = described(Name, "An agent's name, or a cell's: then one of
 export const EndName = described(Name, "An agent's, a cell's or a note's name.");
 
 export const CellName = described(Name, "The cell's name.");
+
+export const NoteName = described(Name, "The note's name.");
 
 export const ModelName = described(
 	str({ min: 1, max: 200 }),

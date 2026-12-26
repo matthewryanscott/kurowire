@@ -985,6 +985,11 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("is renamed and merged from its menu, who still works there named", async () => {
 			await menu("Side", "Rename");
+			await h.over("core");
+			await h.key("Enter");
+			await h.there(text("[data-kurowire-toast]", "There is a sector named core"));
+			await h.there(sectorRow("Side"));
+			await menu("Side", "Rename");
 			await h.over("Aside");
 			await h.key("Enter");
 			const sectors = await w.settled("sectors", (all) => all.some(({ name }) => name === "Aside"));

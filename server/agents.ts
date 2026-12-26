@@ -7,7 +7,8 @@ import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
-import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove, stop } from "../ops/agents.ts";
+import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
+import { callOffGiven, checkEnds, stopAll } from "../ops/ending.ts";
 import { foldersAfter } from "../ops/settling.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
@@ -48,11 +49,21 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				return null;
 			}),
 		remove: ({ ids, archive }, ctx) =>
-			asked(ctx, async (site, actor) => {
+			asked(ctx, async (site, actor, board) => {
 				if (actor.operator !== null && ids.includes(actor.operator.id)) {
 					throw forbidden("kurowire: you can't take yourself off the grid");
 				}
-				return { works: await remove(site, ids, archive) };
+				await checkEnds(
+					actor,
+					board,
+					board.agents.filter(({ id }) => ids.includes(id)),
+					site.root,
+				);
+				const works = await remove(site, ids, archive, actor.operator);
+				if (actor.operator !== null) {
+					await callOffGiven(site, ids);
+				}
+				return { works };
 			}),
 		foldersAfter: ({ ids }, ctx) => asked(ctx, async ({ root }) => foldersAfter(ids, root)),
 		putBack: (args, ctx) => asked(ctx, async (site, actor) => ({ refused: await putBack(site, actor, args) })),
@@ -73,10 +84,9 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
-			asked(ctx, async ({ root }, _actor, board) => {
-				const there = ids.filter((id) => agentOf(board, id) !== undefined);
-				const stopped = await Promise.all(there.map((id) => stop(id, root).catch(() => false)));
-				return { stopped: stopped.filter(Boolean).length };
+			asked(ctx, (site, actor, board) => {
+				const there = board.agents.filter(({ id, cell }) => ids.includes(id) || ids.includes(cell ?? ""));
+				return stopAll(site, actor, board, there);
 			}),
 		place: ({ boxes }, ctx) => changed(ctx, (board) => placed(board, boxes)),
 		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, a, b, by)),
