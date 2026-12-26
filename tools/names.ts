@@ -91,6 +91,8 @@ export const EndName = described(Name, "An agent's, a cell's or a note's name.")
 
 export const CellName = described(Name, "The cell's name.");
 
+export const NoteName = described(Name, "The note's name.");
+
 export const ModelName = described(
 	str({ min: 1, max: 200 }),
 	"The model it runs on, by name or id (scripts list them: pi__providers__model_provider__models); left out: the project's own. " +

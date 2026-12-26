@@ -5,6 +5,7 @@ import { TOOLS } from "../briefing.ts";
 import type { Desk } from "../shapes.ts";
 import { cellTools } from "./cells.ts";
 import { crewTools, spawnTool } from "./crew.ts";
+import { noteTools } from "./notes.ts";
 import { type Held, scripted } from "./on-grid.ts";
 import { protocolTools } from "./protocols.ts";
 import { mergeTool, openSectorTool, sectorTools } from "./sectors.ts";
@@ -19,6 +20,7 @@ export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 		openSectorTool(held),
 		...crewTools(held),
 		...cellTools(held),
+		...noteTools(held),
 		...sectorTools(held),
 		...(may.merge ? [mergeTool(held)] : []),
 		...protocolTools(held),

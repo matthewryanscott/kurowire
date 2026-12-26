@@ -11,7 +11,8 @@ import type { Members, Served } from "./calls.ts";
 /** The most letters of a task and of its answer that the page gets: the whole of both is in the transcripts. */
 const TASK = { details: 600, result: 1200 };
 
-const shortTask = (task: Task): Task => ({
+/** A task as a list shows it. */
+export const shortTask = (task: Task): Task => ({
 	...task,
 	details: task.details.slice(0, TASK.details),
 	result: task.result.slice(0, TASK.result),

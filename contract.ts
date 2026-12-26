@@ -25,6 +25,7 @@ import {
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { Overview, SeenTask } from "./seen.ts";
 import {
 	Agent,
 	Brief,
@@ -298,6 +299,25 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ state: str(), answer: str(), waitingOn: arr(str()), model: str(), effort: str() }),
 		),
 		protocols: method(obj({}), arr(obj({ id: Id, name: str(), description: str() }))),
+		// An operator's alone: a person has these on the page.
+		/** The tasks of the grid, newest first, in short; `id`: this one, whole. */
+		seeTasks: method(obj({ id: opt(Id) }), arr(SeenTask)),
+		overview: method(obj({}), Overview),
+		/** Changes what is given of a daemon; the rest stays, its clock too. */
+		changeDaemon: method(
+			obj({
+				id: Id,
+				name: opt(Name),
+				prompt: opt(Words),
+				to: opt(SessionId),
+				rule: opt(DaemonRule),
+				on: opt(bool()),
+				skipBusy: opt(bool()),
+			}),
+		),
+		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
+		showThing: method(obj({ thing: ThingId, sector: opt(Id), scope: opt(oneOf("linked", "grid")) }), obj({ id: Id })),
+		renameNote: method(obj({ id: Id, name: Name })),
 	},
 	ticks: {
 		read: {
@@ -331,6 +351,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"protocols",
 				"inspect",
 				"stop",
+				"seeTasks",
+				"overview",
+				"changeDaemon",
+				"showThing",
+				"renameNote",
 				"addAgent",
 				"updateAgent",
 				"moveAgents",

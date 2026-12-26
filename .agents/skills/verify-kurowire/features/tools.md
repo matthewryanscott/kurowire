@@ -5,11 +5,12 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 ## Sub-features
 
 - `tool-shared` `assign_task`, `message_agent`, `report_status`.
-- `tool-crew` `spawn_agent`, `change_agent`, `move_agent`, `dismiss`, `make_cell`, `change_cell`.
-- `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `take_back`.
+- `tool-crew` `spawn_agent`, `change_agent`, `move_agent`, `dismiss`, `make_cell`, `change_cell`, `dissolve_cell`.
+- `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `show_note`, `take_off_note`, `take_back`.
 - `tool-sector` `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
+- `tool-whole` `overview` and `tasks`: all of the grid, not only what is one's own.
 - `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
-- `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `end_daemon`.
+- `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `change_daemon`, `end_daemon`.
 - `tool-outside` `make`, `begin`, `rename`.
 
 ## How to get to it (user POV)
@@ -25,14 +26,15 @@ Preconditions:
 - Scripted models call the tools as real ones would; what a real model makes of their descriptions isn't proven here.
 
 - **Who is there.** Run `verify prove "say who is there: roster, check"`. Names, what each does, what it said last.
+- **All of it.** Run `verify prove "sees the tasks of others: open, waiting and ended, one of them whole, while it is frozen too"`. Run `verify prove "sees every uplink, cell, note and daemon, and names no note it may not open"`. Names for each, and a note it may not open isn't there.
 - **Spawn.** Run `verify prove "spawns with a task whose answer comes back, linked to it"`. Run `verify prove "chooses the model and the effort of who it spawns, and changes them"`. The card runs on that model.
-- **Who sees a note.** Run `verify prove "say who sees a note: add_note, change_note; what is global is the person's"`. The scope on the grid, and the refusals' words.
+- **Who sees a note.** Run `verify prove "say who sees a note: add_note, change_note; what is global is the person's"`. Run `verify prove "gives a note another name, takes it off, and shows it again"`. Run `verify prove "shows nothing that isn't in the project, is no note, or that its person can't open"`. The scope on the grid, the document's own name, and the refusals' words.
 - **Uplinks and notes.** Run `verify prove "join and part agents and notes: add_uplink, cut_uplink, add_note; what a person cut stays cut"`. A person's cut wins.
 - **Agents.** Run `verify prove "change, move and dismiss agents: change_agent, move_agent, dismiss"`. As asked, and its session with it.
-- **Cells.** Run `verify prove "group agents: make_cell of those there are, change_cell, and out again"`. One card for them.
+- **Cells.** Run `verify prove "group agents: make_cell of those there are, change_cell, and out again"`. Run `verify prove "gives a cell another colour and lead, and dissolves it, its agents still there"`. One card for them, then one each.
 - **Words.** Run `verify prove "tell others: message_agent to one, and to all of a cell"`. Each conversation has them.
 - **Protocols.** Run `verify prove "run and list protocols: protocols, run_protocol, all uplinked to it"`. Run `verify prove "keeps a crew as a protocol when asked, once by each name"`. The library has one by that name.
-- **Daemons.** Run `verify prove "keep the clock: start_daemon for itself and another, end_daemon"`. Stored, then gone.
+- **Daemons.** Run `verify prove "keep the clock: start_daemon for itself and another, end_daemon"`. Run `verify prove "changes a daemon, pauses it, has it go on and sends it now, its clock left alone by another name"`. Stored, changed, sent, then gone.
 - **Take back.** Run `verify prove "take a task back before its answer: take_back"`. Run `verify prove "takes back what it gave itself, and nobody else's: that is the person's"`. The task is over; another's is refused, and says whose it is.
 - **Stop.** Run `verify prove "stops one it spawned and one on its own task, by name or as a cell, and whoever gave the task is told"`. Run `verify prove "leaves one a person talks with, one on another's task, and itself, and says why"`. Run `verify prove "stops one a person talked with before, once it is on something else"`. Whose session still works, and what the giver of the task reads.
 - **Put away at work.** Run `verify prove "puts nobody away whose work isn't its own to end: not by a dismissal, a close or a merge that closes"`. The agent goes on, and the grid is as it was.

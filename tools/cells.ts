@@ -3,7 +3,19 @@
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Goal, Hue, Name } from "../shapes.ts";
-import { AgentName, CellName, cellIn, endNamed, noteOf, peerNamed, Scope, SectorName, sectorNamed } from "./names.ts";
+import {
+	AgentName,
+	agentNamed,
+	CellName,
+	cellIn,
+	endNamed,
+	NoteName,
+	noteOf,
+	peerNamed,
+	Scope,
+	SectorName,
+	sectorNamed,
+} from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** All of it in scripts. */
@@ -40,11 +52,38 @@ export const cellTools = (held: Held): HarnessTool[] => [
 	}),
 	gridTool(held, {
 		...scripted("change_cell"),
-		description: "Changes a cell's name or goal: only what you give. Its agents are told from their next step.",
-		parameters: obj({ cell: CellName, name: opt(Name), goal: opt(Goal) }),
+		description:
+			"Changes a cell's name, goal, colour (`hue`) or who leads it: only what you give. Its agents are told from their next step.",
+		parameters: obj({
+			cell: CellName,
+			name: opt(Name),
+			goal: opt(Goal),
+			hue: opt(Hue),
+			lead: opt(
+				described(str({ max: 60 }), "The operator that leads it from now on, you or another; empty: nobody."),
+			),
+		}),
 		answers: NOTHING,
-		run: ({ cell, ...change }, { use, desk, ctx }) =>
-			done(use.updateCell({ id: cellIn(desk, cell), ...change }, ctx)),
+		run: ({ cell, lead, ...change }, { use, desk, ctx }) =>
+			done(
+				use.updateCell(
+					{
+						id: cellIn(desk, cell),
+						...change,
+						...(lead === undefined ? {} : { spawner: lead.trim() === "" ? null : agentNamed(desk, lead) }),
+					},
+					ctx,
+				),
+			),
+	}),
+	gridTool(held, {
+		...scripted("dissolve_cell"),
+		description:
+			"Dissolves a cell: its agents stay on the grid, each on a card of its own, and go on with what they do. What they reached as a cell, " +
+			"each other among it, they reach no more.",
+		parameters: obj({ cell: CellName }),
+		answers: NOTHING,
+		run: ({ cell }, { use, desk, ctx }) => done(use.dissolveCell({ id: cellIn(desk, cell) }, ctx)),
 	}),
 	gridTool(held, {
 		...scripted("add_note"),
@@ -73,9 +112,16 @@ export const cellTools = (held: Held): HarnessTool[] => [
 	}),
 	gridTool(held, {
 		...scripted("change_note"),
-		description: "Says which agents see a note, from their next step.",
-		parameters: obj({ note: described(Name, "The note's name."), scope: Scope }),
+		description:
+			"Changes a note's name, which is its document's everywhere, or which agents see it, from their next step: only what you give.",
+		parameters: obj({ note: NoteName, name: opt(Name), scope: opt(Scope) }),
 		answers: NOTHING,
-		run: ({ note, scope }, { use, desk, ctx }) => done(use.setScope({ id: noteOf(desk, note), scope }, ctx)),
+		run: async ({ note, name, scope }, { use, desk, ctx }) => {
+			const id = noteOf(desk, note);
+			if (name !== undefined) {
+				await use.renameNote({ id, name }, ctx);
+			}
+			return scope === undefined ? {} : done(use.setScope({ id, scope }, ctx));
+		},
 	}),
 ];

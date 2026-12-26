@@ -1,17 +1,60 @@
-// What an operator does with work that is under way.
+// What an operator sees of its whole grid, and does with work that is under way.
 
-import { arr, described, obj, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { folded } from "../board/names.ts";
-import { type Desk, Name } from "../shapes.ts";
-import { targetNamed } from "./names.ts";
-import { gridTool, type Held, scripted } from "./on-grid.ts";
+import { Overview, SeenTask } from "../seen.ts";
+import { DaemonRule, type Desk, Name, Words } from "../shapes.ts";
+import { AgentName, agentNamed, targetNamed } from "./names.ts";
+import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** An agent or a cell by its name, the calling one too: that it can't stop itself is the server's to say. */
 const anyNamed = (desk: Desk, name: string): string =>
 	folded(name) === folded(desk.me.name) ? desk.me.id : targetNamed(desk, name);
 
 export const wholeTools = (held: Held): HarnessTool[] => [
+	gridTool(held, {
+		...scripted("overview"),
+		description:
+			"What is on the grid besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes you may open " +
+			"with their `document` ids, and daemons with their `id`s.",
+		parameters: obj({}),
+		answers: Overview,
+		replay: "safe",
+		run: (_args, { use, ctx }) => use.overview({}, ctx),
+	}),
+	gridTool(held, {
+		...scripted("tasks"),
+		description:
+			"The tasks on the grid, anyone's, newest first: who gave which to whom, since when, whether it is `open`, `waiting` (its taker waits " +
+			"for others itself) or how it ended, and the answer. Long details and answers are cut; with `task`, an id, you get that one whole.",
+		parameters: obj({ task: opt(str({ min: 1, max: 80 })) }),
+		answers: arr(SeenTask),
+		replay: "safe",
+		run: ({ task }, { use, ctx }) => use.seeTasks(task === undefined ? {} : { id: task }, ctx),
+	}),
+	gridTool(held, {
+		...scripted("change_daemon"),
+		description:
+			"Changes a daemon, by its `id`: only what you give. `on: false` pauses it, `on: true` has it go on, and `sendNow` sends its prompt " +
+			"once now, on or not, busy or not.",
+		parameters: obj({
+			id: str({ min: 1, max: 80 }),
+			name: opt(Name),
+			prompt: opt(Words),
+			agent: opt(AgentName),
+			rule: opt(described(DaemonRule, "As in `start_daemon`.")),
+			skipBusy: opt(bool()),
+			on: opt(bool()),
+			sendNow: opt(bool()),
+		}),
+		answers: NOTHING,
+		run: async ({ id, agent, sendNow, ...change }, { use, desk, ctx }) => {
+			const to = agent === undefined ? {} : { to: agentNamed(desk, agent) };
+			await use.changeDaemon({ id, ...change, ...to }, ctx);
+			return sendNow === true ? done(use.runDaemon({ id }, ctx)) : {};
+		},
+	}),
 	gridTool(held, {
 		...scripted("stop"),
 		description:

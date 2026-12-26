@@ -193,7 +193,7 @@ function operatorText({ sectors, may }: Desk, space: string): string {
 				? "- Merge a sector into the project's branch."
 				: "- Merging a sector is the person's: you can tell them one is ready.",
 			pushText(may),
-			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster) and what one does now (check), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, stop one you spawned or that is on a task you gave (stop), make notes and say who sees them (add_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again.`,
+			`- In scripts, under \`${space}\` (api("${space}") lists it): see everyone (roster), what one does now (check), and all uplinks, cells, notes, daemons (overview) and tasks (tasks), add and cut uplinks (of agents, cells and notes), change, move and dismiss agents, stop one you spawned or that is on a task you gave (stop), change and dissolve cells, make notes, show ones the project has, and say who sees them (add_note, show_note, change_note), look at the sectors' git state (inspect), give a sector another name (change_sector), commit and close sectors, ${when(may.spawn, "run protocols, ")}set and change daemons, which send an agent or you a prompt by the clock, and save the crew as a protocol (save_protocol) if the person wants it again.`,
 		].join("\n"),
 		`Sectors now:\n${sectors.map(sectorLine).join("\n")}`,
 	].join("\n\n");

@@ -12,6 +12,7 @@ import { protocolCalls } from "./protocols.ts";
 import { sectorCalls } from "./sectors.ts";
 import { gridState } from "./state.ts";
 import { taskCalls } from "./tasks.ts";
+import { wholeCalls } from "./whole.ts";
 
 export function serveGrid(host: PluginHost): void {
 	thingServer(host, GridKind, {
@@ -30,6 +31,7 @@ export function serveGrid(host: PluginHost): void {
 				...sectorCalls(calls),
 				...protocolCalls(calls),
 				...taskCalls(calls),
+				...wholeCalls(calls),
 			};
 		},
 	});
