@@ -11,7 +11,7 @@ import { actorKind } from "../ops/site.ts";
 import { CORE, type Pin } from "../shapes.ts";
 import { edit } from "../store.ts";
 import { sure } from "../sure.ts";
-import { type Calls, type Members, spotOf } from "./calls.ts";
+import { type Calls, type Members, placeOf, spotOf } from "./calls.ts";
 
 export const cellCalls = ({ grid, asked, changed }: Calls) =>
 	({
@@ -28,7 +28,7 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 					spawner: spawner ?? operator?.id ?? null,
 					members,
 					notes: notes ?? [],
-					at: spotOf(at),
+					at: placeOf(at),
 				};
 				const otherwise = sector ?? operator?.sector ?? CORE;
 				await edit(
@@ -52,7 +52,7 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 					text: args.text ?? "",
 					sector: args.sector ?? actor.operator?.sector ?? CORE,
 					scope: args.scope ?? "grid",
-					at: spotOf(args),
+					at: placeOf(args),
 					...sizeOf(args),
 				});
 				return { id, thing };

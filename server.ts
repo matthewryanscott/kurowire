@@ -5,6 +5,7 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
+import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
@@ -16,5 +17,6 @@ export default defineFacet((host) => {
 	serveFormer(host);
 	serveLock(host);
 	serveLibrary(host);
+	serveEyes(host);
 	serveGrid(host);
 });

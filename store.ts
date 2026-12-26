@@ -106,7 +106,7 @@ export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
 		t.json("board", json(BoardV6, { version: 6, migrate: (old, from) => toV6(old, from) })),
 	);
 
-	/** Version 7: a note nobody sized grows with its text. */
+	/** Version 7: a note nobody sized grows with its text, and what an operator arranged can be taken back. */
 	const Boards = evolveTable(BoardsV6, (t) =>
 		t.json("board", json(Board, { version: 7, migrate: (old, from) => sized(toV6(old, from)) })),
 	);

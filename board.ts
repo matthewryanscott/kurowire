@@ -2,23 +2,29 @@
 // who leads whom, what an agent is told of it. All of it is pure, so it is tested without a server.
 
 import { arr, type EpochMs, forbidden, invalid, obj, type Schema, type Static } from "@earendil-works/pi-roam/v1";
-import { Agent, Cell, CORE, Daemon, Link, OPEN_SETTINGS, Pin, Sector, Settings } from "./shapes.ts";
+import { Agent, Arranged, Cell, CORE, Daemon, Link, OPEN_SETTINGS, Pin, Sector, Settings } from "./shapes.ts";
 
+const partsOf = <C, S, P>(cell: Schema<C>, settings: Schema<S>, pin: Schema<P>) => ({
+	agents: arr(Agent),
+	pins: arr(pin),
+	cells: arr(cell),
+	sectors: arr(Sector),
+	links: arr(Link),
+	/** Pairs a person took a link off: an operator doesn't put it back. */
+	severed: arr(Link),
+	daemons: arr(Daemon),
+	settings,
+});
+/** A grid as stored before operators arranged one. */
 export const boardSchema = <C, S, P>(cell: Schema<C>, settings: Schema<S>, pin: Schema<P>) =>
-	obj({
-		agents: arr(Agent),
-		pins: arr(pin),
-		cells: arr(cell),
-		sectors: arr(Sector),
-		links: arr(Link),
-		/** Pairs a person took a link off: an operator doesn't put it back. */
-		severed: arr(Link),
-		daemons: arr(Daemon),
-		settings,
-	});
+	obj(partsOf(cell, settings, pin));
 
 /** A grid as stored. Which notes are global isn't said here but in the one list there is of them (`store.ts`). */
-export const Board = boardSchema(Cell, Settings, Pin);
+export const Board = obj({
+	...partsOf(Cell, Settings, Pin),
+	/** What operators arranged last, the newest at the end. */
+	arranged: arr(Arranged),
+});
 export type Board = Static<typeof Board>;
 
 export const emptyBoard = (at: EpochMs): Board => ({
@@ -44,6 +50,7 @@ export const emptyBoard = (at: EpochMs): Board => ({
 	severed: [],
 	daemons: [],
 	settings: OPEN_SETTINGS,
+	arranged: [],
 });
 
 export const sameLink = (link: Link, a: string, b: string) =>

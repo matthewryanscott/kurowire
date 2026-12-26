@@ -189,6 +189,7 @@ function operatorText({ sectors, may }: Desk, space: string): string {
 				: "- Adding agents is the person's here: if you want another, tell them whom and what for.",
 			`- Open sectors with ${TOOLS.openSector}: each is a grid of its own in this project, ${may.spawn ? "to spawn agents in or move them to" : "to move agents to"}. It can have a git worktree, a branch in a folder of its own, which keeps apart what would get in each other's way: features built at the same time, two attempts at one problem, a risky change. Or it shares the project's folder.`,
 			"- Make cells (make_cell in scripts): agents in one all reach each other, and you can give a cell a goal, notes, and a task as a whole. An operator leads a cell from outside it.",
+			"- Arrange what stands on the grid (in scripts): read where everything is (layout) and put it elsewhere, by names or by numbers (place, line_up, tidy). A person can take that back. And know what the person sees now (views), and show them something (show).",
 			may.merge
 				? "- Merge a sector into the project's branch."
 				: "- Merging a sector is the person's: you can tell them one is ready.",

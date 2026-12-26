@@ -10,12 +10,15 @@ import {
 } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { runAsServer } from "../as-server.ts";
+import type { Place } from "../board/arranging.ts";
 import type { Board } from "../board.ts";
 import { type GridKind, LibraryKind } from "../contract.ts";
 import { type Actor, actorKind, type Site } from "../ops/site.ts";
 import type { Root } from "../root.ts";
+import type { Beside } from "../shapes.ts";
 import { boardOf, edit } from "../store.ts";
 import { actorOf } from "./callers.ts";
+import { Eyes } from "./eyes.ts";
 import { Library } from "./library.ts";
 
 type Contract = typeof GridKind.contract;
@@ -23,12 +26,17 @@ type Contract = typeof GridKind.contract;
 export type Members = ReturnType<ThingImplementation<Contract, never>["implement"]>;
 export type Served = ThingImplementArgs<Contract>;
 
+type EyesRef = ReturnType<typeof eyesOf>;
+const eyesOf = (self: Served["self"], grid: ThingId) => self.get(Eyes, { grid });
+
 export interface Calls {
 	readonly grid: ThingId;
 	readonly caller: Caller;
 	/** Where the caller holds the grid. */
 	readonly workspace: WorkspaceId;
 	readonly library: Library;
+	/** The pages that have the grid open. */
+	readonly eyes: EyesRef;
 	/** Does `fn` as the server, on the grid as it is now, whoever calls. */
 	readonly onGrid: <T>(ctx: Root, fn: (site: Site, board: Board) => Promise<T>) => Promise<T>;
 	/** The same, once the caller may change the grid: any person here, or an operator. */
@@ -57,6 +65,7 @@ export function callsOf({ thing: grid, workspace, caller, self }: Served): Calls
 		caller,
 		workspace,
 		library: new Library(() => library.value),
+		eyes: eyesOf(self, grid),
 		onGrid,
 		asked,
 		changed: (ctx, change) =>
@@ -67,6 +76,12 @@ export function callsOf({ thing: grid, workspace, caller, self }: Served): Calls
 	};
 }
 
-/** A place somebody chose; `undefined`: nobody did. */
-export const spotOf = ({ x, y }: { readonly x?: number | undefined; readonly y?: number | undefined }) =>
-	x === undefined || y === undefined ? undefined : { x, y };
+interface Chosen {
+	readonly x?: number | undefined;
+	readonly y?: number | undefined;
+}
+/** A spot somebody chose; `undefined`: nobody did. */
+export const spotOf = ({ x, y }: Chosen) => (x === undefined || y === undefined ? undefined : { x, y });
+/** The same, or beside something. */
+export const placeOf = ({ beside, ...at }: Chosen & { readonly beside?: Beside | undefined }): Place | undefined =>
+	beside ?? spotOf(at);

@@ -27,6 +27,10 @@ import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import {
 	Agent,
+	Arranged,
+	Arrangement,
+	Asked,
+	Beside,
 	Brief,
 	Cell,
 	Coordinate,
@@ -40,6 +44,7 @@ import {
 	Hue,
 	Id,
 	Link,
+	Look,
 	ModelWish,
 	Name,
 	NoteScope,
@@ -50,6 +55,8 @@ import {
 	Role,
 	Sector,
 	Settings,
+	ShowWish,
+	Standing,
 	Task,
 	Traffic,
 	Words,
@@ -68,6 +75,9 @@ const NewAgent = {
 	/** Where its card goes; left out: a free spot. */
 	x: opt(Coordinate),
 	y: opt(Coordinate),
+	beside: opt(Beside),
+	w: opt(Extent),
+	h: opt(Extent),
 	linkTo: opt(arr(str(), { max: 200 })),
 };
 
@@ -89,8 +99,14 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		settings: Settings,
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** What operators arranged last: a person can take it back. */
+		arranged: arr(Arranged),
 		/** The calling agent's own; `null` for one that isn't on the grid. */
 		desk: union([Desk, nul()]),
+	},
+	events: {
+		/** An operator asks what the page shows, or that it show something. */
+		asked: Asked,
 	},
 	methods: {
 		// What a person does, and an operator: the server checks which.
@@ -131,6 +147,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				sector: opt(Id),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
 			}),
 			obj({ id: Id }),
 		),
@@ -148,6 +165,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				scope: opt(NoteScope),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				beside: opt(Beside),
 				/** Left out: as large as its text needs, and larger as agents write more in it. */
 				w: opt(Extent),
 				h: opt(Extent),
@@ -261,6 +279,15 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				hourly: opt(int({ min: 0, max: 100_000 })),
 			}),
 		),
+		/** What a page shows, once an operator asked for it (`asked`). */
+		seen: method(obj({ asked: Id, look: Look })),
+		// An operator's alone.
+		/** All that stands in a sector. */
+		standing: method(obj({ sector: Id }), arr(Standing)),
+		/** Puts things in their places, for a person to take back; then what it was about, and `all` that stands there. */
+		arrange: method(Arrangement, obj({ sector: Id, ids: arr(str()), all: arr(Standing) })),
+		/** What the people see who have the grid open; with `show`, once it moved their view there or offered to. */
+		look: method(obj({ show: opt(ShowWish) }), arr(Look)),
 		// An agent's alone.
 		/** Starts an empty grid from a protocol or a plan of the agent's own, for an agent that may make sessions in its project itself. */
 		begin: method(
@@ -309,7 +336,10 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"settings",
 				"tasks",
 				"traffic",
+				"arranged",
 				"inspect",
+				"asked",
+				"seen",
 			],
 			atLeast: viewer,
 		},
@@ -324,6 +354,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"assign",
 				"report",
 				"check",
+				"standing",
+				"arrange",
+				"look",
 				"protocols",
 				"inspect",
 				"addAgent",

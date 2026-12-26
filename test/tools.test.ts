@@ -17,6 +17,7 @@ import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
 import { assign, call, kurowireServer, run, script, type World, world } from "./kit.ts";
 import { named } from "./lists.ts";
+import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
 import type { GitState, Link } from "../shapes.ts";
 
@@ -31,33 +32,7 @@ beforeEach(async () => {
 afterEach(() => w?.close());
 after(() => server?.close());
 
-/**
- * What an agent does, a step at a time: each time it is asked, it runs what stands in `step.js` with `grid.<verb>` for the
- * grid's tools, and leaves what came of it in `out.json`. One script for all steps: a test model given another one goes
- * on with neither.
- */
-const STEPS = Array.from({ length: 12 }, (_, n) => [
-	script(`
-		const grid = new Proxy({}, { get: (_, verb) => (args = {}) => tools["pasevin__kurowire__grid__" + verb](args) });
-		const why = (error) => ({ refused: String(error?.message ?? error) });
-		const { output } = await tools.bash({ command: "cat step.js" });
-		const step = new (async () => undefined).constructor("tools", "grid", "why", output);
-		const out = await step(tools, grid, why).catch(why);
-		await tools.bash({ command: "cat > out.json <<'END'\\n" + JSON.stringify(out ?? null) + "\\nEND" });`),
-	`Step ${n + 1} is done.`,
-]).flat();
-const steps = new Map<string, number>();
-/** Has agent `id`, made with `STEPS`, do `body`; what it returned. */
-async function runs<T>(id: SessionId, body: string): Promise<T> {
-	const step = (steps.get(id) ?? 0) + 1;
-	steps.set(id, step);
-	await writeFile(join(w.folder, "step.js"), body);
-	await w.tell(id, "Go on");
-	await w.heard(id, new RegExp(`Step ${step} is done`, "u"));
-	return JSON.parse(await readFile(join(w.folder, "out.json"), "utf8")) as T;
-}
-/** Why agent `id` is refused `body`, which it isn't allowed to do. */
-const refusal = async (id: SessionId, body: string) => (await runs<{ refused: string }>(id, body)).refused;
+const { runs, refusal, asAgent } = stepsIn(() => w);
 const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: "Operator", operator: true });
 /** Whether an uplink joins `a` and `b`, whichever way round it was drawn. */
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
@@ -172,6 +147,89 @@ describe("an operator's tools", () => {
 				[500, 260, false],
 			],
 		);
+	});
+
+	it("read where all stands and put it elsewhere: layout, place, line_up, tidy; and add what goes beside something", async () => {
+		const id = await boss();
+		await w.add("Ann", ["ok"], { x: 2000, y: 40 });
+		const bob = await w.add("Bob", ["ok"], { x: 2100, y: 40 });
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Web", members: [bob], x: 5000, y: 0 }, ctx));
+		interface Item {
+			readonly name: string;
+			readonly kind: string;
+			readonly x: number;
+			readonly y: number;
+			readonly width: number;
+			readonly height: number;
+			readonly agents: readonly string[];
+		}
+		type Layout = Readonly<Record<"items", readonly Item[]> & Record<"overlaps", readonly string[][]>>;
+		const layout = await runs<Layout & { sector: string; bounds: { width: number } }>(id, "return grid.layout();");
+		assert.deepEqual(
+			layout.items.map(({ name, kind, x, agents }) => [name, kind, x, agents]),
+			[
+				["Boss", "agent", 0, []],
+				["Ann", "agent", 2000, []],
+				["Web", "cell", 5000, ["Bob"]],
+			],
+		);
+		assert.deepEqual([layout.sector, layout.overlaps, layout.bounds.width], ["Core", [], 5340]);
+		const put = await runs<Layout>(
+			id,
+			`return grid.place({ items: [{ name: "ann", at: { beside: "Boss", side: "right" }, width: 500 }, { name: "Web", at: { x: 40, y: 60 } }] });`,
+		);
+		assert.deepEqual(
+			put.items.map(({ name, x, width }) => [name, x, width]),
+			[
+				["Ann", 520, 500],
+				["Web", 40, 340],
+			],
+		);
+		assert.deepEqual(put.overlaps, [["Boss", "Web"]], "it isn't told what it laid over what");
+		// What is added goes where it is said, too.
+		await runs(
+			id,
+			`await grid.add_note({ name: "Plan", at: { beside: "Ann", side: "below" }, width: 400 }); await grid.make_cell({ name: "Later", at: { x: 0, y: 3000 } }); await tools.spawn_agent({ name: "Cy", role: "Tester", at: { beside: "Plan", side: "right", gap: 40 }, height: 600 });`,
+		);
+		const ann = await w.agent("Ann");
+		const plan = named(await w.settled("pins"), "Plan");
+		assert.deepEqual([plan.x, plan.y, plan.w], [ann.x, ann.y + ann.h + 60, 400]);
+		const cy = await w.agent("Cy");
+		assert.deepEqual([cy.x, cy.y, cy.h], [plan.x + 440, plan.y, 600]);
+		assert.equal(named(await w.settled("cells"), "Later").y, 3000);
+		const line = await runs<Layout>(
+			id,
+			`return grid.line_up({ names: ["Ann", "Plan", "Cy"], as: "row", x: 0, y: 5000 });`,
+		);
+		assert.deepEqual(
+			line.items.map((each) => each.y),
+			[5000, 5000, 5000],
+		);
+		assert.deepEqual((await runs<Layout>(id, "return grid.tidy();")).overlaps, []);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Bob", at: { x: 1, y: 1 } }] });`),
+			/row of/u,
+		);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Ann", at: { x: 1 } }] });`),
+			/both x and y/u,
+		);
+		assert.match(await refusal(id, `return grid.place({ items: [{ name: "Zed" }] });`), /no agent named Zed/u);
+		// All of it is one step for a person to take back, back to where it stood at first.
+		const [step, ...more] = await w.settled("arranged");
+		assert.deepEqual([step?.by, more.length], ["Boss", 0]);
+		assert.deepEqual(
+			step?.from.filter((each) => each.id === ann.id).map((each) => [each.x, each.y, each.w]),
+			[[2000, 40, 420]],
+		);
+	});
+
+	it("see what people look at, and are told when nobody does: views, show", async () => {
+		const id = await boss();
+		await w.add("Ann", ["ok"]);
+		assert.deepEqual(await runs(id, "return grid.views();"), []);
+		assert.deepEqual(await runs(id, `return grid.show({ names: ["Ann"], zoom: 1 });`), []);
+		assert.match(await refusal(id, `return grid.show({ sector: "Nowhere" });`), /no sector named Nowhere/u);
 	});
 
 	it("change, move and dismiss agents: change_agent, move_agent, dismiss", async () => {
@@ -415,6 +473,13 @@ describe("the guardrails hold", () => {
 			(await runs<string[]>(plain, has)).map((name) => name.split("__").at(-1)),
 			["begin", "make", "rename"],
 		);
+		// Nor past its tools.
+		await asAgent(plain, async (use, ctx) => {
+			const only = /only an operator does this/u;
+			await assert.rejects(use.standing({ sector: "core" }, ctx), only);
+			await assert.rejects(use.arrange({ kind: "tidy", sector: "core" }, ctx), only);
+			await assert.rejects(use.look({}, ctx), only);
+		});
 		await w.as(({ edit }, ctx) => edit.addAgent({ name: "Other" }, ctx));
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [plain], archive: false }, ctx));
 		await w.tell(plain, "Try");

@@ -101,6 +101,11 @@ export const overlap = (a: Box, b: Box) =>
 	Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
 	Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
+/** How much of a card has to be seen, or how much of the view it has to fill, to be what one looks at. */
+const HALF = 0.5;
+export const isLookedAt = (box: Box, view: Box): boolean =>
+	overlap(box, view) >= HALF * Math.min(box.w * box.h, view.w * view.h);
+
 /** Whether all of `box` is within `view`. */
 export const isWithin = (box: Box, view: Box) =>
 	box.x >= view.x && box.y >= view.y && box.x + box.w <= view.x + view.w && box.y + box.h <= view.y + view.h;

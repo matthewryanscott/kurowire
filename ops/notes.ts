@@ -15,6 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { type Place, spotAt } from "../board/arranging.ts";
 import { withLink, without } from "../board/changes.ts";
 import { noteSize } from "../board/note-size.ts";
 import { freeSpot, roomToGrow, type Size } from "../board/spots.ts";
@@ -32,7 +33,7 @@ interface NewNote {
 	readonly text: string;
 	readonly sector: string;
 	readonly scope: NoteScope;
-	readonly at: { readonly x: number; readonly y: number } | undefined;
+	readonly at: Place | undefined;
 	readonly size: Size;
 	/** Whether it gets larger as agents write more in it. */
 	readonly grows: boolean;
@@ -85,7 +86,10 @@ export async function showNote(
 				return now;
 			}
 			const near = actor.operator === null ? undefined : agentOf(now, actor.operator.id);
-			const spot = at ?? freeSpot(now, sector, size, near?.sector === sector ? near : undefined);
+			const spot =
+				at === undefined
+					? freeSpot(now, sector, size, near?.sector === sector ? near : undefined)
+					: spotAt(now, sector, size, at);
 			const pin: Pin = { id, thing, kind: DocumentKind.name, name, sector, scope, grows, ...spot, ...size };
 			const added = { ...now, pins: [...now.pins, pin] };
 			return actor.operator === null ? added : withLink(added, id, actor.operator.id, "operator");

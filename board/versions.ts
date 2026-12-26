@@ -78,6 +78,7 @@ export const locked = (old: Static<typeof BoardV5>): Static<typeof BoardV6> => (
 export const sized = (old: Static<typeof BoardV6>): Board => ({
 	...old,
 	pins: old.pins.map((pin) => ({ ...pin, grows: false })),
+	arranged: [],
 });
 
 /** A grid stored while cells were frames around cards: each a card now where its frame was, its operators beside it. */
@@ -87,6 +88,7 @@ export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Sta
 		...old,
 		pins: old.pins.map((pin) => ({ ...pin, scope: "linked", grows: false })),
 		settings: OPEN_SETTINGS,
+		arranged: [],
 		agents: old.agents.map((agent) => (agent.operator ? { ...agent, cell: null } : agent)),
 		cells: [],
 	};
@@ -105,7 +107,8 @@ export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Sta
 			board = withLink(board, agent.id, agent.cell, "person");
 		}
 	}
-	return { ...board, pins: old.pins, settings: old.settings };
+	const { arranged: _none, ...parts } = board;
+	return { ...parts, pins: old.pins, settings: old.settings };
 }
 
 /** Where the frame of `cell` began: around its cards, or where it stood when nobody was in it. */

@@ -3,6 +3,7 @@
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Extent, Goal, Hue, Name } from "../shapes.ts";
+import { At, placeOf, sizeOf } from "./arranging.ts";
 import { AgentName, CellName, cellIn, endNamed, noteOf, peerNamed, Scope, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
@@ -21,9 +22,10 @@ export const cellTools = (held: Held): HarnessTool[] => [
 			notes: opt(arr(described(Name, "A note's name."), { max: 100 })),
 			sector: opt(SectorName),
 			hue: opt(Hue),
+			at: At,
 		}),
 		answers: NOTHING,
-		run: ({ name, members, goal, notes, sector, hue }, { use, desk, ctx }) =>
+		run: ({ name, members, goal, notes, sector, hue, at }, { use, desk, ctx }) =>
 			done(
 				use.makeCell(
 					{
@@ -33,6 +35,7 @@ export const cellTools = (held: Held): HarnessTool[] => [
 						...(notes === undefined ? {} : { notes: notes.map((each) => endNamed(desk, each)) }),
 						...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
 						...(hue === undefined ? {} : { hue }),
+						...placeOf(desk, at),
 					},
 					ctx,
 				),
@@ -56,6 +59,7 @@ export const cellTools = (held: Held): HarnessTool[] => [
 			text: opt(str({ max: 200_000 })),
 			scope: opt(Scope),
 			sector: opt(SectorName),
+			at: At,
 			width: opt(
 				described(Extent, "In the grid's units; left out: as its text needs. An agent's card is 420 wide."),
 			),
@@ -64,15 +68,15 @@ export const cellTools = (held: Held): HarnessTool[] => [
 			),
 		}),
 		answers: obj({ document: str() }),
-		run: async ({ name, text, scope, sector, width, height }, { use, desk, ctx }) => {
+		run: async ({ name, text, scope, sector, at, width, height }, { use, desk, ctx }) => {
 			const { thing } = await use.addNote(
 				{
 					name,
 					...(text === undefined ? {} : { text }),
 					...(scope === undefined ? {} : { scope }),
 					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
-					...(width === undefined ? {} : { w: width }),
-					...(height === undefined ? {} : { h: height }),
+					...placeOf(desk, at),
+					...sizeOf({ width, height }),
 				},
 				ctx,
 			);

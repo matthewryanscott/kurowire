@@ -3,6 +3,7 @@
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import type { Desk } from "../shapes.ts";
+import { arrangingTools, viewTools } from "./arranging.ts";
 import { cellTools } from "./cells.ts";
 import { crewTools, spawnTool } from "./crew.ts";
 import { type Held, scripted } from "./on-grid.ts";
@@ -18,6 +19,8 @@ export function operatorTools(held: Held, may: Desk["may"]): HarnessTool[] {
 		openSectorTool(held),
 		...crewTools(held),
 		...cellTools(held),
+		...arrangingTools(held),
+		...viewTools(held),
 		...sectorTools(held),
 		...(may.merge ? [mergeTool(held)] : []),
 		...protocolTools(held),

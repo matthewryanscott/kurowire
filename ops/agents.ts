@@ -20,6 +20,7 @@ import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-
 import { MANAGE, type ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { type Place, spotAt } from "../board/arranging.ts";
 import { checkInCell, movedTo, withLink, without } from "../board/changes.ts";
 import { checkName, freeName } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
@@ -41,7 +42,7 @@ export interface NewAgent {
 	readonly sector: string;
 	readonly cell: string | null;
 	readonly model: ModelChoice | undefined;
-	readonly at: { readonly x: number; readonly y: number } | undefined;
+	readonly at: Place | undefined;
 	readonly size: { readonly w: number; readonly h: number };
 	readonly linkTo: readonly string[];
 }
@@ -132,10 +133,11 @@ function spotFor(now: Board, { at, cell, linkTo, sector, size }: NewAgent, spawn
 	if (inside !== undefined) {
 		return { x: inside.x, y: inside.y };
 	}
+	if (at !== undefined) {
+		return spotAt(now, sector, size, at);
+	}
 	const near = agentOf(now, spawner?.id ?? linkTo[0] ?? "");
-	return (
-		at ?? (near?.sector === sector && near.cell === null ? crewSpot(now, near, size) : freeSpot(now, sector, size))
-	);
+	return near?.sector === sector && near.cell === null ? crewSpot(now, near, size) : freeSpot(now, sector, size);
 }
 
 /**

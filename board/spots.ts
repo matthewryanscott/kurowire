@@ -3,7 +3,7 @@
 import { type Board, membersOf, type OnGrid } from "../board.ts";
 import { onUnit, UNIT } from "../geometry.ts";
 import { highest } from "../lists.ts";
-import type { Cell, Pin } from "../shapes.ts";
+import type { Beside, Cell, Pin } from "../shapes.ts";
 
 export const CARD = { w: 420, h: 520 };
 
@@ -93,6 +93,39 @@ export function freeSpot(board: Board, sector: string, size: Size, near?: Box): 
 			}
 		}
 	}
+}
+
+/** How many places along a side are tried before one further out, the nearest first, and how far out it goes. */
+const ALONG = [0, 1, -1, 2, -2];
+const OUT = 20;
+/** Room left between two that stand side by side, and one above the other. */
+const BESIDE = { x: GAP, y: 60 };
+
+/** A free spot of `size` on one side of `other`, level with it if there is room; `undefined`: that side is full. */
+export function spotBeside(
+	boxes: readonly Box[],
+	other: Box,
+	size: Size,
+	{ side, gap }: Pick<Beside, "side" | "gap">,
+): Spot | undefined {
+	const isSideways = side === "right" || side === "left";
+	const room = gap ?? (isSideways ? BESIDE.x : BESIDE.y);
+	const [step, aside] = isSideways ? [size.w + room, size.h + BESIDE.y] : [size.h + room, size.w + BESIDE.x];
+	for (let out = 0; out < OUT; out++) {
+		const from = {
+			right: other.x + other.w + room + out * step,
+			left: other.x - size.w - room - out * step,
+			below: other.y + other.h + room + out * step,
+			above: other.y - size.h - room - out * step,
+		}[side];
+		for (const along of ALONG) {
+			const spot = isSideways ? { x: from, y: other.y + along * aside } : { x: other.x + along * aside, y: from };
+			if (isClear(boxes, size, spot, Math.min(room, UNIT))) {
+				return spot;
+			}
+		}
+	}
+	return undefined;
 }
 
 /** How many rings of cards a crew may have around its operator before the next goes anywhere there is room. */
