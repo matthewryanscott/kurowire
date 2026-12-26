@@ -2,10 +2,11 @@
 // folders in the sidebar.
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { command, LanIcon, MenuBookIcon, Recommended, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { command, LanIcon, MenuBookIcon, pageHold, Recommended, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { COMMANDS } from "./commands.ts";
 import { GridKind, GridView, LibraryKind, LibraryView } from "./contract.ts";
+import { PutOnAsked } from "./dialogs/put-on.tsx";
 import { GRID_READ, GridScreen } from "./grid-view.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
 import { messages } from "./messages.ts";
@@ -43,6 +44,7 @@ export default defineFacet((_host, self) => {
 	for (const each of Object.values(COMMANDS)) {
 		command(self, each);
 	}
+	pageHold(self, PutOnAsked);
 	self.contribute(Recommended, [{ place: Project, kinds: [GridKind] }]);
 	self.contribute(CodingRailRows, RAIL_ROWS);
 	self.contribute(CodingRailSections, RAIL_SECTIONS);

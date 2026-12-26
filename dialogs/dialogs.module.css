@@ -253,6 +253,10 @@
 .explained p {
 	margin: 0;
 }
+.path {
+	font: var(--semantic-typography-code-secondary);
+	overflow-wrap: anywhere;
+}
 .toggle {
 	display: flex;
 	align-items: center;
