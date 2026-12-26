@@ -41,7 +41,7 @@ import {
 	scoped,
 	sized,
 } from "./board/versions.ts";
-import { agentOf, Board, emptyBoard } from "./board.ts";
+import { agentOf, Board, BoardV7, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import { Task, Traffic } from "./shapes.ts";
@@ -57,7 +57,7 @@ const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, b
 export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
-const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6 };
+const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6, arranged: 7 };
 
 /** A board as version 4 had it. A row is brought there from whichever version it was written in, in one step. */
 function toV4(old: unknown, from: number): Static<typeof BoardV4> {
@@ -70,6 +70,8 @@ const toV5 = (old: unknown, from: number): Static<typeof BoardV5> =>
 	from === WITH.scopes ? (old as Static<typeof BoardV5>) : scoped(toV4(old, from));
 const toV6 = (old: unknown, from: number): Static<typeof BoardV6> =>
 	from === WITH.locks ? (old as Static<typeof BoardV6>) : locked(toV5(old, from));
+const toV7 = (old: unknown, from: number): Static<typeof BoardV7> =>
+	from === WITH.arranged ? (old as Static<typeof BoardV7>) : sized(toV6(old, from));
 
 /** The tables under the name of plugin `by`: this one's, or the one's it was before (`former.ts`). */
 export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
@@ -115,8 +117,13 @@ export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
 	);
 
 	/** Version 7: a note nobody sized grows with its text, and what an operator arranged can be taken back. */
-	const Boards = evolveTable(BoardsV6, (t) =>
-		t.json("board", json(Board, { version: 7, migrate: (old, from) => sized(toV6(old, from)) })),
+	const BoardsV7 = evolveTable(BoardsV6, (t) =>
+		t.json("board", json(BoardV7, { version: 7, migrate: (old, from) => toV7(old, from) })),
+	);
+
+	/** Version 8: a sector's report can be over. None that was stored before says so. */
+	const Boards = evolveTable(BoardsV7, (t) =>
+		t.json("board", json(Board, { version: 8, migrate: (old, from) => toV7(old, from) })),
 	);
 
 	/** `live`: open, or ended with its answer not brought back yet. */

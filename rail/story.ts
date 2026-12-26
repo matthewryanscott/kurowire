@@ -1,6 +1,6 @@
 // What goes on in a sector, told from what its agents do now. What one of them last reported is true for as long as the
-// work it was said of goes on, or nobody has begun anything since; after that it is only what was said last. When a run
-// began isn't written down anywhere: what is known is when each agent was last asked or answered, and its tasks. Pure.
+// work it was said of goes on, or nobody has begun anything since; after that it is only what was said last. Of others than
+// who said it, what is known is when each was last asked or answered. Pure.
 
 import type { Doing } from "../kurowire.ts";
 import type { Report, Task } from "../shapes.ts";
@@ -69,23 +69,18 @@ function needWords(needs: readonly Doer[]): string {
 		: `${one.name} ${one.tone === "failed" ? "failed" : "needs you"}`;
 }
 
-function isTrue({ state, by, at }: Report, doers: readonly Doer[], tasks: readonly Given[]): boolean {
+function isTrue({ state, by, at, over }: Report, doers: readonly Doer[], tasks: readonly Given[]): boolean {
 	const author = doers.find(({ name }) => name === by);
-	const atItStill = author !== undefined && isAtItStill(author, at, tasks);
-	if (state === "working") {
-		return atItStill && ["working", "waiting"].includes(author.tone);
-	}
-	// Others at work beside it don't end what one needs: that one goes on, or somebody reports anew.
-	if (author !== undefined && hasGoneOn(author, atItStill, at, tasks)) {
+	if (over === true) {
 		return false;
 	}
-	// Nothing is ready, or done, while somebody is at it, or once somebody else was.
+	if (state === "working") {
+		return author !== undefined && ["working", "waiting"].includes(author.tone) && isAtItStill(author, at, tasks);
+	}
+	// Others at work beside it don't end what one needs, but nothing is ready, or done, while somebody is at it, or once
+	// somebody else was. Who said so says itself that it goes on (`going-on.ts`).
 	return state === "blocked" || !doers.some((one) => one.tone === "working" || (one !== author && wasAsked(one, at)));
 }
-
-/** Whether who reported at `at` has begun anything since. Its next answer says nothing: that ends the run it said so in. */
-const hasGoneOn = ({ id, tone, answeredAt }: Doer, atItStill: boolean, at: number, tasks: readonly Given[]) =>
-	(tone === "working" && !atItStill) || tasks.some((task) => task.to === id && task.at > at && task.at <= answeredAt);
 
 /** Whether `agent` was at anything since `at`: it answered, or its run was cut short. */
 const wasAsked = ({ tone, askedAt, answeredAt }: Doer, at: number) =>

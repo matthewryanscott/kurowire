@@ -6,6 +6,7 @@
 import {
 	arr,
 	bool,
+	EpochMs,
 	editor,
 	int,
 	KindName,
@@ -372,6 +373,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		report: method(
 			obj({ text: str({ min: 1, max: 160 }), state: ReportState, progress: opt(num({ min: 0, max: 1 })) }),
 		),
+		/** Says that the caller has begun something else since it reported at `at`. */
+		goOn: method(obj({ at: EpochMs })),
 		/** What an agent it reaches does now, and its newest answer. */
 		check: method(
 			obj({ id: SessionId }),
@@ -448,6 +451,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"message",
 				"assign",
 				"report",
+				"goOn",
 				"check",
 				"standing",
 				"arrange",

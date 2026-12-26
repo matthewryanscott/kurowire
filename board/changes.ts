@@ -264,6 +264,17 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 	};
 }
 
+/** `board` once agent `id` has begun something else since it reported at `at`; the same one where it said more since. */
+export function withOver(board: Board, id: string, at: number): Board {
+	const name = agentOf(board, id)?.name;
+	const sectors = board.sectors.map((sector) =>
+		sector.report?.by === name && sector.report?.at === at
+			? { ...sector, report: { ...sector.report, over: true } }
+			: sector,
+	);
+	return { ...board, sectors };
+}
+
 /** Reports are signed by name: those of agent `from` go on under its new one. */
 export const signedAnew = (sectors: readonly Sector[], from: string, by: string): Sector[] =>
 	sectors.map((sector) =>
