@@ -720,7 +720,24 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("i");
 			await h.there('[data-kurowire-task="Long job"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
-			await h.click(text("[data-kurowire-activity-panel] button", "Take back"));
+			const takeBack = text("[data-kurowire-activity-panel] button", "Take back");
+			// Every way out leaves the task as it is: Enter too, which stands on Cancel.
+			for (const key of ["Escape", "Enter"]) {
+				await h.click(takeBack);
+				await h.says(dialog("takeBack"), "Ann gave this task to Bob");
+				await h.says(dialog("takeBack"), "What Bob changed so far stays as it is");
+				await h.key(key);
+				await h.gone(dialog("takeBack"));
+			}
+			assert.deepEqual(
+				(await w.settled("tasks")).map(({ state }) => state),
+				["open"],
+			);
+			await h.click(takeBack);
+			await h.there(dialog("takeBack"));
+			await h.shot("take-back");
+			await h.click(submit("takeBack"));
+			await h.gone(dialog("takeBack"));
 			await w.settled("tasks", ([task]) => task?.state === "cancelled");
 			await h.gone("[data-kurowire-flow]");
 			await h.says(card("Ann"), "Never mind.");

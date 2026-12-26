@@ -13,6 +13,7 @@ import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { ProtocolsDialog } from "./dialogs/protocols.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { SettingsDialog } from "./dialogs/settings.tsx";
+import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { Protocol, Role } from "./shapes.ts";
@@ -57,6 +58,8 @@ export function Dialogs({
 			return <MergeDialog onClose={onClose} sector={dialog.sector} />;
 		case "close":
 			return <CloseDialog onClose={onClose} sector={dialog.sector} />;
+		case "takeBack":
+			return <TakeBackDialog onClose={onClose} task={dialog.task} />;
 		case "protocols":
 			return (
 				<ProtocolsDialog

@@ -50,6 +50,7 @@ export type Dialog =
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
+	| { readonly kind: "takeBack"; readonly task: Task }
 	| { readonly kind: "protocols"; readonly saving?: boolean }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	| { readonly kind: "settings" }

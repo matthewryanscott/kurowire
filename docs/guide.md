@@ -75,6 +75,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   Ctrl/⌘ and scroll, or pinch, to zoom.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
+- **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
+  work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
+  what it changed stays. Whoever gave the task is told too. There is no undo.
 
 | Keys | |
 | --- | --- |
