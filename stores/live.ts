@@ -19,6 +19,8 @@ export class LiveStore extends Signal {
 	/** What is loaded, the one shown last first. */
 	#loaded: readonly string[] = [];
 	#shown: ReadonlySet<string> = new Set();
+	/** One that somebody waits for: it comes first, though the view moves. */
+	#hurried: string | undefined;
 	#frame = 0;
 	readonly #busy: () => boolean;
 
@@ -39,6 +41,12 @@ export class LiveStore extends Signal {
 				this.tell();
 			}
 		}
+		this.#go();
+	}
+
+	/** Draws conversation `id` next, once it can be read: somebody is about to write in it. */
+	hurry(id: string): void {
+		this.#hurried = id;
 		this.#go();
 	}
 
@@ -79,14 +87,16 @@ export class LiveStore extends Signal {
 		if (waiting.length === 0 && idle.length <= KEPT_MAX) {
 			return;
 		}
-		if (!this.#busy()) {
+		const hurried = waiting.find((id) => id === this.#hurried);
+		if (hurried !== undefined || !this.#busy()) {
 			// Those loaded already first: they are there at once.
-			const next = waiting.find((id) => this.#loaded.includes(id)) ?? waiting[0];
+			const next = hurried ?? waiting.find((id) => this.#loaded.includes(id)) ?? waiting[0];
 			if (next === undefined) {
 				this.#loaded = this.#loaded.filter((id) => id !== idle.at(-1));
 			} else {
 				this.#loaded = [next, ...this.#loaded.filter((id) => id !== next)];
 				this.#shown = new Set([...this.#shown, next]);
+				this.#hurried = undefined;
 			}
 			this.tell();
 		}

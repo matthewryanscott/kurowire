@@ -143,6 +143,8 @@ export interface Acts {
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
+	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
+	readonly pressUndrawn: (id: string, event: PointerEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */

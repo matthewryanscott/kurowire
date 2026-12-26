@@ -13,6 +13,7 @@ import type { Read } from "../kurowire.ts";
 import type { Asked, Look, Show } from "../shapes.ts";
 import { guided } from "../stores/framing.ts";
 import { hasDraft, useWriting, writes } from "../writing.ts";
+import { putCaret } from "./caret.ts";
 import { caretIn, useKeptCard } from "./kept-card.ts";
 import { afterDrawing } from "./layout.ts";
 import type { Scene } from "./scene.ts";
@@ -170,7 +171,7 @@ function useMoves(scene: Scene, touched: RefObject<Touched>, { view, sector, foc
 			readCell(cell, id);
 		}
 		setKept(cell ?? id);
-		view.putCaret(id);
+		putCaret(scene, id);
 	};
 	const move = (show: Show, by: string) => {
 		const { before: last, focused: large } = latest.current;

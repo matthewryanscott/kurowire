@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { isLookedAt } from "../geometry.ts";
 import { writes } from "../writing.ts";
+import { isCaretAwaited } from "./caret.ts";
 import type { Scene } from "./scene.ts";
 
 /** The card or the cell with the field one writes in; `undefined`: one writes in none. */
@@ -32,7 +33,7 @@ export function useKeptCard(kept: string | undefined, { boxes, camera, setKept }
 		// A card that is drawn may take the focus, and has given it back a moment later (`focus.ts`).
 		const onLeave = () =>
 			requestAnimationFrame(() => {
-				if (caretIn() !== kept) {
+				if (caretIn() !== kept && !isCaretAwaited()) {
 					setKept((now) => (now === kept ? undefined : now));
 				}
 			});

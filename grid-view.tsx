@@ -15,6 +15,7 @@ import { ZoomControls } from "./controls/zoom.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { handsOf, write } from "./grid/acts.ts";
 import { useArranged } from "./grid/arranged.ts";
+import { useAwaitedCaret } from "./grid/caret.ts";
 import { useContexts } from "./grid/contexts.ts";
 import { intentHandlers, useKeptFocus } from "./grid/focus.ts";
 import { useGit } from "./grid/git.ts";
@@ -87,6 +88,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	useSectorView(grid, sector, any, { scene, open: view.open, isBusy });
 	usePresses();
 	useKeptFocus(root, scene);
+	useAwaitedCaret();
 	useArranged(grid, data, scene, steps);
 	useGuided(read, scene, { view, isBusy, sector, focused, kept });
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });

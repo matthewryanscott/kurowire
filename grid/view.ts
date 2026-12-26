@@ -6,13 +6,12 @@ import { foldCrews, foldedCrews, isCollapsed, readCell, readIn } from "../collap
 import { type Placed, toShow } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
 import { framed, framedOne, INSETS, isClear, NEAR } from "../stores/framing.ts";
+import { putCaret } from "./caret.ts";
 import { NO_INTENT } from "./focus.ts";
 import type { Scene } from "./scene.ts";
 
 /** For how many frames a card asked for is waited for: its grid may only be opening. */
 export const PATIENCE = 300;
-/** How long the caret is waited for: a conversation may only now be loaded. */
-const CARET = 6000;
 
 export type View = ReturnType<typeof viewOf>;
 
@@ -135,26 +134,6 @@ export function viewOf(scene: Scene) {
 		});
 	};
 
-	/** Puts the caret in the composer of agent `id` once it is there, unless the person goes on to something else. */
-	const putCaret = (id: string): void => {
-		const asked = performance.now();
-		intent.current = { at: asked, card: id };
-		const look = () => {
-			if (intent.current.at > asked || performance.now() - asked > CARET) {
-				return;
-			}
-			const field = document.querySelector<HTMLElement>(
-				`[data-kurowire-card="${CSS.escape(id)}"] [data-composer-field] [contenteditable]`,
-			);
-			// From far away it is there, but takes no focus until its card is near.
-			field?.focus({ preventScroll: true });
-			if (field?.contains(document.activeElement) !== true) {
-				requestAnimationFrame(look);
-			}
-		};
-		look();
-	};
-
 	/** Has the person write to agent or cell `id`. */
 	const write = (id: string): void => {
 		const { data, sector } = now();
@@ -172,8 +151,8 @@ export function viewOf(scene: Scene) {
 			return;
 		}
 		show(sector, id);
-		putCaret(id);
+		putCaret(scene, id);
 	};
 
-	return { showAll, open, unfold, show, showCell, read, write, putCaret };
+	return { showAll, open, unfold, show, showCell, read, write };
 }
