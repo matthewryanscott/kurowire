@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import {
+	ChordError,
 	BACKGROUND_CONTEXT as context,
 	type SessionId,
 	type Static,
@@ -14,6 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { person } from "@earendil-works/pi-roam/v1/testing";
+import { kurowireAuthor, say } from "../deliver.ts";
 import { dismissedBy } from "../dismissed.ts";
 import type { Overview } from "../seen.ts";
 import type { Link } from "../shapes.ts";
@@ -136,6 +138,7 @@ describe("an agent that was dismissed", () => {
 	const bringsBack = (by: SessionId, ...names: string[]) => asAgent(by, (use, ctx) => use.bringBack({ names }, ctx));
 	const listed = async (by: SessionId) =>
 		(await asAgent(by, (use, ctx) => use.overview({}, ctx))).dismissed.map(({ name }) => name);
+	const dismissedOf = (by: SessionId) => w.asServer((root) => dismissedBy(by, w.grid, root));
 	/** As a person does in Pi's archive, past Kurowire. */
 	const archives = (id: SessionId, archived: boolean) =>
 		w.link.root(async (ctx) => {
@@ -158,6 +161,14 @@ describe("an agent that was dismissed", () => {
 		assert.equal(await isAway(ann), false);
 		await archives(ann, true);
 		assert.deepEqual(await listed(id), ["Bob"]);
+		// Undone, and put away in Pi at once, before anybody looked.
+		const cy = await w.add("Cy", ["ok"]);
+		const cys = await w.agent("Cy");
+		await dismisses(id, cy);
+		await w.as(({ edit }, ctx) => edit.putBack({ agents: [cys], pins: [], links: [] }, ctx));
+		await archives(cy, true);
+		assert.deepEqual(await listed(id), ["Bob"]);
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [cy], archive: false }, ctx));
 		// Restored in Pi, and put away there again.
 		await archives(bob, false);
 		assert.deepEqual(await listed(id), []);
@@ -235,6 +246,9 @@ describe("an agent that was dismissed", () => {
 		const side = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
 		await dismisses(id, ann);
 		await w.as(({ edit }, ctx) => edit.moveAgents({ ids: [bob], sector: side.id }, ctx));
+		// Where its cell stood, somebody else does.
+		const { x: left, y: top } = sure((await dismissedOf(id))[0]).card.agent;
+		await w.as(({ edit }, ctx) => edit.place({ boxes: [{ id, x: left, y: top }] }, ctx));
 		await bringsBack(id, "Ann");
 		const back = await w.agent("Ann");
 		assert.deepEqual([back.sector, back.cell], ["core", null]);
@@ -245,12 +259,34 @@ describe("an agent that was dismissed", () => {
 	it("is forgotten with its grid", async () => {
 		const id = await boss();
 		await dismisses(id, await w.add("Ann", ["ok"]));
-		const kept = () => w.asServer((root) => dismissedBy(id, w.grid, root));
+		const kept = () => dismissedOf(id);
 		assert.equal((await kept()).length, 1);
 		await w.asServer(async (root) => (await root.get(Things, {})).remove({ thing: w.grid }, root));
 		for (let tries = 0; tries < 50 && (await kept()).length > 0; tries++) {
 			await nap(100);
 		}
 		assert.deepEqual(await kept(), []);
+	});
+
+	it("is given what comes for it though its former worker is still closing", async () => {
+		const sent: string[] = [];
+		const closing = (times: number) => ({
+			...context,
+			get: async () => ({
+				send: async ({ requestId }: { requestId: string }) => {
+					sent.push(requestId);
+					if (sent.length <= times) {
+						throw new ChordError({ code: "unavailable", message: "the link closed" });
+					}
+				},
+			}),
+		});
+		const words = { to: "x", text: "Go", author: kurowireAuthor(), requestId: "once", whenBusy: "steer" } as const;
+		await say(words as never, closing(2) as never);
+		// Under one id: were one of them there after all, it is placed once.
+		assert.deepEqual(sent, ["once", "once", "once"]);
+		// What is refused for another reason isn't tried again.
+		const refuses = { ...context, get: () => Promise.reject(new Error("no such session")) };
+		await assert.rejects(say(words as never, refuses as never), /no such session/u);
 	});
 });

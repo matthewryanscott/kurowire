@@ -1,7 +1,7 @@
 // Putting words in front of an agent, and on the grid: messages, tasks and their answers. Each goes under a
 // request id of its own, so one sent again after a restart is placed once.
 
-import { epochNow, type SessionId, type ThingId } from "@earendil-works/pi-roam/v1";
+import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@earendil-works/pi-roam/v1";
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { markOf } from "./board/answers.ts";
@@ -31,8 +31,23 @@ interface Saying {
 	readonly whenBusy: "steer" | "followUp";
 }
 
+/** How often one is tried whose session can't be reached, and how long after the time before. */
+const TRIES = { most: 20, after: 250 };
+
 export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
-	await (await root.get(SessionControl, { session: to })).send(said, root);
+	for (let tried = 1; ; tried++) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: again only where it didn't get there.
+			await (await root.get(SessionControl, { session: to })).send(said, root);
+			return;
+		} catch (error) {
+			// One that was put away and is back already: its former worker is closing still.
+			if (!(error instanceof ChordError && error.code === "unavailable") || tried === TRIES.most) {
+				throw error;
+			}
+			await sleep(TRIES.after, root);
+		}
+	}
 }
 
 /** The most letters of what went between two agents that the grid shows, and of an answer that is brought back. */
