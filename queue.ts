@@ -1,10 +1,12 @@
-// What waits to be read by an agent, on its session's worker. A task given to an agent at work is read once that work is
-// done, and until then it can be taken out again. Pi lets only a person do that, with their own words.
+// What waits to be read by an agent, and what came of what it read, on its session's worker. A task given to an agent at
+// work is read once that work is done, and until then it can be taken out again. Pi lets only a person do that, with their
+// own words. And Pi alone knows for sure which of an agent's words answer what: it keeps that with each input.
 
-import { allow, constant, deny, until } from "@earendil-works/pi-roam/v1";
+import { AssistantEntry, allow, type Context, constant, deny, until } from "@earendil-works/pi-roam/v1";
 import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
-import { InboxDoc } from "@earendil-works/pi-roam/v1/worker";
-import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import { type ConversationId, InboxDoc, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
+import { type OpenHarness, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import type { Stand } from "./board/answers.ts";
 import { Queue } from "./contract.ts";
 import type { PluginHost } from "./root.ts";
 import { sure } from "./sure.ts";
@@ -17,18 +19,42 @@ export function serveQueue(host: PluginHost): void {
 		(_params, _principal, _admitted, self) => {
 			const harness = self.registry(SessionHarness);
 			const settings = self.registry(SessionSettings);
+			/** Where it is read: the session's main conversation; `undefined`: it has none any more. */
+			const main = async (ctx: Context): Promise<[OpenHarness["durable"], ConversationId] | undefined> => {
+				const { durable } = sure(await until(harness, (open) => open !== undefined, ctx));
+				const now = await until(settings, (known) => known !== undefined, ctx);
+				return now?.known ? [durable, conversationId(now.main)] : undefined;
+			};
 			return {
 				withdraw: async ({ mark }, ctx) => {
-					const { durable } = sure(await until(harness, (open) => open !== undefined, ctx));
-					const now = await until(settings, (known) => known !== undefined, ctx);
-					if (!now?.known) {
+					const at = await main(ctx);
+					if (at === undefined) {
 						return false;
 					}
-					const id = conversationId(now.main);
+					const [durable, id] = at;
 					const items = (await durable.snapshot(InboxDoc, id, ctx))?.items ?? [];
 					const task = items.find((item) => isTask(item, mark));
 					// It may be read in this very moment: then it isn't withdrawn.
 					return task !== undefined && (await durable.abortSubmission(task.id, ctx, id)) === "aborted";
+				},
+				stands: async ({ requests }, ctx) => {
+					const at = await main(ctx);
+					if (at === undefined) {
+						return [];
+					}
+					const [durable, id] = at;
+					// In one commit: what is told of them was so at one moment.
+					return durable.commit(async (tx) => {
+						const all: { request: string; stand: Stand }[] = [];
+						for (const request of requests) {
+							// biome-ignore lint/performance/noAwaitInLoops: a commit reads one thing at a time.
+							const stand = await standOf(tx, id, request);
+							if (stand !== undefined) {
+								all.push({ request, stand });
+							}
+						}
+						return all;
+					}, ctx);
 				},
 			};
 		},
@@ -46,4 +72,47 @@ function isTask(item: Waiting, mark: string): boolean {
 	}
 	const [said] = saidParts(item.content, item.entry);
 	return said?.type === "text" && said.text.startsWith(mark);
+}
+
+/** How the input `request` of conversation `id` stands; `undefined`: there is none. */
+async function standOf(tx: Tx, id: ConversationId, request: string): Promise<Stand | undefined> {
+	const input = await tx.submissionByRequest(id, request);
+	if (input?.type !== "input") {
+		return undefined;
+	}
+	if (input.status === "unanswered") {
+		return { kind: "ended", reason: input.reason, read: input.entry !== undefined };
+	}
+	if (input.status === "done") {
+		const next = await tx.scanEntries(
+			{ conversationId: id, order: "ascending", minEntryId: (input.answer + 1) as typeof input.answer },
+			AFTER,
+		);
+		return {
+			kind: "answered",
+			at: timeOf(await tx.entry(input.entry)) ?? 0,
+			words: wordsOf(await tx.entry(AssistantEntry, input.answer)),
+			entry: input.answer,
+			next: timeOf(next.items.find((entry) => inputAuthor(entry) !== undefined)) ?? null,
+		};
+	}
+	const live = await tx.doc(LiveDoc, id);
+	return input.status === "queued" && live.run === undefined
+		? { kind: "left", reason: live.runFailure?.reason ?? "" }
+		: { kind: "waits" };
+}
+
+/** How many entries after an answer the next input is looked for in: it comes at once, but for a note of Pi's between. */
+const AFTER = 20;
+
+type Entry = Awaited<ReturnType<Tx["scanEntries"]>>["items"][number];
+
+const timeOf = (entry: Pick<Entry, "model"> | undefined): number | undefined => entry?.model?.[0]?.timestamp;
+
+/** The words of an answer. */
+function wordsOf(entry: Pick<Entry, "model"> | undefined): string {
+	const message = entry?.model?.[0];
+	return message?.role === "assistant"
+		? message.content.map((part) => (part.type === "text" ? part.text : "")).join("")
+		: "";
 }

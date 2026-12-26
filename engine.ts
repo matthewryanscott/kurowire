@@ -1,7 +1,7 @@
-// What goes on without anyone asking: a task's answer is brought back once its taker is done, and daemons go off
-// by the clock. The engine follows the sessions with an open task (their rows' run state, which their workers
-// report) and looks again every few seconds, so nothing depends on one event; all it knows is in the store, so it goes
-// on after a restart where it was.
+// What goes on without anyone asking: a task's answer is brought back as soon as it is one, and daemons go off by the
+// clock. The engine follows the sessions with an open task (their rows' run state, which their workers report) and looks
+// again every few seconds, so nothing depends on one event; all it needs is in the store, so it goes on after a restart
+// where it was.
 
 import {
 	type Context,
@@ -12,38 +12,36 @@ import {
 	type SessionId,
 	sleep,
 	type ThingId,
-	until,
 	untilAborted,
 	Workspace,
 	withCancel,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { ROOT_MAIN, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { runAsServer } from "./as-server.ts";
-import { type Answer, answerTo, markOf, waitsOn } from "./board/answers.ts";
+import { type Came, cameTo, markOf, type Stand } from "./board/answers.ts";
 import { nextTime } from "./board/daemons.ts";
-import { agentOf, type Board } from "./board.ts";
-import { bringBack, type End, ended, give, kurowireAuthor, say } from "./deliver.ts";
-import { FORMER_NAME } from "./former.ts";
+import { agentOf } from "./board.ts";
+import { Queue } from "./contract.ts";
+import { bringBack, type End, ended, give, kurowireAuthor, requestsOf, say } from "./deliver.ts";
 import { inTurn } from "./lists.ts";
 import { settleAll, settleBack } from "./ops/settling.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import type { Daemon, Task } from "./shapes.ts";
-import { boardOf, edit, everyBoard, KurowireStore } from "./store.ts";
+import { boardOf, edit, everyBoard, type Given, KurowireStore, whole } from "./store.ts";
 import { sure } from "./sure.ts";
 import { MINUTE } from "./time.ts";
-import { type Run, runNow, runOf, saidIn } from "./transcript.ts";
+import { runNow, runOf } from "./transcript.ts";
 
 /** How often everything open is looked at again, and the clock read. */
 const LOOK_MS = 5000;
-/** How long a run may have ended without an answer before a task counts as failed: its start may not show yet. */
+/** How long after a task was written down its taker may not have it yet. */
 const GRACE_MS = 6000;
-/** How long an agent that heard from a helper may say nothing to it before what it said earlier is its answer after all. */
-const SILENT_MS = MINUTE;
-/** How far back, in entries, a session is asked for its newest answer: enough to see that it gave another. */
-const NEWEST = 20;
+/** How long an agent that nothing is new of isn't asked again: that would keep its worker awake. */
+const QUIET_MS = MINUTE;
+/** How many tasks are read at a time. */
+const PAGE = 500;
 /** The most open tasks looked after at once. */
 const LIVE_MAX = 2000;
 /** A turn missed by longer than this (the Pi was off) is left out. */
@@ -93,6 +91,8 @@ class Engine {
 	readonly #looking = new Map<SessionId, "once" | "again">();
 	/** Sessions followed, each with what ends that. */
 	readonly #followed = new Map<SessionId, () => void>();
+	/** Sessions whose tasks all go on, each with what was known of it then. */
+	readonly #quiet = new Map<SessionId, { readonly news: string; readonly at: number }>();
 
 	constructor(ctx: Context, asServer: AsServer, rows: () => readonly Live[]) {
 		this.#ctx = ctx;
@@ -129,6 +129,7 @@ class Engine {
 			if (!sessions.has(session)) {
 				stop();
 				this.#followed.delete(session);
+				this.#quiet.delete(session);
 			}
 		}
 		for (const session of sessions) {
@@ -159,20 +160,41 @@ class Engine {
 			this.#looking.set(session, "once");
 			// biome-ignore lint/performance/noAwaitInLoops: the next look is at what came of this one.
 			await this.#guarded("looking after tasks", () =>
-				this.#asServer((root) => settle(session, this.#rows(), root), this.#ctx),
+				this.#asServer((root) => this.#settle(session, root), this.#ctx),
 			);
 			again = this.#looking.get(session) === "again";
 		}
 		this.#looking.delete(session);
 	}
 
-	/** Looks at `session` each time it stops working, until nobody waits for it. */
+	/** Ends the open tasks `session` has answered, or won't. */
+	async #settle(session: SessionId, root: Root): Promise<void> {
+		const rows = this.#rows();
+		const mine = rows.filter((row) => isOpen(row) && row.task.to === session);
+		if (mine.length === 0) {
+			return;
+		}
+		const run = await runNow(session, root).catch(() => undefined);
+		const there = await stillThere(mine, run !== undefined, root);
+		const parts = rows.filter(({ task }) => task.from === session).map(({ task }) => [task.id, task.state]);
+		const news = JSON.stringify([run, there.map(({ task }) => task.id), parts]);
+		const quiet = this.#quiet.get(session);
+		if (there.length === 0 || (quiet?.news === news && epochNow() - quiet.at < QUIET_MS)) {
+			return;
+		}
+		this.#quiet.delete(session);
+		if (await allGoOn(there, root)) {
+			this.#quiet.set(session, { news, at: epochNow() });
+		}
+	}
+
+	/** Looks at `session` each time it answers or stops working, until nobody waits for it. */
 	#follow(session: SessionId): void {
 		const { context, cancel } = withCancel(this.#ctx);
 		this.#followed.set(session, () => cancel("no task is open there"));
 		void this.#guarded("following a session", async () => {
 			try {
-				await this.#asServer((root) => this.#untilStopped(session, root), context);
+				await this.#asServer((root) => this.#eachAnswer(session, root), context);
 			} catch (error) {
 				if (context.abortSignal?.aborted !== true) {
 					throw error;
@@ -181,7 +203,7 @@ class Engine {
 		});
 	}
 
-	async #untilStopped(session: SessionId, root: Root): Promise<void> {
+	async #eachAnswer(session: SessionId, root: Root): Promise<void> {
 		const place = withTicks(await root.get(Workspace, { workspace: session }), "present");
 		if (place === undefined) {
 			return;
@@ -192,11 +214,13 @@ class Engine {
 			if (call.kind !== "value") {
 				return;
 			}
-			const { state } = runOf(call.value);
-			if (state !== last && state !== "working") {
+			// One that goes on with its next task never stops: that it answered says so.
+			const { state, answeredAt } = runOf(call.value);
+			const now = `${state} ${answeredAt}`;
+			if (now !== last) {
 				void this.#look(session);
 			}
-			last = state;
+			last = now;
 		});
 		await untilAborted(root);
 	}
@@ -215,151 +239,154 @@ class Engine {
 
 const isOpen = ({ task }: Live) => task.state === "open";
 
-/** What becomes of an open task for now: it is over, is given once more, or is looked at again later. */
-type Outcome = { readonly state: End; readonly result: string } | "again" | "later";
+interface Ending {
+	readonly state: End;
+	readonly result: string;
+}
+/**
+ * What becomes of an open task for now: it is over, is given once more, is looked at again soon, or goes on until there is
+ * news of its taker.
+ */
+type Outcome = Ending | "again" | "soon" | "goesOn";
 
-/** Ends the open tasks session `session` has answered, or won't. */
-async function settle(session: SessionId, rows: readonly Live[], root: Root): Promise<void> {
-	const mine = rows.filter((row) => isOpen(row) && row.task.to === session);
-	if (mine.length === 0) {
-		return;
-	}
-	const run = await runNow(session, root).catch(() => undefined);
-	const store = await root.get(KurowireStore, {});
-	await inTurn(mine, async (one) => {
-		const { grid, task } = one;
-		const { board } = await boardOf(grid, root);
-		const outcome = await outcomeOf(one, { board, run, rows }, root);
-		// Taken back while it was looked at: it stays so.
-		if ((await store.task({ id: task.id }, root))?.task.state !== "open") {
-			return;
-		}
-		const from = agentOf(board, task.from);
-		if (outcome === "again" && from !== undefined) {
-			await give(grid, from, [task], root);
-		} else if (typeof outcome === "object") {
-			await store.putTasks({ grid, tasks: [ended(task, outcome.state, outcome.result)], delivered: false }, root);
+/** Those of `tasks`, all of one taker, that is on their grid, unless that is frozen; the others are over. */
+async function stillThere(tasks: readonly Live[], hasSession: boolean, root: Root): Promise<Live[]> {
+	const there: Live[] = [];
+	const left: Live[] = [];
+	await inTurn(tasks, async (one) => {
+		const { board } = await boardOf(one.grid, root);
+		if (!hasSession || agentOf(board, one.task.to) === undefined) {
+			left.push(one);
+		} else if (!board.settings.frozen) {
+			there.push(one);
 		}
 	});
+	const came = hasSession && left.length > 0 ? await allCome(left, root) : undefined;
+	await inTurn(left, async (one) => {
+		const last = came?.get(one.task.id);
+		await end(one, last?.kind === "answered" ? answerOf(last.words) : LEFT, root);
+	});
+	return there;
 }
-
-/** What is known as a task is looked at: its grid, its taker's run, and the other tasks. */
-interface Seen {
-	readonly board: Board;
-	readonly run: Run | undefined;
-	readonly rows: readonly Live[];
-}
-
-async function outcomeOf(one: Live, { board, run, rows }: Seen, root: Root): Promise<Outcome> {
-	if (run === undefined || agentOf(board, one.task.to) === undefined) {
-		return { state: "failed", result: "The agent is no longer on the grid." };
-	}
-	if (board.settings.frozen || run.state === "working" || waits(one, rows)) {
-		return "later";
-	}
-	const answer = await said(one, board, root);
-	// It heard from a helper after its last words and has said nothing since: they are no answer when its run failed,
-	// which shows a moment later.
-	if (answer && (answer.heard === null || !isOver(run))) {
-		return answeredBy(one, answer, board, root);
-	}
-	// Nothing yet: a run that is only starting shows idle a moment.
-	if (epochNow() - Math.max(one.task.at, run.touchedAt) < GRACE_MS) {
-		return "later";
-	}
-	if (answer === undefined) {
-		return unplaced(run);
-	}
-	return isOver(run) && (await newest(one.task.to, root)) !== undefined ? endOf(run) : "later";
-}
-
-/** What becomes of a task with an answer: it is one once its taker has nothing more to say, having heard from its helpers. */
-async function answeredBy(one: Live, { heard }: Answer, board: Board, root: Root): Promise<Outcome> {
-	if (heard !== null && epochNow() - heard < SILENT_MS) {
-		return "later";
-	}
-	const last = await surely(one, board, root);
-	return last && last.heard === heard ? { state: "done", result: last.words } : "later";
-}
+const LEFT: Ending = { state: "failed", result: "The agent is no longer on the grid." };
 
 /**
- * What becomes of a task whose input isn't there while its taker does nothing: a person's Stop withdrew it, or it was
- * never placed (the Pi went down between writing it and giving it). Given again under its own request id, it is placed
- * once at most.
+ * Ends the open tasks of `session`, which was taken off its grid. Done before it is archived: what one in Pi's Archive
+ * answered can't be read.
  */
-const unplaced = ({ state }: Run): Outcome =>
-	state === "stopped"
-		? { state: "cancelled", result: "A person stopped the agent before it started on it." }
-		: "again";
-
-/** Whether a run ended without its agent having said its last word. */
-const isOver = ({ state }: Run) => state === "failed" || state === "stopped";
-
-/** How a task ends whose taker's run did, without an answer. */
-const endOf = ({ state, reason }: Run): Outcome =>
-	state === "failed"
-		? { state: "failed", result: `The agent's run failed${reason === "" ? "" : ` (${reason})`}.` }
-		: { state: "cancelled", result: "A person stopped the agent while it worked on it." };
-
-/** Whether the taker of `one` gave work on that isn't back: its answer is the one it gives once it is. */
-function waits({ grid, task }: Live, rows: readonly Live[]): boolean {
-	const here = rows.filter((row) => row.grid === grid);
-	const open = here.filter((row) => row.task.state === "open").map((row) => row.task);
-	// An answer to it on its way back, too.
-	return (
-		waitsOn(open, task.to).length > 0 || here.some((row) => row.task.from === task.to && row.task.state !== "open")
+export async function endTasksOf(session: SessionId, root: Root): Promise<void> {
+	const { tasks } = await root.get(KurowireStore, {});
+	const { items } = await tasks.live.page({}, LIVE_MAX, root);
+	await stillThere(
+		items.filter((row) => isOpen(row) && row.task.to === session),
+		(await runNow(session, root).catch(() => undefined)) !== undefined,
+		root,
 	);
 }
 
-/** What the taker of `one` has answered to it so far. */
-async function said({ task }: Live, board: Board, root: Root): Promise<Answer | null | undefined> {
-	const helpers = new Set<string>([kurowirePlugin.name, FORMER_NAME]);
-	for (const agent of board.agents) {
-		if (agent.id !== task.from) {
-			helpers.add(agent.id);
+/** Ends those of `tasks`, all of one taker, that it has answered, or won't; whether all of them just go on. */
+async function allGoOn(tasks: readonly Live[], root: Root): Promise<boolean> {
+	const came = await allCome(tasks, root);
+	let goOn = true;
+	await inTurn(tasks, async (one) => {
+		const outcome = await outcomeOf(one.task, sure(came.get(one.task.id)), root);
+		goOn &&= outcome === "goesOn";
+		if (outcome === "again") {
+			await giveAgain(one, root);
+		} else if (typeof outcome === "object") {
+			await end(one, outcome, root);
 		}
-	}
-	const conversation = await mainOf(task.to, root);
-	const mark = markOf(task.id);
-	return answerTo(await saidIn(task.to, conversation, (text) => text.includes(mark), root), task.id, helpers);
+	});
+	return goOn;
 }
 
-/**
- * The answer to `one`, if its taker is through with it. What is known of a session from outside is a moment behind: it
- * may have given work on, or been told what came of it, and "Waiting for the review" would go back as its answer. So it
- * is asked itself, before its tasks and its words are read and after. It works from the moment it is given something to
- * read (Pi writes both at once). When it did nothing in between, all that was read belongs together.
- */
-async function surely(one: Live, board: Board, root: Root): Promise<Answer | null | undefined> {
-	const before = await newest(one.task.to, root);
-	if (before === undefined) {
-		return undefined;
-	}
-	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, LIVE_MAX, root);
-	if (waits(one, items)) {
-		return undefined;
-	}
-	const answer = await said(one, board, root);
-	return (await newest(one.task.to, root)) === before ? answer : undefined;
+/** Whether `one` is open now: it may have been taken back while it was looked at. */
+const isStillOpen = async ({ task }: Live, root: Root) =>
+	(await (await root.get(KurowireStore, {})).task({ id: task.id }, root))?.task.state === "open";
+
+async function end({ task }: Live, { state, result }: Ending, root: Root): Promise<void> {
+	await (await root.get(KurowireStore, {})).endTask({ task: ended(task, state, result) }, root);
 }
 
-/** What session `session` said last and when, told apart from anything it says later; `undefined` while it works. */
-async function newest(session: SessionId, root: Root): Promise<string | undefined> {
-	const control = await root.get(SessionControl, { session });
-	// One that can't be asked, such as an archived one, says nothing more.
-	const now = await control.answer({ entries: NEWEST }, root).catch(() => ({ state: "idle", answers: [] }) as const);
-	return now.state === "working" ? undefined : JSON.stringify(now.answers.at(-1) ?? null);
+async function giveAgain(one: Live, root: Root): Promise<void> {
+	const { grid, task } = one;
+	const from = agentOf((await boardOf(grid, root)).board, task.from);
+	if (from !== undefined && (await isStillOpen(one, root))) {
+		await give(grid, from, [task], root);
+	}
 }
 
-async function mainOf(session: SessionId, root: Root): Promise<SessionSummary["main"]> {
-	const place = withTicks(await root.get(Workspace, { workspace: session }), "present");
-	if (place === undefined) {
-		return ROOT_MAIN;
+/** What each of `tasks`, all of one taker, came to so far, by its id. */
+async function allCome(tasks: readonly Live[], root: Root): Promise<ReadonlyMap<string, Came>> {
+	const { to } = sure(tasks[0]).task;
+	const store = await root.get(KurowireStore, {});
+	/** What the taker gave on itself since it was given the first of them. */
+	const givenOn = async () => {
+		const grids = Map.groupBy(tasks, ({ grid }) => grid);
+		const all = await Promise.all(
+			[...grids].map(([grid, [first]]) =>
+				whole((after) => store.given.since.page({ grid, at: sure(first).task.at }, PAGE, root, after)),
+			),
+		);
+		return all.flat().filter(({ from }) => from === to);
+	};
+	const asked = new Map<string, readonly string[]>();
+	for (const { task } of tasks) {
+		asked.set(task.id, [requestsOf(task).task]);
 	}
-	// Sent only while followed: one look.
-	const { summary } = await until(place.activity, () => true, root);
-	return (summary as SessionSummary | null)?.main ?? ROOT_MAIN;
+	for (const part of await givenOn()) {
+		asked.set(part.id, requestsOf(part).back);
+	}
+	const answers = await (await root.get(Queue, { session: to })).stands(
+		{ requests: [...asked.values()].flat() },
+		root,
+	);
+	const stands = new Map<string, Stand>(answers.map(({ request, stand }) => [request, stand]));
+	const standOf = ({ id }: Pick<Given, "id">) =>
+		asked
+			.get(id)
+			?.map((request) => stands.get(request))
+			.find((stand) => stand !== undefined);
+	// Read once more: what it gave on before it answered is there now. Its answers weren't asked for, so it is waited for.
+	const parts = await givenOn();
+	return new Map(tasks.map(({ task }) => [task.id, cameTo(standOf(task), parts, standOf)]));
 }
+
+/** What an agent's answer is when it ended without words. */
+const WORDLESS = "It ended without a word.";
+const answerOf = (words: string): Ending => ({ state: "done", result: words.trim() === "" ? WORDLESS : words });
+
+/** What becomes of open task `task`, which came to `came`. */
+async function outcomeOf(task: Task, came: Came, root: Root): Promise<Outcome> {
+	switch (came.kind) {
+		case "answered":
+			return answerOf(came.words);
+		case "ended":
+			return endOf(came.reason, came.read);
+		case "left": {
+			// Nobody would have it read. Taken out first: whoever gave it may give it again.
+			const mark = markOf(task.id);
+			const isOut = await (await root.get(Queue, { session: task.to })).withdraw({ mark }, root);
+			return isOut ? endOf(came.reason, false) : "soon";
+		}
+		case "unplaced":
+			// The Pi went down between writing it and giving it. Given again under its own request id, it is placed once at
+			// most.
+			return epochNow() - task.at < GRACE_MS ? "soon" : "again";
+		default:
+			return "goesOn";
+	}
+}
+
+/** How a task ends whose taker's run ended for `reason` and without an answer; `read`: whether it had begun on it. */
+function endOf(reason: string, read: boolean): Outcome {
+	const when = read ? "while it worked on it" : "before it started on it";
+	return reason === STOPPED
+		? { state: "cancelled", result: `The agent was stopped ${when}.` }
+		: { state: "failed", result: `The agent's run failed${reason === "" ? "" : ` (${reason})`} ${when}.` };
+}
+/** What Pi says of a run or an input that was stopped. */
+const STOPPED = "aborted";
 
 /** Brings back what ended: each alone, a batch once all of it has. */
 async function deliverEnded(rows: readonly Live[], root: Root): Promise<void> {
