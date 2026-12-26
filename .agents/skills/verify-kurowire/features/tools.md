@@ -11,6 +11,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-whole` `overview` and `tasks`: all of the grid, not only what is one's own.
 - `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `change_daemon`, `end_daemon`.
+- `tool-roles` `roles`, `save_role`, `delete_role`.
 - `tool-outside` `make`, `begin`, `rename`.
 
 ## How to get to it (user POV)
@@ -36,6 +37,7 @@ Preconditions:
 - **Cells.** Run `verify prove "group agents: make_cell of those there are, change_cell, and out again"`. Run `verify prove "gives a cell another colour and lead, and dissolves it, its agents still there"`. One card for them, then one each.
 - **Words.** Run `verify prove "tell others: message_agent to one, and to all of a cell"`. Each conversation has them.
 - **Protocols.** Run `verify prove "run and list protocols: protocols, run_protocol, all uplinked to it"`. Run `verify prove "keeps a crew as a protocol when asked, once by each name"`. The library has one by that name.
+- **Roles.** Run `verify prove "sees which there are and where each comes from, by their names and one whole"`. Run `verify prove "makes, changes, moves and deletes any, and a person sees that and has the way back"`. Run `verify prove "tells apart two of one name, and says which there are for one there isn't"`. Run `verify prove "does what the person it acts for may do, and no more; and nothing on a frozen grid"`. Stored under the operator's name and whom it acted for; refused where that person may not.
 - **Daemons.** Run `verify prove "keep the clock: start_daemon for itself and another, end_daemon"`. Run `verify prove "changes a daemon, pauses it, has it go on and sends it now, its clock left alone by another name"`. Stored, changed, sent, then gone.
 - **Take back.** Run `verify prove "take a task back before its answer: take_back"`. Run `verify prove "takes back what it gave itself, and nobody else's: that is the person's"`. The task is over; another's is refused, and says whose it is.
 - **Stop.** Run `verify prove "stops one it spawned and one on its own task, by name or as a cell, and whoever gave the task is told"`. Run `verify prove "leaves what a person asked for, one on another's task, and itself, and says why"`. Run `verify prove "stops one a person talked with before, once it is on something else"`. Run `verify prove "counts the task an agent is on now, not one it has passed on and waits for"`. Run `verify prove "leaves the tasks that wait for one it stops: they are taken up next, and it is told whose"`. Whose session still works, what became of each task, and what the givers read.

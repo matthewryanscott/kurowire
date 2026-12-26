@@ -83,12 +83,17 @@ function methods(): readonly string[] {
 	const given = namesIn(text, /for: "people",\s*gives: \[(?<name>[^\]]*)\]/gu).flatMap((list) =>
 		namesIn(list, /"(?<name>\w+)"/gu),
 	);
-	return [...new Set(given)].filter((name) => name !== "read");
+	// Roles aren't a thing's: what one may do with them is all their remote has.
+	const [, roles = ""] = text.split('.remote("roles"');
+	return [...new Set([...given, ...namesIn(roles.split("\n});")[0] ?? "", /^\t\t(?<name>\w+): method\(/gmu)])].filter(
+		(name) => name !== "read",
+	);
 }
 /** The files the page is made of. */
-const isPage = (file: string) => file.endsWith(".tsx") || file.startsWith("grid/");
+const isPage = (file: string) => file.endsWith(".tsx") || file.startsWith("grid/") || file === "roles/held.ts";
 /** What has methods of the same names and isn't the server: the page's own hands and stores, and Pi's names of places. */
-const OWN = new Set(["acts", "steps", "names", "camera", "live", "caret"]);
+/* `roles` calls the server in `roles/held.ts` alone. */
+const OWN = new Set(["acts", "steps", "names", "camera", "live", "caret", "roles"]);
 /** Methods taken out of `edit` by their names. */
 const TAKEN = /\{[^{}]*\}\s*=\s*(?:sure\()?edit\b/u;
 

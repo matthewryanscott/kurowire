@@ -1,11 +1,11 @@
 # Agents on the grid
 
-An agent is a Pi session on a card: spawned, named, given a role, brief, model and effort, moved, resized, removed and put back.
+An agent is a Pi session on a card: spawned, named, given a role, a model and an effort, moved, resized, removed and put back.
 
 ## Sub-features
 
 - `agent-spawn` by the dock, a double click, the menus, `A`.
-- `agent-edit` name, role, brief, model, effort.
+- `agent-edit` name, role and what it says, model, effort.
 - `agent-write` writing to one or several.
 - `agent-remove` off the grid, its session kept or archived; undo.
 - `agent-place` move, snap, resize, nudge.
@@ -26,7 +26,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Spawn by a double click.** Run `verify prove "spawns an agent by a double click on the bare grid, with a model of its own"`. A card where it was pressed.
-- **Spawn in a role.** Run `verify prove "offers each role from the dock, with its brief"`. The form holds the role and its brief.
+- **Spawn in a role.** Run `verify prove "offers each role from the dock and to a new cell, where nobody is an operator"`. The form holds the role and what it says; the rest of it is in [Roles](./roles.md).
 - **Model in the form.** Run `verify prove "takes a model for a new agent, and none again"`. The form says which.
 - **Menus.** Run `verify prove "offers the grid's own menu on the bare grid, and the card's on a card"`. Run `verify prove "offers all of it on the bare grid"`. Each entry opens its own dialog.
 - **Model and effort on a card.** Run `verify prove "changes its agent's model, and nothing else opens"`. Run `verify prove "changes its agent's effort"`. Run `verify prove "does the same zoomed out, where it is drawn smaller"`. Run `verify prove "shows its figures when asked"`. The session runs on what was picked.

@@ -1,19 +1,17 @@
-# Protocols, roles and the library
+# Protocols and the library
 
-A protocol is a saved crew to start again; a role is a brief to spawn with. Both are in the library, for every grid. What comes with Kurowire are examples: "Operator" has no brief, as it is an ability.
+A protocol is a saved crew to start again, kept in the library for every grid. What comes with Kurowire are examples: "Operator" says nothing, as it is an ability. Roles have [a page of their own](./roles.md).
 
 ## Sub-features
 
 - `protocol-save` what is on the sector, or selected.
 - `protocol-run` put it on a grid or a new sector.
 - `protocol-delete` those of one's own.
-- `role-save` a role with its brief.
 - `library` its own page.
 
 ## How to get to it (user POV)
 
 - `protocols` (`B`), the dock's Protocols button, the start page, the New sector dialog.
-- "Save “…” to the library" in the Spawn dialog.
 - "Kurowire library" in Pi's sidebar.
 - Agents: `protocols`, `run_protocol`, `save_protocol`.
 
@@ -31,7 +29,7 @@ Preconditions:
 - **From the list of them.** Run `verify prove "saves the sector as a protocol from the list of them, and moves an agent, going after it"`. The save dialog opens.
 - **Drawn.** Run `verify prove "draws a protocol's uplink to one of a cell as one to the cell"`. The line is there.
 - **Its model gone.** Run `verify prove "put a crew on whose model is gone since: on the project's own"`. The crew is there, on another model.
-- **Roles and the library.** Run `verify prove "keeps a role of one's own for every grid, and deletes it on the library's page"`. Run `verify prove "opens the library, and lists what comes with it"`. Saving a role again changes it; the built-in ones have no Delete.
+- **The library.** Run `verify prove "lists the protocols on the library's page, and deletes one's own"`. Run `verify prove "opens the library, and lists what comes with it"`. The built-in ones have no Delete.
 
 ## Gotchas
 
