@@ -37,7 +37,7 @@ Preconditions:
 - **More of it.** Run `verify prove "see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol"`. Run `verify prove "rename: nobody by that name, and who there is"`. The answer names who there is.
 - **Off the grid.** Run `verify prove "are told so when a person takes them off the grid while they work"`. The tool is refused.
 - **Not an operator.** Run `verify prove "an agent that is no operator has none of its tools, and one taken off the grid none at all"`. They aren't in its list.
-- **From outside.** Run `verify prove "makes a grid of its own and starts a crew it describes: make, begin"`. Run `verify prove "is started by an agent only where it may make sessions itself"`. Run `verify prove "is started by an agent with a crew it describes, each on the model it says"`. The grid is there, its operator told.
+- **From outside.** Run `verify prove "makes a grid of its own and starts a crew it describes: make, begin"`. Run `verify prove "is started by an agent only where it may make sessions itself"`. Run `verify prove "is refused to an agent that makes it in its session, which is told where to make it"`. Run `verify prove "is started by an agent with a crew it describes, each on the model it says"`. The grid is there, its operator told.
 
 ## Gotchas
 

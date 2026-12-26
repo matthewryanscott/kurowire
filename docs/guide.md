@@ -7,12 +7,15 @@ card says in large letters how it does. Zoom in and it is a conversation again.
 
 ## Start
 
-In a project: **New → Kurowire grid**. There are three ways in, and you can mix them:
+In a project: **New → Kurowire grid**. A grid is never in a session: its agents are sessions, and a session holds no others.
+There are three ways in, and you can mix them:
 
 - **Write to an operator**, an agent that can spawn others. Ask it to do something by itself, or put a crew together with
   it ("add someone for security, on a small model").
 - **Start from a protocol.** Eight come with Kurowire as examples. Change anything once it is on the grid.
 - **Spawn agents yourself** and connect them by hand.
+
+A session you have already can go on a grid too, with all that was said in it: [Put a session on a grid](#put-a-session-on-a-grid).
 
 Save an arrangement you want to use again as a protocol, or ask the operator to. Every grid offers it from then on.
 
@@ -102,6 +105,25 @@ is the mark of who makes its model, such as Anthropic, OpenAI or Google.
 
 What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
 the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.
+
+## Put a session on a grid
+
+- **From the session:** in Pi's sidebar, its menu has **Put on a grid…**. Pick the grid, say its name, its role and whether
+  it is an operator. Where its project has no grid yet, one is made for it.
+- **From the grid:** right-click it, or **⋯** in the dock, and **Add something already here…**. It lists the project's sessions,
+  and those of other projects as you search.
+
+The dialog says what changes for the session before you do it:
+
+- **Its folder.** From its next step it works where its sector does: in the project's folder, or in the sector's worktree. What
+  it changed before stays in the folder it was in. If it is at work, what it does right now ends there and it goes on in the new
+  one. One on another machine comes to the project's.
+- **Its project**, if the grid is in another one. The session moves there, and with that whoever has access to that project gets
+  access to it. The dialog names who loses access, and what the session can't reach any more. It takes the same rights as **Move
+  to…** in Pi.
+
+You need Editor in the session, and it can be on one grid at a time. Taken off the grid, it stays in the project and the folder
+it is in then.
 
 ## Cells
 
