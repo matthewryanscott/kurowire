@@ -500,9 +500,11 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await h.menuOn(head("Pat"));
 		await h.choose("Beside");
 		await h.gone(card("Pat"));
-		await h.click(head("Sue"));
+		const sue = (await w.agent("Sue")).id;
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Old", members: [sue] }, ctx));
+		await h.click(`${member("Sue")} button`);
 		await h.gridKey("g", { meta: true });
-		await h.there(CELL);
+		await w.settled("cells", (cells) => cells.length === 1 && sure(cells[0]).name !== "Old");
 		await h.click(onMessage("Ned removed"));
 		await h.there(card("Ned"));
 		const all = await w.agents();
