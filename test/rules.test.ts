@@ -559,18 +559,40 @@ describe("a note's size", () => {
 	it("gets wider for a table or for code, and for text only once it is long", () => {
 		const table =
 			"| Who | What they do | When |\n| --- | --- | --- |\n| Ann | Builds the login page | Monday morning |";
-		assert.ok(noteSize(table).w >= 400);
+		assert.ok(noteSize(table).w > 340);
+		const bare = table.replaceAll(/^\| | \|$/gmu, "");
+		assert.deepEqual(noteSize(bare), noteSize(table), "one without lines at its ends is one, too");
 		assert.equal(noteSize("| a | b |\n| - | - |\n| 1 | 2 |").w, 340);
 		assert.ok(noteSize(`\`\`\`\n${"x".repeat(50)}\n\`\`\``).w > 480);
 		assert.equal(noteSize(lines(9, "- a point")).w, 340);
-		assert.ok(
-			noteSize(lines(20, "- a point that says rather more than one line of a narrow note has room for")).w > 340,
-		);
+		assert.ok(noteSize(lines(20, "- a point that says rather more than one narrow line")).w > 340);
 	});
 	it("ends where a note would get larger than a card one looks at, and scrolls", () => {
 		assert.deepEqual(noteSize(lines(400, "Some words that go on for a while.\n")), { w: 340, h: 640 });
 		assert.deepEqual(noteSize(`\`\`\`\n${"x".repeat(900)}\n\`\`\``).w, 640);
 		assert.equal(noteSize(`| ${"cell | ".repeat(40)}\n| ${"- | ".repeat(40)}\n| ${"more | ".repeat(40)}`).w, 640);
+	});
+	it("gives a line that ends where it says so a line of its own, and capitals and diagrams the room they take", () => {
+		const high = (text: string) => noteSize(text, 340).h;
+		const broken = (end: string) => high(Array.from({ length: 16 }, (_, n) => `line ${n}${end}`).join("\n"));
+		assert.deepEqual([broken(""), broken("  "), broken("\\")], [220, 480, 480]);
+		assert.ok(high("ALL IN CAPITALS ".repeat(20)) > high("all in capitals ".repeat(20)));
+		assert.ok(high("```mermaid\ngraph TD\nA-->B\nB-->C\nC-->D\n```") > 400);
+	});
+	it("takes no time, whatever is in a line", () => {
+		const long = 100_000;
+		const odd = ["[", "| ", " ", "- ", "[a](", "![", "`", "*", "|", "# ", "> ", "\\"].flatMap((each) => [
+			each.repeat(long),
+			`| ${each.repeat(long)}x`,
+			`- ${each.repeat(long)}x`,
+		]);
+		const began = performance.now();
+		for (const line of [...odd, "a\n".repeat(long), "|a|\n|-|\n".repeat(long)]) {
+			noteSize(line);
+		}
+		// One of them took five seconds.
+		const took = performance.now() - began;
+		assert.ok(took < 2000, `it took ${Math.round(took)} ms`);
 	});
 	it("gets larger as far as nothing stands beside it or below", () => {
 		const wanted = (w = 560) => ({ w, h: w > 400 ? 500 : 640 });

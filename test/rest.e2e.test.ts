@@ -427,13 +427,17 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 					"# Release\n\n| Who | What they do for the release | When it is due | Notes |\n| --- | --- | --- | --- |\n| Ann | Build the login page and its tests | Monday morning | Needs the design first |\n| Bob | Review everything that comes in | Tuesday | Out on Wednesday |",
 				Commands:
 					"How to run it:\n\n```sh\nnpm ci\nnpm run check\nPI_ROAM_BROWSER_TESTS=1 npm test -- --only=focus\n```\n\nThen look at the pictures.",
+				Lines: Array.from({ length: 12 }, (_, n) => `Line ${n}, by itself  `).join("\n"),
+				Plain: "Who | What | When\n--- | --- | ---\nAnn | Login | Monday\nBob | Review | Tuesday\nCid | Release | Friday",
+				Loud: "READ THIS BEFORE YOU MERGE ANYTHING INTO MAIN. ".repeat(6),
+				Drawn: "```mermaid\ngraph TD\nPlan-->Build\nBuild-->Review\nReview-->Merge\n```",
 				Tasks: "## Tasks\n\n- [x] One\n- [ ] Two, which takes more words than a line of it has room for\n  - with a part of it\n  - and another\n\n1. First\n2. Then",
 			};
 			for (const [index, [name, words]] of Object.entries(texts).entries()) {
 				await w.as(({ edit }, ctx) => edit.addNote({ name, text: words, x: index * 700, y: 1200 }, ctx));
 			}
 			await w.as(({ edit }, ctx) =>
-				edit.addNote({ name: "Everything", text: "Much was said here.\n\n".repeat(80), x: 2800, y: 1200 }, ctx),
+				edit.addNote({ name: "Everything", text: "Much was said here.\n\n".repeat(80), x: 5600, y: 1200 }, ctx),
 			);
 			/** How much of a note's text is out of its sight, and how much room is left below it. */
 			const room = (name: string) =>
@@ -454,7 +458,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 				await h.calm();
 				await h.click(card(name));
 				await h.gridKey("@", { shift: true });
-				await h.there(`${card(name)} [data-markdown-documents-text]`);
+				await h.there(`${card(name)} [data-markdown-documents-text]${name === "Drawn" ? " svg" : ""}`);
 				await nap(500);
 				const { hidden, aside, left } = await room(name);
 				assert.ok(hidden <= 0 && aside <= 0 && left < 90, `${name}: ${JSON.stringify({ hidden, aside, left })}`);

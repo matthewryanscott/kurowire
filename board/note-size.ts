@@ -13,6 +13,9 @@ const TALL = { from: 520, saves: 60 };
 /** The most it has: from there on it scrolls. */
 const HEIGHT = { least: 220, most: 640 };
 
+/** What is read of a text, and of one line of it: more than fills the largest note, and never so much that it takes time. */
+const READ = { text: 20_000, line: 4000 };
+
 /** What the card takes around its text: beside it, and its head with the space above and below the text. */
 const AROUND = { w: 26, h: 80 };
 const LINE = 24;
@@ -30,15 +33,22 @@ const HEADINGS = [
 /** How far in an entry of a list and what is quoted stand. */
 const INDENT = 24;
 const CODE = { letter: 9.4, beside: 32, around: 16 };
+/** A diagram is drawn, by how many lines it is written in: a chain is so high, a tree less. */
+const DIAGRAM = { line: 93, most: 400 };
 /** A table's cell is at most so wide, and its text goes on in the next line. */
 const CELL = { most: 170, apart: 24, around: 17 };
 
-/** How wide a letter is: one of Chinese, Japanese or Korean is as wide as it is high. */
-const LETTER = 7.7;
-const FULL_LETTER = 16;
-const FULL = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/u;
+/** How wide letters are: most of them, and those of `LETTERS`. One of Chinese, Japanese or Korean is as wide as it is high. */
+const LETTER = 8.6;
+const LETTERS = [
+	{ of: /[ijlftrI.,:;|'"`!()[\]{}/\\-]/u, wide: 5 },
+	{ of: /[mwMW@%&]/u, wide: 13 },
+	{ of: /[\p{Lu}\d]/u, wide: 10.5 },
+	{ of: /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/u, wide: 16 },
+];
+const SPACE = 4.6;
 const wideOf = (text: string): number =>
-	Array.from(text).reduce((sum, letter) => sum + (FULL.test(letter) ? FULL_LETTER : LETTER), 0);
+	Array.from(text).reduce((sum, letter) => sum + (LETTERS.find(({ of }) => of.test(letter))?.wide ?? LETTER), 0);
 
 interface Heading {
 	readonly kind: "heading";
@@ -50,23 +60,22 @@ interface Table {
 	readonly kind: "table";
 	readonly rows: (readonly string[])[];
 }
-/** Words that go on in the next line of the source. */
+/** Words that go on in the next line of the source, in a line of their own after a `\n`. */
 interface Words {
 	readonly kind: "text" | "item" | "quote";
 	text: string;
 	readonly indent: number;
 }
 interface Code {
-	readonly kind: "code";
+	readonly kind: "code" | "diagram";
 	readonly lines: string[];
 }
 type Block = Heading | Table | Words | Code | { readonly kind: "rule" };
 
-const FENCE = /^\s*(?<fence>`{3,}|~{3,})/u;
+const FENCE = /^\s*(?<fence>`{3,}|~{3,})\s*(?<what>\w*)/u;
 const HEADING = /^ {0,3}(?<marks>#{1,6})\s+(?<text>.*)$/u;
-const RULED = /^ {0,3}(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$/u;
-const ROW = /^\s*\|(?<cells>.*?)\|?\s*$/u;
-/** The row that only says that there is a table. */
+const RULED = /^(?:-{3,}|\*{3,}|_{3,})$/u;
+/** The row that only says that there is a table, under its head. */
 const DASHES = /^[\s|:-]+$/u;
 const ITEM = /^(?<before>\s*)(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(?<text>.*)$/u;
 const QUOTED = /^\s*>\s?/u;
@@ -74,9 +83,9 @@ const QUOTED = /^\s*>\s?/u;
 const NESTED = 2;
 const SPACES = /\s+/u;
 
-/** What of a line is read: a link by its words, and none of the marks. */
+/** What of a line is read: a link by its words, and none of the marks. A bracket in a bracket is looked at once, not again. */
 const read = (text: string): string =>
-	text.replace(/!?\[(?<words>[^\]]*)\]\([^)]*\)/gu, "$<words>").replace(/[*`]/gu, "");
+	text.replace(/!?\[(?<words>[^[\]]*)\]\([^()]*\)/gu, "$<words>").replace(/[*`]/gu, "");
 
 const headingOf = (line: string): Heading | undefined => {
 	const { marks = "", text = "" } = HEADING.exec(line)?.groups ?? {};
@@ -91,38 +100,63 @@ const itemOf = (line: string): Words | undefined => {
 	}
 	const { before = "", text = "" } = found;
 	const depth = Math.floor(before.replaceAll("\t", "    ").length / NESTED);
-	return { kind: "item", text: read(text), indent: INDENT * (depth + 1) };
+	return { kind: "item", text: `${read(text)}${isBroken(line) ? "\n" : " "}`, indent: INDENT * (depth + 1) };
 };
 
-/** What a line that is no code begins; `undefined`: it goes on with `open`, the block before it. */
-function blockOf(line: string, open: Block | undefined): Block | undefined {
-	const row = ROW.exec(line)?.groups?.cells;
-	if (row !== undefined) {
-		const table: Table = open?.kind === "table" ? open : { kind: "table", rows: [] };
-		if (!DASHES.test(line)) {
-			table.rows.push(row.split("|").map((cell) => read(cell.trim())));
+const isDashes = (line: string) => line.includes("-") && line.includes("|") && DASHES.test(line);
+
+/** The cells of a table's row, with or without a line at its ends. */
+function rowOf(line: string): readonly string[] {
+	const row = line.trim();
+	const cells = row.slice(row.startsWith("|") ? 1 : 0, row.endsWith("|") ? -1 : undefined);
+	return cells.split("|").map((cell) => read(cell.trim()));
+}
+
+/** Whether a line ends where it says so: by two spaces or a backslash at its end. */
+const isBroken = (line: string) => line.endsWith("  ") || line.endsWith("\\");
+
+/** What a line that is no code begins, `next` below it; `undefined`: it goes on with `open`, the block before it. */
+function blockOf(line: string, next = "", open?: Block): Block | undefined {
+	if (line.includes("|") && isDashes(next)) {
+		return { kind: "table", rows: [rowOf(line)] };
+	}
+	const isQuoted = QUOTED.test(line);
+	const begun = headingOf(line);
+	if (open?.kind === "table" && begun === undefined && !isQuoted) {
+		if (!isDashes(line)) {
+			open.rows.push(rowOf(line));
 		}
-		return table === open ? undefined : table;
-	}
-	const begun = headingOf(line) ?? (RULED.test(line) ? ({ kind: "rule" } as const) : itemOf(line));
-	if (begun !== undefined) {
-		return begun;
-	}
-	const text = read(line.replace(QUOTED, "").trim());
-	if (open?.kind === "text" || open?.kind === "item" || open?.kind === "quote") {
-		open.text += ` ${text}`;
 		return undefined;
 	}
-	return QUOTED.test(line) ? { kind: "quote", text, indent: INDENT } : { kind: "text", text, indent: 0 };
+	const other = begun ?? (RULED.test(line.replaceAll(" ", "")) ? ({ kind: "rule" } as const) : itemOf(line));
+	if (other !== undefined) {
+		return other;
+	}
+	const text = `${read(line.replace(QUOTED, "").trim())}${isBroken(line) ? "\n" : " "}`;
+	if (open?.kind === "text" || open?.kind === "item" || open?.kind === "quote") {
+		open.text += text;
+		return undefined;
+	}
+	return isQuoted ? { kind: "quote", text, indent: INDENT } : { kind: "text", text, indent: 0 };
 }
+
+/** What stands between two fences: `what`, the word after the first, says whether it is drawn. */
+const fencedAs = (what: string | undefined, lines: string[]): Code => ({
+	kind: what === "mermaid" ? "diagram" : "code",
+	lines,
+});
 
 function blocksOf(markdown: string): readonly Block[] {
 	const blocks: Block[] = [];
 	let code: { readonly fence: string; readonly lines: string[] } | undefined;
 	/** The block a line may go on with: none after an empty line. */
 	let open: Block | undefined;
-	for (const line of markdown.split("\n")) {
-		const fence = FENCE.exec(line)?.groups?.fence;
+	const lines = markdown
+		.slice(0, READ.text)
+		.split("\n")
+		.map((line) => line.slice(0, READ.line));
+	for (const [at, line] of lines.entries()) {
+		const { fence, what } = FENCE.exec(line)?.groups ?? {};
 		if (code !== undefined) {
 			if (fence?.startsWith(code.fence) === true) {
 				code = undefined;
@@ -131,12 +165,12 @@ function blocksOf(markdown: string): readonly Block[] {
 			}
 		} else if (fence !== undefined) {
 			code = { fence, lines: [] };
-			blocks.push({ kind: "code", lines: code.lines });
+			blocks.push(fencedAs(what, code.lines));
 			open = undefined;
 		} else if (line.trim() === "") {
 			open = undefined;
 		} else {
-			const next = blockOf(line, open);
+			const next = blockOf(line, lines[at + 1], open);
 			if (next !== undefined) {
 				blocks.push(next);
 				open = next;
@@ -148,16 +182,20 @@ function blocksOf(markdown: string): readonly Block[] {
 
 /** How many lines `text` takes in `width`, its letters `wide` times as wide as usual. */
 function linesOf(text: string, width: number, wide = 1): number {
-	let [lines, along] = [1, 0];
-	for (const word of text.split(SPACES)) {
-		const long = wideOf(word) * wide;
-		if (along > 0 && along + long > width) {
-			lines += 1;
-			along = 0;
+	let lines = 0;
+	for (const line of text.trim().split("\n")) {
+		let along = 0;
+		lines += 1;
+		for (const word of line.split(SPACES)) {
+			const long = wideOf(word) * wide;
+			if (along > 0 && along + long > width) {
+				lines += 1;
+				along = 0;
+			}
+			// One longer than the line is broken.
+			lines += Math.max(0, Math.ceil(long / width) - 1);
+			along += (long % width) + SPACE * wide;
 		}
-		// One longer than the line is broken.
-		lines += Math.max(0, Math.ceil(long / width) - 1);
-		along += (long % width) + LETTER * wide;
 	}
 	return lines;
 }
@@ -171,6 +209,8 @@ function heightOf(block: Block, width: number): number {
 			return linesOf(block.text, width, block.as.wide) * block.as.line;
 		case "code":
 			return block.lines.length * LINE + CODE.around;
+		case "diagram":
+			return Math.min(DIAGRAM.most, block.lines.length * DIAGRAM.line);
 		case "table":
 			return block.rows.reduce(
 				(sum, row) => sum + Math.max(...row.map((cell) => linesOf(cell, CELL.most))) * LINE + CELL.around,
@@ -195,6 +235,8 @@ function above(block: Block, before: Block | undefined): number {
 			return before.kind === "item" ? ABOVE.next : ABOVE.text;
 		case "table":
 			return ABOVE.text;
+		case "diagram":
+			return ABOVE.code;
 		default:
 			return ABOVE[block.kind];
 	}
