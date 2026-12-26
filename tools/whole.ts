@@ -17,7 +17,7 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 		...scripted("overview"),
 		description:
 			"What is on the grid besides who `roster` lists: every uplink with its two ends, cells with who leads them, the notes you may open " +
-			"with their `document` ids, daemons with their `id`s, and who was dismissed.",
+			"with their `document` ids, daemons with their `id`s, and whom you dismissed and can bring back.",
 		parameters: obj({}),
 		answers: Overview,
 		replay: "safe",
@@ -58,7 +58,7 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("bring_back"),
 		description:
-			"Brings back agents that were dismissed, by the names they had: each with its session and conversation, its card and its uplinks, but " +
+			"Brings back agents you dismissed yourself, by the names they had, all or none: each with its session and conversation, its card and its uplinks, but " +
 			"those a person cut. One whose sector is closed comes to Core. Daemons that went to it aren't started again.",
 		parameters: obj({ agents: arr(AgentName, { min: 1, max: 100 }) }),
 		answers: obj({ agents: arr(obj({ name: str(), sector: str() })) }),
@@ -67,12 +67,17 @@ export const wholeTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("stop"),
 		description:
-			"Ends the run of agents at work: ones you spawned, or that are on a task you gave, and never one a person is talking with. What they " +
-			"did so far stays. Answers who was `stopped`, and who was `left` and why. Whoever waits for a task of one that was stopped is told.",
+			"Ends the run of agents at work: ones you spawned, or that are on a task you gave, and never what a person asked for. What they did " +
+			"so far stays. Answers who was `stopped`, who was `left` and why, and the tasks that waited for them, which they take up `next`. " +
+			"Whoever waits for the task one was stopped at is told.",
 		parameters: obj({
 			agents: arr(described(Name, "An agent's name, or a cell's: then all in it."), { min: 1, max: 100 }),
 		}),
-		answers: obj({ stopped: arr(str()), left: arr(obj({ name: str(), why: str() })) }),
+		answers: obj({
+			stopped: arr(str()),
+			left: arr(obj({ name: str(), why: str() })),
+			next: arr(obj({ name: str(), task: str(), from: str() })),
+		}),
 		run: ({ agents }, { use, desk, ctx }) => use.stop({ ids: agents.map((name) => anyNamed(desk, name)) }, ctx),
 	}),
 ];

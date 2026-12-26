@@ -9,10 +9,12 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `ops/agents.ts ngs.remove({ thing: fence }, root).catch()`: a fence that is gone already when an agent leaves the grid.
 - `ops/agents.ts stop(agent.id, root).catch()`: a session that can't be stopped before it is archived.
 - `ops/agents.ts tAway(place, agent.id, true, root).catch()`: a session Pi won't archive; it is reported.
+- `ops/agents.ts etAway(place, session, true, root).catch()`: the same for a new session whose card couldn't be put on the grid.
+- `dismissed.ts ntime.value.host, forgetBack, ctx).catch()`: the look after who was dismissed fails; it is reported, and done again in five seconds.
 - `ops/agents.ts Away(place, agent.id, false, root).catch()`: a session Pi won't bring back.
 - `ops/protocols.ts modelOf(id, root).catch()`: a session whose model can't be read while a protocol is saved.
 - `ops/notes.ts .get(Workspace, { workspace: to }).catch()`: Pi's Global place refuses to be opened at all. To who may not put a note there it only says so, and that is proven.
-- `server/agents.ts stop(id, root).catch()`: a session that can't be stopped by the kill switch, the others still are.
+- `ops/ending.ts stop(agent.id, root).catch()`: a session that can't be stopped by the kill switch, the others still are.
 - `server/callers.ts notHere`: Pi takes the tools away from an agent off the grid before this could refuse them (proven: "are told so when a person takes them off the grid while they work").
 - `glance/feed.tsx ended.set()`: a conversation Pi stops showing while its card is collapsed keeps what it said last.
 - `engine.ts .answer({ entries: NEWEST }, root).catch()`: a session archived in the moment it is asked whether it is through; what it said counts.

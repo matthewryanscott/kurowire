@@ -63,9 +63,11 @@ dock's **…** menu under **Grid settings**:
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
-An operator stops an agent only if it spawned it or gave it the task it is on, and never one you are talking with: one whose
-run your message started, or that you have written to since. Until that run is over, an operator can't dismiss such an agent
-either, or close its sector. An operator takes back only tasks it gave. You can stop any agent and take back any task.
+An operator stops an agent only if it spawned it or gave it the task it is on now, and never at something you asked for. That
+is yours until it is answered: while the agent works on it, while a subagent does or another agent it passed it on to, and
+once their answer is back. Tasks of others that wait for an agent it stops stay, and are taken up next. An operator can't
+dismiss an agent with such work under way either, or close its sector, and it takes back only tasks it gave. You can stop any
+agent and take back any task.
 
 Whatever is set, you can open any agent and write to it, stop one, freeze the grid or pull the kill switch. Kurowire holds
 to these itself, but an agent also has a shell, as in any Pi session: whether it pushes is an instruction, not a sandbox.
@@ -215,7 +217,7 @@ whom, a sector on which files they work.
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
 left to its role, its brief and you. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
-and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `change_sector`, `add_note` and `change_note` among them. With `overview` and `tasks` an operator sees all of the grid: every uplink, cell, note, daemon and task, not only its own. `bring_back` puts a dismissed agent on the grid again as it was. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
+and in scripts the rest under `pasevin__kurowire__grid`, `make_cell`, `change_sector`, `add_note` and `change_note` among them. With `overview` and `tasks` an operator sees all of the grid: every uplink, cell, note, daemon and task, not only its own. `bring_back` puts an agent it dismissed itself on the grid again as it was, unless you had that one back since. An operator chooses the model and the effort of who it spawns (`model: "haiku 5.5", effort:
 "low"`) and may change both later. Agents that aren't operators spawn nobody. Its session's own agent-to-agent messaging is switched off while it is on the grid.
 
 ## How it is built

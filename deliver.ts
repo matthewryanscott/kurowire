@@ -75,6 +75,13 @@ export async function give(grid: ThingId, from: Agent, tasks: readonly Task[], r
 	);
 }
 
+/** Gives `task` again as it is, after a stop took it out of its taker's queue. */
+export async function giveAgain(from: Agent, task: Task, root: Root): Promise<void> {
+	// Under another id: Pi has seen the first one, and would leave it out.
+	const requestId = `kurowire:${task.id}:again:${newId()}`;
+	await say({ to: task.to, text: taskText(task), author: agentAuthor(from), requestId, whenBusy: "followUp" }, root);
+}
+
 /** How a task ends. */
 export type End = Exclude<Task["state"], "open">;
 

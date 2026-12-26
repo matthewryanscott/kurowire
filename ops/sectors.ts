@@ -167,6 +167,7 @@ export async function closeSector(
 			site,
 			inIt.map((each) => each.id),
 			true,
+			actor.operator,
 		);
 		const recovery = own === undefined ? "" : await removeWorktree(own.shell, { ...own.worktree, squashed });
 		await edit(grid, (now) => withoutSector(now, id), root);

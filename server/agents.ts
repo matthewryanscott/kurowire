@@ -7,8 +7,8 @@ import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
-import { addAgent, adopt, moveAgents, putBack, remove, stop } from "../ops/agents.ts";
-import { checkEnds, endable } from "../ops/ending.ts";
+import { addAgent, adopt, moveAgents, putBack, remove } from "../ops/agents.ts";
+import { checkEnds, stopAll } from "../ops/ending.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
@@ -56,7 +56,7 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 					board.agents.filter(({ id }) => ids.includes(id)),
 					site.root,
 				);
-				await remove(site, ids, archive);
+				await remove(site, ids, archive, actor.operator);
 				return null;
 			}),
 		putBack: (args, ctx) =>
@@ -70,11 +70,9 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
-			asked(ctx, async ({ root }, actor, board) => {
+			asked(ctx, (site, actor, board) => {
 				const there = board.agents.filter(({ id, cell }) => ids.includes(id) || ids.includes(cell ?? ""));
-				const { ready, left } = await endable(actor, there, root);
-				const ended = await Promise.all(ready.map(({ id }) => stop(id, root).catch(() => false)));
-				return { stopped: ready.filter((_agent, at) => ended[at]).map(({ name }) => name), left: [...left] };
+				return stopAll(site, actor, board, there);
 			}),
 		place: ({ boxes }, ctx) => changed(ctx, (board) => placed(board, boxes)),
 		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, a, b, by)),

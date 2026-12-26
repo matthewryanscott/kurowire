@@ -40,6 +40,6 @@ export const Overview = obj({
 			outcome: oneOf("none", "sent", "skipped", "failed"),
 		}),
 	),
-	/** Who was taken off and can be brought back, the latest first. */
+	/** Whom the operator dismissed itself and can bring back, the latest first. */
 	dismissed: arr(obj({ name: str(), role: str(), sector: str(), at: str() })),
 });

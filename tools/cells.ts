@@ -1,6 +1,6 @@
 // What an operator does with cells and notes.
 
-import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, described, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Goal, Hue, Name } from "../shapes.ts";
 import {
@@ -114,14 +114,19 @@ export const cellTools = (held: Held): HarnessTool[] => [
 		...scripted("change_note"),
 		description:
 			"Changes a note's name, which is its document's everywhere, or which agents see it, from their next step: only what you give.",
-		parameters: obj({ note: NoteName, name: opt(Name), scope: opt(Scope) }),
+		parameters: obj({
+			note: NoteName,
+			name: opt(Name),
+			scope: opt(
+				described(
+					oneOf("linked", "grid"),
+					"Who sees it from now on: all on the grid (`grid`), or those an uplink joins to it, and operators (`linked`); left out: as " +
+						"now. A person can make one global.",
+				),
+			),
+		}),
 		answers: NOTHING,
-		run: async ({ note, name, scope }, { use, desk, ctx }) => {
-			const id = noteOf(desk, note);
-			if (name !== undefined) {
-				await use.renameNote({ id, name }, ctx);
-			}
-			return scope === undefined ? {} : done(use.setScope({ id, scope }, ctx));
-		},
+		run: ({ note, ...change }, { use, desk, ctx }) =>
+			done(use.changeNote({ id: noteOf(desk, note), ...change }, ctx)),
 	}),
 ];

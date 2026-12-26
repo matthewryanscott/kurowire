@@ -1,0 +1,341 @@
+// Whose work an operator may end, by a stop, a dismissal, a close or by taking a task back, and how that is told. No page.
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
+import { type Named, PERSON, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
+import { workOf } from "../ops/whose.ts";
+import { sure } from "../sure.ts";
+import { runNow } from "../transcript.ts";
+import { assign, call, kurowireServer, script, type World, world } from "./kit.ts";
+import { sorted } from "./lists.ts";
+import "./proof.ts";
+import { BUSY, STEPS, stepsIn } from "./steps.ts";
+
+let server: Awaited<ReturnType<typeof kurowireServer>>;
+let w: World;
+before(async () => {
+	server = await kurowireServer();
+});
+beforeEach(async () => {
+	w = await world(server.t);
+});
+afterEach(() => w?.close());
+after(() => server?.close());
+
+const { runs, asAgent, boss, spawned, gives, isAtWork, atWork } = stepsIn(() => w);
+const stops = (by: SessionId, ...ids: readonly string[]) => asAgent(by, (use, ctx) => use.stop({ ids: [...ids] }, ctx));
+/** Waits until agent `id` has ended its run, and its session says so. */
+const isThrough = async (id: SessionId) => {
+	for (let tries = 0; tries < 200; tries++) {
+		if ((await w.asServer((root) => runNow(id, root))).state !== "working") {
+			return;
+		}
+		await nap(50);
+	}
+	throw new Error("it never came to an end");
+};
+const putsAway = (by: SessionId, id: SessionId) =>
+	asAgent(by, (use, ctx) => use.remove({ ids: [id], archive: true }, ctx));
+
+describe("whose run an operator ends", () => {
+	it("stops one it spawned and one on its own task, by name or as a cell, and whoever gave the task is told", async () => {
+		const id = await boss(STEPS);
+		const lead = await w.add("Lead", [assign([{ to: "Ann", title: "Build", details: "x" }]), "Asked.", "Noted."], {
+			operator: true,
+		});
+		const ann = await spawned(id, "Ann");
+		await w.tell(lead, "Go");
+		await atWork(ann);
+		assert.deepEqual(await runs(id, `return grid.stop({ agents: ["ann"] });`), {
+			stopped: ["Ann"],
+			left: [],
+			next: [],
+		});
+		assert.equal(await isAtWork(ann), false);
+		await w.heard(lead, /\[Cancelled: task \w+: Build\]\n\nThe agent was stopped while it worked on it/u);
+
+		const [bob, cy] = [await w.add("Bob", BUSY), await w.add("Cy", BUSY)];
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Pair", members: [bob, cy] }, ctx));
+		const other = await boss(["ok"], "Other");
+		await gives(other, bob);
+		await atWork(bob);
+		const [pair] = await w.settled("cells");
+		assert.deepEqual(await stops(other, sure(pair).id), {
+			stopped: ["Bob"],
+			left: [{ name: "Cy", why: "It isn't at work" }],
+			next: [],
+		});
+	});
+
+	it("leaves what a person asked for, one on another's task, and itself, and says why", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		// Whoever a person set to work, wrote to while it works, or whose run read what they wrote.
+		const [asked, queued] = [await spawned(id, "Asked"), await spawned(id, "Queued")];
+		const steered = await spawned(id, "Steered", [call("bash", { command: "sleep 3" }), ...BUSY]);
+		await w.tell(asked, "How is it?");
+		await gives(id, queued);
+		await gives(id, steered);
+		await Promise.all([asked, queued, steered].map(atWork));
+		await w.tell(queued, "And this, once you are done");
+		await w.asServer(async (root) =>
+			(await root.get(SessionControl, { session: steered })).send(
+				{
+					text: "Mind the edges",
+					author: { kind: "person", person: w.owner.person, name: "Ghost" },
+					requestId: "steer",
+					whenBusy: "steer",
+				},
+				root,
+			),
+		);
+		await w.heard(steered, /Mind the edges/u);
+		// One on another's task, with one of the operator's own still waiting to be read.
+		const theirs = await w.add("Theirs", BUSY);
+		await gives(lead, theirs);
+		await atWork(theirs);
+		await gives(id, theirs, "Later");
+		const { stopped, left } = await stops(id, asked, queued, steered, theirs, id);
+		assert.deepEqual(stopped, []);
+		const why = Object.fromEntries(left.map((each) => [each.name, each.why]));
+		for (const name of ["Asked", "Queued", "Steered"]) {
+			assert.match(
+				sure(why[name]),
+				/a person asked for, or they wrote to it since.*message it, or tell the person/u,
+				name,
+			);
+		}
+		assert.match(sure(why.Theirs), /didn't spawn it, and it is on something you didn't give it.*message it/u);
+		assert.match(sure(why.Boss), /That is you/u);
+		for (const each of [asked, queued, steered, theirs]) {
+			assert.ok(await isAtWork(each));
+		}
+		// A person stops any of them.
+		const all = await w.as(({ edit }, ctx) => edit.stop({ ids: [asked, queued, steered, theirs] }, ctx));
+		assert.equal(all.stopped.length, 4);
+	});
+
+	it("stops one a person talked with before, once it is on something else", async () => {
+		const id = await boss();
+		const ann = await w.add("Ann", ["Hello.", ...BUSY]);
+		await w.tell(ann, "Hi");
+		await w.heard(ann, /Hello\./u);
+		await gives(id, ann);
+		await w.heard(ann, /\] Job/u);
+		await atWork(ann);
+		assert.deepEqual((await stops(id, ann)).stopped, ["Ann"]);
+	});
+
+	it("puts nobody away whose work isn't its own to end: not by a dismissal, a close or a merge that closes", async () => {
+		const id = await boss();
+		await w.as(({ edit }, ctx) => edit.setSettings({ operatorsMerge: true }, ctx));
+		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Fix" }, ctx));
+		const ann = await w.add("Ann", BUSY, { sector: sector.id });
+		const idle = await w.add("Idle", ["ok"], { sector: sector.id });
+		await w.tell(ann, "Do it");
+		await atWork(ann);
+		await w.settled("agents", (all) => all.length === 3);
+		const refused = /nothing was done.*Ann: It is on something a person asked for/u;
+		await assert.rejects(
+			asAgent(id, (use, ctx) => use.remove({ ids: [ann, idle], archive: true }, ctx)),
+			refused,
+		);
+		await assert.rejects(
+			asAgent(id, (use, ctx) => use.closeSector({ id: sector.id, discard: true }, ctx)),
+			refused,
+		);
+		await assert.rejects(
+			asAgent(id, (use, ctx) => use.mergeSector({ id: sector.id, close: true }, ctx)),
+			refused,
+		);
+		assert.ok(await isAtWork(ann));
+		assert.equal((await w.agents()).length, 3);
+		assert.ok(existsSync(sector.folder));
+		// Who does nothing may go, whoever talked with them last; and whom it may stop, at work or not.
+		await asAgent(id, (use, ctx) => use.remove({ ids: [idle], archive: true }, ctx));
+		const own = await spawned(id, "Own");
+		await gives(id, own);
+		await atWork(own);
+		await asAgent(id, (use, ctx) => use.remove({ ids: [own], archive: true }, ctx));
+		assert.deepEqual((await w.agents()).map(({ name }) => name).toSorted(), ["Ann", "Boss"]);
+	});
+
+	it("takes back what it gave itself, and nobody else's: that is the person's", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		const ann = await w.add("Ann", BUSY);
+		const [own, theirs] = [await gives(id, ann, "Own"), await gives(lead, ann, "Theirs")];
+		const takes = (task: string) => asAgent(id, (use, ctx) => use.takeBack({ id: task }, ctx));
+		await assert.rejects(takes(theirs), /Lead gave that task.*message Lead, or tell the person/u);
+		await takes(own);
+		await w.as(({ edit }, ctx) => edit.takeBack({ id: theirs }, ctx));
+		await w.tasks((all) => all.every(({ state }) => state === "cancelled"));
+		await w.as(({ edit }, ctx) => edit.stop({ ids: [ann] }, ctx));
+	});
+
+	it("leaves a person's work that was passed on, while it is away and once its answer is back", async () => {
+		const id = await boss();
+		const bob = await w.add("Bob", [call("bash", { command: "sleep 4" }), "Here is my part."]);
+		const ann = await spawned(id, "Ann", [
+			assign([{ to: "Bob", title: "Part", details: "x" }]),
+			"Asked Bob.",
+			...BUSY,
+		]);
+		await w.as(({ edit }, ctx) => edit.link({ a: ann, b: bob }, ctx));
+		await w.tell(ann, "Do this for me");
+		await w.heard(ann, /Asked Bob/u);
+		await isThrough(ann);
+		await assert.rejects(putsAway(id, ann), /Ann: It is on something a person asked for/u);
+		await w.heard(ann, /Here is my part/u);
+		await atWork(ann);
+		assert.match(sure((await stops(id, ann)).left[0]).why, /a person asked for/u);
+		await assert.rejects(putsAway(id, ann), /Ann: It is on something a person asked for/u);
+		// Its own work, passed on just so, is its own to end.
+		const cy = await spawned(id, "Cy", [assign([{ to: "Bob", title: "Other", details: "x" }]), "Asked.", ...BUSY]);
+		await w.as(({ edit }, ctx) => edit.link({ a: cy, b: bob }, ctx));
+		await gives(id, cy);
+		await w.heard(cy, /Answer to task \w+: Other/u);
+		await atWork(cy);
+		assert.deepEqual((await stops(id, cy)).stopped, ["Cy"]);
+	});
+
+	it("leaves a subagent at what a person asked for, though its agent is through, and what it brings back", async () => {
+		const id = await boss();
+		// The subagent has the same script: it can't spawn one, and does the work.
+		const helped = (seconds: number) => [
+			script(
+				`try { return await tools.pi__subagents__tools__spawn({ name: "side", task: "Go" }); } catch { return await tools.bash({ command: "echo in > side.txt; sleep ${seconds}" }); }`,
+			),
+			"That is it.",
+			...BUSY,
+		];
+		const sector = await w.as(({ edit }, ctx) => edit.openSector({ name: "Fix", kind: "shared" }, ctx));
+		const { id: ann } = await asAgent(id, (use, ctx) => use.addAgent({ name: "Ann", sector: sector.id }, ctx));
+		await w.scripted(ann, helped(6));
+		await w.tell(ann, "Do it with a subagent");
+		const sideAtWork = async (of: SessionId) => {
+			for (let tries = 0; tries < 200; tries++) {
+				const { main, helpers } = await w.asServer((root) => workOf(of, root));
+				if (main === undefined && helpers.length > 0) {
+					return;
+				}
+				await nap(50);
+			}
+			throw new Error("its subagent never worked alone");
+		};
+		await sideAtWork(ann);
+		assert.match(sure((await stops(id, ann)).left[0]).why, /Only a subagent of it is at work/u);
+		await assert.rejects(putsAway(id, ann), /Ann: It is on something a person asked for/u);
+		await assert.rejects(
+			asAgent(id, (use, ctx) => use.closeSector({ id: sector.id }, ctx)),
+			/Ann: It is on something a person asked for/u,
+		);
+		// What the subagent brings back goes on with the same.
+		await atWork(ann);
+		assert.match(sure((await stops(id, ann)).left[0]).why, /a person asked for/u);
+
+		const own = await spawned(id, "Own", helped(50));
+		await gives(id, own);
+		await sideAtWork(own);
+		await putsAway(id, own);
+		assert.deepEqual((await w.agents()).map(({ name }) => name).toSorted(), ["Ann", "Boss"]);
+	});
+
+	it("counts the task an agent is on now, not one it has passed on and waits for", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		await w.add("Cy", BUSY);
+		const bob = await boss([assign([{ to: "Cy", title: "Part", details: "x" }]), "Waiting for Cy.", ...BUSY], "Bob");
+		await gives(id, bob, "Whole");
+		await w.heard(bob, /Waiting for Cy/u);
+		await gives(lead, bob, "Other");
+		await w.heard(bob, /\] Other/u);
+		await atWork(bob);
+		assert.match(sure((await stops(id, bob)).left[0]).why, /something you didn't give it/u);
+		await assert.rejects(putsAway(id, bob), /Bob: You didn't spawn it/u);
+		assert.ok(await isAtWork(bob));
+		assert.deepEqual((await stops(lead, bob)).stopped, ["Bob"]);
+	});
+
+	it("leaves the tasks that wait for one it stops: they are taken up next, and it is told whose", async () => {
+		const id = await boss(["ok", "Heard."]);
+		const lead = await boss(["Thanks."], "Lead");
+		const ann = await w.add("Ann", [call("bash", { command: "sleep 50" }), "This one is done."]);
+		await gives(id, ann, "Mine");
+		await w.heard(ann, /\] Mine/u);
+		await atWork(ann);
+		await gives(lead, ann, "Theirs");
+		assert.deepEqual(await stops(id, ann), {
+			stopped: ["Ann"],
+			left: [],
+			next: [{ name: "Ann", task: "Theirs", from: "Lead" }],
+		});
+		await w.heard(lead, /\[Answer to task \w+: Theirs\]\n\nThis one is done/u);
+		const tasks = await w.tasks((all) => all.every(({ state }) => state !== "open") && all);
+		assert.deepEqual(tasks.map(({ title, state }) => [title, state]).toSorted(), [
+			["Mine", "cancelled"],
+			["Theirs", "done"],
+		]);
+		assert.equal((await w.spoken(ann)).match(/\] Theirs/gu)?.length, 1);
+	});
+});
+
+describe("what an agent's work began with", () => {
+	const MAIN = "1";
+	const word = (id: number, from: Word["from"], text = ""): Word => ({ id, at: id * 10, from, text });
+	const end = (id: number) => word(id, null, "Done.");
+	const said = (...words: Word[]): Talk => ({ words, whole: true });
+	/** What a run of `key` from word `first` on began with, and which conversations are needed further back. */
+	const began = (talks: Readonly<Record<string, Talk>>, key: string, first: number, named: Named = new Map()) => {
+		const tracing = new Tracing(MAIN, new Map(Object.entries(talks)), named);
+		tracing.run(key, first);
+		return [sorted([...tracing.found]), [...tracing.short]];
+	};
+	const answer = (id: number, ...tasks: string[]) =>
+		tasks.length === 1
+			? word(id, "agent", `[Answer to task ${tasks[0]}: Part]\n\nx`)
+			: word(
+					id,
+					"other",
+					`All 2 tasks of this batch are back.\n\n${tasks.map((task) => `## [No answer to task ${task}: P] from X`).join("\n\n")}`,
+				);
+
+	it("is what it was given in this run, and nothing before it", () => {
+		const talk = said(word(1, "person"), end(2), word(3, "agent", "[Task a1] Build\n\nx"));
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 3), [["a1"], []]);
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 1), [[PERSON, "a1"], []]);
+		// Words that only quote a task give none.
+		assert.deepEqual(began({ [MAIN]: said(word(1, "agent", "See [Task a1]")) }, MAIN, 1), [[], []]);
+	});
+	it("is, for an answer, what it was on as it passed that work on", () => {
+		const talk = said(word(1, "person"), end(3), word(4, "agent", "[Task a1] Build"), end(6), answer(7, "p1"));
+		const named = (at: number): Named => new Map([["p1", { at, mine: true }]]);
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 7, named(20)), [[PERSON], []]);
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 7, named(50)), [["a1"], []]);
+		// Two at once, and one that nobody knows any more.
+		const both = said(word(1, "person"), end(3), word(4, "agent", "[Task a1] Build"), end(6), answer(7, "p1", "p2"));
+		const two: Named = new Map([...named(20), ["p2", { at: 50, mine: true }]]);
+		assert.deepEqual(began({ [MAIN]: both }, MAIN, 7, two), [[PERSON, "a1"], []]);
+		assert.deepEqual(began({ [MAIN]: both }, MAIN, 7, named(50)), [["a1", UNKNOWN], []]);
+	});
+	it("is, for a subagent and what it brings back, what its agent was on as it was given that", () => {
+		const main = said(
+			word(1, "person"),
+			end(4),
+			word(5, "agent", "[Task a1] Build"),
+			end(8),
+			word(9, { answers: "2" }),
+		);
+		const side = (...more: Word[]) => said(word(2, { by: MAIN }), end(3), ...more);
+		assert.deepEqual(began({ [MAIN]: main, 2: side() }, MAIN, 9), [[PERSON], []]);
+		assert.deepEqual(began({ [MAIN]: main, 2: side(word(6, { by: MAIN }), end(7)) }, MAIN, 9), [[PERSON, "a1"], []]);
+		// A person may write to a subagent, too.
+		assert.deepEqual(began({ [MAIN]: main, 2: said(word(6, "person")) }, "2", 6), [[PERSON], []]);
+	});
+	it("asks for what was said further back, and can't be told where nothing says it", () => {
+		const late = { words: [word(7, { answers: "2" })], whole: false };
+		assert.deepEqual(began({ [MAIN]: late }, MAIN, 7), [[], ["2"]]);
+		assert.deepEqual(began({ [MAIN]: late, 2: said(word(2, { by: MAIN }), end(3)) }, MAIN, 7), [[], [MAIN]]);
+		assert.deepEqual(began({ [MAIN]: said(end(1)) }, MAIN, 1), [[UNKNOWN], []]);
+	});
+});

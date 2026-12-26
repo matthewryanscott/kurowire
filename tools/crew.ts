@@ -166,7 +166,8 @@ export const crewTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("dismiss"),
 		description:
-			"Takes agents off the grid and archives their sessions; `bring_back` undoes it. Refused for one at work that `stop` would leave.",
+			"Takes agents off the grid and archives their sessions; ones at work are stopped. `bring_back` undoes it. Refused while one of them " +
+			"has work under way, or passed on, that isn't yours to end, as with `stop`.",
 		parameters: obj({ agents: arr(AgentName, { min: 1, max: 100 }) }),
 		answers: NOTHING,
 		run: ({ agents }, { use, desk, ctx }) =>

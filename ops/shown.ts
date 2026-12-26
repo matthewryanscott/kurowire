@@ -15,12 +15,12 @@ import { Things } from "@earendil-works/pi-roam/v1/server";
 import { withLink } from "../board/changes.ts";
 import { folded } from "../board/names.ts";
 import { freeSpot } from "../board/spots.ts";
-import { agentOf } from "../board.ts";
+import { agentOf, type Board } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { type NoteScope, type Pin, SHOWN_KINDS } from "../shapes.ts";
 import { boardOf, edit, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
-import { whyLocked } from "./notes.ts";
+import { setScope, whyLocked } from "./notes.ts";
 import { type Actor, readySector, type Site } from "./site.ts";
 
 /** How large it is there, as one a person adds from the project. */
@@ -48,7 +48,7 @@ export async function showThing(
 	]);
 	const isGlobal = await (await root.get(KurowireStore, {})).isGlobal({ thing }, root);
 	const isHere = theirs?.depth === 0 || isGlobal;
-	if (theirs?.ticks.includes("read") !== true || own?.ticks.includes("read") !== true || !isHere) {
+	if (theirs === null || own === null || !isHere) {
 		throw invalid(
 			"args",
 			"kurowire: this project has nothing by that id that you and the person you work for can open. What is in a session has to be moved to the project first",
@@ -76,20 +76,45 @@ export async function showThing(
 	return sure(after.pins.find(isIt));
 }
 
-/** Gives note `id` another name, which is its document's: it has it wherever it is shown. */
-export async function renameNote({ grid, root }: Site, actor: Actor, id: string, name: string): Promise<void> {
-	const things = await root.get(Things, {});
+/** What is changed of a note: what is given. */
+interface NoteChange {
+	readonly name?: string;
+	readonly scope?: Exclude<NoteScope, "global">;
+}
+
+/** Changes note `id`. All that may refuse it comes first: it is changed as asked, or not at all. */
+export async function changeNote(site: Site, actor: Actor, id: string, { name, scope }: NoteChange): Promise<void> {
+	const { grid, root } = site;
 	const { board } = await boardOf(grid, root);
+	const things = await root.get(Things, {});
 	const thing = board.pins.find((pin) => pin.id === id)?.thing;
-	const home =
-		thing === undefined ? null : await until((await root.get(ThingPlace, { thing })).workspace, () => true, root);
-	if (thing === undefined || home === null) {
+	const own =
+		thing === undefined
+			? null
+			: await things.answerOf({ workspace: actor.from, thing, callerKey: callerKeyOf(actor.caller) }, root);
+	// One that is hidden from the operator is told apart from none by nobody.
+	if (thing === undefined || own === null) {
 		throw invalid("args", "kurowire: that note is not on the grid any more");
 	}
+	const rename = name === undefined ? undefined : await renaming(site, actor, { board, thing, name });
+	if (scope !== undefined) {
+		await setScope(site, actor, { id, scope, leave: false }, root);
+	}
+	await rename?.();
+}
+
+/** What gives `thing`, shown on `board`, the name `name`: its document has it then, wherever it is. Refused as it is asked. */
+async function renaming(
+	{ grid, root }: Site,
+	actor: Actor,
+	{ board, thing, name }: { readonly board: Board; readonly thing: ThingId; readonly name: string },
+) {
+	const things = await root.get(Things, {});
 	const locked = actor.operator === null ? "" : await whyLocked(thing, actor.operator.id, root);
 	if (locked !== "") {
 		throw forbidden(locked);
 	}
+	const home = sure(await until((await root.get(ThingPlace, { thing })).workspace, () => true, root));
 	const there = await things.answerOf({ workspace: home, thing: home, callerKey: callerKeyOf(actor.sponsor) }, root);
 	if (there?.ticks.includes("rename") !== true) {
 		throw forbidden("kurowire: the person you work for may not rename that note");
@@ -100,10 +125,13 @@ export async function renameNote({ grid, root }: Site, actor: Actor, id: string,
 	if (names.some((each) => folded(each ?? "") === folded(name))) {
 		throw invalid("args", `kurowire: there is a note named ${name} on this grid already; pick another name`);
 	}
-	await sure(withTicks(await root.get(Workspace, { workspace: home }), "rename")).renameThing({ thing, name }, root);
-	await edit(
-		grid,
-		(now) => ({ ...now, pins: now.pins.map((pin) => (pin.thing === thing ? { ...pin, name } : pin)) }),
-		root,
-	);
+	const { renameThing } = sure(withTicks(await root.get(Workspace, { workspace: home }), "rename"));
+	return async () => {
+		await renameThing({ thing, name }, root);
+		await edit(
+			grid,
+			(now) => ({ ...now, pins: now.pins.map((pin) => (pin.thing === thing ? { ...pin, name } : pin)) }),
+			root,
+		);
+	};
 }

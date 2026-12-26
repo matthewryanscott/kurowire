@@ -73,8 +73,8 @@ export const sectorTools = (held: Held): HarnessTool[] => [
 		...scripted("close_sector"),
 		description:
 			"Closes a sector: its worktree and branch go, its agents are archived. Refused while it has work that isn't merged, unless " +
-			"`discard: true`; that work is then kept under the git ref answered as `recovery`. Refused, too, while an agent there is at work " +
-			"that `stop` would leave.",
+			"`discard: true`; that work is then kept under the git ref answered as `recovery`. Refused, too, while an agent there has " +
+			"work under way that isn't yours to end, as with `stop`.",
 		parameters: obj({ sector: SectorName, discard: opt(bool()) }),
 		answers: obj({ recovery: str() }),
 		run: ({ sector, discard }, { use, desk, ctx }) =>

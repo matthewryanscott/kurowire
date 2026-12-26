@@ -213,11 +213,15 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		takeBack: method(obj({ id: Id })),
 		/**
 		 * Ends the runs of agents, `ids` theirs or their cells'. `left`: whose run an operator may not end, and why
-		 * (`ops/ending.ts`).
+		 * (`ops/ending.ts`). `next`: the tasks that waited in their queues, which an operator's stop leaves there.
 		 */
 		stop: method(
 			obj({ ids: arr(Id, { max: 1000 }) }),
-			obj({ stopped: arr(str()), left: arr(obj({ name: str(), why: str() })) }),
+			obj({
+				stopped: arr(str()),
+				left: arr(obj({ name: str(), why: str() })),
+				next: arr(obj({ name: str(), task: str(), from: str() })),
+			}),
 		),
 
 		// A person's alone.
@@ -317,7 +321,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		/** Shows a thing of the project by its id alone: what it is, and whether it may be shown, the server finds out. */
 		showThing: method(obj({ thing: ThingId, sector: opt(Id), scope: opt(oneOf("linked", "grid")) }), obj({ id: Id })),
-		renameNote: method(obj({ id: Id, name: Name })),
+		/** Gives a note another name, says who sees it, or both; nothing where one of them may not be. */
+		changeNote: method(obj({ id: Id, name: opt(Name), scope: opt(oneOf("linked", "grid")) })),
 		/** Brings back who was taken off the grid and archived, each by the name it had. */
 		bringBack: method(
 			obj({ names: arr(Name, { min: 1, max: 100 }) }),
@@ -360,7 +365,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"overview",
 				"changeDaemon",
 				"showThing",
-				"renameNote",
+				"changeNote",
 				"bringBack",
 				"addAgent",
 				"updateAgent",
