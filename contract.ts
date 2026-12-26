@@ -214,7 +214,19 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		takeBack: method(obj({ id: Id })),
 
 		// A person's alone.
-		adopt: method(obj({ session: SessionId, name: Name, sector: opt(Id), x: opt(Coordinate), y: opt(Coordinate) })),
+		/** Puts a session of the project's on the grid: it works in its sector's folder from its next step. */
+		adopt: method(
+			obj({
+				session: SessionId,
+				name: Name,
+				role: opt(str({ max: 60 })),
+				brief: opt(Brief),
+				operator: opt(bool()),
+				sector: opt(Id),
+				x: opt(Coordinate),
+				y: opt(Coordinate),
+			}),
+		),
 		/** Shows a thing of the project, or a global note; without a spot, in a free one. Once in a sector. */
 		pin: method(
 			obj({

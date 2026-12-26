@@ -58,9 +58,13 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				await putBack(site, actor, args);
 				return null;
 			}),
-		adopt: ({ session, name, sector, ...at }, ctx) =>
+		adopt: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
-				await adopt(site, actor, { session, name, sector: sector ?? CORE, at: spotOf(at) });
+				const { root } = site;
+				const { session, role, sector = CORE } = args;
+				const who = whoOf(args, role === undefined ? undefined : await library.role(role, root));
+				const name = await adopt(site, actor, { ...who, session, sector, at: spotOf(args) });
+				await nameSession(session, name, root);
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
@@ -86,9 +90,10 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 	}) satisfies Partial<Members>;
 
 type NewArgs = Parameters<Members["addAgent"]>[0];
+type Who = Pick<NewArgs, "name" | "role" | "brief" | "operator" | "cell">;
 
 /** Who a new agent is: as it is said, else as its role says. */
-const whoOf = ({ name, role, brief, operator, cell }: NewArgs, known: Role | undefined) => ({
+const whoOf = ({ name, role, brief, operator, cell }: Who, known: Role | undefined) => ({
 	name,
 	role: known?.name ?? role ?? "",
 	brief: brief ?? known?.brief ?? "",
@@ -149,8 +154,10 @@ function withName(
 	};
 }
 
-/** Gives session `session` the name its card has. */
+/** Gives session `session` the name its card has; one that has it already goes on getting its own from Pi. */
 async function nameSession(session: SessionId, name: string, root: Root): Promise<void> {
-	const rename = withTicks(await root.get(Workspace, { workspace: session }), "rename");
-	await rename?.setName({ name }, root);
+	const place = await root.get(Workspace, { workspace: session });
+	if (place.info.value.name !== name) {
+		await withTicks(place, "rename")?.setName({ name }, root);
+	}
 }

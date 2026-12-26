@@ -9,6 +9,7 @@ import {
 	BACKGROUND_CONTEXT as context,
 	type FolderPath,
 	idOf,
+	type KindName,
 	type Party,
 	type SessionId,
 	ThingsList,
@@ -18,9 +19,10 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
@@ -47,6 +49,20 @@ const NOT_THE_PLUGIN = /\/(?:node_modules|\.git|\.agents|test|site)$/u;
 export async function pluginCopy(): Promise<string> {
 	const to = await mkdtemp(join(tmpdir(), "kurowire-plugin-"));
 	await cp(ROOT, to, { recursive: true, filter: (path) => !NOT_THE_PLUGIN.test(path) });
+	return to;
+}
+
+/** A plugin with a second machine on it (`machine/`). */
+export async function machineCopy(): Promise<string> {
+	const to = await mkdtemp(join(tmpdir(), "kurowire-machine-"));
+	await cp(join(ROOT, "test/machine"), to, { recursive: true });
+	const about = {
+		name: "test.machine",
+		version: "1.0.0",
+		title: "Second machine",
+		description: "Another machine, for tests.",
+	};
+	await writeFile(join(to, "plugin.json"), JSON.stringify(about));
 	return to;
 }
 
@@ -164,14 +180,30 @@ export function talksOn(t: TestServer, by: PagePerson) {
 		}
 		throw new Error(`never heard ${words}: ${await spoken(id)}`);
 	};
-	return { tell, said, spoken, heard };
+	/** The first of what stands in the conversation of agent `id`, tools and authors too, as one text. */
+	const entriesIn = (id: SessionId) =>
+		t.host.root(async (root) => {
+			const at = { session: id, conversation: ROOT_CONVERSATION };
+			const feed = sure(withTicks(await root.get(AgentConversation, at), "read"));
+			return JSON.stringify((await feed.entries({ order: "ascending", limit: 9 }, root)).items);
+		}, context);
+	return { tell, said, spoken, heard, entriesIn };
+}
+
+/** The first thing of `kind` in `workspace` or above it. */
+async function thingIn(workspace: WorkspaceId, kind: string, ctx: Root) {
+	const things = await ctx.get(ThingsList, { workspace, kind: kind as KindName, from: "" });
+	return sure((await until(things.list, (list) => list.rows.length > 0, within(`a ${kind}`, ctx))).rows[0]);
+}
+/** What session `id` runs on and where. */
+async function sessionThing(id: SessionId, ctx: Root) {
+	const thing = sure(idOf(AgentKind, await thingIn(id, AgentKind.name, ctx)));
+	return ctx.get(AgentKind.contract, { workspace: id, thing });
 }
 
 /** Has agent `id` run on `model`. */
 async function runOn(id: SessionId, model: ModelChoice, ctx: Root): Promise<void> {
-	const things = await ctx.get(ThingsList, { workspace: id, kind: AgentKind.name, from: "" });
-	const [row] = (await until(things.list, (list) => list.rows.length > 0, within("the agent", ctx))).rows;
-	const thing = await ctx.get(AgentKind.contract, { workspace: id, thing: sure(idOf(AgentKind, sure(row))) });
+	const thing = await sessionThing(id, ctx);
 	const conversation = sure(await until(sure(thing.main), (key) => key !== null, within("its main", ctx)));
 	await sure(withTicks(thing, "configure")).setModel({ conversation, model }, ctx);
 }
@@ -222,12 +254,12 @@ export async function world(
 	const tasks = async <T>(done: (all: readonly Task[]) => T | undefined | false) =>
 		done(await settled("tasks", (all) => Boolean(done(all)))) as T;
 
-	/** Gives agent `id` a model of its own that says `answers`, `model` one of the provider's; its provider. */
-	const scripted = async (id: SessionId, answers: readonly string[], model?: string) => {
+	/** Gives agent `id` a model of its own that says `answers`, `model` one of the provider's, which is in `place`; its provider. */
+	const scripted = async (id: SessionId, answers: readonly string[], model?: string, place: WorkspaceId = home) => {
 		const which = model ?? runsOn((await agents()).find((each) => each.id === id)?.name ?? "");
 		const provider = await testModelProvider(
 			t,
-			{ workspace: home, by: owner, script: answers, name: "Demo" },
+			{ workspace: place, by: owner, script: answers, name: "Demo" },
 			context,
 		);
 		await link.root((ctx) => runOn(id, { provider, model: ids.model(which), thinking: "off" }, ctx), context);
@@ -250,11 +282,25 @@ export async function world(
 			const things = await ctx.get(Things, {});
 			return (await makeThing(things, GridKind, { workspace: home, name, input: {}, by }, ctx)).thing;
 		});
-	/** Makes a session that is on no grid. */
-	const makeSession = (name: string, workspace: WorkspaceId = home) =>
+	/** The machine whose kind is `kind`. */
+	const machine = (kind: string = ThisDevice.name) =>
+		asServer(async (ctx) => (await thingIn(pi, kind, ctx)).thing as MachineId);
+	/** Where session `id` works. */
+	const worksIn = (id: SessionId) =>
+		asServer(async (ctx) => until((await sessionThing(id, ctx)).location, (at) => at !== null, ctx));
+	/** Makes a session that is on no grid; `at`: the folder it works in, left out the project's. */
+	const makeSession = (
+		name: string,
+		workspace: WorkspaceId = home,
+		at?: { readonly machine: MachineId; readonly folder: string },
+	) =>
 		asServer(async (ctx) => {
 			const things = await ctx.get(Things, {});
-			const made = await makeWorkspace(things, SessionWorkspace, { workspace, name, input: {}, by }, ctx);
+			const input =
+				at === undefined
+					? {}
+					: { location: { kind: "folder", location: { ...at, folder: at.folder as FolderPath } } as const };
+			const made = await makeWorkspace(things, SessionWorkspace, { workspace, name, input, by }, ctx);
 			// A session goes by the id of its workspace.
 			return made.workspace as string as SessionId;
 		});
@@ -285,17 +331,23 @@ export async function world(
 		scripted,
 		makeGrid,
 		makeSession,
+		machine,
+		worksIn,
 		share,
 		close,
 		...talksOn(t, owner),
 	};
 }
 
-export async function kurowireServer(): Promise<{ t: TestServer; close: () => Promise<void> }> {
+/** `more`: other plugins to have there. */
+export async function kurowireServer(
+	...more: readonly string[]
+): Promise<{ t: TestServer; plugin: string; close: () => Promise<void> }> {
 	const plugin = await pluginCopy();
-	const t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER], idleMs: 60_000 }, context);
+	const t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER, ...more], idleMs: 60_000 }, context);
 	return {
 		t,
+		plugin,
 		close: async () => {
 			await t.close(context);
 			await rm(plugin, { recursive: true, force: true });
