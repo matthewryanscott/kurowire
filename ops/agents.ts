@@ -88,6 +88,7 @@ export async function addAgent(site: Site, actor: Actor, wanted: NewAgent): Prom
 /** A session of the project's for agent `wanted`, working in the folder of its sector. */
 async function makeSession(site: Site, actor: Actor, wanted: NewAgent, sector: Sector): Promise<SessionId> {
 	const { place, root } = site;
+	await checkHolds(place, root);
 	const project = sector.workdir === "" ? undefined : await projectAt(site, actor);
 	const location =
 		project === undefined
@@ -111,6 +112,16 @@ async function makeSession(site: Site, actor: Actor, wanted: NewAgent, sector: S
 		root,
 	);
 	return sessionOf(workspace);
+}
+
+/** Refuses to make sessions in a session: a grid could be made in one before 0.15, and is there still. */
+async function checkHolds(place: WorkspaceId, root: Root): Promise<void> {
+	if ((await root.get(Workspace, { workspace: place })).info.value.kind === SessionWorkspace.name) {
+		throw invalid(
+			"args",
+			"kurowire: this grid is in a session, which holds no other sessions, so nobody can be on it. Make one in the project",
+		);
+	}
 }
 
 /** `now` with the card of `agent` and its uplinks. All that was checked before its session was made is checked again. */

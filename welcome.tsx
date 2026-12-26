@@ -2,8 +2,10 @@
 // has to work: an operator does alone or with a crew what it is asked for.
 
 import { Button } from "@earendil-works/elanor-react";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { useState } from "react";
+import type { SessionId, ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { useLocate } from "@earendil-works/pi-roam/v1/web";
+import { useMemo, useState } from "react";
 import { calledFor } from "./board/names.ts";
 import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
@@ -56,6 +58,27 @@ const LINE = 80;
 /** How many protocols there is room for. */
 const STARTERS = 4;
 
+/** Whether grid `grid`, seen from `workspace`, is in a session: before 0.15 one could be made there. */
+function useIsInSession(workspace: WorkspaceId, grid: string): boolean {
+	const at = useLocate(
+		useMemo(() => ({ kind: "thing", workspace, thing: grid as ThingId }) as const, [workspace, grid]),
+	);
+	return at.kind === "ready" && at.placement === "here" && at.path.at(-1)?.kind === SessionWorkspace.name;
+}
+
+/** What a grid in a session says, where nobody can be. */
+const InSession = () => (
+	<div className={styles.welcome} data-kurowire-in-session="">
+		<KuroWaiting />
+		<h2>Nobody can be on this grid</h2>
+		<p>
+			It is in a session. Agents are sessions of their own, and a session holds no others. A grid in the project has
+			room for them, and for this session: “Put on a grid…” in its menu in the sidebar does that. This one can be
+			deleted.
+		</p>
+	</div>
+);
+
 export function Welcome({
 	protocols,
 	write,
@@ -66,11 +89,15 @@ export function Welcome({
 	/** Keeps the crew in view while it grows. */
 	readonly onFollow: () => void;
 }) {
-	const { acts, sector, data, mayEdit } = useKurowire();
+	const { acts, sector, data, grid, mayEdit, workspace } = useKurowire();
+	const isInSession = useIsInSession(workspace, grid);
 	const [goal, setGoal] = useState("");
 	const [applying, setApplying] = useState<string>();
 	const [idea] = useState(() => IDEAS[Math.floor(Math.random() * IDEAS.length)]);
 	const here = data.sectors.find((each) => each.id === sector);
+	if (isInSession) {
+		return <InSession />;
+	}
 	if (!mayEdit) {
 		return (
 			<div className={styles.welcome}>

@@ -1,6 +1,7 @@
 // What any agent can do about grids, on one or not: make an empty one, start it with a crew, and name agents anew.
 
-import { arr, obj, opt, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { arr, invalid, Locate, NOT_ASKED, obj, opt, str, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
 import {
 	answered,
@@ -14,6 +15,7 @@ import {
 import { GridKind } from "../contract.ts";
 import { Crew, planOf } from "../crew.ts";
 import { BRIEFED, PROTOCOLS } from "../library.ts";
+import type { Root } from "../root.ts";
 import { Name, Words } from "../shapes.ts";
 import { AgentName } from "./names.ts";
 
@@ -27,9 +29,24 @@ export function makeTool(here: SessionObjects["here"]) {
 		structuredOutputSchema: obj({ grid: str() }),
 		execute: async ({ workspace, name }, _api, context) =>
 			answered({
-				grid: await chord((ctx) => makeAsAgents(here, workspace, GridKind, { name, input: {} }, ctx), context),
+				grid: await chord(async (ctx) => {
+					await checkNoSession(workspace, ctx);
+					return makeAsAgents(here, workspace, GridKind, { name, input: {} }, ctx);
+				}, context),
 			}),
 	});
+}
+
+/** Refuses a session as the place of a grid, and says where to make it: Pi's own refusal doesn't. */
+async function checkNoSession(workspace: WorkspaceId, ctx: Root): Promise<void> {
+	const { located } = await ctx.get(Locate, { ...NOT_ASKED, workspace });
+	const [holder, place] = located.value.kind === "ready" ? located.value.path.slice(-2) : [];
+	if (holder !== undefined && place?.kind === SessionWorkspace.name) {
+		throw invalid(
+			"args",
+			`kurowire: a grid can't be in a session: its agents are sessions, and a session holds none. Make it in ${holder.name} (workspace ${holder.workspace}), which holds this one, or ask the person to`,
+		);
+	}
 }
 
 const LAST_STOP = /\.$/u;

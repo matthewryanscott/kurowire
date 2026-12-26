@@ -77,6 +77,8 @@ export const GridView = kurowirePlugin.view("grid");
 export const GridKind = kurowirePlugin.thing("grid", {
 	version: 1,
 	make: { atLeast: editor },
+	// Its agents are sessions made beside it: a session holds none, so Pi neither offers nor makes a grid in one.
+	appliesOnlyBelow: true,
 	state: {
 		agents: arr(Agent),
 		pins: arr(Pin),

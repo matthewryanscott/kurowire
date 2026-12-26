@@ -15,7 +15,8 @@ import {
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { Things } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind } from "../contract.ts";
 import type { Root } from "../root.ts";
@@ -46,7 +47,8 @@ const { world } = (await import(join(helpers, "test", "kit.ts"))) as {
 	world: (t: TestServer) => Promise<Pick<World, "add" | "as" | "close" | "grid" | "home" | "owner" | "pi">>;
 };
 
-const { LibraryKind: LibraryThen } = (await import(join(helpers, "contract.ts"))) as {
+const { GridKind: GridThen, LibraryKind: LibraryThen } = (await import(join(helpers, "contract.ts"))) as {
+	GridKind: typeof GridKind;
 	LibraryKind: typeof LibraryKind;
 };
 
@@ -78,6 +80,19 @@ await old.host.root(async (root) => {
 	const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
 	await sure(withTicks(library, "edit")).putRole(role, root);
 }, context);
+// And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there.
+const solo = await old.host.root(async (root) => {
+	const things = await root.get(Things, {});
+	const by = { kind: "person", person: w.owner.person } as const;
+	const { workspace } = await makeWorkspace(
+		things,
+		SessionWorkspace,
+		{ workspace: w.pi, name: "Solo", input: {}, by },
+		root,
+	);
+	await makeThing(things, GridThen, { workspace, name: "Inside", input: {}, by }, root);
+	return workspace;
+}, context);
 /** Who sees the note: whoever is linked to it, before a note said so itself (0.12), and as it was since. */
 const scope = await w.as(async ({ read }, ctx) => {
 	const [note] = await until(read.pins, (all) => all.length === 1, within("the note, then", ctx));
@@ -98,7 +113,7 @@ let server = await old.restart(context);
 
 /** The things of a kind in a workspace, once there are `many`. */
 async function listed(kind: string, workspace: WorkspaceId, many: number, root: Root) {
-	const things = await root.get(ThingsList, { workspace, kind: kind as never, from: "" });
+	const things = await root.get(ThingsList, { workspace, kind: kind as never, from: "here" });
 	const { rows } = await until(things.list, (all) => all.rows.length === many, within(`${many} of ${kind}`, root));
 	return rows;
 }
@@ -126,6 +141,17 @@ assert.equal(
 if (was !== is) {
 	await isBroughtOver(was);
 }
+// The one in the session opens, there or, with a new id, beside that session; and it can be deleted.
+await server.host.root(async (root) => {
+	const place = was === is ? solo : w.pi;
+	const [inside] = await listed(GridKind.name, place, 1, root);
+	const { thing, name } = sure(inside);
+	assert.equal(name, "Inside");
+	const { read } = await gridAs(root, place, thing as never);
+	await until(read.sectors, (all) => all.length === 1, within("its sector", root));
+	await (await root.get(Things, {})).remove({ thing }, root);
+	await listed(GridKind.name, place, 0, root);
+}, context);
 await as(async ({ read }, ctx) => {
 	const agents = await until(read.agents, (all) => all.length === 3, within("the agents", ctx));
 	assert.deepEqual(
