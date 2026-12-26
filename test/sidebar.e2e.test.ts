@@ -274,11 +274,10 @@ describe("the sidebar", { skip: BROWSER_SKIP }, () => {
 		it("lists one put on the grid there, at once", async () => {
 			const bob = await h.js<string>(`${found(row("Rob"))}.getAttribute("data-coding-row")`);
 			await w.as(({ edit }, ctx) => edit.adopt({ session: bob as SessionId, name: "Bob" }, ctx));
-			// Its session is called as its card is.
-			await shows(OPEN);
+			await shows(OPEN.map((each) => (each === "Bob" ? "Rob" : each)));
 		});
 		it("leaves out what is archived", async () => {
-			await h.menuOn(row("Bob"));
+			await h.menuOn(row("Rob"));
 			await h.choose("Archive");
 			await shows(openBut("Bob"));
 		});

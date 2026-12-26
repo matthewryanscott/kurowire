@@ -71,6 +71,19 @@ const NewAgent = {
 	linkTo: opt(arr(str(), { max: 200 })),
 };
 
+const Adopted = {
+	session: SessionId,
+	name: Name,
+	/** Whether its session is called so too from then on. */
+	rename: opt(bool()),
+	role: opt(str({ max: 60 })),
+	brief: opt(Brief),
+	operator: opt(bool()),
+	sector: opt(Id),
+	x: opt(Coordinate),
+	y: opt(Coordinate),
+};
+
 /** The grid's one view. */
 export const GridView = kurowirePlugin.view("grid");
 
@@ -114,8 +127,14 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		/** Moves agents to another sector: their sessions work in its folder from their next step. */
 		moveAgents: method(obj({ ids: arr(SessionId, { min: 1, max: 500 }), sector: Id })),
-		/** Takes agents and pins off the grid; `archive` puts the agents' sessions away too. */
-		remove: method(obj({ ids: arr(str(), { min: 1, max: 1000 }), archive: bool() })),
+		/**
+		 * Takes agents and pins off the grid; `archive` puts the agents' sessions away too. `works`: those that work in
+		 * another folder from then on.
+		 */
+		remove: method(
+			obj({ ids: arr(str(), { min: 1, max: 1000 }), archive: bool() }),
+			obj({ works: arr(obj({ id: SessionId, folder: str() })) }),
+		),
 		link: method(obj({ a: str(), b: str() })),
 		unlink: method(obj({ a: str(), b: str() })),
 		/**
@@ -215,18 +234,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 
 		// A person's alone.
 		/** Puts a session of the project's on the grid: it works in its sector's folder from its next step. */
-		adopt: method(
-			obj({
-				session: SessionId,
-				name: Name,
-				role: opt(str({ max: 60 })),
-				brief: opt(Brief),
-				operator: opt(bool()),
-				sector: opt(Id),
-				x: opt(Coordinate),
-				y: opt(Coordinate),
-			}),
-		),
+		adopt: method(obj(Adopted)),
+		/** Refuses what `adopt` would, asked while the session is still in another project. */
+		checkAdopt: method(obj({ session: SessionId, sector: opt(Id) })),
 		/** Shows a thing of the project, or a global note; without a spot, in a free one. Once in a sector. */
 		pin: method(
 			obj({
@@ -389,6 +399,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"runDaemon",
 				"takeBack",
 				"adopt",
+				"checkAdopt",
 				"pin",
 				"place",
 				"putBack",
@@ -435,5 +446,20 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	methods: {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
+	},
+});
+
+/** Which grid sessions are on, for a person: a session is on one at most, in whatever project. */
+export const Whereabouts = kurowirePlugin.remote("whereabouts", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: {
+		/** Those of `sessions` that are on one, of the sessions the person has access to; `grid` is `""` where they may not see it. */
+		of: method(
+			obj({ sessions: arr(SessionId, { max: 1000 }) }),
+			arr(obj({ session: SessionId, grid: str(), place: str() })),
+		),
 	},
 });

@@ -8,6 +8,7 @@ import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
+	type FolderPath,
 	mayMake,
 	type SessionId,
 	ThingsList,
@@ -17,11 +18,15 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
-import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { person } from "@earendil-works/pi-roam/v1/testing";
-import { GridKind } from "../contract.ts";
+import { GridKind, Whereabouts } from "../contract.ts";
+import type { Root } from "../root.ts";
+import { KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
-import { call, gridAs, kurowireServer, machineCopy, script, type World, world } from "./kit.ts";
+import { call, type GridRef, gridAs, kurowireServer, machineCopy, script, type World, world } from "./kit.ts";
+import { sorted } from "./lists.ts";
 import "./proof.ts";
 import { CORE } from "../shapes.ts";
 import { OtherMachine } from "./machine/contract.ts";
@@ -45,6 +50,8 @@ after(async () => {
 /** A session goes by the id of its workspace. */
 const placeOf = (session: SessionId) => session as string as WorkspaceId;
 const by = () => ({ kind: "person", person: w.owner.person }) as const;
+const titleOf = (session: SessionId) =>
+	w.asServer(async (ctx) => (await ctx.get(Workspace, { workspace: placeOf(session) })).info.value.name);
 type Adopt = Parameters<Awaited<ReturnType<typeof gridAs>>["edit"]["adopt"]>[0];
 const putOn = (args: Adopt) => w.as(({ edit }, ctx) => edit.adopt(args, ctx));
 /** A folder of a session's own, beside the project. */
@@ -120,7 +127,7 @@ describe("a grid", () => {
 describe("a session put on a grid", () => {
 	it("has the name, the role and the brief it is given, and is an operator where that is said", async () => {
 		const [solo, plain] = [await w.makeSession("Solo"), await w.makeSession("Plain")];
-		await putOn({ session: solo, name: "Lead", role: "Lead", brief: "Hand it out.", operator: true });
+		await putOn({ session: solo, name: "Lead", rename: true, role: "Lead", brief: "Hand it out.", operator: true });
 		await putOn({ session: plain, name: "Plain" });
 		const { role, brief, operator, sponsor } = await w.agent("Lead");
 		assert.deepEqual([role, brief, operator, sponsor], ["Lead", "Hand it out.", true, by()]);
@@ -131,12 +138,24 @@ describe("a session put on a grid", () => {
 		await w.tell(solo, "Spawn one");
 		await w.heard(solo, /Spawned\./u);
 		await w.agent("Ada");
-		// And its session is called as its card is.
-		const named = await w.link.root(
-			async (ctx) => (await ctx.get(Workspace, { workspace: placeOf(solo) })).info.value.name,
-			context,
-		);
-		assert.equal(named, "Lead");
+		// Asked to, its session is called as its card is.
+		assert.equal(await titleOf(solo), "Lead");
+	});
+
+	it("keeps its session's title, however its card is called, until a person gives it another name", async () => {
+		const title = "Investigate why the nightly export of the orders of the northern warehouses stops half way";
+		const long = await w.makeSession(title);
+		await w.add("Ann", ["ok"]);
+		const other = await w.makeSession("Ann");
+		await putOn({ session: long, name: title.slice(0, 50) });
+		await putOn({ session: other, name: "Ann" });
+		assert.deepEqual([(await w.agent("Ann 2")).id, await titleOf(other)], [other, "Ann"]);
+		// Its role alone changed, in its dialog, which sends its name along.
+		const { name } = sure((await w.agents()).find(({ id }) => id === long));
+		await w.as(({ edit }, ctx) => edit.updateAgent({ id: long, name, role: "Builder" }, ctx));
+		assert.equal(await titleOf(long), title);
+		await w.as(({ edit }, ctx) => edit.updateAgent({ id: long, name: "Nightly" }, ctx));
+		assert.equal(await titleOf(long), "Nightly");
 	});
 
 	it("works in its sector's folder from then on, not in the one it was in", async () => {
@@ -204,20 +223,6 @@ describe("a session put on a grid", () => {
 		assert.equal((await w.agent("Ann")).sector, CORE);
 	});
 
-	it("is refused while it is on a grid already, this one or another of the project", async () => {
-		const ann = await w.makeSession("Ann");
-		await putOn({ session: ann, name: "Ann" });
-		await assert.rejects(putOn({ session: ann, name: "Ann" }), /on the grid already/u);
-		const second = await w.makeGrid("Second");
-		const onSecond = () =>
-			w.link.root(async (ctx) => {
-				await (await gridAs(ctx, w.home, second)).edit.adopt({ session: ann, name: "Ann" }, ctx);
-			}, context);
-		await assert.rejects(onSecond(), /on the grid Kurowire\. Take it off there first/u);
-		await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));
-		await onSecond();
-	});
-
 	it("is refused to a person who may not change it, and from another project", async () => {
 		const mo = await person(server.t, { name: "Mo" }, context);
 		await w.share({ kind: "person", person: mo.person }, "editor");
@@ -237,5 +242,283 @@ describe("a session put on a grid", () => {
 		assert.deepEqual([await w.agents(), await w.worksIn(ann)], [[], at]);
 		const far = await w.makeSession("Far", w.pi);
 		await assert.rejects(putOn({ session: far, name: "Far" }), /isn't in this grid's project/u);
+	});
+});
+
+/** Does something on grid `grid` in `place`, as the owner. */
+const on = <T>(
+	{ place, grid }: { readonly place: WorkspaceId; readonly grid: string },
+	fn: (ref: GridRef, ctx: Root) => Promise<T>,
+) => w.link.root(async (ctx) => fn(await gridAs(ctx, place, grid as never), ctx), context);
+/** Makes a grid in `place`. */
+const gridIn = (place: WorkspaceId, name: string) =>
+	w.asServer(async (ctx) => {
+		const things = await ctx.get(Things, {});
+		const { thing } = await makeThing(things, GridKind, { workspace: place, name, input: {}, by: by() }, ctx);
+		return { place, grid: thing as string };
+	});
+/** The things that close a session's own messaging. */
+const fencesOf = (session: SessionId) =>
+	w.asServer(async (ctx) => {
+		const { list } = await ctx.get(ThingsList, {
+			workspace: placeOf(session),
+			kind: MessagesKind.name,
+			from: "here",
+		});
+		return (await until(list, () => true, ctx)).rows.map(({ thing }) => thing as string);
+	});
+const agentsOn = (at: Parameters<typeof on>[0]) => on(at, ({ read }, ctx) => until(read.agents, () => true, ctx));
+const here = () => ({ place: w.home, grid: w.grid as string });
+
+describe("a session on a grid", () => {
+	/** Another project, with a grid and somebody on it. */
+	const blogWith = async (name: string) => {
+		const folder = join(w.base, "blog");
+		await mkdir(folder);
+		const { workspace } = await w.asServer(async (ctx) =>
+			makeWorkspace(
+				await ctx.get(Things, {}),
+				Project,
+				{ workspace: w.pi, name: "Blog", input: { folder: folder as FolderPath }, by: by() },
+				ctx,
+			),
+		);
+		const session = await w.makeSession(name, workspace);
+		const blog = await gridIn(workspace, "Posts");
+		await on(blog, ({ edit }, ctx) => edit.adopt({ session, name }, ctx));
+		return { blog, session };
+	};
+
+	it("is refused on another, in any project, before it moves there and after", async () => {
+		const { blog, session } = await blogWith("Farley");
+		const put = (how: "checkAdopt" | "adopt") =>
+			w.as(async ({ edit }, ctx) => {
+				await (how === "adopt" ? edit.adopt({ session, name: "Farley" }, ctx) : edit.checkAdopt({ session }, ctx));
+			});
+		const words = /Farley is on the grid Posts in Blog\. Take it off there first/u;
+		await assert.rejects(put("checkAdopt"), words);
+		await w.link.root(async (ctx) => {
+			const from = sure(withTicks(await ctx.get(Workspace, { workspace: blog.place }), "move"));
+			await from.moveWorkspace({ workspace: placeOf(session), to: w.home }, ctx);
+		}, context);
+		await assert.rejects(put("adopt"), words);
+		assert.deepEqual([await w.agents(), (await fencesOf(session)).length], [[], 1]);
+		// Off there, it may come.
+		await on(blog, ({ edit }, ctx) => edit.remove({ ids: [session], archive: false }, ctx));
+		assert.deepEqual(await fencesOf(session), []);
+		await put("adopt");
+		assert.equal((await w.agent("Farley")).id, session);
+	});
+
+	it("is refused on another while it is on one in Global, and on the same one again", async () => {
+		const ann = await w.makeSession("Ann");
+		const everywhere = await gridIn(w.pi, "Everywhere");
+		await on(everywhere, ({ edit }, ctx) => edit.adopt({ session: ann, name: "Ann" }, ctx));
+		await assert.rejects(putOn({ session: ann, name: "Ann" }), /is on the grid Everywhere in /u);
+		const again = on(everywhere, ({ edit }, ctx) => edit.adopt({ session: ann, name: "Ann" }, ctx));
+		await assert.rejects(again, /on the grid already/u);
+	});
+
+	it("isn't told which one to a person who may not see it", async () => {
+		const { session } = await blogWith("Farley");
+		const mo = await person(server.t, { name: "Mo" }, context);
+		await w.share({ kind: "person", person: mo.person }, "editor");
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: placeOf(session) }), "share"));
+			await place.setRole({ party: { kind: "person", person: mo.person }, role: "admin" }, ctx);
+		}, context);
+		const theirs = await server.t.client(mo, context);
+		await assert.rejects(
+			theirs.root(async (ctx) => {
+				await (await gridAs(ctx, w.home, w.grid)).edit.checkAdopt({ session }, ctx);
+			}, context),
+			(error: Error) =>
+				/Farley is on a grid you can't see/u.test(error.message) && !/Posts|Blog/u.test(error.message),
+		);
+		// Whom one asks about, one has access to: of any other nothing is said.
+		const [far, known] = [await w.makeSession("Secret", w.pi), await w.makeSession("Known")];
+		await putOn({ session: known, name: "Known" });
+		const everywhere = await gridIn(w.pi, "Everywhere");
+		await on(everywhere, ({ edit }, ctx) => edit.adopt({ session: far, name: "Secret" }, ctx));
+		const told = await theirs.root(
+			async (ctx) => (await ctx.get(Whereabouts, {})).of({ sessions: [far, known, session] }, ctx),
+			context,
+		);
+		const wanted = [
+			[known, "Kurowire", "Shop"],
+			[session, "", ""],
+		];
+		assert.deepEqual(
+			sorted(
+				told.map(({ session: id, grid, place }) => [id, grid, place]),
+				([id]) => sure(id),
+			),
+			sorted(wanted, ([id]) => sure(id)),
+		);
+	});
+
+	it("stays there when it is taken back on the one it left", async () => {
+		const ann = await w.makeSession("Ann");
+		await putOn({ session: ann, name: "Ann" });
+		const removed = await w.agents();
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));
+		const second = await gridIn(w.home, "Second");
+		await on(second, ({ edit }, ctx) => edit.adopt({ session: ann, name: "Ann" }, ctx));
+		const back = () => w.as(({ edit }, ctx) => edit.putBack({ agents: removed, pins: [], links: [] }, ctx));
+		await assert.rejects(back(), /Ann is on the grid Second in Shop/u);
+		assert.deepEqual([(await w.agents()).length, (await agentsOn(second)).length], [0, 1]);
+		assert.equal((await fencesOf(ann)).length, 1);
+		await on(second, ({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));
+		await back();
+		assert.deepEqual([(await w.agent("Ann")).fence], await fencesOf(ann));
+	});
+
+	it("keeps its messaging closed until it is off both where an earlier version had it on two", async () => {
+		const ann = await w.makeSession("Ann");
+		await putOn({ session: ann, name: "Ann" });
+		const second = await gridIn(w.home, "Second");
+		await w.asServer(async (ctx) => {
+			const store = await ctx.get(KurowireStore, {});
+			const { place, revision, board } = sure(await store.read({ grid: w.grid }, ctx));
+			await store.take(
+				{ grid: second.grid as never, whole: { place, revision, board, tasks: [], traffic: [] } },
+				ctx,
+			);
+		});
+		const leave = (at: typeof second) => on(at, ({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));
+		await leave(here());
+		assert.deepEqual([(await agentsOn(second)).length, (await fencesOf(ann)).length], [1, 1]);
+		await leave(second);
+		assert.deepEqual(await fencesOf(ann), []);
+	});
+
+	it("is on one when two take it at once, its messaging closed", async () => {
+		const second = await gridIn(w.home, "Second");
+		for (let time = 0; time < 5; time++) {
+			const ann = await w.makeSession(`Ann ${time}`);
+			const both = [here(), second].map((at) =>
+				on(at, ({ edit }, ctx) => edit.adopt({ session: ann, name: `Ann ${time}` }, ctx)),
+			);
+			const done = await Promise.allSettled(both);
+			assert.deepEqual(sorted(done.map(({ status }) => status)), ["fulfilled", "rejected"]);
+			const cards = [...(await agentsOn(here())), ...(await agentsOn(second))].filter(({ id }) => id === ann);
+			assert.deepEqual([cards.map(({ fence }) => fence)], [await fencesOf(ann)]);
+			assert.equal(cards.length, 1);
+		}
+	});
+});
+
+describe("what can be known before a session moves", () => {
+	/** Refused by `words`, asked before and doing it. */
+	const refused = async (session: SessionId, words: RegExp, sector?: string) => {
+		const at = { session, ...(sector === undefined ? {} : { sector }) };
+		await assert.rejects(
+			w.as(({ edit }, ctx) => edit.checkAdopt(at, ctx)),
+			words,
+		);
+		await assert.rejects(putOn({ ...at, name: "Ann" }), words);
+		assert.deepEqual(await w.agents(), []);
+	};
+
+	it("refuses it for a sector that is still being prepared, or closed", async () => {
+		const ann = await w.makeSession("Ann");
+		const { id } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));
+		await w.setSector(id, "preparing");
+		await refused(ann, /Side is still being prepared/u, id);
+		await w.setSector(id, "ready");
+		await w.as(({ edit }, ctx) => edit.closeSector({ id }, ctx));
+		await refused(ann, /that sector is closed/u, id);
+	});
+
+	it("refuses it where the folder is gone, and where the session hides what comes from above", async () => {
+		const ann = await w.makeSession("Ann");
+		await rename(w.folder, `${w.folder}-away`);
+		await refused(ann, /.+/u);
+		await rename(`${w.folder}-away`, w.folder);
+		const showsThings = (shown: boolean) =>
+			w.link.root(async (ctx) => {
+				const place = sure(withTicks(await ctx.get(Workspace, { workspace: placeOf(ann) }), "hide"));
+				await place.setShowsThings({ shown }, ctx);
+			}, context);
+		await showsThings(false);
+		await refused(ann, /hides what comes from the places above it/u);
+		await showsThings(true);
+		await putOn({ session: ann, name: "Ann" });
+	});
+});
+
+describe("a session that leaves the grid", () => {
+	const openSide = () => w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));
+	const takeOff = (session: SessionId, archive = false) =>
+		w.as(({ edit }, ctx) => edit.remove({ ids: [session], archive }, ctx));
+	const closeSide = (id: string) => w.as(({ edit }, ctx) => edit.closeSector({ id, discard: true }, ctx));
+	/** Has a session run a command: whether it could. */
+	const works = async (session: SessionId, folder: string) => {
+		await w.scripted(session, [call("bash", { command: "echo here > after.txt" }), "Done."]);
+		await w.tell(session, "Go on");
+		await w.heard(session, /Done\./u);
+		assert.ok(existsSync(join(folder, "after.txt")), await w.entriesIn(session));
+	};
+
+	it("works again where it did before, also once its sector is closed", async () => {
+		const at = { machine: await w.machine(), folder: await elsewhere() };
+		const ann = await w.makeSession("Ann", w.home, at);
+		const side = await openSide();
+		await putOn({ session: ann, name: "Ann", sector: side.id });
+		assert.deepEqual(await takeOff(ann), { works: [{ id: ann, folder: at.folder }] });
+		assert.deepEqual(await w.worksIn(ann), at);
+		await closeSide(side.id);
+		await works(ann, at.folder);
+	});
+
+	it("works in the project's folder where it was made in a sector's, or the one it had is gone", async () => {
+		const side = await openSide();
+		const bob = await w.add("Bob", ["ok"], { sector: side.id });
+		const folder = await elsewhere();
+		const ann = await w.makeSession("Ann", w.home, { machine: await w.machine(), folder });
+		await putOn({ session: ann, name: "Ann", sector: side.id });
+		await rm(folder, { recursive: true });
+		for (const id of [ann, bob]) {
+			assert.deepEqual(await takeOff(id), { works: [{ id, folder: w.folder }] });
+			assert.equal(sure(await w.worksIn(id)).folder, w.folder);
+		}
+		// Nothing is said of one that stays where it is.
+		const cy = await w.add("Cy", ["ok"]);
+		assert.deepEqual(await takeOff(cy), { works: [] });
+	});
+
+	it("is back in its sector's folder when that is undone, or in Core's where the sector is closed", async () => {
+		const side = await openSide();
+		const bob = await w.add("Bob", ["ok"], { sector: side.id });
+		const removed = await w.agents();
+		const undo = () => w.as(({ edit }, ctx) => edit.putBack({ agents: removed, pins: [], links: [] }, ctx));
+		await takeOff(bob);
+		await undo();
+		assert.deepEqual([(await w.agent("Bob")).sector, sure(await w.worksIn(bob)).folder], [side.id, side.workdir]);
+		await takeOff(bob);
+		await closeSide(side.id);
+		await undo();
+		assert.deepEqual([(await w.agent("Bob")).sector, sure(await w.worksIn(bob)).folder], [CORE, w.folder]);
+		await works(bob, w.folder);
+	});
+
+	it("has a folder that is there when it is brought back from the archive its sector's closing put it in", async () => {
+		const side = await openSide();
+		const bob = await w.add("Bob", ["ok"], { sector: side.id });
+		await closeSide(side.id);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: w.home }), "move"));
+			await place.archiveWorkspace({ workspace: placeOf(bob), archived: false }, ctx);
+		}, context);
+		await works(bob, w.folder);
+	});
+
+	it("stays in a folder a person chose for it meanwhile", async () => {
+		const folder = await elsewhere();
+		const ann = await w.makeSession("Ann");
+		await putOn({ session: ann, name: "Ann" });
+		await w.workIn(ann, { machine: await w.machine(), folder });
+		assert.deepEqual(await takeOff(ann), { works: [] });
+		assert.equal(sure(await w.worksIn(ann)).folder, folder);
 	});
 });

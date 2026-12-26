@@ -39,6 +39,7 @@ import {
 import { GridKind } from "../contract.ts";
 import type { Root } from "../root.ts";
 import type { Agent, Task } from "../shapes.ts";
+import { edit as change } from "../store.ts";
 import { sure } from "../sure.ts";
 import { saidIn } from "../transcript.ts";
 
@@ -288,6 +289,22 @@ export async function world(
 	/** Where session `id` works. */
 	const worksIn = (id: SessionId) =>
 		asServer(async (ctx) => until((await sessionThing(id, ctx)).location, (at) => at !== null, ctx));
+	/** Has session `id` work somewhere else, as a person does in Pi. */
+	const workIn = (id: SessionId, at: { readonly machine: MachineId; readonly folder: string }) =>
+		link.root(async (ctx) => {
+			const thing = await sessionThing(id, ctx);
+			const conversation = sure(await until(sure(thing.main), (key) => key !== null, ctx));
+			await sure(withTicks(thing, "configure")).moveLocation({ conversation, location: at }, ctx);
+		}, context);
+	/** Has sector `id` be in `state`, as it is for a while on a slow machine. */
+	const setSector = (id: string, state: "preparing" | "ready") =>
+		asServer((ctx) =>
+			change(
+				grid,
+				(now) => ({ ...now, sectors: now.sectors.map((each) => (each.id === id ? { ...each, state } : each)) }),
+				ctx,
+			),
+		);
 	/** Makes a session that is on no grid; `at`: the folder it works in, left out the project's. */
 	const makeSession = (
 		name: string,
@@ -333,6 +350,8 @@ export async function world(
 		makeSession,
 		machine,
 		worksIn,
+		workIn,
+		setSector,
 		share,
 		close,
 		...talksOn(t, owner),

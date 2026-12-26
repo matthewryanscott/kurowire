@@ -7,7 +7,7 @@ import { CARD, CREW_CARD } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
-import { addAgent, adopt, moveAgents, putBack, remove, stop } from "../ops/agents.ts";
+import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove, stop } from "../ops/agents.ts";
 import type { Actor } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
@@ -35,7 +35,8 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				}
 				const whole = { ...change, ...spotOf({ x, y }) };
 				await edit(grid, (now) => withChanged(now, id, whole, actor.sponsor), root);
-				if (change.name !== undefined) {
+				// One that keeps its name keeps its session's too, which may say more.
+				if (change.name !== undefined && change.name !== agentOf(board, id)?.name) {
 					await nameSession(id, change.name, root);
 				}
 				return null;
@@ -50,8 +51,7 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				if (actor.operator !== null && ids.includes(actor.operator.id)) {
 					throw forbidden("kurowire: you can't take yourself off the grid");
 				}
-				await remove(site, ids, archive);
-				return null;
+				return { works: await remove(site, ids, archive) };
 			}),
 		putBack: (args, ctx) =>
 			asked(ctx, async (site, actor) => {
@@ -64,7 +64,14 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 				const { session, role, sector = CORE } = args;
 				const who = whoOf(args, role === undefined ? undefined : await library.role(role, root));
 				const name = await adopt(site, actor, { ...who, session, sector, at: spotOf(args) });
-				await nameSession(session, name, root);
+				if (args.rename === true) {
+					await nameSession(session, name, root);
+				}
+				return null;
+			}),
+		checkAdopt: ({ session, sector = CORE }, ctx) =>
+			asked(ctx, async (site, actor) => {
+				await checkCanAdopt(site, actor, { session, sector });
 				return null;
 			}),
 		stop: ({ ids }, ctx) =>
@@ -154,10 +161,8 @@ function withName(
 	};
 }
 
-/** Gives session `session` the name its card has; one that has it already goes on getting its own from Pi. */
+/** Gives session `session` the name its card has. */
 async function nameSession(session: SessionId, name: string, root: Root): Promise<void> {
-	const place = await root.get(Workspace, { workspace: session });
-	if (place.info.value.name !== name) {
-		await withTicks(place, "rename")?.setName({ name }, root);
-	}
+	const rename = withTicks(await root.get(Workspace, { workspace: session }), "rename");
+	await rename?.setName({ name }, root);
 }
