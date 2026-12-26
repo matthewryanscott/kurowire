@@ -19,6 +19,7 @@ export interface StoredRole {
 	readonly by: Changer | null;
 	readonly role: Role;
 	readonly before: { readonly role: Role; readonly library: string } | null;
+	readonly past: string[];
 }
 
 /** What somebody may open at a place, by its id, as Pi says it (`Gives`): how far above it is, and what they may do. */
@@ -71,6 +72,7 @@ export const OURS: readonly SeenRole[] = ROLES.map((role) => ({
 	saved: 0 as SeenRole["saved"],
 	by: null,
 	before: null,
+	past: [],
 	gone: false,
 }));
 
@@ -78,12 +80,12 @@ export const OURS: readonly SeenRole[] = ROLES.map((role) => ({
 const inOrder = (a: SeenRole, b: SeenRole) =>
 	PLACES.indexOf(a.at) - PLACES.indexOf(b.at) ||
 	a.above - b.above ||
-	a.name.localeCompare(b.name) ||
+	a.name.localeCompare(b.name, undefined, { numeric: true }) ||
 	b.saved - a.saved;
 
 /** What there is for whoever `view` is of, of all that is stored. */
 export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
-	const seen = rows.flatMap(({ library, saved, gone, by, role, before }): SeenRole[] => {
+	const seen = rows.flatMap(({ library, saved, gone, by, role, before, past }): SeenRole[] => {
 		const at = placeOf(view, library);
 		const may = answerFor(view, library)?.ticks.includes("edit") === true;
 		if (at === undefined || (gone && !may)) {
@@ -93,7 +95,7 @@ export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
 		const was = before === null || !may ? undefined : placeOf(view, before.library);
 		const left = before === null || was === undefined ? null : { role: before.role, at: was };
 		const above = Math.max(0, (answerFor(view, library)?.depth ?? 0) - view.below);
-		return [{ ...role, at, above, may, saved, by, before: left, gone }];
+		return [{ ...role, at, above, may, saved, by, before: left, past, gone }];
 	});
 	return { roles: [...seen.toSorted(inOrder), ...OURS], may: mayKeep(view) };
 }
@@ -140,9 +142,25 @@ function fitOf(role: Pick<Role, "name" | "brief">, query: string): number | unde
 	return at === -1 ? undefined : at;
 }
 
-/** Those of `roles` that `query` finds, in the order they have, and the one it fits best. */
+/** How a role fits whose name doesn't have what one looks for, only what it says. */
+const BY_TEXT = 3;
+
+/** Those of `roles` that `query` finds, in the order they have, and the one whose name it fits best. */
 export function search(roles: readonly SeenRole[], query: string) {
-	const found = roles.filter((role) => fitOf(role, query) !== undefined);
-	const [best] = found.toSorted((a, b) => (fitOf(a, query) ?? 0) - (fitOf(b, query) ?? 0));
+	const fits = new Map(roles.map((role) => [role, fitOf(role, query)]));
+	const found = roles.filter((role) => fits.get(role) !== undefined);
+	const fitting = found.filter((role) => fits.get(role) !== BY_TEXT);
+	const [best] = fitting.toSorted((a, b) => (fits.get(a) ?? 0) - (fits.get(b) ?? 0));
 	return { found, best };
+}
+
+/** Any two numbers without a factor in common, whose product is still exact; and in how many letters a mark is written. */
+const SPREAD = { by: 131, below: 35_184_372_088_777, letters: 36 };
+/** Tells one text of a role from another, without saying it: what an agent has may be what its role said earlier. */
+export function markOf(text: string): string {
+	let mark = text.length;
+	for (const letter of text) {
+		mark = (mark * SPREAD.by + (letter.codePointAt(0) ?? 0)) % SPREAD.below;
+	}
+	return mark.toString(SPREAD.letters);
 }

@@ -62,12 +62,15 @@ export const stepped = (ids: readonly string[], from: string | undefined, step: 
 /** The id of a role's row, which the field that has the keys names as the one they are on. */
 export const rowId = (list: string, role: string) => `${list}-${role}`;
 
+const NOTHING: readonly never[] = [];
+
 export function RoleList({
 	id,
 	roles,
 	shown,
 	active,
 	picked,
+	begun = NOTHING,
 	unsaved,
 	follow = true,
 	onPick,
@@ -82,11 +85,13 @@ export function RoleList({
 	readonly active: string | undefined;
 	/** Which one an agent has. */
 	readonly picked?: string | undefined;
+	/** New ones that aren't saved yet, `""` for one without a name so far. */
+	readonly begun?: readonly { readonly id: string; readonly name: string }[];
 	/** Those with something written in them that isn't saved. */
 	readonly unsaved?: ReadonlySet<string>;
 	/** Whether the one the keys are on is brought into view: else the list opens at its top. */
 	readonly follow?: boolean;
-	readonly onPick: (role: SeenRole) => void;
+	readonly onPick: (id: string) => void;
 	readonly children?: ReactNode;
 	/** For a list that has the keys itself; else they are in a field, which says what they are on. */
 	readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
@@ -110,6 +115,25 @@ export function RoleList({
 			onKeyDown={onKeyDown}
 			tabIndex={onKeyDown === undefined ? -1 : 0}
 		>
+			{begun.length === 0 ? null : (
+				<fieldset aria-label="New" className={styles.group}>
+					<h3>New</h3>
+					{begun.map(({ id: its, name }) => (
+						<Option
+							id={rowId(id, its)}
+							isActive={its === active}
+							key={its}
+							name={name}
+							onPick={() => onPick(its)}
+						>
+							<span>
+								<b className={styles.name}>{name || "New role"}</b>
+								<span className={styles.unsaved}>Not saved</span>
+							</span>
+						</Option>
+					))}
+				</fieldset>
+			)}
 			{groups.map(([heading, those]) => (
 				<fieldset aria-label={heading} className={styles.group} key={heading}>
 					<h3>{heading}</h3>
@@ -120,7 +144,7 @@ export function RoleList({
 							isPicked={role.id === picked}
 							isUnsaved={unsaved?.has(role.id) === true}
 							key={role.id}
-							onPick={() => onPick(role)}
+							onPick={() => onPick(role.id)}
 							role={role}
 							words={wordsOf(role, roles)}
 						/>

@@ -9,7 +9,7 @@ import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
 import { type Data, type Dialog, useKurowire } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
-import { asNew, NEW, type Start } from "../roles/drafts.ts";
+import { asNew, type Start, startNew } from "../roles/drafts.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { RoleMenu } from "../roles/menu.tsx";
 import { RolesWindow } from "../roles/window.tsx";
@@ -376,9 +376,7 @@ function SpawnPicks({
 						</button>
 					}
 					inCell={true}
-					onOpen={(name) =>
-						setOpened(name === undefined ? { id: undefined } : { id: NEW, draft: asNew({ name }, roles) })
-					}
+					onOpen={(name) => setOpened(name === undefined ? { id: undefined } : startNew(asNew({ name }, roles)))}
 					onPick={({ id }) => add(id, 1)}
 					roles={roles}
 				/>

@@ -261,7 +261,7 @@
 	gap: 8px;
 }
 .side > .list {
-	block-size: 492px;
+	block-size: clamp(220px, 492px, calc(100dvh - 300px));
 	margin-inline: -6px;
 }
 /* There is room for all of a name. */
@@ -318,12 +318,19 @@
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 }
+/* It stays in view while what is above it scrolls: at the lower edge of the window, whose padding it covers, or of the page. */
 .detailFoot {
+	position: sticky;
+	z-index: 1;
+	inset-block-end: calc(-1 * var(--edge, 0px));
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-	margin-block-start: auto;
+	/* The edge of the box above it lies a little outside of that. */
+	margin: auto -2px calc(-1 * var(--edge, 0px));
+	padding: 12px 2px var(--edge, 12px);
+	background: var(--ground);
 }
 .apart {
 	flex: 1;

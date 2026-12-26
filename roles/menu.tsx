@@ -19,7 +19,7 @@ export function RoleMenu({
 	/** What opens it. */
 	readonly button: ReactElement;
 	readonly roles: RolesHeld;
-	/** Nobody in a cell is an operator. */
+	/** Whether it is for a cell, where nobody is an operator. */
 	readonly inCell?: boolean;
 	readonly onPick: (role: SeenRole) => void;
 	/** Opens the roles; `name`: at a new one of that name. */
@@ -70,10 +70,7 @@ function Picking({
 	const list = useId();
 	const [query, setQuery] = useState("");
 	const [moved, setMoved] = useState<string>();
-	const { found, best } = search(
-		roles.offered.filter(({ operator }) => !(inCell && operator)),
-		query,
-	);
+	const { found, best } = search(offeredIn(roles, inCell), query);
 	const ids = found.map(({ id }) => id);
 	const active = moved !== undefined && ids.includes(moved) ? moved : best?.id;
 	return (
@@ -107,7 +104,12 @@ function Picking({
 				active={active}
 				follow={moved !== undefined || query !== ""}
 				id={list}
-				onPick={onPick}
+				onPick={(id) => {
+					const role = found.find((each) => each.id === id);
+					if (role !== undefined) {
+						onPick(role);
+					}
+				}}
 				roles={roles}
 				shown={found}
 			>
@@ -118,26 +120,46 @@ function Picking({
 	);
 }
 
+/** The roles for an agent, or for one in a cell: nobody spawns there, so one that says nothing else is none. */
+export const offeredIn = ({ offered }: RolesHeld, inCell: boolean): readonly SeenRole[] =>
+	inCell ? offered.filter(({ operator, brief }) => !operator || brief.trim() !== "") : offered;
+
 /** The ways from a list to the roles themselves. `name`: what a new one is to be called, where it is written already. */
 export function Foot({
 	name,
 	roles,
 	onOpen,
+	byKeys = true,
 }: {
 	readonly name: string;
 	readonly roles: RolesHeld;
 	readonly onOpen: (name?: string) => void;
+	/** Whether Tab comes to them: not from a field whose list goes as one leaves it. */
+	readonly byKeys?: boolean;
 }) {
+	const tabIndex = byKeys ? 0 : -1;
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: nothing to do here; a press just leaves the focus in the field, which else would shut the list.
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above.
 		<div className={styles.popupFoot} onMouseDown={(event) => event.preventDefault()}>
 			{roles.may.length === 0 ? null : (
-				<button className={shared.textButton} data-kurowire-new-role="" onClick={() => onOpen(name)} type="button">
+				<button
+					className={shared.textButton}
+					data-kurowire-new-role=""
+					onClick={() => onOpen(name)}
+					tabIndex={tabIndex}
+					type="button"
+				>
 					{name === "" ? "New role…" : `New role “${name}”…`}
 				</button>
 			)}
-			<button className={shared.textButton} data-kurowire-manage-roles="" onClick={() => onOpen()} type="button">
+			<button
+				className={shared.textButton}
+				data-kurowire-manage-roles=""
+				onClick={() => onOpen()}
+				tabIndex={tabIndex}
+				type="button"
+			>
 				Manage roles…
 			</button>
 		</div>

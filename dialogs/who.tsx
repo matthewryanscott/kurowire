@@ -41,7 +41,8 @@ export function Fields({
 				inCell={cell !== undefined}
 				isNew={isNew}
 				onChange={onChange}
-				onPick={onPick}
+				// Nobody in a cell spawns, whatever its role.
+				onPick={(next) => onPick({ ...next, operator: next.operator && cell === undefined })}
 				roles={roles}
 				said={{ role, brief, operator }}
 				who={name.trim()}
@@ -71,7 +72,8 @@ export function Fields({
 				/>
 			) : (
 				<p className={shared.muted}>
-					It and the others in {cell.name} all reach each other. Nobody in a cell spawns agents.
+					It and the others in {cell.name} all reach each other. Nobody in a cell spawns agents, whatever their
+					role.
 				</p>
 			)}
 		</>

@@ -1,6 +1,6 @@
 // The roles there are, opened from the grid itself: from the dock, from a new cell, by the command.
 
-import { asNew, NEW } from "../roles/drafts.ts";
+import { asNew, startNew } from "../roles/drafts.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { RolesWindow } from "../roles/window.tsx";
 import { useHaving } from "./having.ts";
@@ -16,6 +16,6 @@ export function RolesDialog({
 	readonly onClose: () => void;
 }) {
 	const having = useHaving();
-	const start = name === undefined ? undefined : { id: NEW, draft: asNew({ name }, roles) };
+	const start = name === undefined ? undefined : startNew(asNew({ name }, roles));
 	return <RolesWindow having={having} onClose={onClose} roles={roles} start={start} />;
 }

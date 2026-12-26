@@ -9,7 +9,7 @@ import shared from "../kurowire.module.css";
 import { BRIEF_MAX, NAME_MAX, type Role } from "../shapes.ts";
 import { listed, worded } from "../words.ts";
 import { AskDelete, AskNarrow } from "./ask.tsx";
-import { asNew, asSaved, type Draft, NEW } from "./drafts.ts";
+import { asNew, asSaved, type Draft } from "./drafts.ts";
 import type { RolesHeld } from "./held.ts";
 import { named } from "./here.ts";
 import { History } from "./history.tsx";
@@ -64,7 +64,7 @@ function useSaving({ role, roles, onSettled, onUse }: Given, draft: Draft) {
 	const remove = async (one: SeenRole) => {
 		const { kind } = await run(() => roles.remove(one));
 		if (kind === "done") {
-			onSettled(roles.all.find(({ id }) => id !== one.id)?.id ?? NEW);
+			onSettled(roles.all.find(({ id }) => id !== one.id)?.id ?? "");
 		}
 	};
 	return { pending, error: error === undefined ? undefined : worded(error), save, remove };
@@ -134,7 +134,7 @@ export function RoleForm(given: Given) {
 				<History
 					draft={given.draft}
 					onChange={onChange}
-					onDrop={() => onSettled(role?.id ?? NEW)}
+					onDrop={() => onSettled(role?.id ?? "")}
 					role={role}
 					roles={roles}
 				/>
@@ -190,8 +190,6 @@ function Buttons({
 	readonly pending: boolean;
 	readonly onDelete: () => void;
 }) {
-	/** Lets go of what is written; written for an agent, one goes back to that. */
-	const cancel = () => (isChanged && onUse === undefined ? onSettled(role?.id ?? NEW) : onClose?.());
 	return (
 		<div className={styles.detailFoot}>
 			{role === undefined || role.gone ? null : (
@@ -209,9 +207,14 @@ function Buttons({
 				</>
 			)}
 			<span className={styles.apart} />
-			{onClose === undefined && !isChanged ? null : (
-				<Button data-kurowire-role-cancel="" hierarchy="tertiary" onClick={cancel}>
-					{isChanged ? "Cancel" : "Close"}
+			{isChanged && onUse === undefined ? (
+				<Button data-kurowire-role-discard="" hierarchy="tertiary" onClick={() => onSettled(role?.id ?? "")}>
+					Discard
+				</Button>
+			) : null}
+			{onClose === undefined ? null : (
+				<Button data-kurowire-role-close="" hierarchy="tertiary" onClick={onClose}>
+					{isChanged && onUse !== undefined ? "Cancel" : "Close"}
 				</Button>
 			)}
 			<Button data-kurowire-save-role="" disabled={!canSend} hierarchy="primary" pending={pending} type="submit">

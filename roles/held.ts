@@ -14,6 +14,8 @@ type Context = Parameters<Parameters<ReturnType<typeof useHost>["root"]>[0]>[0];
 type There = Reference<typeof Roles>;
 
 export interface RolesHeld {
+	/** The place they are of. */
+	readonly place: string;
 	/** All there are, the nearest first, those too that a nearer one of the same name stands before. */
 	readonly all: readonly SeenRole[];
 	/** Those a name means here: what is offered. */
@@ -51,6 +53,7 @@ export function useRoles(place: WorkspaceId = PI_WORKSPACE): RolesHeld {
 		const asks = <T>(call: (there: There, ctx: Context) => Promise<T>) =>
 			host.root(async (ctx) => call(await ctx.get(Roles, { place }), ctx), BACKGROUND_CONTEXT);
 		return {
+			place,
 			all: live,
 			offered: counting(live),
 			gone: roles.filter(({ gone }) => gone).toSorted((a, b) => b.saved - a.saved),

@@ -22,14 +22,14 @@ import {
 import { folded } from "./board/names.ts";
 import { inTurn } from "./lists.ts";
 import { kurowirePlugin } from "./plugin.ts";
-import { freeRoleName } from "./roles/here.ts";
+import { freeRoleName, markOf } from "./roles/here.ts";
 import { Changer } from "./roles/kept.ts";
 import type { PluginHost } from "./root.ts";
 import { Id, orNull, Role } from "./shapes.ts";
 
 const Before = obj({ role: Role, library: ThingId });
 /** What is kept of a role beside where and when. */
-const Kept = obj({ role: Role, by: orNull(Changer), before: orNull(Before) });
+const Kept = obj({ role: Role, by: orNull(Changer), before: orNull(Before), past: arr(str()) });
 
 const Roles = kurowirePlugin.table("roles", {
 	version: 1,
@@ -46,6 +46,7 @@ const Row = obj({
 	role: Role,
 	by: orNull(Changer),
 	before: orNull(Before),
+	past: arr(str()),
 });
 export type RoleRow = Static<typeof Row>;
 
@@ -82,6 +83,14 @@ const leftBefore = (row: Stored | undefined, by: Changer): Stored["before"] => {
 	}
 	return row.by?.kind === "operator" ? row.before : { role: row.role, library: row.library };
 };
+
+/** How many of a role's earlier texts are known again. */
+const PAST_MAX = 30;
+/** The marks of what a role said until now, once it says `brief`. */
+const pastOf = (row: Stored | undefined, brief: string): string[] =>
+	row === undefined || row.role.brief === brief
+		? (row?.past ?? [])
+		: [...row.past, markOf(row.role.brief)].slice(-PAST_MAX);
 
 /** Later than `last`, however fast one save follows another: they are told apart by when they were. */
 const after = (last: EpochMs | undefined) => Math.max(epochNow(), (last ?? 0) + 1) as EpochMs;
@@ -142,7 +151,17 @@ export function serveRoleStore(host: PluginHost): void {
 					if (twin !== undefined && !keepsName) {
 						throw invalid("args", `kurowire: there is a role named ${twin.role.name} there already`);
 					}
-					put(tx, { id, library, saved: after(row?.saved), gone: false, role, by, before: leftBefore(row, by) });
+					const past = pastOf(row, role.brief);
+					put(tx, {
+						id,
+						library,
+						saved: after(row?.saved),
+						gone: false,
+						role,
+						by,
+						before: leftBefore(row, by),
+						past,
+					});
 					return null;
 				}, ctx),
 			remove: ({ id, seen, by }, ctx) =>
@@ -168,7 +187,16 @@ export function serveRoleStore(host: PluginHost): void {
 					const { role, library } = row.before ?? row;
 					const taken = (await of(tx, library, false)).map((other) => other.role.name);
 					const back = { ...role, name: freeRoleName(taken, role.name) };
-					put(tx, { id, library, saved: after(row.saved), gone: false, role: back, by, before: null });
+					put(tx, {
+						id,
+						library,
+						saved: after(row.saved),
+						gone: false,
+						role: back,
+						by,
+						before: null,
+						past: pastOf(row, role.brief),
+					});
 					return back;
 				}, ctx),
 			bring: ({ library, roles: all }, ctx) =>
@@ -178,7 +206,7 @@ export function serveRoleStore(host: PluginHost): void {
 						if ((await read(tx, role.id)) === undefined) {
 							// The last one is the one that counts, of two of one name.
 							saved = after(saved);
-							put(tx, { id: role.id, library, saved, gone: false, role, by: null, before: null });
+							put(tx, { id: role.id, library, saved, gone: false, role, by: null, before: null, past: [] });
 						}
 					});
 					return null;

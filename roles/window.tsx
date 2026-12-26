@@ -8,7 +8,7 @@ import { Frame } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import type { Role } from "../shapes.ts";
 import { listed } from "../words.ts";
-import { asNew, type Draft, type Drafts, NEW, type Start, useDrafts } from "./drafts.ts";
+import { asNew, type Drafts, isNew, type Start, useDrafts } from "./drafts.ts";
 import { RoleForm } from "./form.tsx";
 import type { RolesHeld } from "./held.ts";
 import { freeRoleName, search } from "./here.ts";
@@ -32,35 +32,43 @@ interface Given {
 /** In a window over the grid, or over the dialog of the agent a role is for. */
 export function RolesWindow({ onClose, onUse, ...given }: Given & { readonly onClose: () => void }) {
 	const drafts = useDrafts(given.roles, given.start);
-	const [leaving, setLeaving] = useState(false);
+	const [leaving, setLeaving] = useState<readonly string[]>();
+	/** Every way out: what is written, in whichever role, isn't lost without a word. */
+	const leave = () => {
+		const unsaved = drafts.unsaved();
+		if (unsaved.length > 0) {
+			setLeaving(unsaved);
+		} else {
+			drafts.dropAll();
+			onClose();
+		}
+	};
 	const use = (role: Role) => {
 		onUse?.(role);
-		onClose();
+		leave();
 	};
 	return (
-		<Frame
-			name="roles"
-			onClose={() => (drafts.unsaved.length > 0 ? setLeaving(true) : onClose())}
-			title="Roles"
-			wide={true}
-		>
-			<Body {...given} drafts={drafts} onClose={onClose} onUse={onUse === undefined ? undefined : use} />
-			{leaving ? (
+		<Frame name="roles" onClose={leave} title="Roles" wide={true}>
+			<Body {...given} drafts={drafts} onClose={leave} onUse={onUse === undefined ? undefined : use} />
+			{leaving === undefined ? null : (
 				<Ask
 					name="leave-roles"
-					onClose={() => setLeaving(false)}
-					onYes={onClose}
+					onClose={() => setLeaving(undefined)}
+					onYes={() => {
+						drafts.dropAll();
+						onClose();
+					}}
 					title="Leave without saving?"
 					yes="Leave without saving"
 				>
-					<p>What you wrote in {listed(drafts.unsaved.map((name) => name || "the new role"))} isn't saved.</p>
+					<p>What you wrote in {listed(leaving.map((each) => each || "a new role"))} isn't saved, and is lost.</p>
 				</Ask>
-			) : null}
+			)}
 		</Frame>
 	);
 }
 
-/** On a page of its own, which nothing closes. */
+/** On a page of its own. Nothing asks before one leaves that: what is written is there when one comes back. */
 export const RolesPage = ({ roles }: Pick<Given, "roles">) => (
 	<Body drafts={useDrafts(roles)} onClose={undefined} roles={roles} />
 );
@@ -78,27 +86,28 @@ function Body({
 	const [query, setQuery] = useState("");
 	const list = useId();
 	const there = [...all, ...gone];
-	// One that isn't there any more stays open while something is written in it.
-	const isThere =
-		picked !== undefined && (there.some((each) => each.id === picked) || drafts.of[picked] !== undefined);
-	const open = isThere ? picked : (all[0]?.id ?? NEW);
+	const isThere = (its: string) => drafts.of[its] !== undefined || there.some(({ id }) => id === its);
+	// One comes back to what one wrote. One that isn't there any more stays open while something is written in it.
+	const [first] = [...Object.keys(drafts.of), ...all.map(({ id }) => id)];
+	const open = picked !== undefined && isThere(picked) ? picked : (first ?? "");
 	const role = there.find(({ id }) => id === open);
 	const draft = drafts.of[open];
+	const begun = Object.entries(drafts.of).filter(([id]) => isNew(id));
 	const shown = [...search(all, query).found, ...search(gone, query).found];
-	const make = (next: Draft) => {
-		drafts.write(NEW, next);
-		setPicked(NEW);
+	const make = () => {
+		const empty = begun.find(([, { written }]) => written.name === "" && written.brief === "");
+		setPicked(empty?.[0] ?? drafts.begin(asNew({}, roles)));
 	};
 	const copy = ({ name, brief, operator }: Written, from: SeenRole) => {
 		const to = from.at === "global" && may.includes("global") ? "global" : (may[0] ?? "project");
 		const taken = all.filter(({ at }) => at === to).map((each) => each.name);
-		make(asNew({ name: freeRoleName(taken, name), brief, operator }, roles, to));
+		setPicked(drafts.begin(asNew({ name: freeRoleName(taken, name), brief, operator }, roles, to)));
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const step = STEPS[event.key];
 		if (step !== undefined) {
 			event.preventDefault();
-			const ids = shown.map(({ id }) => id);
+			const ids = [...begun.map(([id]) => id), ...shown.map(({ id }) => id)];
 			setPicked(stepped(ids, open, step));
 		}
 	};
@@ -122,25 +131,22 @@ function Body({
 							value={query}
 						/>
 						{may.length === 0 ? null : (
-							<Button
-								data-kurowire-make-role=""
-								hierarchy="secondary"
-								onClick={() => make(drafts.of[NEW] ?? asNew({}, roles))}
-							>
+							<Button data-kurowire-make-role="" hierarchy="secondary" onClick={make}>
 								New role
 							</Button>
 						)}
 					</div>
 					<RoleList
 						active={open}
+						begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
 						id={list}
 						onKeyDown={onKeyDown}
-						onPick={({ id }) => setPicked(id)}
+						onPick={setPicked}
 						roles={roles}
 						shown={shown}
 						unsaved={new Set(Object.keys(drafts.of))}
 					>
-						{shown.length === 0 ? <p className={styles.none}>No role has that in it</p> : null}
+						{shown.length + begun.length === 0 ? <p className={styles.none}>No role has that in it</p> : null}
 					</RoleList>
 				</div>
 				{isFixed ? (
@@ -149,7 +155,7 @@ function Body({
 					<RoleForm
 						draft={draft}
 						having={having}
-						isToWrite={open === NEW || (open === start?.id && onUse !== undefined)}
+						isToWrite={isNew(open) || (open === start?.id && onUse !== undefined)}
 						key={open}
 						onChange={(next) => drafts.write(open, next)}
 						onClose={onClose}

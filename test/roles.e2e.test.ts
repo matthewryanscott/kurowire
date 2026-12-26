@@ -173,6 +173,123 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [auditor.id], archive: true }, ctx));
 		});
 
+		it("keeps all that was written for an agent, however many roles are picked after it", async () => {
+			await spawning();
+			await h.fill(SAYS, "A long text for this agent.");
+			await h.role("Tester");
+			await h.role("Writer");
+			await h.fill(SAYS, "And another one.");
+			await h.role("Debugger");
+			const back = "[data-kurowire-written]";
+			await h.click(back);
+			assert.equal(await value(SAYS), "And another one.");
+			await h.click(back);
+			assert.equal(await value(SAYS), "A long text for this agent.");
+			await h.click(back);
+			assert.equal(await value(SAYS), "And another one.");
+		});
+
+		it("takes by Enter a role whose name fits, and not one that only says the word", async () => {
+			for (const [written, role] of [
+				["Docs", "Docs"],
+				["Security", "Security"],
+				["Code", "Code"],
+				["rese", "Researcher"],
+			] as const) {
+				await spawning();
+				await h.role(written);
+				assert.equal(await value(field("role")), role);
+				await shut();
+			}
+			// From the dock too, where there is no role to write.
+			await h.click("[data-kurowire-roles]");
+			await h.write("security");
+			await h.key("Enter");
+			await h.there("[data-kurowire-role-menu]");
+			assert.equal(await h.has(AGENT), false);
+		});
+
+		it("takes the marked one by Tab, and goes on to what it says", async () => {
+			await spawning();
+			await h.write("test");
+			await h.key("Tab");
+			assert.deepEqual(
+				[await value(field("role")), (await value(SAYS)).startsWith("Try to break")],
+				["Tester", true],
+			);
+			assert.equal(await h.js("document.activeElement.dataset.kurowireField"), "role-says");
+		});
+
+		it("can be none: emptied, an agent has no role and does what one asks of it", async () => {
+			await spawning();
+			await h.over("");
+			await h.key("Tab");
+			await h.says(ORIGIN, "No role: it does what you ask of it.");
+			assert.deepEqual([await value(field("role")), await value(SAYS)], ["", ""]);
+			await h.fill(field("name"), "Free");
+			await h.click(submit("agent"));
+			await h.gone(AGENT);
+			const free = named(await w.settled("agents", (all) => all.some(({ name }) => name === "Free")), "Free");
+			assert.deepEqual([free.role, free.brief, free.operator], ["", "", false]);
+			await w.as(({ edit }, ctx) => edit.remove({ ids: [free.id], archive: true }, ctx));
+		});
+
+		it("tells a text of one's own from what the role said earlier, and says when the saved one is gone", async () => {
+			const id = await save({ name: "Keeper", brief: "One." });
+			const kay = await w.add("Kay", ["ok"], { x: 520, y: 0, role: "Keeper", brief: "One." });
+			await save({ name: "Keeper", brief: "Two." }, { id });
+			await h.calm();
+			const edits = async () => {
+				await h.menuOn(head("Kay"));
+				await h.choose("Edit role and name");
+			};
+			await edits();
+			await h.says(ORIGIN, "This is what Keeper said earlier. The saved one was changed since.");
+			await h.click("[data-kurowire-as-saved]");
+			assert.equal(await value(SAYS), "Two.");
+			// Gone while the dialog shows it.
+			await remove(id);
+			await h.says(ORIGIN, "The saved Keeper was deleted. Kay keeps what it said.");
+			await shut();
+			await w.as(({ edit }, ctx) => edit.remove({ ids: [kay], archive: true }, ctx));
+		});
+
+		it("is given in a cell without the ability to spawn, whichever way one comes to an operator's", async () => {
+			const { id: cell } = await w.as(({ edit }, ctx) =>
+				edit.makeCell({ name: "Web", members: [], x: 700, y: 0 }, ctx),
+			);
+			const inWeb = async (role: () => Promise<unknown>, name: string) => {
+				await h.calm();
+				await h.click("[data-kurowire-spawn-in]");
+				await h.there(AGENT);
+				await role();
+				await h.fill(field("name"), name);
+				await h.click(submit("agent"));
+				await h.gone(AGENT);
+				return named(await w.settled("agents", (all) => all.some((agent) => agent.name === name)), name);
+			};
+			const lead = await inWeb(() => h.role("Lead"), "One");
+			assert.deepEqual([lead.role, lead.operator, lead.cell, lead.brief !== ""], ["Lead", false, cell, true]);
+			await w.as(({ edit }, ctx) => edit.remove({ ids: [lead.id], archive: true }, ctx));
+			const chief = await inWeb(async () => {
+				await h.click(field("role"));
+				await h.write("Chief");
+				await h.click(button("New role “Chief”", AGENT));
+				await h.write("Lead them.");
+				await h.click(`${ROLES} [data-kurowire-toggle="role-operator"]`);
+				await h.click(SAVE);
+				await h.gone(ROLES);
+				await h.fill(SAYS, "Something else.");
+				await h.click("[data-kurowire-as-saved]");
+			}, "Two");
+			assert.deepEqual([chief.role, chief.operator, chief.brief], ["Chief", false, "Lead them."]);
+			assert.equal((await one("Chief")).operator, true);
+			await w.as(async ({ edit }, ctx) => {
+				await edit.remove({ ids: [chief.id], archive: true }, ctx);
+				await edit.dissolveCell({ id: cell }, ctx);
+			});
+		});
+
 		it("offers each role from the dock and to a new cell, where nobody is an operator", async () => {
 			await h.click("[data-kurowire-roles]");
 			await h.write("test");
@@ -187,7 +304,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.choose("New cell");
 			await h.click("[data-kurowire-cell-roles]");
 			await h.there('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
-			assert.equal(await h.count('[data-kurowire-role-menu] [data-kurowire-role="Lead"]'), 0);
+			// One that is an operator and nothing else is none there.
+			assert.equal(await h.count('[data-kurowire-role-menu] [data-kurowire-role="Operator"]'), 0);
 			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
 			await h.click('[data-kurowire-cell-role="Reviewer"]');
 			await h.click(submit("cell"));
@@ -326,7 +444,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.click(row("Bard"));
 			assert.equal(await value(TEXT), "Sing.");
 			await h.key("Escape");
-			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved.");
+			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved, and is lost.");
 			await h.key("Escape");
 			await h.gone(dialog("leave-roles"));
 			assert.equal(await value(TEXT), "Sing.");
@@ -334,6 +452,57 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.fill(TEXT, "Rhyme.");
 			await h.key("Escape");
 			await h.gone(ROLES);
+		});
+
+		it("asks at every way out while anything is unsaved, in a role one isn't looking at too", async () => {
+			await openRoles();
+			await h.click(row("Bard"));
+			await h.fill(TEXT, "Much written.");
+			await h.click(row("Builder"));
+			await h.click("[data-kurowire-role-close]");
+			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved");
+			await h.click(submit("leave-roles"));
+			await h.gone(ROLES);
+			// For an agent: it gets the role that was saved for it, and the other one isn't lost.
+			await spawning();
+			await h.fill(SAYS, "For the agent.");
+			await h.click("[data-kurowire-open-role]");
+			await h.there(ROLES);
+			await h.click(row("Bard"));
+			await h.fill(TEXT, "Written again.");
+			await h.click(row("Builder"));
+			await h.click(SAVE);
+			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved");
+			await h.key("Escape");
+			await h.gone(dialog("leave-roles"));
+			await h.click(row("Bard"));
+			assert.equal(await value(TEXT), "Written again.");
+			await h.click(SAVE);
+			await one("Bard", {}, ({ brief }) => brief === "Written again.");
+			await h.gone(ROLES);
+			assert.deepEqual([await value(field("role")), await value(SAYS)], ["Bard", "Written again."]);
+		});
+
+		it("lists each new role one has begun until it is saved, and a copy takes the place of none", async () => {
+			await openRoles();
+			await h.click("[data-kurowire-make-role]");
+			await h.write("Half done");
+			await h.fill(TEXT, "So far.");
+			await h.click("[data-kurowire-make-role]");
+			await h.write("Another");
+			await h.click(row("Bard"));
+			await h.click("[data-kurowire-copy-role]");
+			assert.equal(await h.count(`${ROLES} fieldset[aria-label="New"] [role="option"]`), 3);
+			await h.click(row("Half done"));
+			assert.deepEqual([await value(NAME), await value(TEXT)], ["Half done", "So far."]);
+			await h.click("[data-kurowire-role-discard]");
+			await h.gone(row("Half done"));
+			await h.key("Escape");
+			await h.says(dialog("leave-roles"), "Another and Bard");
+			await h.click(submit("leave-roles"));
+			await h.gone(ROLES);
+			await openRoles();
+			assert.equal(await h.count(`${ROLES} fieldset[aria-label="New"]`), 0);
 		});
 
 		it("goes through them by the arrows, and finds one by what it says", async () => {
@@ -428,6 +597,24 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			assert.equal(await h.js(`${found(SAVE)}.disabled`), true);
 		});
 
+		it("keeps what one wrote on their page for when one comes back, by Pi's sidebar or after a reload", async () => {
+			await h.click(text("nav a", "Roles"));
+			await h.click('[data-kurowire-library] [data-kurowire-role="Builder"]');
+			const page = `[data-kurowire-library] ${field("role-text")}`;
+			await h.fill(page, "Written on the page.");
+			await h.click(text("nav a", "Kurowire library"));
+			await h.says("[data-kurowire-library]", "Protocols");
+			await h.click(text("nav a", "Roles"));
+			await h.see(`${found(page)}?.value === "Written on the page."`);
+			await h.says("[data-kurowire-library]", "Not saved");
+			await h.js("location.reload()");
+			await h.see(`${found(page)}?.value === "Written on the page."`);
+			await h.click("[data-kurowire-role-discard]");
+			await h.see(`${found(page)}?.value !== "Written on the page."`);
+			await h.click(text("nav a", "Kurowire"));
+			await h.there("[data-kurowire-stage]");
+		});
+
 		it("has a page in its project, and one in Global with the protocols of every project", async () => {
 			await h.click(text("nav a", "Roles"));
 			await h.there("[data-kurowire-library]");
@@ -510,11 +697,21 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		await h.there(ROLES);
 		await h.fill(TEXT, "Short.");
 		assert.ok(await h.js(`${found(ROLES)}.scrollWidth <= ${found(ROLES)}.clientWidth`));
-		await h.reach(SAVE);
+		// In view as it is, wherever one has scrolled to.
+		await fits(SAVE);
+		await h.js(`${found(ROLES)}.scrollTo(0, 0)`);
+		await fits(SAVE);
 		await h.click(SAVE);
 		await h.gone(ROLES);
 		await one(sure(FIFTY[36]), {}, ({ brief }) => brief === "Short.");
 		assert.equal(await value(SAYS), "Short.");
+		// The list opens where the agent's role is, among them in the order of their numbers.
+		await h.click(field("role"));
+		await fits(`${AGENT} [data-kurowire-role="${FIFTY[36]}"]`);
+		const names = await h.js<string[]>(
+			`[...document.querySelectorAll('${AGENT} [data-kurowire-role^="Role number"]')].map((each) => each.dataset.kurowireRole)`,
+		);
+		assert.deepEqual(names, FIFTY);
 	};
 	describe("fifty roles with long names on a phone", () => {
 		before(() => start({ phone: true }, fifty));

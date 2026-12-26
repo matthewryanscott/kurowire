@@ -174,7 +174,9 @@ role.
 - **Pick one** where you spawn or edit an agent: press the role, or write a few letters of it, then Enter. The arrow beside
   **Agent** in the dock and a new cell have the same list. It says what each role is for and where it is from.
 - **Change it for one agent:** write in it right there. The line below says that only this agent has it so, and that the saved
-  role stays as it is. **Back to the saved one** undoes that. A name nobody saved is a role of that agent's own.
+  role stays as it is. **Back to the saved one** undoes that, and what you wrote can be brought back. It also says when the saved
+  role was changed or deleted since. A name nobody saved is a role of that agent's own, and an empty field means no role: such an
+  agent does what you ask of it.
 - **Save it** with **Save as a role…** or **Save to the role…** below it. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
   open all of them, to make, edit, rename, copy, move and delete.
 
@@ -188,6 +190,9 @@ role.
   that you change is the Builder from then on, and deleting it brings Kurowire's back.
 - **An agent gets a copy** as it is spawned. Editing, moving or deleting a role changes no agent there is. To give one the new
   text, edit it and press **Back to the saved one**.
+- **What isn't saved** is marked **Not saved**, each new role you began too. Closing the window asks before any of it is lost, and
+  their page in Pi has it when you come back to it in the same tab.
+- **In a cell** nobody spawns agents, whatever their role.
 - **Move one** with **Offered in**. A global role that is to be one project's asks first, because the others lose it.
 - **Delete one**, and the last twenty of each place stand at the end of the list, where **Put it back** is.
 - **Two people at one role:** who saves second is told that somebody saved meanwhile, and says which of the two holds.

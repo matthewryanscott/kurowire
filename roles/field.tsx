@@ -8,20 +8,20 @@ import type { RolesHeld } from "./held.ts";
 import { named, search } from "./here.ts";
 import type { SeenRole } from "./kept.ts";
 import { Option, PlaceTag, RoleList, rowId, STEPS, stepped } from "./list.tsx";
-import { Foot } from "./menu.tsx";
+import { Foot, offeredIn } from "./menu.tsx";
 import styles from "./roles.module.css";
 
-/** The row for a role that is that agent's alone. */
-const OWN = "own";
+/** The rows for a role that is that agent's alone, and for none. */
+const [OWN, NO_ROLE] = ["own", "none"];
 
 interface Given {
 	readonly value: string;
 	readonly roles: RolesHeld;
 	/** Nobody in a cell is an operator. */
 	readonly inCell: boolean;
-	/** Whether the agent has another text than the saved role. */
-	readonly isChanged: boolean;
-	/** Gives it a role that is nobody else's. */
+	/** What is to be said of the text it has, where that isn't the saved role's. */
+	readonly note: string | undefined;
+	/** Gives it a role that is nobody else's; `""`: none. */
 	readonly onWrite: (role: string) => void;
 	readonly onPick: (role: SeenRole) => void;
 	/** Opens the roles; `name`: at a new one of that name. */
@@ -34,15 +34,18 @@ function useWriting({ value, roles, inCell, onWrite, onPick }: Given) {
 	/** What is written over the role it has; `undefined`: nothing yet. */
 	const [typed, setTyped] = useState<string>();
 	const [moved, setMoved] = useState<string>();
-	const offered = roles.offered.filter(({ operator }) => !(inCell && operator));
+	const offered = offeredIn(roles, inCell);
 	const known = named(value, offered);
 	const words = typed?.trim() ?? "";
 	const { found, best } = search(offered, words);
 	const exact = named(words, offered);
 	const isOwn = words !== "" && exact === undefined;
-	const rows = [...found.map(({ id }) => id), ...(isOwn ? [OWN] : [])];
-	const first = typed === undefined ? known : (exact ?? best);
-	const active = moved !== undefined && rows.includes(moved) ? moved : (first?.id ?? rows[0]);
+	const rows = [...found.map(({ id }) => id), ...(isOwn ? [OWN] : []), ...(words === "" ? [NO_ROLE] : [])];
+	/** One whose name doesn't have what is written isn't what one means: then it is one of its own. */
+	const meant = words === "" ? NO_ROLE : ((exact ?? best)?.id ?? OWN);
+	const has = known?.id ?? (value === "" ? NO_ROLE : undefined);
+	const marked = typed === undefined ? has : meant;
+	const active = moved !== undefined && rows.includes(moved) ? moved : marked;
 	const shut = () => {
 		setOpen(false);
 		setTyped(undefined);
@@ -52,15 +55,13 @@ function useWriting({ value, roles, inCell, onWrite, onPick }: Given) {
 		const role = found.find((each) => each.id === id);
 		if (role !== undefined) {
 			onPick(role);
-		} else if (id === OWN) {
-			onWrite(words);
+		} else if (id === OWN || id === NO_ROLE) {
+			onWrite(id === OWN ? words : "");
 		}
 		shut();
 	};
 	return {
 		...{ open, typed, words, known, found, isOwn, active, shut, take },
-		/** Whether the row the keys are on was moved to or searched for. */
-		follow: moved !== undefined || typed !== undefined,
 		show: () => setOpen(true),
 		type: (next: string) => {
 			setTyped(next);
@@ -73,20 +74,13 @@ function useWriting({ value, roles, inCell, onWrite, onPick }: Given) {
 			}
 			setOpen(true);
 		},
-		/** Left as it is written: a role there is, or one of its own. */
-		leave: () => {
-			if (exact !== undefined) {
-				onPick(exact);
-			} else if (isOwn) {
-				onWrite(words);
-			}
-			shut();
-		},
+		/** Left, it has the row that was marked, if one wrote or moved there. */
+		leave: () => (typed === undefined && moved === undefined ? shut() : take(active)),
 	};
 }
 
 export function RoleField(given: Given) {
-	const { value, roles, isChanged, onOpen } = given;
+	const { value, roles, note, onOpen } = given;
 	const list = useId();
 	const at = useWriting(given);
 	const onKeyDown = (event: KeyboardEvent) => {
@@ -104,7 +98,6 @@ export function RoleField(given: Given) {
 		}
 		event.preventDefault();
 	};
-	const known = at.typed === undefined ? at.known : undefined;
 	return (
 		<div className={styles.field}>
 			<Input
@@ -134,17 +127,15 @@ export function RoleField(given: Given) {
 				value={at.typed ?? value}
 			/>
 			<span className={styles.ends}>
-				{known !== undefined && isChanged ? <span className={styles.changed}>Changed</span> : null}
-				{known !== undefined && !isChanged ? <PlaceTag at={known.at} /> : null}
+				{at.typed === undefined ? <End known={at.known} note={note} /> : null}
 				<ExpandMoreIcon />
 			</span>
 			{at.open ? (
 				<div className={styles.popup}>
 					<RoleList
 						active={at.active}
-						follow={at.follow}
 						id={list}
-						onPick={({ id }) => at.take(id)}
+						onPick={at.take}
 						picked={at.known?.id}
 						roles={roles}
 						shown={at.found}
@@ -157,8 +148,17 @@ export function RoleField(given: Given) {
 								<small>A role for this agent only, for you to write</small>
 							</Option>
 						) : null}
+						{at.words === "" ? (
+							<Option id={rowId(list, NO_ROLE)} isActive={at.active === NO_ROLE} onPick={() => at.take(NO_ROLE)}>
+								<span>
+									<b className={styles.name}>No role</b>
+								</span>
+								<small>It does what you ask of it, and nothing else is said</small>
+							</Option>
+						) : null}
 					</RoleList>
 					<Foot
+						byKeys={false}
 						name={at.isOwn ? at.words : ""}
 						onOpen={(name) => {
 							at.shut();
@@ -170,4 +170,12 @@ export function RoleField(given: Given) {
 			) : null}
 		</div>
 	);
+}
+
+/** Where the role is from, or what is to be said of the text the agent has. */
+function End({ known, note }: { readonly known: SeenRole | undefined; readonly note: string | undefined }) {
+	if (note !== undefined) {
+		return <span className={styles.changed}>{note}</span>;
+	}
+	return known === undefined ? null : <PlaceTag at={known.at} />;
 }

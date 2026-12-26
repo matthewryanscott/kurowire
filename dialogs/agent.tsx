@@ -78,11 +78,7 @@ function Edit({ agent, onClose, roles }: Given & { readonly agent: Agent }) {
 /** The role a new agent starts with: the one asked for, an operator on an empty grid, else a builder. */
 const firstRole = ({ role, cell }: Asked, { offered }: RolesHeld, isFirst: boolean): Role | undefined => {
 	const wanted = role ?? (isFirst && cell === undefined ? "Operator" : "Builder");
-	// Nobody in a cell spawns, so nobody in one is an operator.
-	return named(
-		wanted,
-		offered.filter(({ operator }) => cell === undefined || !operator),
-	);
+	return named(wanted, offered);
 };
 
 function Spawn({
@@ -102,7 +98,8 @@ function Spawn({
 			name: calledFor(taken, start?.name ?? "Agent"),
 			role: start?.name ?? "",
 			brief: start?.brief ?? "",
-			operator: start?.operator ?? false,
+			// Nobody in a cell spawns, whatever its role.
+			operator: cell === undefined && start?.operator === true,
 		},
 		false,
 		taken,

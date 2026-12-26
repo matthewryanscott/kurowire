@@ -32,6 +32,8 @@ export const SeenRole = obj({
 	 * operator made it, or it was kept where whoever asks can't look.
 	 */
 	before: orNull(obj({ role: Role, at: RolePlace })),
+	/** The marks of what it said earlier (`markOf`), the last ones: an agent may have one of those. */
+	past: arr(str()),
 	/** Whether it was deleted: it can be put back. Only told to who may. */
 	gone: bool(),
 });
