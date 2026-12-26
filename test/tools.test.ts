@@ -21,6 +21,7 @@ import { named } from "./lists.ts";
 import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
 import type { GitState, Link } from "../shapes.ts";
+import { rolesIn } from "./role-kit.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
 let w: World;
@@ -39,8 +40,8 @@ const boss = (words: readonly string[] = STEPS) => w.add("Boss", words, { role: 
 const joins = (link: Link, a: string, b: string) => [link.a, link.b].includes(a) && [link.a, link.b].includes(b);
 
 describe("an operator's tools", () => {
-	it("are told again only of what changed: nothing for a report, the agents for one more", async () => {
-		const id = await w.add("Boss", ["One.", "Two.", "Three."], { operator: true });
+	it("are told again only of what changed: nothing for a report, the agents for one more, the roles for one saved", async () => {
+		const id = await w.add("Boss", ["One.", "Two.", "Three.", "Four."], { operator: true });
 		const ann = await w.add("Ann", ["ok"]);
 		/** The pieces Pi has sent it so far, in turn, once it said `last`. */
 		const sent = async (last: RegExp) => {
@@ -52,7 +53,7 @@ describe("an operator's tools", () => {
 				.flatMap(({ model = [] }) => model.filter(({ role }) => role === "system"))
 				.flatMap(({ sections = {} }) => Object.keys(sections).filter((key) => key.startsWith("kurowire")));
 		};
-		const first = ["kurowire", "kurowire_operator", "kurowire_agents", "kurowire_sectors"];
+		const first = ["kurowire", "kurowire_operator", "kurowire_agents", "kurowire_sectors", "kurowire_roles"];
 		await w.tell(id, "Go");
 		assert.deepEqual(await sent(/One\./u), first);
 		await asAgent(ann, (use, ctx) => use.report({ text: "Half of it", state: "working" }, ctx));
@@ -61,6 +62,9 @@ describe("an operator's tools", () => {
 		await w.add("Bob", ["ok"]);
 		await w.tell(id, "Go on");
 		assert.deepEqual(await sent(/Three\./u), [...first, "kurowire_agents"]);
+		await rolesIn(() => w).save({ name: "Poet", brief: "Rhyme." });
+		await w.tell(id, "Go on");
+		assert.deepEqual(await sent(/Four\./u), [...first, "kurowire_agents", "kurowire_roles"]);
 	});
 
 	it("say who is there: roster, check", async () => {

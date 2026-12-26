@@ -27,8 +27,11 @@ export const SeenRole = obj({
 	saved: EpochMs,
 	/** `null`: nobody wrote that down, as before 0.16. */
 	by: orNull(Changer),
-	/** What a person had left it as before operators changed it; `null`: it is that, or an operator made it. */
-	before: orNull(obj({ role: Role, at: orNull(RolePlace) })),
+	/**
+	 * What a person had left it as before operators changed it, for who may put it back; `null`: it is that, or an
+	 * operator made it, or it was kept where whoever asks can't look.
+	 */
+	before: orNull(obj({ role: Role, at: RolePlace })),
 	/** Whether it was deleted: it can be put back. Only told to who may. */
 	gone: bool(),
 });

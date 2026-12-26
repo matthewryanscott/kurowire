@@ -310,6 +310,28 @@ describe("what an operator does with roles", () => {
 		assert.equal((await one("Judge", {}, ({ gone }) => !gone)).brief, "Fair.");
 	});
 
+	it("tells what it was before to who can put it back, and to nobody who couldn't read it there", async () => {
+		const id = await save({ name: "Checkout", brief: "The live key is in vault/shop." });
+		const operator = await boss(STEPS);
+		await runs(operator, `return grid.save_role({ role: "Checkout", brief: "Check it out.", keep: "global" });`);
+		assert.equal(
+			(await one("Checkout", {}, ({ at }) => at === "global")).before?.role.brief,
+			"The live key is in vault/shop.",
+		);
+		// Somebody of another project sees the global one, and not what it said in this one.
+		const blog = await project("Blog");
+		const zoe = await person(server.t, { name: "Zoe" }, context);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: blog }), "share"));
+			await place.setRole({ party: { kind: "person", person: zoe.person }, role: "editor" }, ctx);
+		}, context);
+		const seen = await one("Checkout", { link: await server.t.client(zoe, context), place: blog });
+		assert.deepEqual([seen.id, seen.brief, seen.before], [id, "Check it out.", null]);
+		// Nor does who may look at both, and change neither.
+		const lo = await joins(w, await person(server.t, { name: "Lo" }, context), "viewer");
+		assert.equal((await one("Checkout", { link: lo })).before, null);
+	});
+
 	it("tells apart two of one name, and says which there are for one there isn't", async () => {
 		await save({ name: "Judge", brief: "Ours." });
 		await save({ name: "Judge", brief: "All's." }, { to: "global" });

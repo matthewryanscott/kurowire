@@ -89,9 +89,11 @@ export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
 		if (at === undefined || (gone && !may)) {
 			return [];
 		}
-		const was = before === null ? null : { role: before.role, at: placeOf(view, before.library) ?? null };
+		// It may be of a project they can't open: told to who can put it back there, and to nobody else.
+		const was = before === null || !may ? undefined : placeOf(view, before.library);
+		const left = before === null || was === undefined ? null : { role: before.role, at: was };
 		const above = Math.max(0, (answerFor(view, library)?.depth ?? 0) - view.below);
-		return [{ ...role, at, above, may, saved, by, before: was, gone }];
+		return [{ ...role, at, above, may, saved, by, before: left, gone }];
 	});
 	return { roles: [...seen.toSorted(inOrder), ...OURS], may: mayKeep(view) };
 }

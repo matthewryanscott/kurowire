@@ -192,7 +192,8 @@ role.
 - **Delete one**, and the last twenty of each place stand at the end of the list, where **Put it back** is.
 - **Two people at one role:** who saves second is told that somebody saved meanwhile, and says which of the two holds.
 - **Operators** can do all of that too, if you ask them: "make the reviewer stricter about tests, for every project". They may
-  change what the person who made them an operator may change. The role then says which operator changed it and for whom, and
+  change what the person who made them an operator may change, a global role too: the guardrail for global notes doesn't hold
+  for roles. The role then says which operator changed it and for whom, and
   **Show what it was before** has your words again, to be saved.
 - **Put on a grid…** offers the roles of the grid's project. Protocols keep the roles they were saved with.
 

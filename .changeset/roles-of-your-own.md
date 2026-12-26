@@ -10,4 +10,4 @@
 - An agent that starts a crew by itself, and an operator that spawns by a role's name, use the roles saved there, not Kurowire's alone.
 - Fixed: a role saved as "Builder" was still taken for Kurowire's in the dialog, and saving it again added another.
 
-Agents that have a role keep the text they have. Roles you saved before are still there, for every project.
+Agents that have a role keep the text they have. Roles you saved before are still there, for every project. They are kept in another place from now on: should you go back to an earlier version, it finds none of them.
