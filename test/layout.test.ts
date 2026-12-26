@@ -14,6 +14,7 @@ import {
 	zoomedTo,
 } from "../geometry.ts";
 import { type Route, routed } from "../routing.ts";
+import { foundAgain, framed, framedOne, isClear, leftAt, NEAR } from "../stores/framing.ts";
 import "./proof.ts";
 import { sure } from "../sure.ts";
 
@@ -124,6 +125,38 @@ it("zooms about the pointer, and fits clear of the controls", () => {
 	const camera = fitted(cards, { width: 1200, height: 800 }, { top: 60, right: 40, bottom: 90, left: 40 });
 	assert.ok(toGrid(camera, { x: 40, y: 60 }).x <= 0 && toGrid(camera, { x: 40, y: 60 }).y <= 0);
 	assert.ok(toGrid(camera, { x: 1160, y: 710 }).x >= 2420 && toGrid(camera, { x: 1160, y: 710 }).y >= 1420);
+});
+
+describe("a view one left", () => {
+	const size = { width: 1200, height: 800 };
+	const cards = [card("a", 0, 0), card("b", 1000, 0)];
+	const all = framed(cards, size);
+	it("shows all again as it was while nothing changed, else is none: all of it is to be fitted anew", () => {
+		const left = leftAt(all, size, cards);
+		assert.deepEqual(foundAgain(left, size, cards), all);
+		assert.equal(foundAgain(left, size, [...cards, card("c", 5000, 0)]), undefined);
+		assert.equal(foundAgain(left, { width: 900, height: 800 }, cards), undefined);
+	});
+	it("goes with the card one looked at, and is none once that is gone or nothing was seen", () => {
+		const near = framedOne(sure(cards[0]), size, 1);
+		assert.ok(isClear(sure(cards[0]), near, size));
+		const left = leftAt(near, size, cards);
+		assert.equal(left.on?.id, "a");
+		assert.deepEqual(foundAgain(left, size, [...cards, card("c", 5000, 0)]), near);
+		const moved = foundAgain(left, size, [card("a", 9000, 40)]);
+		assert.deepEqual(moved, { ...near, x: near.x + 9000, y: near.y + 40 });
+		assert.equal(foundAgain(left, size, [card("b", 1000, 0)]), undefined);
+		assert.equal(foundAgain(leftAt({ x: 4000, y: 4000, zoom: 1 }, size, cards), size, cards), undefined);
+	});
+	it("shows a card clear of the map, or its middle where the window is too small for it", () => {
+		const [narrow, tiny] = [
+			{ width: 760, height: 900 },
+			{ width: 300, height: 300 },
+		];
+		const one = card("a", 0, 0);
+		assert.ok(isClear(one, framedOne(one, narrow, 1), narrow));
+		assert.equal(framedOne(one, tiny, 0.2).zoom, NEAR);
+	});
 });
 
 it("tidies into columns from the operator, nothing overlapping", () => {

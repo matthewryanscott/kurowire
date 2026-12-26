@@ -78,8 +78,8 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const may = mayEdit && dialog === undefined;
 	useAsked(grid, data, scene, view);
 	useChosen(grid, selected, scene);
-	useSectorView(grid, sector, any, { scene, showAll: view.showAll, isBusy });
-	useEdges(root);
+	useEdges(root, scene);
+	useSectorView(grid, sector, any, { scene, open: view.open, isBusy });
 	usePresses();
 	useKeptFocus(root, scene);
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });

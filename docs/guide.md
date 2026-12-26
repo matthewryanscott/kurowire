@@ -73,6 +73,8 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   agent there, or on a cell to join it.
 - **Select:** drag over empty space, or Shift-click. **Look around:** scroll, hold Space and drag, or use the hand.
   Ctrl/⌘ and scroll, or pinch, to zoom.
+- **Come to a sector:** it shows all of its agents, whoever came or moved since. If you had zoomed in on one card, you find
+  that card again. Lost? Press the row of the sector you are in.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
 

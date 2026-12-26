@@ -41,7 +41,7 @@ export function useAsked(grid: string, data: Data, scene: Scene, view: View): vo
 function doAsked(
 	{ add, card: cardId, cell: cellId, sector }: Ask,
 	{ agents, cells, pins }: Data,
-	{ setDialog, setFocused, setSector }: Scene,
+	{ setDialog, setFocused }: Scene,
 	{ show, showCell }: View,
 ): boolean {
 	const card = [...agents, ...pins].find(({ id }) => id === cardId);
@@ -55,7 +55,7 @@ function doAsked(
 	}
 	setFocused(undefined);
 	if (sector !== undefined) {
-		setSector(sector);
+		show(sector);
 	}
 	if (add !== undefined) {
 		setDialog(

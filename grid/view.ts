@@ -1,17 +1,14 @@
 // What moves the view: a card shown wherever it is, a conversation opened in its cell, all of a sector fitted.
 
+import { CARD } from "../board/spots.ts";
 import { membersOf } from "../board.ts";
 import { foldCrews, foldedCrews, isCollapsed, readCell, readIn } from "../collapsed.ts";
-import { centreOf, fitted, isWithin, type Placed, toShow } from "../geometry.ts";
+import { type Placed, toShow } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
-import { INSETS } from "../stores/camera.ts";
+import { framed, framedOne, INSETS, isClear, NEAR } from "../stores/framing.ts";
 import { NO_INTENT } from "./focus.ts";
 import type { Scene } from "./scene.ts";
 
-/** What the map in the corner covers: a fit keeps clear of it on one side of it or the other. */
-const MAP = { right: 230, bottom: 190 };
-/** The view comes at least this close to a card it shows. */
-const NEAR = 0.7;
 /** For how many frames a card asked for is waited for: its grid may only be opening. */
 const PATIENCE = 300;
 /** How long the caret is waited for: a conversation may only now be loaded. */
@@ -29,15 +26,24 @@ export function viewOf(scene: Scene) {
 		if (all.length === 0) {
 			return;
 		}
-		// Clear of the map in the corner: beside it or above it, whichever shows the cards larger.
-		const beside = fitted(all, camera.size, { ...INSETS, right: MAP.right });
-		const above = fitted(all, camera.size, { ...INSETS, bottom: MAP.bottom });
-		const to = beside.zoom >= above.zoom ? beside : above;
+		const to = framed(all, camera.size);
 		if (glide) {
 			camera.glide(to);
 		} else {
 			camera.jump(to);
 		}
+	};
+
+	/** Opens the sector whose view is kept as `key`: as it was left while that shows its cards, else with all of them. */
+	const open = (key: string): void => {
+		if (camera.open(key)) {
+			return;
+		}
+		if (boxes.all().length === 0) {
+			// The first card goes to the grid's origin: in the middle of the view.
+			camera.jump({ x: (CARD.w - camera.size.width) / 2, y: (CARD.h - camera.size.height) / 2, zoom: 1 });
+		}
+		showAll(undefined, false);
 	};
 
 	/** Where `at` is on sector `sector`, in its cell if it is in one; `undefined`: not there yet. */
@@ -59,13 +65,9 @@ export function viewOf(scene: Scene) {
 			}
 			return;
 		}
-		if (camera.value.zoom >= NEAR && isWithin(box, camera.view())) {
-			return;
+		if (camera.value.zoom < NEAR || !isClear(box, camera.value, camera.size)) {
+			camera.glide(framedOne(box, camera.size, camera.value.zoom));
 		}
-		const zoom = Math.min(1, Math.max(camera.value.zoom, NEAR));
-		const { width, height } = camera.size;
-		const middle = centreOf(box);
-		camera.glide({ x: middle.x - width / 2 / zoom, y: middle.y - height / 2 / zoom, zoom });
 	};
 
 	/** Shows sector `to`, and `at` on it when given. */
@@ -73,6 +75,9 @@ export function viewOf(scene: Scene) {
 		setFocused(undefined);
 		if (to !== now().sector) {
 			setSector(to);
+		} else if (at === undefined && !camera.open()) {
+			// There already, and lost: back to its cards.
+			showAll();
 		}
 		if (at === undefined) {
 			return;
@@ -168,5 +173,5 @@ export function viewOf(scene: Scene) {
 		putCaret(id);
 	};
 
-	return { showAll, show, showCell, read, write };
+	return { showAll, open, show, showCell, read, write };
 }

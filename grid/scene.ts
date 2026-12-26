@@ -78,9 +78,10 @@ export function useScene(now: Now, say: Say, set: Setters): Scene {
 	const intent = useRef<Intent>(NO_INTENT);
 	const space = useRef(false);
 	const [scene] = useState((): Scene => {
-		const camera = new CameraStore();
+		const boxes = new BoxStore();
+		const camera = new CameraStore(() => boxes.all());
 		return {
-			boxes: new BoxStore(),
+			boxes,
 			camera,
 			statuses: new StatusStore(),
 			live: new LiveStore(() => camera.moving),
