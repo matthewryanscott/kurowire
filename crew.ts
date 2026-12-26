@@ -5,7 +5,8 @@ import { arr, bool, invalid, obj, oneOf, opt, type Static, str } from "@earendil
 import { ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
 import { cellHue } from "./board/hues.ts";
 import { folded } from "./board/names.ts";
-import { CARD, cellSize, NOTE } from "./board/spots.ts";
+import { noteSize } from "./board/note-size.ts";
+import { CARD, cellSize } from "./board/spots.ts";
 import { onCrossing, type Placed, type Point, tallOf, tidied } from "./geometry.ts";
 import { roleNamed } from "./library.ts";
 import { Brief, Goal, Name, type Protocol } from "./shapes.ts";
@@ -91,7 +92,8 @@ export function planOf(crew: Crew): Protocol {
 			text,
 			...(scope === undefined ? {} : { scope }),
 			...spotOf(name),
-			...NOTE,
+			...noteSize(text),
+			grows: true,
 		})),
 		links,
 	};
@@ -172,7 +174,7 @@ function spotsOf(crew: Crew, cells: readonly Named[], links: readonly Join[]): R
 	const blocks = [
 		...free.map(({ name }) => block(name, CARD)),
 		...cells.map(({ name, members, goal }) => block(name, cellSize(members, goal !== ""))),
-		...(crew.notes ?? []).map(({ name }) => block(name, NOTE)),
+		...(crew.notes ?? []).map(({ name, text }) => block(name, noteSize(text))),
 	];
 	const inCell = new Map(crew.agents.map((agent) => [folded(agent.name), cellOf(agent)]));
 	const blockOf = (end: string) => folded(inCell.get(end) ?? end);

@@ -134,6 +134,9 @@ tools, all at the same time. The tag beside its name says which agents are told 
 
 - **Change it:** press the tag, or right-click the note. Agents are told from their next step. A new note is for the whole
   grid, one you make from a cell's menu for that cell.
+- **How large it is:** one an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
+  card scrolls. As agents write more in it, it grows as far as there is room around it. Drag its corner, and it stays the
+  size you gave it. An agent can choose a size too.
 - **A global note** lives in Pi's own Global place, so it also stands at the top of Pi's sidebar. Another grid can show it:
   **N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
 - **Back to one grid:** its document moves back into this project. If grids of other projects show it, Kurowire asks first,

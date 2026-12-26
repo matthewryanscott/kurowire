@@ -2,7 +2,19 @@
 
 import { KindName, num, obj, type Static, str, ThingId } from "@earendil-works/pi-roam/v1";
 import { type Board, boardSchema, sameLink } from "../board.ts";
-import { type Agent, Cell, Coordinate, Hue, Id, Name, OPEN_SETTINGS, Pin, SettingsV1, SettingsV2 } from "../shapes.ts";
+import {
+	type Agent,
+	Cell,
+	Coordinate,
+	Hue,
+	Id,
+	Name,
+	OPEN_SETTINGS,
+	PinV1,
+	Settings,
+	SettingsV1,
+	SettingsV2,
+} from "../shapes.ts";
 import { withLink } from "./changes.ts";
 import { cellBox, freeSpot, isRoomFor } from "./spots.ts";
 
@@ -11,7 +23,7 @@ const CELL_V1 = { id: Id, name: Name, hue: Hue, sector: Id };
 const SIZE_V1 = num({ min: 40, max: 10_000 });
 
 /** A note as grids had it first: only who was linked to it saw it. */
-const PinV1 = obj({
+const PinV0 = obj({
 	id: Id,
 	thing: ThingId,
 	kind: KindName,
@@ -24,19 +36,22 @@ const PinV1 = obj({
 });
 
 /** A grid as its first version stored it: a cell was the frame around its agents. */
-export const BoardV1 = boardSchema(obj(CELL_V1), SettingsV1, PinV1);
+export const BoardV1 = boardSchema(obj(CELL_V1), SettingsV1, PinV0);
 
 /** As its second did: a cell nobody was in had a place. */
-export const BoardV2 = boardSchema(obj({ ...CELL_V1, x: Coordinate, y: Coordinate }), SettingsV1, PinV1);
+export const BoardV2 = boardSchema(obj({ ...CELL_V1, x: Coordinate, y: Coordinate }), SettingsV1, PinV0);
 
 /** As its third did: operators added agents without being told how many. */
-export const BoardV3 = boardSchema(Cell, SettingsV1, PinV1);
+export const BoardV3 = boardSchema(Cell, SettingsV1, PinV0);
 
 /** As its fourth did: only who was linked to a note saw it. */
-export const BoardV4 = boardSchema(Cell, SettingsV2, PinV1);
+export const BoardV4 = boardSchema(Cell, SettingsV2, PinV0);
 
 /** As its fifth did: agents changed every note they saw, a global one too. */
-export const BoardV5 = boardSchema(Cell, SettingsV2, Pin);
+export const BoardV5 = boardSchema(Cell, SettingsV2, PinV1);
+
+/** As its sixth did: every note kept the size it had. */
+export const BoardV6 = boardSchema(Cell, Settings, PinV1);
 
 /** How far a cell's frame stood off its cards, and its head's height, while it was a frame. */
 const FRAME = { pad: 24, head: 44 };
@@ -54,9 +69,15 @@ export const scoped = (old: Static<typeof BoardV4>): Static<typeof BoardV5> => (
 });
 
 /** Its global notes as they are now: a person's to change, until one lets its agents do that. */
-export const locked = (old: Static<typeof BoardV5>): Board => ({
+export const locked = (old: Static<typeof BoardV5>): Static<typeof BoardV6> => ({
 	...old,
 	settings: { ...OPEN_SETTINGS, ...old.settings },
+});
+
+/** Its notes as they are now: a person may have sized each of them, so none grows by itself. */
+export const sized = (old: Static<typeof BoardV6>): Board => ({
+	...old,
+	pins: old.pins.map((pin) => ({ ...pin, grows: false })),
 });
 
 /** A grid stored while cells were frames around cards: each a card now where its frame was, its operators beside it. */
@@ -64,7 +85,7 @@ export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Sta
 	const leads = old.agents.filter((agent) => agent.operator && agent.cell !== null);
 	let board: Board = {
 		...old,
-		pins: old.pins.map((pin) => ({ ...pin, scope: "linked" })),
+		pins: old.pins.map((pin) => ({ ...pin, scope: "linked", grows: false })),
 		settings: OPEN_SETTINGS,
 		agents: old.agents.map((agent) => (agent.operator ? { ...agent, cell: null } : agent)),
 		cells: [],

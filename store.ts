@@ -23,7 +23,19 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { settled } from "./board/changes.ts";
-import { BoardV1, BoardV2, BoardV3, BoardV4, BoardV5, grown, guarded, locked, scoped } from "./board/versions.ts";
+import {
+	BoardV1,
+	BoardV2,
+	BoardV3,
+	BoardV4,
+	BoardV5,
+	BoardV6,
+	grown,
+	guarded,
+	locked,
+	scoped,
+	sized,
+} from "./board/versions.ts";
 import { Board, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
@@ -37,7 +49,7 @@ const BoardRow = obj({ grid: ThingId, place: WorkspaceId, revision: int(), board
 const TaskRow = obj({ grid: ThingId, delivered: bool(), task: Task });
 
 /** The versions a stored board may be of, by what came with each. */
-const WITH = { cards: 3, limits: 4, scopes: 5 };
+const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6 };
 
 /** A board as version 4 had it. A row is brought there from whichever version it was written in, in one step. */
 function toV4(old: unknown, from: number): Static<typeof BoardV4> {
@@ -48,6 +60,8 @@ function toV4(old: unknown, from: number): Static<typeof BoardV4> {
 }
 const toV5 = (old: unknown, from: number): Static<typeof BoardV5> =>
 	from === WITH.scopes ? (old as Static<typeof BoardV5>) : scoped(toV4(old, from));
+const toV6 = (old: unknown, from: number): Static<typeof BoardV6> =>
+	from === WITH.locks ? (old as Static<typeof BoardV6>) : locked(toV5(old, from));
 
 /** The tables under the name of plugin `by`: this one's, or the one's it was before (`former.ts`). */
 export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
@@ -88,8 +102,13 @@ export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
 	);
 
 	/** Version 6: a person says whether agents may change a global note. */
-	const Boards = evolveTable(BoardsV5, (t) =>
-		t.json("board", json(Board, { version: 6, migrate: (old, from) => locked(toV5(old, from)) })),
+	const BoardsV6 = evolveTable(BoardsV5, (t) =>
+		t.json("board", json(BoardV6, { version: 6, migrate: (old, from) => toV6(old, from) })),
+	);
+
+	/** Version 7: a note nobody sized grows with its text. */
+	const Boards = evolveTable(BoardsV6, (t) =>
+		t.json("board", json(Board, { version: 7, migrate: (old, from) => sized(toV6(old, from)) })),
 	);
 
 	/** `live`: open, or ended with its answer not brought back yet. */

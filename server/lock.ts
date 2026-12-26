@@ -1,10 +1,11 @@
-// The server's side of the lock on global notes (`lock.ts`): it knows which notes are global, and what each grid allows.
+// The server's side of what stands around agents' changes of notes (`lock.ts`): it knows which notes are global, what each
+// grid allows, and which note shows what they wrote.
 
 import { allow, constant, deny, type ThingId } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { runAsServer } from "../as-server.ts";
 import { NoteLock } from "../contract.ts";
-import { whyLocked } from "../ops/notes.ts";
+import { growNotes, whyLocked } from "../ops/notes.ts";
 import type { PluginHost } from "../root.ts";
 
 export function serveLock(host: PluginHost): void {
@@ -15,6 +16,15 @@ export function serveLock(host: PluginHost): void {
 			return {
 				why: ({ thing }, ctx) =>
 					runAsServer(runtime.value.host, (root) => whyLocked(thing as ThingId, session, root), ctx),
+				wrote: ({ thing }, ctx) =>
+					runAsServer(
+						runtime.value.host,
+						async (root) => {
+							await growNotes(thing as ThingId, root);
+							return null;
+						},
+						ctx,
+					),
 			};
 		},
 		{

@@ -29,8 +29,9 @@ import { awayIn, crewOf, crewsOf } from "../board/crews.ts";
 import { nextTime, ruleWords } from "../board/daemons.ts";
 import { deskOf, pinsOf } from "../board/desk.ts";
 import { branchName, checkName, freeName } from "../board/names.ts";
-import { boxesOn, cellBox, cellSize, crewSpot, freeSpot } from "../board/spots.ts";
-import { grown, guarded, locked, scoped } from "../board/versions.ts";
+import { noteSize } from "../board/note-size.ts";
+import { boxesOn, cellBox, cellSize, crewSpot, freeSpot, NOTE, roomToGrow } from "../board/spots.ts";
+import { grown, guarded, locked, scoped, sized } from "../board/versions.ts";
 import { type Agent, CORE, type Pin } from "../shapes.ts";
 
 const id = (name: string) => sessionOf(name as WorkspaceId);
@@ -58,6 +59,7 @@ const note: Pin = {
 	name: "Spec",
 	sector: CORE,
 	scope: "linked",
+	grows: false,
 	x: 0,
 	y: 0,
 	w: 300,
@@ -229,7 +231,7 @@ describe("a note", () => {
 	});
 	it("stays with those it was linked to on a grid from before notes had a scope", () => {
 		const { scope: _scope, ...old } = pin("Spec");
-		const now = locked(scoped({ ...on, pins: [old] }));
+		const now = sized(locked(scoped({ ...on, pins: [old] })));
 		assert.deepEqual([told("Ann", [], known, now), told("Cy", [], known, now)], [["Spec: linked"], []]);
 	});
 	it("is the person's to change while it is global, unless they let the grid's agents do it", () => {
@@ -378,7 +380,7 @@ describe("a cell", () => {
 			cells: [framed, { ...framed, id: "two" }, { ...framed, id: "none", x: 5000, y: 40 }],
 			links: [{ a: id("Boss"), b: "cell" }],
 		};
-		const now = locked(scoped(guarded(grown(old))));
+		const now = sized(locked(scoped(guarded(grown(old)))));
 		assert.deepEqual(
 			now.cells.map(({ x, y, spawner }) => [x, y, spawner]),
 			[
@@ -542,6 +544,54 @@ describe("a model named in words", () => {
 	});
 });
 
+describe("a note's size", () => {
+	const lines = (count: number, words: string) => Array.from({ length: count }, () => words).join("\n");
+	it("is what its text needs, by its lines, headings, lists, tables and code", () => {
+		assert.deepEqual(noteSize(""), NOTE, "room to write");
+		assert.deepEqual(noteSize("# Log\n\n"), NOTE);
+		assert.deepEqual(noteSize("Deploy on Friday."), { w: 340, h: 220 });
+		const high = (text: string) => noteSize(text, 340).h;
+		const plain = high(lines(12, "One.\n"));
+		assert.ok(high(lines(12, "# One\n")) > plain && high(lines(12, "- One")) < plain);
+		assert.ok(high(lines(12, "One.")) < high(lines(12, "One.  \n")), "lines of one paragraph go on in one another");
+		assert.equal(high("[words](https://example.com/a/very/long/address/nobody/reads/on/the/card)"), high("words"));
+	});
+	it("gets wider for a table or for code, and for text only once it is long", () => {
+		const table =
+			"| Who | What they do | When |\n| --- | --- | --- |\n| Ann | Builds the login page | Monday morning |";
+		assert.ok(noteSize(table).w >= 400);
+		assert.equal(noteSize("| a | b |\n| - | - |\n| 1 | 2 |").w, 340);
+		assert.ok(noteSize(`\`\`\`\n${"x".repeat(50)}\n\`\`\``).w > 480);
+		assert.equal(noteSize(lines(9, "- a point")).w, 340);
+		assert.ok(
+			noteSize(lines(20, "- a point that says rather more than one line of a narrow note has room for")).w > 340,
+		);
+	});
+	it("ends where a note would get larger than a card one looks at, and scrolls", () => {
+		assert.deepEqual(noteSize(lines(400, "Some words that go on for a while.\n")), { w: 340, h: 640 });
+		assert.deepEqual(noteSize(`\`\`\`\n${"x".repeat(900)}\n\`\`\``).w, 640);
+		assert.equal(noteSize(`| ${"cell | ".repeat(40)}\n| ${"- | ".repeat(40)}\n| ${"more | ".repeat(40)}`).w, 640);
+	});
+	it("gets larger as far as nothing stands beside it or below", () => {
+		const wanted = (w = 560) => ({ w, h: w > 400 ? 500 : 640 });
+		const pin = { ...note, w: 340, h: 300 };
+		const beside = (...agents: Agent[]) => roomToGrow({ ...empty, pins: [pin], agents }, pin, wanted);
+		assert.deepEqual(beside(), { w: 560, h: 500 });
+		assert.deepEqual(beside(agent("Ann", { x: 400 })), { w: 340, h: 640 });
+		assert.deepEqual(beside(agent("Ann", { x: 400 }), agent("Bob", { y: 420 })), { w: 340, h: 400 });
+		assert.deepEqual(beside(agent("Ann", { x: 400, y: 420 })), { w: 560, h: 400 });
+		assert.deepEqual(
+			roomToGrow({ ...empty, pins: [pin] }, pin, () => ({ w: 340, h: 220 })),
+			{ w: 340, h: 300 },
+		);
+	});
+	it("stays what it was on a grid from before", () => {
+		const { grows: _grows, ...old } = { ...note, w: 777, h: 555 };
+		const [now] = sized({ ...empty, pins: [old] }).pins;
+		assert.deepEqual([now?.w, now?.h, now?.grows], [777, 555, false]);
+	});
+});
+
 describe("a crew described by names", () => {
 	const plan = planOf({
 		agents: [
@@ -585,6 +635,13 @@ describe("a crew described by names", () => {
 	};
 	it("is laid out with no card on another, each cell as one", () => {
 		assert.equal(clear(plan).length, 4);
+		const text = "A paragraph of the plan.\n\n".repeat(12);
+		const read = planOf({
+			agents: [{ name: "Mayor", role: "Lead" }],
+			notes: ["Plan", "Log"].map((name) => ({ name, text })),
+		});
+		assert.equal(sure(read.notes[0]).h, noteSize(text).h, "a note is as large as its text");
+		clear(read);
 	});
 	it("stands a large crew on both sides of its operator, what nothing joins below", () => {
 		const cells = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -746,7 +803,7 @@ describe("the guardrails", () => {
 	});
 	it("stand open where a grid from before had none, what a person had set kept", () => {
 		const old = { ...on, pins: [], settings: { frozen: false, operatorsMerge: true, hourly: 9 } };
-		const { settings } = locked(scoped(guarded(old)));
+		const { settings } = sized(locked(scoped(guarded(old))));
 		assert.deepEqual(settings, {
 			frozen: false,
 			operatorsSpawn: true,

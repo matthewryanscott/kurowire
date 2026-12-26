@@ -85,7 +85,7 @@ export const NoteScope = oneOf("linked", "grid", "global");
 export type NoteScope = Static<typeof NoteScope>;
 
 /** A thing of the project shown on the grid: a note (a document), a board, a widget. */
-export const Pin = obj({
+const PIN_V1 = {
 	id: Id,
 	thing: ThingId,
 	kind: KindName,
@@ -93,6 +93,13 @@ export const Pin = obj({
 	sector: Id,
 	scope: NoteScope,
 	...BOX,
+};
+/** As grids had it before a note grew by itself. */
+export const PinV1 = obj(PIN_V1);
+export const Pin = obj({
+	...PIN_V1,
+	/** Whether it gets larger as agents write more in it: nobody has said how large it is to be. */
+	grows: bool(),
 });
 export type Pin = Static<typeof Pin>;
 
@@ -308,6 +315,8 @@ export const Protocol = obj({
 			scope: opt(NoteScope),
 			/** The document a global one is: put on a grid it is that one again, as long as it is global. */
 			thing: opt(ThingId),
+			/** Whether it gets larger with its text. */
+			grows: opt(bool()),
 			...BOX,
 		}),
 		{ max: 100 },

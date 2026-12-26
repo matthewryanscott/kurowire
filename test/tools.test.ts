@@ -10,6 +10,8 @@ import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTi
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { within } from "@earendil-works/pi-roam/v1/testing";
+import { noteSize } from "../board/note-size.ts";
+import { NOTE } from "../board/spots.ts";
 import { GridKind } from "../contract.ts";
 import { changedBy } from "../lock.ts";
 import { sure } from "../sure.ts";
@@ -126,6 +128,50 @@ describe("an operator's tools", () => {
 		// Taken off this grid it is seen all the same, and can't be uplinked here.
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [sure(plan).id], archive: false }, ctx));
 		assert.match(await refusal(id, `return grid.add_uplink({ a: "Plan", b: "Ann" });`), /isn't shown on this grid/u);
+	});
+
+	it("add a note as large as its text, which grows as agents write more, until somebody sizes it", async () => {
+		const id = await boss();
+		const text = Array.from({ length: 12 }, (_, n) => `- Point ${n + 1}`).join("\n");
+		const { document } = await runs<{ document: string }>(
+			id,
+			`const made = await grid.add_note({ name: "Plan", text: ${JSON.stringify(text)} }); return made;`,
+		);
+		const size = async (name: string) => {
+			const { w: wide, h, grows } = named(await w.settled("pins"), name);
+			return [wide, h, grows];
+		};
+		const { w: wide, h } = noteSize(text);
+		assert.deepEqual(await size("Plan"), [wide, h, true]);
+		assert.ok(h > NOTE.h);
+		const write = (words: string) =>
+			runs(
+				id,
+				`await tools.pi__markdown_documents__document__write({ document: "${document}", markdown: ${JSON.stringify(words)} });`,
+			);
+		const longer = `${text}\n${text}`;
+		await write(longer);
+		const grown = noteSize(longer);
+		assert.deepEqual(await size("Plan"), [grown.w, grown.h, true]);
+		await write("Done.");
+		assert.deepEqual(await size("Plan"), [grown.w, grown.h, true], "it got smaller by itself");
+		const { id: pin } = named(await w.settled("pins"), "Plan");
+		await w.as(({ edit }, ctx) => edit.place({ boxes: [{ id: pin, x: 40, y: 40 }] }, ctx));
+		assert.equal((await size("Plan"))[2], true, "a move is no size");
+		await w.as(({ edit }, ctx) => edit.place({ boxes: [{ id: pin, x: 40, y: 40, w: 360, h: 280 }] }, ctx));
+		await write(`${longer}\n${longer}`);
+		assert.deepEqual(await size("Plan"), [360, 280, false]);
+		await runs(
+			id,
+			`await grid.add_note({ name: "Wide", width: 700 }); await grid.add_note({ name: "Own", text: "Short.", width: 500, height: 260 });`,
+		);
+		assert.deepEqual(
+			[await size("Wide"), await size("Own")],
+			[
+				[700, 300, false],
+				[500, 260, false],
+			],
+		);
 	});
 
 	it("change, move and dismiss agents: change_agent, move_agent, dismiss", async () => {

@@ -2,6 +2,7 @@
 
 import { invalid, type SessionId } from "@earendil-works/pi-roam/v1";
 import { ledBy, withCell, withoutCells } from "../board/changes.ts";
+import { noteSize } from "../board/note-size.ts";
 import { freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, sectorOf } from "../board.ts";
 import { newId } from "../deliver.ts";
@@ -52,6 +53,7 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 					sector: args.sector ?? actor.operator?.sector ?? CORE,
 					scope: args.scope ?? "grid",
 					at: spotOf(args),
+					...sizeOf(args),
 				});
 				return { id, thing };
 			}),
@@ -70,13 +72,22 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 							return board;
 						}
 						const spot = spotOf({ x, y }) ?? freeSpot(board, args.sector, args);
-						return { ...board, pins: [...board.pins, { ...args, ...spot, scope: scope ?? "grid", id }] };
+						return {
+							...board,
+							pins: [...board.pins, { ...args, ...spot, scope: scope ?? "grid", grows: false, id }],
+						};
 					},
 					root,
 				);
 				return { id: sure(pins.find(isIt)).id };
 			}),
 	}) satisfies Partial<Members>;
+
+/** How large a new note is: as it is said, else as its text needs, and then it grows with that. */
+function sizeOf({ text = "", w, h }: Parameters<Members["addNote"]>[0]) {
+	const fits = noteSize(text, w);
+	return { size: { w: fits.w, h: h ?? fits.h }, grows: w === undefined && h === undefined };
+}
 
 /** The sector a new cell goes in: that of who joins it, else `otherwise`. */
 function sectorFor(board: Board, members: readonly SessionId[], otherwise: string): string {

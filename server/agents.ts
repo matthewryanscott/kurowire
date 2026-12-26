@@ -119,7 +119,11 @@ function placed(board: Board, boxes: Parameters<Members["place"]>[0]["boxes"]): 
 	return {
 		...board,
 		agents: board.agents.map(put),
-		pins: board.pins.map(put),
+		// Sized once, a note stays as it is, whatever is written in it.
+		pins: board.pins.map((pin) => {
+			const { w, h } = to.get(pin.id) ?? {};
+			return { ...put(pin), grows: pin.grows && w === undefined && h === undefined };
+		}),
 		cells: board.cells.map((cell) => ({ ...cell, ...spotOf(to.get(cell.id) ?? {}) })),
 	};
 }

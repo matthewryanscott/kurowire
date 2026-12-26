@@ -3,13 +3,14 @@
 import { type Board, membersOf, type OnGrid } from "../board.ts";
 import { onUnit, UNIT } from "../geometry.ts";
 import { highest } from "../lists.ts";
-import type { Cell } from "../shapes.ts";
+import type { Cell, Pin } from "../shapes.ts";
 
 export const CARD = { w: 420, h: 520 };
 
 /** One an operator spawns: lower, so its crew stands beside it in one look. */
 export const CREW_CARD = { w: 420, h: 340 };
 
+/** A note with nothing in it yet; one with text is as large as that needs (`note-size.ts`). */
 export const NOTE = { w: 340, h: 300 };
 
 const GAP = 100;
@@ -22,7 +23,7 @@ export const cellSize = (members: number, goal: boolean) => ({
 	h: CELL.head + (goal ? CELL.goal : 0) + (members === 0 ? CELL.nobody : members * CELL.row) + CELL.foot,
 });
 
-interface Size {
+export interface Size {
 	readonly w: number;
 	readonly h: number;
 }
@@ -56,6 +57,19 @@ const isClear = (boxes: readonly Box[], size: Size, { x, y }: Spot, gap = UNIT) 
 /** Whether there is room for `box` in sector `sector`, `gap` off everything there. */
 export const isRoomFor = (board: Board, sector: string, box: Box, gap = UNIT) =>
 	isClear(boxesOn(board, sector), box, box, gap);
+
+/**
+ * How large note `pin` gets for what it says, `wanted` by width, without coming near anything beside or below it: wider
+ * first, then higher; never smaller than it is.
+ */
+export function roomToGrow(board: Board, pin: Pin, wanted: (w?: number) => Size): Size {
+	const others = boxesOn({ ...board, pins: board.pins.filter(({ id }) => id !== pin.id) }, pin.sector);
+	const wide = Math.max(pin.w, wanted().w);
+	const w = isClear(others, { w: wide, h: pin.h }, pin) ? wide : pin.w;
+	const below = others.filter((box) => box.y >= pin.y + pin.h && overlaps(box, { ...pin, w, y: box.y }, UNIT));
+	const room = Math.min(...below.map(({ y }) => y - UNIT - pin.y));
+	return { w, h: Math.max(pin.h, Math.min(room, wanted(w).h)) };
+}
 
 /** How many cards a column takes before the next one starts. */
 const COLUMN = 6;

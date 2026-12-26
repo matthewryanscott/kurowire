@@ -2,7 +2,7 @@
 
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Goal, Hue, Name } from "../shapes.ts";
+import { Extent, Goal, Hue, Name } from "../shapes.ts";
 import { AgentName, CellName, cellIn, endNamed, noteOf, peerNamed, Scope, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
@@ -49,22 +49,30 @@ export const cellTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("add_note"),
 		description:
-			"Makes a note, a Markdown document on the grid with an uplink to you: shared memory for what the project should remember, such as context, a roadmap, tasks or ideas. " +
+			"Makes a note, a Markdown document on the grid with an uplink to you, as large as its text needs: shared memory for what the project should remember, such as context, a roadmap, tasks or ideas. " +
 			"Answers its `document` id, for the document tools.",
 		parameters: obj({
 			name: Name,
 			text: opt(str({ max: 200_000 })),
 			scope: opt(Scope),
 			sector: opt(SectorName),
+			width: opt(
+				described(Extent, "In the grid's units; left out: as its text needs. An agent's card is 420 wide."),
+			),
+			height: opt(
+				described(Extent, "The same; what doesn't fit scrolls. With neither, it grows as agents write more."),
+			),
 		}),
 		answers: obj({ document: str() }),
-		run: async ({ name, text, scope, sector }, { use, desk, ctx }) => {
+		run: async ({ name, text, scope, sector, width, height }, { use, desk, ctx }) => {
 			const { thing } = await use.addNote(
 				{
 					name,
 					...(text === undefined ? {} : { text }),
 					...(scope === undefined ? {} : { scope }),
 					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
+					...(width === undefined ? {} : { w: width }),
+					...(height === undefined ? {} : { h: height }),
 				},
 				ctx,
 			);

@@ -1,6 +1,6 @@
 // Protocols: a saved crew put on a grid, and a grid's crew saved as one.
 
-import { type SessionId, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
+import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
@@ -19,7 +19,7 @@ import { type Agent, type ModelWish, NAME_MAX, NOTE_MAX, type Pin, type Protocol
 import { boardOf, edit, GLOBALS_MAX, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { addAgent } from "./agents.ts";
-import { addNote, showNote } from "./notes.ts";
+import { addNote, showNote, textOf } from "./notes.ts";
 import { type Actor, readySector, type Site } from "./site.ts";
 
 /** The model an agent of `plan` wishes for. One this Pi hasn't doesn't keep a crew saved on another from being put on. */
@@ -154,11 +154,18 @@ async function putAgents(job: Job, agents: readonly Part[]): Promise<Made[]> {
 async function putNotes({ site, actor, plan, sector, place, ids }: Job): Promise<void> {
 	const store = await site.root.get(KurowireStore, {});
 	const by = { ...actor, operator: null };
-	await inTurn(plan.notes, async ({ key, name, text, scope: said, thing, x, y, w, h }) => {
+	await inTurn(plan.notes, async ({ key, name, text, scope: said, thing, grows = false, x, y, w, h }) => {
 		// One nobody said a scope of is for whom its links name.
 		const linked = plan.links.some(({ a, b }) => a === key || b === key);
 		const scope = said ?? (linked ? "linked" : "grid");
-		const wanted = { name, sector, scope: scope === "global" ? "grid" : scope, at: place({ x, y }), size: { w, h } };
+		const wanted = {
+			name,
+			sector,
+			scope: scope === "global" ? "grid" : scope,
+			at: place({ x, y }),
+			size: { w, h },
+			grows,
+		} as const;
 		// A global one is that one again, as long as it is global.
 		const same = scope === "global" && thing !== undefined && (await store.isGlobal({ thing }, site.root));
 		const pin = same ? await showNote(site, by, thing, wanted) : await addNote(site, by, { ...wanted, text });
@@ -239,9 +246,8 @@ async function savedNotes(pins: readonly Pin[], place: WorkspaceId, root: Root):
 	const global = (await globals.all.page({}, GLOBALS_MAX, root)).items.map(({ thing }) => thing);
 	const things = await root.get(Things, {});
 	return Promise.all(
-		pinsOf(pins, global).map(async ({ id, thing, scope, name, x, y, w, h }) => {
-			const document = await root.get(DocumentKind.contract, { workspace: place, thing: thing as never });
-			const text = (await withTicks(document, "read")?.readText({}, root))?.markdown ?? "";
+		pinsOf(pins, global).map(async ({ id, thing, scope, name, grows, x, y, w, h }) => {
+			const text = await textOf(thing, place, root);
 			const title = (await things.nameOf({ thing }, root)) || name;
 			return {
 				key: id,
@@ -249,6 +255,7 @@ async function savedNotes(pins: readonly Pin[], place: WorkspaceId, root: Root):
 				text: text.slice(0, NOTE_MAX),
 				scope,
 				...(scope === "global" ? { thing } : {}),
+				...(grows ? { grows } : {}),
 				x,
 				y,
 				w,

@@ -148,6 +148,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				scope: opt(NoteScope),
 				x: opt(Coordinate),
 				y: opt(Coordinate),
+				/** Left out: as large as its text needs, and larger as agents write more in it. */
+				w: opt(Extent),
+				h: opt(Extent),
 			}),
 			obj({ id: Id, thing: ThingId }),
 		),
@@ -412,7 +415,7 @@ export const LibraryKind = kurowirePlugin.thing("library", {
 	seed: { name: "Kurowire library", input: {} },
 });
 
-/** What stands before the global notes: whether the agents of the calling session may change one. */
+/** What stands around a change of a note by the agents of the calling session: whether they may, and what comes of it. */
 export const NoteLock = kurowirePlugin.remote("note-lock", {
 	version: 1,
 	params: {},
@@ -421,5 +424,7 @@ export const NoteLock = kurowirePlugin.remote("note-lock", {
 	methods: {
 		/** Why they may not change `thing`; `""`: they may, as far as Kurowire goes. */
 		why: method(obj({ thing: str({ max: 200 }) }), str()),
+		/** They changed what `thing` says: a note that shows it may need more room. */
+		wrote: method(obj({ thing: str({ max: 200 }) })),
 	},
 });
