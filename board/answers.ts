@@ -9,6 +9,12 @@ export const waitsOn = <T extends Pick<Task, "from">>(open: readonly T[], sessio
 /** What marks a task's input in a transcript. */
 export const markOf = (id: string) => `[Task ${id}]`;
 
+/** From when to when what an agent gave on was for one thing it was told; `null`: it has read nothing else since. */
+export interface Span {
+	readonly from: number;
+	readonly to: number | null;
+}
+
 /** How something said to an agent stands with it. */
 export type Stand =
 	/** Not read yet, or read in the run that goes on. */
@@ -17,13 +23,12 @@ export type Stand =
 	| { readonly kind: "left"; readonly reason: string }
 	/** Its run ended without an answer, or a stop took it out of the queue before it was read. */
 	| { readonly kind: "ended"; readonly reason: string; readonly read: boolean }
-	/** The run that read it, at `at`, ended with `words`, its entry `entry`. `next`: when it read something after that. */
+	/** It came to `words`, entry `entry`, which ended the last of the runs `spans`: the one that read it, and a subagent's reports. */
 	| {
 			readonly kind: "answered";
-			readonly at: number;
+			readonly spans: Span[];
 			readonly words: string;
 			readonly entry: number;
-			readonly next: number | null;
 	  };
 
 /** What a task came to so far: as its input stands, or as what its helpers' answers led to does. */
@@ -46,10 +51,8 @@ function partsOf<G extends { readonly at: number }>(
 	// It grows while it is read.
 	for (const run of all) {
 		if (run.kind === "answered") {
-			const { at, next } = run;
-			for (const part of given.filter(
-				(one) => !parts.has(one) && one.at >= at && (next === null || one.at < next),
-			)) {
+			const isIn = ({ at }: G) => run.spans.some(({ from, to }) => at >= from && (to === null || at < to));
+			for (const part of given.filter((one) => !parts.has(one) && isIn(one))) {
 				parts.add(part);
 				all.push(back(part) ?? WAITS);
 			}

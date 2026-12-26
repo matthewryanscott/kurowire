@@ -118,11 +118,36 @@ describe("an answer", () => {
 		await stop(dee);
 	});
 
-	it("is the same for tasks whose helpers' answers were read at once", async () => {
-		const { bob } = await twoWaiting(8, sleeps(10), "Both parts are in.");
-		await w.tell(bob, "And look at this");
-		assert.equal((await over("First")).found.result, "Both parts are in.");
-		assert.equal((await over("Second")).found.result, "Both parts are in.");
+	it("is its own though both helpers' answers came while their agent did something else", async () => {
+		const parts = ["First, with Dee's part.", "Second, with Cy's part."];
+		const { bob } = await twoWaiting(8, sleeps(10), "That is how it looks.", ...parts);
+		await w.tell(bob, "Look at this");
+		assert.equal((await over("First")).found.result, parts[0]);
+		assert.equal((await over("Second")).found.result, parts[1]);
+	});
+
+	it("is its own though its helper answered while its agent was on another task, which it gave on too", async () => {
+		const lead = await leads("Lead", [task("Bob", "First")]);
+		const ann = await leads("Ann", [task("Bob", "Second")]);
+		const said = ["Waiting for Dee.", "Second waits for Cy.", "First is 7.", "Second is 42."];
+		const bob = await w.add(
+			"Bob",
+			[
+				assign([task("Dee", "For first")]),
+				sure(said[0]),
+				sleeps(8),
+				assign([task("Cy", "For second")]),
+				...said.slice(1),
+			],
+			{ operator: true },
+		);
+		await w.add("Dee", [sleeps(4), "Dee's part."]);
+		await w.add("Cy", [sleeps(5), "Cy's part."]);
+		await lead.go();
+		await w.heard(bob, /Waiting for Dee/u);
+		await ann.go();
+		assert.equal((await over("First")).found.result, "First is 7.");
+		assert.equal((await over("Second")).found.result, "Second is 42.");
 	});
 
 	it("stays what it was when a daemon, another agent or a person has a word with its taker right after", async () => {
@@ -154,13 +179,13 @@ describe("an answer", () => {
 		);
 	});
 
-	it("is the same for all that waited to be read at once", async () => {
+	it("is its own for each of three tasks given at once", async () => {
 		const lead = await leads("Lead", [task("Bob", "One"), task("Bob", "Two"), task("Bob", "Three")]);
-		await w.add("Bob", [sleeps(3), "One is done.", "Two and three are done."]);
+		await w.add("Bob", [sleeps(1), "One is done.", "Two is done.", "Three is done."]);
 		await lead.go();
 		assert.equal((await over("One")).found.result, "One is done.");
-		assert.equal((await over("Two")).found.result, "Two and three are done.");
-		assert.equal((await over("Three")).found.result, "Two and three are done.");
+		assert.equal((await over("Two")).found.result, "Two is done.");
+		assert.equal((await over("Three")).found.result, "Three is done.");
 	});
 
 	it("comes to both of two agents that ask each other", async () => {
@@ -290,19 +315,17 @@ describe("no answer", () => {
 		assert.doesNotMatch((await w.spoken(lead.id)) + (await w.spoken(next.id)), /Woken by Cy/u);
 	});
 
-	it("is told of a task still unread when the run before it failed", async () => {
+	it("is told of the task whose run failed, and the one behind it is given all the same", async () => {
 		const lead = await leads("Lead", [task("Bob", "First")]);
 		const ann = await leads("Ann", [task("Bob", "Second")]);
 		const bob = await w.add("Bob", [sleeps(3), call("bash", {}).slice(0, -1)]);
 		await lead.go();
 		await w.heard(bob, /First/u);
 		await ann.go();
-		assert.match((await over("First")).found.result, /^The agent's run failed \(.+\) while it worked on it\.$/u);
-		assert.match((await over("Second")).found.result, /^The agent's run failed \(.+\) before it started on it\.$/u);
-		await w.scripted(bob, ["Later."]);
-		await w.tell(bob, "Go on");
-		await w.heard(bob, /Later\./u);
-		assert.doesNotMatch(await w.spoken(bob), /Second/u);
+		// Its model fails each time: at Second in a run of its own, not along with First.
+		const why = /^The agent's run failed \(.+\) while it worked on it\.$/u;
+		assert.match((await over("First")).found.result, why);
+		assert.match((await over("Second")).found.result, why);
 	});
 
 	it("is what half a sentence comes to when its agent is stopped in it", async () => {

@@ -24,7 +24,6 @@ import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
 import { GridKind } from "../contract.ts";
 import { cardOf, forgetCards, keepCards } from "../dismissed.ts";
-import { endTasksOf } from "../engine.ts";
 import { inTurn } from "../lists.ts";
 import { projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
@@ -34,6 +33,7 @@ import { sure } from "../sure.ts";
 import { problemOf, worded } from "../words.ts";
 import { checkFolder, expect, type Left, recall, settle, settleEach, stateOf } from "./settling.ts";
 import { type Actor, actorKind, readySector, type Site } from "./site.ts";
+import { endTasksOf } from "./turns.ts";
 import { checkOnNoOther } from "./whereabouts.ts";
 
 export interface NewAgent {

@@ -1,5 +1,5 @@
 // Putting words in front of an agent, and on the grid: messages, tasks and their answers. Each goes under a
-// request id of its own, so one sent again after a restart is placed once.
+// request id of its own, so one sent again after a restart is placed once. When an agent gets its next one: `ops/turns.ts`.
 
 import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@earendil-works/pi-roam/v1";
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
@@ -12,6 +12,7 @@ import { kurowirePlugin } from "./plugin.ts";
 import type { Root } from "./root.ts";
 import type { Agent, Task, Traffic } from "./shapes.ts";
 import { KurowireStore } from "./store.ts";
+import { sure } from "./sure.ts";
 import { problemOf } from "./words.ts";
 
 /** Kurowire itself, where no one agent speaks. */
@@ -35,12 +36,12 @@ interface Saying {
 /** How often one is tried whose session can't be reached, and how long after the time before. */
 const TRIES = { most: 20, after: 250 };
 
-export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
+/** Does `send`, again where it didn't get there. */
+async function sent<T>(send: () => Promise<T>, root: Root): Promise<T> {
 	for (let tried = 1; ; tried++) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: again only where it didn't get there.
-			await (await root.get(SessionControl, { session: to })).send(said, root);
-			return;
+			return await send();
 		} catch (error) {
 			// One that was put away and is back already: its former worker is closing still.
 			if (!(error instanceof ChordError && error.code === "unavailable") || tried === TRIES.most) {
@@ -51,22 +52,42 @@ export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
 	}
 }
 
-/** The most letters of what went between two agents that the grid shows, and of an answer that is brought back. */
+export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
+	await sent(async () => (await root.get(SessionControl, { session: to })).send(said, root), root);
+}
+
+/** What somebody waits for an answer to, or what answers it; `say` in `contract.ts` tells how it is said. */
+type Telling = Parameters<Awaited<ReturnType<typeof queueOf>>["say"]>[0];
+const queueOf = (session: SessionId, root: Root) => root.get(Queue, { session });
+const tell = (to: SessionId, telling: Telling, root: Root) =>
+	sent(async () => (await queueOf(to, root)).say(telling, root), root);
+
+/** The most letters of what went between two agents that the grid shows, of an answer, and of all that go back together. */
 const SHOWN = 300;
 const RESULT = 200_000;
+const TOGETHER = 800_000;
+
+/** `words`, cut where they are longer than `most`, which it says. */
+const cut = (words: string, most: number): string =>
+	words.length <= most
+		? words
+		: `${words.slice(0, most)}\n\n[Cut here by Kurowire: ${words.length - most} more letters of ${words.length}.]`;
 
 const requestOf = (id: string) => `kurowire:${id}`;
 const offOf = (id: string) => `kurowire:off:${id}`;
 const backOf = ({ id, batch }: Pick<Task, "id" | "batch">) => `kurowire:back:${batch ?? id}`;
 
 /**
- * What Pi knows a task by with its taker, and its answer with who gave it: there it stands under whoever said it
- * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own. `off`: that it was taken back.
+ * What a task goes under with its taker, and its answer with who gave it: that is the taker's, or Kurowire's own. `off`:
+ * that it was taken back. Pi keeps what came of each under this name, those of before 0.15 too.
  */
 export const requestsOf = (task: Pick<Task, "id" | "batch" | "from" | "to">) => ({
 	task: `inputs:agent:${task.from}:${requestOf(task.id)}`,
 	off: `inputs:plugin:${kurowirePlugin.name}:${offOf(task.id)}`,
-	back: [`inputs:agent:${task.to}:${backOf(task)}`, `inputs:plugin:${kurowirePlugin.name}:${backOf(task)}`],
+	back: [`inputs:agent:${task.to}:${backOf(task)}`, `inputs:plugin:${kurowirePlugin.name}:${backOf(task)}`] satisfies [
+		string,
+		string,
+	] as [string, string],
 });
 
 export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Root): Promise<void> {
@@ -77,34 +98,41 @@ export async function show(grid: ThingId, traffic: Omit<Traffic, "at">, root: Ro
 /** What the taker of `task` reads. */
 const taskText = (task: Task) => `${markOf(task.id)} ${task.title}\n\n${task.details}`;
 
-/**
- * Gives `tasks` to their takers. One at work reads them once that is done: all that wait by then, together, and answers
- * them in one.
- */
+/** Gives `task` to its taker once that does nothing else; what came of it (`say` in `contract.ts`). */
+export const hand = (task: Task, from: Agent | undefined, wakes: boolean, root: Root) =>
+	tell(
+		task.to,
+		{
+			request: requestsOf(task).task,
+			author: from === undefined ? { kind: "agent", session: task.from, name: GONE } : agentAuthor(from),
+			text: taskText(task),
+			alone: true,
+			since: null,
+			wakes,
+		},
+		root,
+	);
+const GONE = "An agent no longer here";
+
+/** Gives `tasks` to their takers. One at work gets them one at a time, each once it is through with what it does. */
 export async function give(grid: ThingId, from: Agent, tasks: readonly Task[], root: Root): Promise<void> {
 	const store = await root.get(KurowireStore, {});
-	// Written first: the engine watches for the answer before there can be one.
+	// Written first: the engine watches for the answer before there can be one, and gives what has to wait.
 	await store.putTasks({ grid, tasks: [...tasks], delivered: false }, root);
+	const each = [...Map.groupBy(tasks, ({ to }) => to).values()];
 	await Promise.all(
-		tasks.map(async (task) => {
-			const { id, to, title } = task;
-			try {
-				await say(
-					{
-						to,
-						text: taskText(task),
-						author: agentAuthor(from),
-						requestId: requestOf(id),
-						whenBusy: "followUp",
-					},
-					root,
-				);
-				await show(grid, { id, kind: "task", from: from.id, to, text: title }, root);
-			} catch (error) {
-				const failed = ended(task, "failed", `It couldn't be given: ${problemOf(error)}`);
-				await store.putTasks({ grid, tasks: [failed], delivered: false }, root);
-			}
-		}),
+		each.map((own) =>
+			inTurn(own, async (task) => {
+				const { id, to, title } = task;
+				try {
+					// Asked by somebody just now: one that was stopped works again.
+					await hand(task, from, true, root);
+					await show(grid, { id, kind: "task", from: from.id, to, text: title }, root);
+				} catch (error) {
+					await store.endTask({ task: ended(task, "failed", `It couldn't be given: ${problemOf(error)}`) }, root);
+				}
+			}),
+		),
 	);
 }
 
@@ -114,7 +142,7 @@ export type End = Exclude<Task["state"], "open">;
 export const ended = (task: Task, state: End, result: string): Task => ({
 	...task,
 	state,
-	result: result.slice(0, RESULT),
+	result: cut(result, RESULT),
 	endedAt: epochNow(),
 });
 
@@ -123,32 +151,46 @@ export const ended = (task: Task, state: End, result: string): Task => ({
  * step while it works. It isn't stopped: that would end its other work too, and what a person talks about with it.
  */
 export async function callOff(task: Task, root: Root): Promise<void> {
-	const { id, to } = task;
-	if (await (await root.get(Queue, { session: to })).withdraw({ mark: markOf(id) }, root)) {
+	const queue = await queueOf(task.to, root);
+	const { task: request, off } = requestsOf(task);
+	if (
+		(await queue.withdraw({ mark: markOf(task.id) }, root)) ||
+		(await queue.stands({ requests: [request] }, root)).length === 0
+	) {
 		return;
 	}
-	// Said by Kurowire: from who gave the task it would end the answer to another one of theirs.
-	const author = kurowireAuthor();
-	await say({ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: offOf(id), whenBusy: "steer" }, root);
+	// Said by Kurowire: from who gave the task it would be theirs.
+	const text = `[${headOf(task)}]\n\n${CALLED_OFF}`;
+	await tell(task.to, { request: off, author: kurowireAuthor(), text, alone: false, since: null, wakes: true }, root);
 }
 const CALLED_OFF =
 	"This task was taken back from you. Nobody waits for its answer any more, and what you say to it reaches nobody. " +
 	"What you changed for it so far stays as it is. Anything else you were asked still stands.";
 
-/** Brings the answers of `tasks`, one or a whole batch, back to who gave them, and notes them delivered. */
-export async function bringBack(grid: ThingId, board: Board, tasks: readonly Task[], root: Root): Promise<void> {
-	const [first] = tasks;
-	if (first === undefined) {
-		return;
-	}
+/**
+ * Brings the answers of `tasks`, one or a whole batch, back to who gave them, and notes them delivered. `alone`: somebody
+ * waits for what that one says. What came of it (`say` in `contract.ts`): only `said` has them there.
+ */
+export async function bringBack(
+	{ grid, board }: { readonly grid: ThingId; readonly board: Board },
+	tasks: readonly Task[],
+	how: Pick<Telling, "alone" | "wakes">,
+	root: Root,
+) {
+	const first = sure(tasks[0]);
 	// Who gave it may have left the grid meanwhile: nobody waits for it.
 	if (agentOf(board, first.from) !== undefined) {
 		const { text, author } = tasks.length === 1 ? answerOf(first, board) : answersOf(tasks, board);
-		const requestId = backOf(first);
-		await say({ to: first.from, text, author, requestId, whenBusy: "steer" }, root);
+		const [taker, own] = requestsOf(first).back;
+		const request = author.kind === "agent" ? taker : own;
+		const said = await tell(first.from, { request, author, text, since: first.at, ...how }, root);
+		if (said !== "said") {
+			return said;
+		}
 		await inTurn(tasks, (task) => show(grid, broughtBack(task), root));
 	}
 	await (await root.get(KurowireStore, {})).putTasks({ grid, tasks: [...tasks], delivered: true }, root);
+	return "said";
 }
 
 /** One answer, from whoever gave it. */
@@ -162,8 +204,9 @@ function answerOf(task: Task, board: Board): Pick<Saying, "text" | "author"> {
 
 /** The answers of a batch, together. */
 function answersOf(tasks: readonly Task[], board: Board): Pick<Saying, "text" | "author"> {
-	const nameOf = (id: string) => agentOf(board, id)?.name ?? "An agent no longer here";
-	const all = tasks.map((task) => `## [${headOf(task)}] from ${nameOf(task.to)}\n\n${task.result}`);
+	const nameOf = (id: string) => agentOf(board, id)?.name ?? GONE;
+	const most = Math.floor(TOGETHER / tasks.length);
+	const all = tasks.map((task) => `## [${headOf(task)}] from ${nameOf(task.to)}\n\n${cut(task.result, most)}`);
 	return {
 		text: `All ${tasks.length} tasks of this batch are back.\n\n${all.join("\n\n")}`,
 		author: kurowireAuthor(),
