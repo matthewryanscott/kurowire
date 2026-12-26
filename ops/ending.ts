@@ -3,7 +3,6 @@
 // beginning of. A person may end any.
 
 import { forbidden } from "@earendil-works/pi-roam/v1";
-import { markOf } from "../board/answers.ts";
 import { PERSON, STOPPED, UNKNOWN } from "../board/matters.ts";
 import { agentOf, type Board } from "../board.ts";
 import { Queue } from "../contract.ts";
@@ -89,6 +88,7 @@ async function stopOne(claims: Claims, agent: Agent, live: readonly Task[], root
 		return left(why);
 	}
 	const { first } = work.main;
+	const queued = await work.unread(open);
 	const note = `${STOPPED} ${me.name} stopped you at this, and nobody waits for it any more. What you changed so far stays. What comes next is something else.`;
 	const queue = await root.get(Queue, { session: agent.id });
 	if (!(await queue.stop({ ...(first === undefined ? {} : { first }), note }, root))) {
@@ -96,7 +96,7 @@ async function stopOne(claims: Claims, agent: Agent, live: readonly Task[], root
 	}
 	return {
 		why: "",
-		queued: open.filter(({ id }) => work.unread.some((text) => text.startsWith(markOf(id)))),
+		queued,
 	};
 }
 

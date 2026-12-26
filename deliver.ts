@@ -56,14 +56,16 @@ const SHOWN = 300;
 const RESULT = 200_000;
 
 const requestOf = (id: string) => `kurowire:${id}`;
+const offOf = (id: string) => `kurowire:off:${id}`;
 const backOf = ({ id, batch }: Pick<Task, "id" | "batch">) => `kurowire:back:${batch ?? id}`;
 
 /**
  * What Pi knows a task by with its taker, and its answer with who gave it: there it stands under whoever said it
- * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own.
+ * (`send` of Pi's `SessionControl`). An answer is the taker's, or Kurowire's own. `off`: that it was taken back.
  */
 export const requestsOf = (task: Pick<Task, "id" | "batch" | "from" | "to">) => ({
 	task: `inputs:agent:${task.from}:${requestOf(task.id)}`,
+	off: `inputs:plugin:${kurowirePlugin.name}:${offOf(task.id)}`,
 	back: [`inputs:agent:${task.to}:${backOf(task)}`, `inputs:plugin:${kurowirePlugin.name}:${backOf(task)}`],
 });
 
@@ -127,10 +129,7 @@ export async function callOff(task: Task, root: Root): Promise<void> {
 	}
 	// Said by Kurowire: from who gave the task it would end the answer to another one of theirs.
 	const author = kurowireAuthor();
-	await say(
-		{ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: `kurowire:off:${id}`, whenBusy: "steer" },
-		root,
-	);
+	await say({ to, text: `[${headOf(task)}]\n\n${CALLED_OFF}`, author, requestId: offOf(id), whenBusy: "steer" }, root);
 }
 const CALLED_OFF =
 	"This task was taken back from you. Nobody waits for its answer any more, and what you say to it reaches nobody. " +

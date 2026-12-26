@@ -16,7 +16,6 @@ export interface Word {
 	 * what came of what it was given (`answers`), or something else. `null`: the last words.
 	 */
 	readonly from: "person" | "agent" | "other" | { readonly by: string } | { readonly answers: string } | null;
-	readonly text: string;
 }
 
 /** What is known of a conversation, oldest first; `whole`: from its beginning. */
@@ -25,32 +24,17 @@ export interface Talk {
 	readonly whole: boolean;
 }
 
-/** Tasks between agents that are named in what was said. `mine`: whether the session gave it; else it was given it. */
-export type Named = ReadonlyMap<string, { readonly at: number; readonly mine: boolean }>;
+/** A task between agents. `mine`: whether the session gave it; else it was given it. */
+interface Passed {
+	readonly id: string;
+	readonly at: number;
+	readonly mine: boolean;
+}
+/** The tasks that each input is about, as Pi says by what it was sent under, whatever its words say: one, or a batch. */
+export type Named = ReadonlyMap<number, readonly Passed[]>;
 
-const TASK = /^\[Task (?<id>\w+)\]/u;
-const BACK = /^\[(?:Answer to|No answer to|Cancelled:) task (?<id>\w+):/u;
 /** What an agent is told once an operator has stopped it: what follows is something else. */
 export const STOPPED = "[Stopped]";
-/** Each answer of a batch, which comes as one input. */
-const BACK_TOGETHER = /^## \[(?:Answer to|No answer to|Cancelled:) task (?<id>\w+):/gmu;
-
-/** The tasks an input names, and whether as answers. */
-function namedIn(text: string): { readonly given: readonly string[]; readonly back: readonly string[] } {
-	const [task, answer] = [TASK.exec(text)?.groups?.id, BACK.exec(text)?.groups?.id];
-	const together = text.startsWith("All ") ? [...text.matchAll(BACK_TOGETHER)] : [];
-	return {
-		given: task === undefined ? [] : [task],
-		back: [...(answer === undefined ? [] : [answer]), ...together.flatMap(({ groups }) => groups?.id ?? [])],
-	};
-}
-
-/** The tasks that are named in `words`. */
-export const tasksNamed = (words: readonly Word[]): string[] =>
-	words.flatMap(({ from, text }) => {
-		const { given, back } = from === "agent" || from === "other" ? namedIn(text) : { given: [], back: [] };
-		return [...given, ...back];
-	});
 
 /** Follows what was said back to where it began. */
 export class Tracing {
@@ -101,11 +85,11 @@ export class Tracing {
 		}
 	}
 
-	#word({ id, from, text }: Word, key: string): void {
+	#word({ id, from }: Word, key: string): void {
 		if (from === "person") {
 			this.found.add(PERSON);
 		} else if (typeof from === "string") {
-			this.#tasks(text);
+			this.#tasks(id);
 		} else if (from !== null && "answers" in from) {
 			// What it was given before its last words, those that come back here.
 			this.#stretch(from.answers, id, 1);
@@ -116,19 +100,13 @@ export class Tracing {
 		}
 	}
 
-	#tasks(text: string): void {
-		const { given, back } = namedIn(text);
-		for (const id of given) {
-			this.found.add(id);
-		}
-		for (const id of back) {
-			const task = this.#named.get(id);
-			if (task === undefined) {
-				this.found.add(UNKNOWN);
-			} else if (task.mine) {
-				this.moment(task.at);
+	/** Follows the tasks input `input` is about. */
+	#tasks(input: number): void {
+		for (const { id, at, mine } of this.#named.get(input) ?? []) {
+			if (mine) {
+				// Its answer is back.
+				this.moment(at);
 			} else {
-				// It is told that a task of its own is over.
 				this.found.add(id);
 			}
 		}

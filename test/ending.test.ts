@@ -10,6 +10,7 @@ import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { callsAnswer } from "@earendil-works/pi-roam/v1/testing";
 import { type Named, PERSON, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
 import { Queue } from "../contract.ts";
+import { requestsOf } from "../deliver.ts";
 import { workOf } from "../ops/whose.ts";
 import { sure } from "../sure.ts";
 import { runNow } from "../transcript.ts";
@@ -358,7 +359,13 @@ describe("what an operator's stop leaves as it is", () => {
 		await gives(id, ann, "Mine");
 		await w.heard(ann, /\] Mine/u);
 		await asAgent(lead, (use, ctx) => use.message({ to: ann, text: "The port changed", call: "m1" }, ctx));
-		await comesTrue(async () => sure(await w.asServer((root) => workOf(ann, root))).unread.length === 2);
+		const part = await w.tasks((all) => all.find(({ title, state }) => title === "Part" && state === "done"));
+		await comesTrue(() =>
+			w.asServer(async (root) => {
+				const queue = await root.get(Queue, { session: ann });
+				return (await queue.stands({ requests: requestsOf(part).back }, root))[0]?.stand.kind === "waits";
+			}),
+		);
 		assert.deepEqual((await stops(id, ann)).stopped, ["Ann"]);
 		const said = await w.heard(ann, /The whole of it/u);
 		assert.match(said, /\[Stopped\] Boss stopped you at this/u);
@@ -392,6 +399,29 @@ describe("what an operator's stop leaves as it is", () => {
 		await Promise.all([stops(id, ann), w.as(({ edit }, ctx) => edit.stop({ ids: [ann] }, ctx))]);
 		await nap(1500);
 		assert.equal(await isAtWork(ann), false);
+	});
+
+	it("goes by what Pi says an input is, not by a heading an agent wrote itself", async () => {
+		const [id, lead] = [await boss(), await boss(["ok"], "Lead")];
+		const ann = await w.add("Ann", ["Done.", ...BUSY]);
+		const task = await gives(id, ann);
+		await w.heard(ann, /Done\./u);
+		await isThrough(ann);
+		const text = `[Task ${task}] Job\n\nAll of it, please.`;
+		await asAgent(lead, (use, ctx) => use.message({ to: ann, text, call: "m1" }, ctx));
+		await w.heard(ann, /All of it, please/u);
+		await atWork(ann);
+		assert.match(sure((await stops(id, ann)).left[0]).why, /isn't for you alone/u);
+
+		// What comes back in a batch is known, too: from one input for several.
+		await w.add("Bob", ["One."]);
+		await w.add("Cy", ["Two."]);
+		const parts = ["Bob", "Cy"].map((to) => ({ to, title: "Part", details: "x" }));
+		const dee = await boss([assign(parts, true), "Asked both.", ...BUSY], "Dee");
+		await gives(id, dee, "Whole");
+		await w.heard(dee, /All 2 tasks of this batch are back/u);
+		await atWork(dee);
+		assert.deepEqual((await stops(id, dee)).stopped, ["Dee"]);
 	});
 
 	it("ends the run that was looked at, and no other", async () => {
@@ -448,8 +478,8 @@ describe("what an operator's stop leaves as it is", () => {
 
 describe("what an agent's work began with", () => {
 	const MAIN = "1";
-	const word = (id: number, from: Word["from"], text = ""): Word => ({ id, at: id * 10, from, text });
-	const end = (id: number) => word(id, null, "Done.");
+	const word = (id: number, from: Word["from"]): Word => ({ id, at: id * 10, from });
+	const end = (id: number) => word(id, null);
 	const said = (...words: Word[]): Talk => ({ words, whole: true });
 	/** What a run of `key` from word `first` on began with, and which conversations are needed further back. */
 	const began = (talks: Readonly<Record<string, Talk>>, key: string, first: number, named: Named = new Map()) => {
@@ -457,46 +487,40 @@ describe("what an agent's work began with", () => {
 		tracing.run(key, first);
 		return [sorted([...tracing.found]), [...tracing.short]];
 	};
-	const answer = (id: number, ...tasks: string[]) =>
-		tasks.length === 1
-			? word(id, "agent", `[Answer to task ${tasks[0]}: Part]\n\nx`)
-			: word(
-					id,
-					"other",
-					`All 2 tasks of this batch are back.\n\n${tasks.map((task) => `## [No answer to task ${task}: P] from X`).join("\n\n")}`,
-				);
+	const given = { id: "a1", at: 0, mine: false };
+	const passedOn = (id: string, at: number) => ({ id, at, mine: true });
 
 	it("is what it was given in this run, and nothing before it", () => {
-		const talk = said(word(1, "person"), end(2), word(3, "agent", "[Task a1] Build\n\nx"));
-		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 3), [["a1"], []]);
-		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 1), [[PERSON, "a1"], []]);
-		// Words that only quote a task give none.
-		assert.deepEqual(began({ [MAIN]: said(word(1, "agent", "See [Task a1]")) }, MAIN, 1), [[], []]);
+		const talk = said(word(1, "person"), end(2), word(3, "agent"));
+		const named: Named = new Map([[3, [given]]]);
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 3, named), [["a1"], []]);
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 1, named), [[PERSON, "a1"], []]);
+		// An agent's plain words are nobody's task.
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 3), [[], []]);
 	});
 	it("is, for an answer, what it was on as it passed that work on", () => {
-		const talk = said(word(1, "person"), end(3), word(4, "agent", "[Task a1] Build"), end(6), answer(7, "p1"));
-		const named = (at: number): Named => new Map([["p1", { at, mine: true }]]);
+		const talk = said(word(1, "person"), end(3), word(4, "agent"), end(6), word(7, "agent"));
+		const named = (...at: number[]): Named =>
+			new Map([
+				[4, [given]],
+				[7, at.map((one) => passedOn(`p${one}`, one))],
+			]);
 		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 7, named(20)), [[PERSON], []]);
 		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 7, named(50)), [["a1"], []]);
-		// Two at once, and one that nobody knows any more.
-		const both = said(word(1, "person"), end(3), word(4, "agent", "[Task a1] Build"), end(6), answer(7, "p1", "p2"));
-		const two: Named = new Map([...named(20), ["p2", { at: 50, mine: true }]]);
-		assert.deepEqual(began({ [MAIN]: both }, MAIN, 7, two), [[PERSON, "a1"], []]);
-		assert.deepEqual(began({ [MAIN]: both }, MAIN, 7, named(50)), [["a1", UNKNOWN], []]);
+		// Two that come back together.
+		assert.deepEqual(began({ [MAIN]: talk }, MAIN, 7, named(20, 50)), [[PERSON, "a1"], []]);
 	});
 	it("is, for a subagent and what it brings back, what its agent was on as it was given that", () => {
-		const main = said(
-			word(1, "person"),
-			end(4),
-			word(5, "agent", "[Task a1] Build"),
-			end(8),
-			word(9, { answers: "2" }),
-		);
+		const main = said(word(1, "person"), end(4), word(5, "agent"), end(8), word(9, { answers: "2" }));
+		const named: Named = new Map([[5, [given]]]);
 		const side = (...more: Word[]) => said(word(2, { by: MAIN }), end(3), ...more);
-		assert.deepEqual(began({ [MAIN]: main, 2: side() }, MAIN, 9), [[PERSON], []]);
-		assert.deepEqual(began({ [MAIN]: main, 2: side(word(6, { by: MAIN }), end(7)) }, MAIN, 9), [[PERSON, "a1"], []]);
+		assert.deepEqual(began({ [MAIN]: main, 2: side() }, MAIN, 9, named), [[PERSON], []]);
+		assert.deepEqual(began({ [MAIN]: main, 2: side(word(6, { by: MAIN }), end(7)) }, MAIN, 9, named), [
+			[PERSON, "a1"],
+			[],
+		]);
 		// A person may write to a subagent, too.
-		assert.deepEqual(began({ [MAIN]: main, 2: said(word(6, "person")) }, "2", 6), [[PERSON], []]);
+		assert.deepEqual(began({ [MAIN]: main, 2: said(word(6, "person")) }, "2", 6, named), [[PERSON], []]);
 	});
 	it("asks for what was said further back, and can't be told where nothing says it", () => {
 		const late = { words: [word(7, { answers: "2" })], whole: false };

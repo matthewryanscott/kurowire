@@ -550,6 +550,8 @@ export const Queue = kurowirePlugin.remote("queue", {
 		 * after `note`. Whether it did.
 		 */
 		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
+		/** Which entry what was said under each of `requests` became; those that weren't read are left out. */
+		read: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), entry: int() }))),
 		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
 		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},

@@ -65,6 +65,22 @@ export function serveQueue(host: PluginHost): void {
 					})();
 					return stopping;
 				},
+				read: async ({ requests }, ctx) => {
+					const at = await main(ctx);
+					return at === undefined
+						? []
+						: at.durable.commit(async (tx) => {
+								const all: { request: string; entry: number }[] = [];
+								for (const request of requests) {
+									// biome-ignore lint/performance/noAwaitInLoops: a commit reads one thing at a time.
+									const input = await tx.submissionByRequest(at.id, request);
+									if (input !== undefined && "entry" in input && input.entry !== undefined) {
+										all.push({ request, entry: input.entry });
+									}
+								}
+								return all;
+							}, ctx);
+				},
 				stands: async ({ requests }, ctx) => {
 					// Between the end of a run and the next what waits looks as if nobody would have it read.
 					await stopping.catch(() => false);
