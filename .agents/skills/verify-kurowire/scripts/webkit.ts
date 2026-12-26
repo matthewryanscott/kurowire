@@ -194,6 +194,19 @@ await step("spawns an agent by its form", async () => {
 	await page.locator(submit("agent")).click();
 	await page.locator(card("Dee")).waitFor();
 });
+await step("puts a session on the grid, the button in view though the window is low", async () => {
+	await w.makeSession("Fay");
+	await page.setViewportSize({ width: 1680, height: 560 });
+	await page.locator("[data-kurowire-more]").click();
+	await page.getByRole("menuitem", { name: "Add something already here" }).click();
+	await page.locator(dialog("existing")).getByText("Fay").click();
+	const box = sure(await page.locator(submit("put-on")).boundingBox());
+	assert.ok(box.y > 0 && box.y + box.height <= 560, `it is at ${box.y}`);
+	await page.screenshot({ path: join(proof, "put-on-low.png") });
+	await page.locator(submit("put-on")).click();
+	await page.locator(card("Fay")).waitFor();
+	await page.setViewportSize({ width: 1680, height: 980 });
+});
 await step("writes in a note, and goes on while agents arrive", async () => {
 	const note = page.locator(NOTE);
 	await press("Shift+!");
