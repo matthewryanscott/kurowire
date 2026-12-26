@@ -82,6 +82,48 @@ describe("an answer", () => {
 		assert.equal((await over("First")).found.result, "First done, with Cy's part.");
 	});
 
+	/** Bob has First, which waits for Dee, who takes `dee` seconds, and Second, which waits for Cy; then he says `said`. */
+	const twoWaiting = async (dee: number, ...said: readonly string[]) => {
+		const lead = await leads("Lead", [task("Bob", "First")]);
+		const ann = await leads("Ann", [task("Bob", "Second")]);
+		const asksDee = assign([task("Dee", "For first")]);
+		const asksCy = assign([task("Cy", "For second")]);
+		const bob = await w.add("Bob", [asksDee, "Waiting for Dee.", asksCy, "Waiting for Cy.", ...said], {
+			operator: true,
+		});
+		const helper = await w.add("Dee", [sleeps(dee), "Dee's part."]);
+		await w.add("Cy", [sleeps(8), "Cy's part."]);
+		await lead.go();
+		await w.heard(bob, /Waiting for Dee/u);
+		await ann.go();
+		await w.heard(bob, /Waiting for Cy/u);
+		return { ann: ann.id, bob, dee: helper };
+	};
+
+	it("is there once its own helper is back, while another task waits for another helper", async () => {
+		const { ann } = await twoWaiting(16, "Second done.", "Thanks, Dee.");
+		const { found, stateOf: state } = await over("Second");
+		assert.deepEqual([found.result, state("First")], ["Second done.", "open"]);
+		await w.heard(ann, /Answer to task \w+: Second\]\n\nSecond done\./u);
+		assert.equal((await over("First")).found.result, "Thanks, Dee.");
+	});
+
+	it("is there once its own helper is back, though another task was taken back that waited", async () => {
+		const { dee } = await twoWaiting(60, "I leave First.", "Second done.");
+		const first = sure((await w.settled("tasks")).find(({ title }) => title === "First"));
+		await w.as(({ edit }, ctx) => edit.takeBack({ id: first.id }, ctx));
+		const { found, stateOf: state } = await over("Second");
+		assert.deepEqual([found.result, state("For first")], ["Second done.", "open"]);
+		await stop(dee);
+	});
+
+	it("is the same for tasks whose helpers' answers were read at once", async () => {
+		const { bob } = await twoWaiting(8, sleeps(10), "Both parts are in.");
+		await w.tell(bob, "And look at this");
+		assert.equal((await over("First")).found.result, "Both parts are in.");
+		assert.equal((await over("Second")).found.result, "Both parts are in.");
+	});
+
 	it("stays what it was when a daemon, another agent or a person has a word with its taker right after", async () => {
 		const daemon = async (to: SessionId) => {
 			const rule = { kind: "every", minutes: 60 } as const;
