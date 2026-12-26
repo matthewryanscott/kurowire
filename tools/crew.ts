@@ -4,7 +4,7 @@ import { arr, bool, described, invalid, obj, opt, str } from "@earendil-works/pi
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import { BRIEFED } from "../library.ts";
-import { Brief, Extent, Name, Words } from "../shapes.ts";
+import { Brief, Height, Name, Width, Words } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { At, placeOf, sizeOf } from "./arranging.ts";
 import {
@@ -48,8 +48,8 @@ export const spawnTool = (held: Held): HarnessTool =>
 			task: opt(described(Words, "Its first task, with everything it needs to know.")),
 			title: opt(described(str({ min: 1, max: 200 }), "The task in a few words.")),
 			at: At,
-			width: opt(Extent),
-			height: opt(Extent),
+			width: opt(Width),
+			height: opt(Height),
 		}),
 		answers: obj({ name: str(), task: str() }),
 		run: async (

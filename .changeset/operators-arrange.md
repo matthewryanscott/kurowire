@@ -7,5 +7,5 @@ the reviewers".
 
 - It knows where everything stands and how large it is. It can move and size agents, notes and cells, and say where new ones go.
 - What it arranged is yours to undo with ⌘Z, also when you were away meanwhile.
-- It moves your view only while you don't write, drag or read. Otherwise it offers to. **Back**, or ⇧B, brings you to where you
-  were.
+- It moves your view only while you wait for it, as after you wrote to it. Otherwise it offers to. What you type next still
+  goes where you were writing. **Back**, or ⇧B, brings you to where you were.

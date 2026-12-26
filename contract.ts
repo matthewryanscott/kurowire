@@ -41,6 +41,7 @@ import {
 	GitState,
 	GlobalNote,
 	Goal,
+	Height,
 	Hue,
 	Id,
 	Link,
@@ -59,6 +60,7 @@ import {
 	Standing,
 	Task,
 	Traffic,
+	Width,
 	Words,
 } from "./shapes.ts";
 
@@ -76,8 +78,8 @@ const NewAgent = {
 	x: opt(Coordinate),
 	y: opt(Coordinate),
 	beside: opt(Beside),
-	w: opt(Extent),
-	h: opt(Extent),
+	w: opt(Width),
+	h: opt(Height),
 	linkTo: opt(arr(str(), { max: 200 })),
 };
 
@@ -167,8 +169,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				y: opt(Coordinate),
 				beside: opt(Beside),
 				/** Left out: as large as its text needs, and larger as agents write more in it. */
-				w: opt(Extent),
-				h: opt(Extent),
+				w: opt(Width),
+				h: opt(Height),
 			}),
 			obj({ id: Id, thing: ThingId }),
 		),
@@ -251,10 +253,18 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		place: method(
 			obj({
-				boxes: arr(obj({ id: str(), x: Coordinate, y: Coordinate, w: opt(Extent), h: opt(Extent) }), {
-					min: 1,
-					max: 1000,
-				}),
+				/** `grows`: a note that is put back to the size it had before somebody sized it grows on by itself. */
+				boxes: arr(
+					obj({
+						id: str(),
+						x: Coordinate,
+						y: Coordinate,
+						w: opt(Extent),
+						h: opt(Extent),
+						grows: opt(bool()),
+					}),
+					{ min: 1, max: 1000 },
+				),
 			}),
 		),
 		/** Puts back what a removal took: sessions restored, cards and links as they were. */

@@ -3,35 +3,41 @@
 
 import { arr, bool, described, invalid, num, obj, oneOf, opt, type Static, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { overlapsOf } from "../board/arranging.ts";
+import { checkEdge, overlapsOf } from "../board/arranging.ts";
 import { boundsOf, isLookedAt } from "../geometry.ts";
-import { Coordinate, type Desk, Extent, Name, type Standing } from "../shapes.ts";
+import { Coordinate, type Desk, Height, Name, type Standing, Width } from "../shapes.ts";
 import { EndName, endNamed, SectorName, sectorNamed } from "./names.ts";
 import { gridTool, type Held, scripted } from "./on-grid.ts";
 
 /** Where something goes, as an agent says it. */
 export const Spot = obj({
-	x: opt(Coordinate),
-	y: opt(Coordinate),
-	beside: opt(described(Name, "Next to this agent, cell or note, where there is room; instead of x and y.")),
-	side: opt(described(oneOf("right", "left", "below", "above"), "On which side of it; left out: right.")),
-	gap: opt(described(num({ min: 0, max: 5000 }), "How far off; left out: enough for uplinks between them.")),
+	x: opt(num()),
+	y: opt(num()),
+	beside: opt(Name),
+	side: opt(oneOf("right", "left", "below", "above")),
+	gap: opt(num()),
 });
 type Spot = Static<typeof Spot>;
 
 /** The same as an option of a tool that adds something. */
-export const At = opt(described(Spot, "Where it stands, x and y or beside something; left out: a free spot near you."));
+export const At = opt(
+	described(Spot, "Where it goes: x and y, or `beside` something by its name (right of it where no `side` is said)."),
+);
 
 /** `at` as the grid takes it. */
 export function placeOf(desk: Desk, at: Spot | undefined) {
 	const { x, y, beside, side = "right", gap } = at ?? {};
 	if (beside !== undefined) {
-		return { beside: { id: endNamed(desk, beside), side, ...(gap === undefined ? {} : { gap }) } };
+		return { beside: { id: endNamed(desk, beside), side, ...(gap === undefined ? {} : { gap: Math.max(0, gap) }) } };
 	}
 	if ((x === undefined) !== (y === undefined)) {
 		throw invalid("args", "kurowire: a spot is both x and y");
 	}
-	return { ...(x === undefined ? {} : { x }), ...(y === undefined ? {} : { y }) };
+	if (x === undefined || y === undefined) {
+		return {};
+	}
+	checkEdge([{ x, y }]);
+	return { x, y };
 }
 
 export const sizeOf = ({
@@ -88,15 +94,15 @@ function told(desk: Desk, all: readonly Standing[], ids = all.map(({ id }) => id
 	};
 }
 
+/** What the numbers are in, wherever some are given. */
 const UNITS =
-	"x grows to the right and y down, from any origin; x and y are a thing's upper left corner. One unit is a pixel on the person's screen at zoom 1. " +
-	"An agent's card is usually 420 by 520, or 420 by 340 for one you spawned.";
+	"One unit is a pixel on the person's screen at zoom 1; an agent's card is 420 by 520, or 420 by 340 for one you spawned. x grows to the right, y down.";
 
 export const arrangingTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("layout"),
 		description:
-			`Where everything in a sector stands (yours when left out): each agent, note and cell with its place and size, what lies over what, and what all of it takes. ${UNITS} ` +
+			`Where everything in a sector stands (yours when left out): each agent, note and cell with its place and size, what lies over what, and what all of it takes. x and y are its upper left corner. ${UNITS} ` +
 			"An agent in a cell is a row of it: the cell has the place, and is as large as what is in it.",
 		parameters: obj({ sector: opt(SectorName) }),
 		answers: obj({
@@ -120,10 +126,11 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("place"),
 		description:
-			"Moves and sizes agents, notes and cells, one or many, one after the other: each `at` x and y, or beside another by its name. What you leave out " +
-			"stays. Answers where they stand now and what they lie over. A person can take it back, as anything you arrange.",
+			"Moves and sizes agents, notes and cells, one or many, one after the other: each `at` x and y (its upper left corner), or `beside` another by its name, " +
+			`where there is room: right of it where no \`side\` is said, and with room for uplinks where no \`gap\` is. What you leave out stays. ${UNITS} ` +
+			" Answers where they stand now and what they lie over. A person can take it back, as anything you arrange.",
 		parameters: obj({
-			items: arr(obj({ name: EndName, at: opt(Spot), width: opt(Extent), height: opt(Extent) }), {
+			items: arr(obj({ name: EndName, at: opt(Spot), width: opt(Width), height: opt(Height) }), {
 				min: 1,
 				max: 200,
 			}),
@@ -207,11 +214,11 @@ export const viewTools = (held: Held): HarnessTool[] => [
 			return looks.map(({ who, sector, zoom, view: { x, y, w, h } }) => ({
 				person: who,
 				sector: desk.sectors.find((each) => each.id === sector)?.name ?? "",
-				x,
-				y,
-				width: w,
-				height: h,
-				zoom,
+				x: Math.round(x),
+				y: Math.round(y),
+				width: Math.round(w),
+				height: Math.round(h),
+				zoom: Number(zoom.toFixed(2)),
 				sees: (standing.get(sector) ?? []).filter((one) => isLookedAt(one, { x, y, w, h })).map(nameOf),
 			}));
 		},
@@ -219,8 +226,8 @@ export const viewTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("show"),
 		description:
-			"Moves the view of the people who have the grid in front of them: to one or several things by name, to a whole sector, or to a spot (its middle), and as " +
-			"close as `zoom` says (1 is full size). Who is writing, reading or dragging something isn't moved but offered it. Everyone sees that it was you, and can go back. Answers who was moved.",
+			"Moves the view of the people who have the grid in front of them: to one or several things by name, to a whole sector, or to a spot (its middle, in units: one is a pixel at zoom 1), " +
+			"as close as `zoom` says. Only who waits for you in your own card is moved; anyone else is offered it. They see that it was you, and can go back. Answers who was moved.",
 		parameters: obj({
 			names: opt(arr(EndName, { min: 1, max: 200 })),
 			sector: opt(SectorName),

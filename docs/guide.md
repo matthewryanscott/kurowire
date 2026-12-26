@@ -73,8 +73,9 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   agent there, or on a cell to join it.
 - **Select:** drag over empty space, or Shift-click. **Look around:** scroll, hold Space and drag, or use the hand.
   Ctrl/⌘ and scroll, or pinch, to zoom.
-- **Come to a sector:** it shows all of its agents, whoever came or moved since. If you had zoomed in on one card, you find
-  that card again. Lost? Press the row of the sector you are in.
+- **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as
+  they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
+  are in.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it.
 
@@ -131,9 +132,10 @@ row", "tidy up Core". It can say where a new agent, cell or note goes and how la
 - **You can take it back.** The grid says who arranged what, and **⌘Z** undoes it like a step of your own, all that the
   operator did at one go. What it arranged while you were away is there to undo when you come back. A card you have moved
   since stays where you put it.
-- **It moves your view only when your hands are free.** While you write, drag, have something open or used the grid in the
-  last half minute, it can only offer: press **Show** when you like. When you have just written to that operator, it needn't
-  wait. It never takes the caret, and **Back** or **⇧B** brings you to where you were.
+- **It moves your view only while you wait for it:** when the last thing you touched was its own card, as after you wrote to
+  it, and nothing else is open. Otherwise it offers: press **Show** when you like.
+- **You keep the caret.** Whatever you type next goes where you were writing, and takes you back there. **Back** and **⇧B**
+  do that too, until you go to another sector yourself.
 - **What it knows of your view** is what you see on the grid at the moment it asks: the sector, the part of it and how close.
   Nothing of that is kept. If several people have the grid open, it reaches each of them.
 
@@ -152,7 +154,7 @@ tools, all at the same time. The tag beside its name says which agents are told 
   grid, one you make from a cell's menu for that cell.
 - **How large it is:** one an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
   card scrolls. As agents write more in it, it grows as far as there is room around it. Drag its corner, and it stays the
-  size you gave it. An agent can choose a size too.
+  size you gave it; undo that, and it grows again. An agent can choose a size too.
 - **A global note** lives in Pi's own Global place, so it also stands at the top of Pi's sidebar. Another grid can show it:
   **N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
 - **Back to one grid:** its document moves back into this project. If grids of other projects show it, Kurowire asks first,

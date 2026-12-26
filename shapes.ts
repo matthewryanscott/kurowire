@@ -36,8 +36,15 @@ export const NOTE_MAX = 50_000;
 export const Name = str({ min: 1, max: NAME_MAX });
 export const Brief = str({ max: BRIEF_MAX });
 export const Words = str({ min: 1, max: 50_000 });
-export const Coordinate = num({ min: -1_000_000, max: 1_000_000 });
-export const Extent = num({ min: 40, max: 10_000 });
+/** How far from its origin things may stand on a grid. */
+export const EDGE = 1_000_000;
+export const Coordinate = num({ min: -EDGE, max: EDGE });
+const LARGEST = 10_000;
+export const Extent = num({ min: 40, max: LARGEST });
+/** The smallest a card is made, by a person and by an operator: less, and nothing on it can be read. */
+export const SMALLEST = { w: 300, h: 220 };
+export const Width = num({ min: SMALLEST.w, max: LARGEST });
+export const Height = num({ min: SMALLEST.h, max: LARGEST });
 /** An id the grid gives: a pin's, a cell's, a sector's, a daemon's. */
 export const Id = str({ min: 1, max: 80 });
 
@@ -136,8 +143,8 @@ export const Arrangement = union([
 				x: opt(Coordinate),
 				y: opt(Coordinate),
 				beside: opt(Beside),
-				w: opt(Extent),
-				h: opt(Extent),
+				w: opt(Width),
+				h: opt(Height),
 			}),
 			{ min: 1, max: 500 },
 		),
@@ -155,7 +162,8 @@ export const Arrangement = union([
 ]);
 export type Arrangement = Static<typeof Arrangement>;
 
-const Stood = obj({ id: str(), ...BOX });
+/** `grows`: a note that grew by itself until it was sized. */
+const Stood = obj({ id: str(), ...BOX, grows: opt(bool()) });
 /** What an operator arranged at one go: where it all stood, and where it put it. A person can take it back. */
 export const Arranged = obj({
 	id: Id,

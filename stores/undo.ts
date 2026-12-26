@@ -4,6 +4,8 @@ export interface Step {
 	readonly label: string;
 	readonly undo: () => Promise<unknown>;
 	readonly redo: () => Promise<unknown>;
+	/** Whether nothing would come of it any more: it is passed over then. */
+	readonly isOver?: (way: "undo" | "redo") => boolean;
 }
 
 /** How many steps back one can go. */
@@ -35,7 +37,7 @@ export class UndoStack {
 		if (step === undefined) {
 			return undefined;
 		}
-		if (!(await step.doing)) {
+		if (!(await step.doing) || step.isOver?.("undo") === true) {
 			return this.undo();
 		}
 		// There to do again at once, too.
@@ -51,6 +53,9 @@ export class UndoStack {
 			return undefined;
 		}
 		await step.undoing;
+		if (step.isOver?.("redo") === true) {
+			return this.redo();
+		}
 		const doing = Promise.resolve(step.redo()).then(() => true);
 		this.#done.push({ ...step, doing });
 		await doing;

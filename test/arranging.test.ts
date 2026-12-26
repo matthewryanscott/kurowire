@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { type EpochMs, sessionOf, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { arrange, overlapsOf, putBackTo, shown, spotAt, standingIn } from "../board/arranging.ts";
+import { arrange, overlapsOf, placed, putBackTo, shown, spotAt, standingIn } from "../board/arranging.ts";
 import { deskOf } from "../board/desk.ts";
 import { type Board, emptyBoard } from "../board.ts";
 import { briefing } from "../briefing.ts";
@@ -184,6 +184,12 @@ describe("an operator that can't see the grid", () => {
 		);
 		assert.throws(() => made({ kind: "line", ids: [id("Ann"), id("Cy")], as: "row" }), /different sectors/u);
 		assert.throws(() => made(place({ id: "gone", x: 1 })), /not on the grid/u);
+		const far = made(place({ id: id("Ann"), x: 999_900, y: 0 }));
+		assert.throws(() => made(place({ id: "plan", beside: { id: id("Ann"), side: "right" } }), far), /over the edge/u);
+		assert.throws(
+			() => made({ kind: "line", ids: [id("Ann"), id("Boss")], as: "row" }, far),
+			/over the edge of the grid, which ends 1000000 units/u,
+		);
 	});
 });
 
@@ -198,12 +204,23 @@ describe("what an operator arranged", () => {
 		assert.equal(second.arranged.length, 1);
 		assert.deepEqual(back(second), [
 			{ id: id("Ann"), x: 100, y: 100 },
-			{ id: "plan", x: 0, y: 2000, w: 340, h: 300 },
+			{ id: "plan", x: 0, y: 2000, w: 340, h: 300, grows: true },
 		]);
+		const again = placed(second, new Map(back(second).map(({ id: one, ...to }) => [one as string, to])));
+		assert.equal(sure(again.pins[0]).grows, true, "it no longer grows");
 		assert.equal(made(place({ id: id("Ann"), x: 1, y: 1 }), second, 900_000).arranged.length, 2, "much later");
 		const others = arrange(second, place({ id: id("Boss"), x: 1, y: 1 }), at(91_000, "Ann"));
 		assert.equal(others.arranged.length, 2, "another operator's");
 		assert.equal(made(place({ id: id("Ann"), x: 100, y: 100 })), on, "nothing moved");
+	});
+	it("is another once any of it was moved or taken back, whatever the operator goes on with", () => {
+		const first = made(place({ id: id("Ann"), x: 900, y: 0 }));
+		const undone = placed(first, new Map([[id("Ann"), { x: 100, y: 100 }]]));
+		const next = made(place({ id: id("Boss"), x: 0, y: 900 }), undone, 61_000);
+		assert.deepEqual(
+			next.arranged.map(({ from }) => from.map(({ id: one }) => one)),
+			[[id("Ann")], [id("Boss")]],
+		);
 	});
 	it("leaves alone what a person has moved since", () => {
 		const next = made(place({ id: id("Ann"), x: 900, y: 0 }, { id: "plan", x: 900, y: 900 }));

@@ -70,8 +70,8 @@ export function viewOf(scene: Scene) {
 		}
 	};
 
-	/** Unfolds the crews that any of `ids` went out of sight with. */
-	const unfold = (ids: readonly string[]): void => {
+	/** Unfolds the crews that any of `ids` went out of sight with, and answers whose they are. */
+	const unfold = (ids: readonly string[]): readonly string[] => {
 		const over = foldedCrews().filter((operator) =>
 			now()
 				.crews.get(operator)
@@ -80,6 +80,7 @@ export function viewOf(scene: Scene) {
 		if (over.length > 0) {
 			foldCrews(over, false);
 		}
+		return over;
 	};
 
 	/** Shows sector `to`, and `at` on it when given. */
@@ -174,5 +175,5 @@ export function viewOf(scene: Scene) {
 		putCaret(id);
 	};
 
-	return { showAll, open, unfold, show, showCell, read, write };
+	return { showAll, open, unfold, show, showCell, read, write, putCaret };
 }

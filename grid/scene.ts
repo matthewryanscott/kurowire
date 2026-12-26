@@ -54,6 +54,8 @@ export interface Setters {
 	readonly setDialog: Setter<Dialog | undefined>;
 	/** The operator whose crew a press would fold away. */
 	readonly setHinting: Setter<string | undefined>;
+	/** The card that is drawn on wherever the person looks: they write in it. */
+	readonly setKept: Setter<string | undefined>;
 	/** What a drag shows; what is left out stays as it was. */
 	readonly mark: (marks: Partial<Marks>) => void;
 }

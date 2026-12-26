@@ -2,7 +2,7 @@
 
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Extent, Goal, Hue, Name } from "../shapes.ts";
+import { Goal, Height, Hue, Name, Width } from "../shapes.ts";
 import { At, placeOf, sizeOf } from "./arranging.ts";
 import { AgentName, CellName, cellIn, endNamed, noteOf, peerNamed, Scope, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
@@ -60,12 +60,8 @@ export const cellTools = (held: Held): HarnessTool[] => [
 			scope: opt(Scope),
 			sector: opt(SectorName),
 			at: At,
-			width: opt(
-				described(Extent, "In the grid's units; left out: as its text needs. An agent's card is 420 wide."),
-			),
-			height: opt(
-				described(Extent, "The same; what doesn't fit scrolls. With neither, it grows as agents write more."),
-			),
+			width: opt(described(Width, "Left out: as its text needs. An agent's card is 420 wide.")),
+			height: opt(described(Height, "The same; more scrolls. With neither, it grows as agents write more.")),
 		}),
 		answers: obj({ document: str() }),
 		run: async ({ name, text, scope, sector, at, width, height }, { use, desk, ctx }) => {

@@ -23,10 +23,10 @@ import type {
 	Traffic,
 } from "./shapes.ts";
 import type { BoxStore } from "./stores/boxes.ts";
-import type { CameraStore } from "./stores/camera.ts";
+import { type CameraStore, useCamera } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
 import type { LiveStore } from "./stores/live.ts";
-import type { NowStore } from "./stores/now.ts";
+import { type NowStore, useNow } from "./stores/now.ts";
 import { listenTo } from "./stores/signal.ts";
 import type { StatusStore } from "./stores/statuses.ts";
 import type { Turns } from "./stores/turns.ts";
@@ -153,6 +153,8 @@ export interface Now {
 	readonly hinted: ReadonlySet<string>;
 	/** Folded away behind who leads them. */
 	readonly away: ReadonlySet<string>;
+	/** The card the person writes in though they look elsewhere: it stays loaded, near and as it is. */
+	readonly kept: string | undefined;
 }
 
 /** What stays the same while the grid is used: a card reads this and its own part of `now`, and renders for that alone. */
@@ -171,6 +173,13 @@ export function useStill(): Still {
 		throw new Error("kurowire: outside a grid");
 	}
 	return still;
+}
+
+/** Whether card `id` is too far away to be read. The one the person writes in never is: its field would lose the caret. */
+export function useFar(id: string): boolean {
+	const { camera, now } = useStill();
+	const kept = useNow(now, (value) => value.kept === id);
+	return useCamera(camera, ({ far }) => far) && !kept;
 }
 
 export const KurowireContext = createContext<Kurowire | undefined>(undefined);

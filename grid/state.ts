@@ -18,6 +18,7 @@ export function useGridState(grid: string) {
 	const [focused, setFocused] = useState<string>();
 	const [picked, setPicked] = useState<string>();
 	const [hinting, setHinting] = useState<string>();
+	const [kept, setKept] = useState<string>();
 	const { marks, mark } = useMarks();
 	const set: Setters = {
 		setSector,
@@ -27,9 +28,10 @@ export function useGridState(grid: string) {
 		setFocused,
 		setPicked,
 		setHinting,
+		setKept,
 		mark,
 	};
-	return { sector, selected, tool, dialog, focused, picked, hinting, marks, set };
+	return { sector, selected, tool, dialog, focused, picked, hinting, kept, marks, set };
 }
 
 /** Does what the sidebar asks this grid for, once the grid has what it names. */

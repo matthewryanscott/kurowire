@@ -54,20 +54,20 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const mayEdit = edit !== undefined;
 	const host = useHost();
 	const { toasts, say, close } = useToasts();
-	const { set, marks, dialog, focused, hinting, picked, selected, tool, ...state } = useGridState(grid);
+	const { set, marks, dialog, focused, kept, hinting, picked, selected, tool, ...state } = useGridState(grid);
 	const sector = data.sectors.some(({ id }) => id === state.sector) ? state.sector : CORE;
 	const { crews, away, hinted } = useCrews(data, hinting);
-	const { cards, cellViews, drawn } = useShown(data, sector, away);
+	const { cards, cellViews, drawn, aside } = useShown(data, sector, { away, kept });
 	const scene = useScene({ data, edit, host, sector, selected, crews, tool }, say, set);
 	// Before the paint: a card is never drawn where the grid no longer has it.
-	useLayoutEffect(() => scene.boxes.base(drawn), [scene, drawn]);
+	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
 
 	const git = useGit(read, scene, data);
 	const [hands] = useState(() => handsOf(scene, git.look));
 	const { acts, isBusy, showNext, steps, view } = hands;
 	const { kurowire, still } = useContexts(
 		{ workspace, grid, data, mayEdit },
-		{ sector, selected, crews, hinted, away },
+		{ sector, selected, crews, hinted, away, kept },
 		scene,
 		{ acts, git: git.states },
 	);
@@ -86,7 +86,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	usePresses();
 	useKeptFocus(root, scene);
 	useArranged(grid, data, scene, steps);
-	useGuided(root, read, scene, { view, isBusy, isOpen: dialog !== undefined || focused !== undefined });
+	useGuided(read, scene, { view, isBusy, sector, focused, kept });
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });
 	const follow = useFollowing(scene, drawn.length, acts.fit);
 

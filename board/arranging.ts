@@ -4,7 +4,16 @@
 import { invalid } from "@earendil-works/pi-roam/v1";
 import { agentOf, type Board, cellOf, membersOf, type OnGrid, sectorOf } from "../board.ts";
 import { boundsOf, overlapping, type Placed, type Point, tidied } from "../geometry.ts";
-import type { Arranged, Arrangement, Beside, Show, ShowWish, Standing } from "../shapes.ts";
+import {
+	type Arranged,
+	type Arrangement,
+	type Beside,
+	EDGE,
+	type Pin,
+	type Show,
+	type ShowWish,
+	type Standing,
+} from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { MINUTE } from "../time.ts";
 import { boxesOn, cellBox, freeSpot, isRoomFor, type Size, spotBeside } from "./spots.ts";
@@ -65,7 +74,16 @@ export function spotAt(board: Board, sector: string, size: Size, at: Place): Poi
 	if (other.sector !== sector) {
 		throw invalid("args", `kurowire: ${agent?.name ?? other.name} stands in another sector`);
 	}
-	return spotBeside(boxesOn(board, sector), other, size, at) ?? freeSpot(board, sector, size, other);
+	const spot = spotBeside(boxesOn(board, sector), other, size, at) ?? freeSpot(board, sector, size, other);
+	checkEdge([spot]);
+	return spot;
+}
+
+/** Refuses to put anything where the grid has ended. */
+export function checkEdge(spots: readonly Point[]): void {
+	if (spots.some(({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) > EDGE)) {
+		throw invalid("args", `kurowire: that would be over the edge of the grid, which ends ${EDGE} units from 0, 0`);
+	}
 }
 
 /** `board` without what `ids` name: as if that had no place yet. */
@@ -76,16 +94,25 @@ const cleared = (board: Board, ids: ReadonlySet<string>): Board => ({
 	cells: board.cells.filter(({ id }) => !ids.has(id)),
 });
 
-type Spots = ReadonlyMap<string, Point & Partial<Size>>;
+type Spots = ReadonlyMap<string, Point & Partial<Size> & { readonly grows?: boolean }>;
 
-/** `board` with its cards where `to` says. Sized once, a note no longer grows by itself; a cell is as large as what is in it. */
+/**
+ * `board` with its cards where `to` says. Sized once, a note no longer grows by itself, unless that is taken back (`grows`);
+ * a cell is as large as what is in it.
+ */
 export function placed(board: Board, to: Spots): Board {
-	const put = <T extends { readonly id: string }>(one: T): T => ({ ...one, ...to.get(one.id) });
-	const isSized = (id: string) => to.get(id)?.w !== undefined || to.get(id)?.h !== undefined;
+	const put = <T extends { readonly id: string }>(one: T): T => {
+		const { grows: _grows, ...box } = to.get(one.id) ?? {};
+		return { ...one, ...box };
+	};
+	const growsOn = ({ id, grows }: Pin) => {
+		const { w, h, grows: again = grows && w === undefined && h === undefined } = to.get(id) ?? {};
+		return again;
+	};
 	return {
 		...board,
 		agents: board.agents.map(put),
-		pins: board.pins.map((pin) => ({ ...put(pin), grows: pin.grows && !isSized(pin.id) })),
+		pins: board.pins.map((pin) => ({ ...put(pin), grows: growsOn(pin) })),
 		cells: board.cells.map((cell) => {
 			const { x, y } = to.get(cell.id) ?? cell;
 			return { ...cell, x, y };
@@ -233,29 +260,35 @@ export function arrange(board: Board, how: Arrangement, by: Pick<Arranged, "id" 
 	const next = changed(board, how);
 	const { sector } = aboutOf(board, how);
 	const all = (of: Board) => of.sectors.flatMap((each) => standingIn(of, each.id).map(stands));
-	const now = new Map(all(next).map((each) => [each.id, each]));
-	const from = all(board).filter((each) => !sameStand(each, now.get(each.id)));
+	const [before, now] = [all(board), new Map(all(next).map((each) => [each.id, each]))];
+	const growing = new Set(board.pins.filter(({ grows }) => grows).map(({ id }) => id));
+	const from = before
+		.filter((each) => !sameStand(each, now.get(each.id)))
+		.map((each) => (growing.has(each.id) ? { ...each, grows: true } : each));
 	if (from.length === 0) {
 		return board;
 	}
+	checkEdge([...now.values()]);
 	const step: Arranged = { ...by, sector, began: by.at, from, to: from.map(({ id }) => sure(now.get(id))) };
 	const last = board.arranged.at(-1);
-	const goesOn = last !== undefined && isOneGo(last, step);
+	const goesOn = last !== undefined && isOneGo(last, step, before);
 	return {
 		...next,
 		arranged: goesOn ? [...board.arranged.slice(0, -1), both(last, step)] : [...board.arranged, step].slice(-KEPT),
 	};
 }
 
-/** Whether `next` only goes on with `last`: by the same operator, soon after, and nobody moved any of it in between. */
-const isOneGo = (last: Arranged, next: Arranged): boolean =>
+/** Whether `next` only goes on with `last`: by the same operator, soon after, and all of that stands where it was put. */
+const isOneGo = (last: Arranged, next: Arranged, before: readonly Stood[]): boolean =>
 	last.operator === next.operator &&
 	last.sector === next.sector &&
 	next.at - last.at < ONE_GO &&
-	next.from.every((each) => {
-		const put = last.to.find(({ id }) => id === each.id);
-		return put === undefined || sameStand(put, each);
-	});
+	last.to.every((put) =>
+		sameStand(
+			put,
+			before.find(({ id }) => id === put.id),
+		),
+	);
 
 /** Two arrangements as one: from where it all stood first to where it stands now. */
 function both(last: Arranged, next: Arranged): Arranged {
@@ -275,8 +308,8 @@ function both(last: Arranged, next: Arranged): Arranged {
 export const putBackTo = (
 	{ from, to }: Pick<Arranged, "from" | "to">,
 	cards: readonly Stood[],
-): { id: string; x: number; y: number; w?: number; h?: number }[] =>
-	to.flatMap(({ id, x, y, w, h }) => {
+): { id: string; x: number; y: number; w?: number; h?: number; grows?: boolean }[] =>
+	to.flatMap(({ id, x, y, w, h, grows = false }) => {
 		const [was, now] = [from, cards].map((list) => list.find((each) => each.id === id));
 		const isSized = w !== was?.w || h !== was.h;
 		if (was === undefined || now?.x !== was.x || now.y !== was.y) {
@@ -285,5 +318,5 @@ export const putBackTo = (
 		if (!isSized) {
 			return [{ id, x, y }];
 		}
-		return now.w === was.w && now.h === was.h ? [{ id, x, y, w, h }] : [];
+		return now.w === was.w && now.h === was.h ? [{ id, x, y, w, h, ...(grows ? { grows } : {}) }] : [];
 	});

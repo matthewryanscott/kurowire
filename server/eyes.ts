@@ -7,8 +7,8 @@ import { kurowirePlugin } from "../plugin.ts";
 import type { PluginHost } from "../root.ts";
 import { Asked, Asking, Id, Look } from "../shapes.ts";
 
-/** How long answers are waited for: a page moves its view first, and may be far away. */
-const WAIT_MS = 900;
+/** How long pages have to answer, and how long the first of them where none has: it may be slow. */
+const WAIT = { usual: 900, most: 2500 };
 /** The most pages that are heard. */
 const PAGES = 50;
 
@@ -28,26 +28,31 @@ export const Eyes = kurowirePlugin.local("eyes", {
 export function serveEyes(host: PluginHost): void {
 	host.serve(Eyes, (_params, self) => {
 		const asked = self.events<Asked>();
-		const heard = new Map<string, Look[]>();
+		const heard = new Map<string, { readonly looks: Look[]; readonly first: () => void }>();
 		return {
 			asked,
 			ask: async (what, ctx) => {
 				const id = newId();
 				const looks: Look[] = [];
-				heard.set(id, looks);
+				const { promise: answered, resolve: first } = Promise.withResolvers<void>();
+				heard.set(id, { looks, first });
 				try {
 					asked.emit({ ...what, id });
-					await sleep(WAIT_MS, ctx);
+					await sleep(WAIT.usual, ctx);
+					if (looks.length === 0) {
+						await Promise.race([answered, sleep(WAIT.most - WAIT.usual, ctx)]);
+					}
 				} finally {
 					heard.delete(id);
 				}
 				return looks;
 			},
 			answer: async ({ asked: id, look }) => {
-				const looks = heard.get(id);
-				if (looks !== undefined && looks.length < PAGES) {
+				const { looks = [], first } = heard.get(id) ?? {};
+				if (looks.length < PAGES) {
 					looks.push(look);
 				}
+				first?.();
 				return null;
 			},
 		};

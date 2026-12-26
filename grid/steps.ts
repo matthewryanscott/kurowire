@@ -36,18 +36,27 @@ export function stepsOf(scene: Scene, { show }: View) {
 		label: "Move" | "Resize" | "Tidy up",
 	): Promise<void> => {
 		// Its size goes along only where that is what changed: a collapsed card keeps the one it opens at.
-		const put = (all: readonly Placed[]) =>
+		const put = (all: readonly Placed[], grown: ReadonlySet<string> = NONE) =>
 			call((edit, ctx) =>
 				edit.place(
-					{ boxes: all.map(({ id, x, y, w, h }) => (label === "Resize" ? { id, x, y, w, h } : { id, x, y })) },
+					{
+						boxes: all.map(({ id, x, y, w, h }) => ({
+							id,
+							x,
+							y,
+							...(label === "Resize" ? { w, h, grows: grown.has(id) } : {}),
+						})),
+					},
 					ctx,
 				),
 			);
+		// Back at the size it had by itself, a note grows on.
+		const growing = new Set(now().data.pins.flatMap(({ id, grows }) => (grows ? [id] : [])));
 		boxes.drag(to);
 		await step(
 			label,
 			() => put(to),
-			() => put(from),
+			() => put(from, growing),
 		);
 		boxes.drop(to.map(({ id }) => id));
 	};

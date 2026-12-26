@@ -215,6 +215,11 @@ describe("an operator's tools", () => {
 			/both x and y/u,
 		);
 		assert.match(await refusal(id, `return grid.place({ items: [{ name: "Zed" }] });`), /no agent named Zed/u);
+		assert.match(await refusal(id, `return grid.place({ items: [{ name: "Ann", width: 40 }] });`), /width/u);
+		assert.match(
+			await refusal(id, `return grid.place({ items: [{ name: "Ann", at: { x: 2000000, y: 0 } }] });`),
+			/over the edge of the grid/u,
+		);
 		// All of it is one step for a person to take back, back to where it stood at first.
 		const [step, ...more] = await w.settled("arranged");
 		assert.deepEqual([step?.by, more.length], ["Boss", 0]);
@@ -230,6 +235,12 @@ describe("an operator's tools", () => {
 		assert.deepEqual(await runs(id, "return grid.views();"), []);
 		assert.deepEqual(await runs(id, `return grid.show({ names: ["Ann"], zoom: 1 });`), []);
 		assert.match(await refusal(id, `return grid.show({ sector: "Nowhere" });`), /no sector named Nowhere/u);
+		// Looking is allowed while the grid is frozen, moving somebody's view isn't.
+		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
+		await asAgent(id, async (use, ctx) => {
+			assert.deepEqual(await use.look({}, ctx), []);
+			await assert.rejects(use.look({ show: { ids: [] } }, ctx), /froze/u);
+		});
 	});
 
 	it("change, move and dismiss agents: change_agent, move_agent, dismiss", async () => {

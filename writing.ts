@@ -13,7 +13,7 @@ export function focused(tree: DocumentOrShadowRoot = document): Element | null {
 	return inside?.activeElement ? focused(inside) : at;
 }
 
-function writes(): boolean {
+export function writes(): boolean {
 	const at = focused();
 	// Pi's command menu lists what can be done where one was: its own field is no writing on the grid.
 	if (at === null || at.closest("[data-command-menu]") !== null) {

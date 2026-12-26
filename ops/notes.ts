@@ -164,15 +164,18 @@ export async function textOf(thing: ThingId, place: WorkspaceId, root: Root): Pr
 	return (await withTicks(document, "read")?.readText({}, root))?.markdown ?? "";
 }
 
+/** On how many grids one document grows. */
+const GROWN_MAX = 100;
+
 /**
  * Has the notes that show document `thing`, on any grid, grow with what an agent wrote in it, as far as there is room. One
  * somebody has sized stays as it is, and none gets smaller by itself.
  */
 export async function growNotes(thing: ThingId, root: Root): Promise<void> {
-	const shown = (await everyBoard(root)).filter(({ board }) =>
-		board.pins.some((pin) => pin.thing === thing && pin.grows),
-	);
-	await inTurn(shown, async ({ grid, place }) => {
+	const { growing } = await root.get(KurowireStore, {});
+	const { items } = await growing.of.page({ thing }, GROWN_MAX, root);
+	await inTurn(items, async ({ grid }) => {
+		const { place } = await boardOf(grid, root);
 		const text = await textOf(thing, place, root);
 		await edit(
 			grid,

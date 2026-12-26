@@ -1,6 +1,6 @@
 // What the grid says for a moment, with a button to take it back or to go there.
 
-import { useCallback, useState } from "react";
+import { type MouseEvent, useCallback, useState } from "react";
 import styles from "./grid.module.css";
 
 interface Toast {
@@ -42,6 +42,9 @@ export function useToasts() {
 	return { toasts, say, close };
 }
 
+/** A press on it leaves the caret where it is: the button is gone a moment later, and what one types would be lost. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 export function Toasts({
 	toasts,
 	onClose,
@@ -56,6 +59,7 @@ export function Toasts({
 					<span>{text}</span>
 					{undo === undefined ? null : (
 						<button
+							onMouseDown={keepFocus}
 							onClick={() => {
 								onClose(id);
 								undo();
@@ -65,7 +69,7 @@ export function Toasts({
 							{act}
 						</button>
 					)}
-					<button aria-label="Dismiss" onClick={() => onClose(id)} type="button">
+					<button aria-label="Dismiss" onClick={() => onClose(id)} onMouseDown={keepFocus} type="button">
 						×
 					</button>
 				</div>

@@ -52,19 +52,21 @@ const cardsOf = ({ agents, cells, pins }: Data) => [
 function addStep(scene: Scene, first: Arranged): void {
 	const { history, now } = scene;
 	let latest: Arranged = first;
-	/** Puts it all to one side of the arrangement, as far as it stands on the other still. */
-	const put = (side: "from" | "to") =>
-		run(scene, async (edit, ctx) => {
-			const { data } = now();
-			latest = data.arranged.find(({ id }) => id === first.id) ?? latest;
-			const { from, to } = latest;
-			const boxes = putBackTo(side === "from" ? { from: to, to: from } : { from, to }, cardsOf(data));
-			if (boxes.length > 0) {
-				await edit.place({ boxes }, ctx);
-			}
-		});
+	/** Where its cards go to be on one side of it again, as far as they stand on the other still. */
+	const boxesTo = (side: "from" | "to") => {
+		const { data } = now();
+		latest = data.arranged.find(({ id }) => id === first.id) ?? latest;
+		const { from, to } = latest;
+		return putBackTo(side === "from" ? { from: to, to: from } : { from, to }, cardsOf(data));
+	};
+	const put = (side: "from" | "to") => run(scene, (edit, ctx) => edit.place({ boxes: boxesTo(side) }, ctx));
 	void history.do(
-		{ label: `${first.by}'s arrangement`, undo: () => put("from"), redo: () => put("to") },
+		{
+			label: `${first.by}'s arrangement`,
+			undo: () => put("from"),
+			redo: () => put("to"),
+			isOver: (way) => boxesTo(way === "undo" ? "from" : "to").length === 0,
+		},
 		async () => true,
 	);
 }

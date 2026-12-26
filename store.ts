@@ -147,6 +147,20 @@ const Globals = kurowirePlugin.table("globals", {
 	indexes: { by_at: ["at"] },
 });
 const GlobalRow = obj({ thing: ThingId });
+
+/** Which grids show document `thing` in a note that grows with it: asked each time an agent anywhere has written in one. */
+const Growing = kurowirePlugin.table("growing", {
+	version: 1,
+	columns: { thing: ThingId, grid: ThingId },
+	key: ["thing", "grid"],
+	indexes: { by_grid: ["grid"] },
+});
+const GrowingRow = obj({ grid: ThingId });
+const isGrowing = ({ pins }: Board, thing: ThingId) => pins.some((pin) => pin.thing === thing && pin.grows);
+/** The documents that grow on `a` and not on `b`. */
+const growingOnly = (a: Board, b: Board): readonly ThingId[] => [
+	...new Set(a.pins.flatMap(({ thing, grows }) => (grows && !isGrowing(b, thing) ? [thing] : []))),
+];
 /** How many of them there may be: each is a line in what every agent is told. */
 export const GLOBALS_MAX = 100;
 
@@ -166,6 +180,7 @@ export const KurowireStore = kurowirePlugin.local("store", {
 	members: {
 		boards: queries(BoardRow, { one: obj({ grid: ThingId }), all: obj({}) }),
 		globals: queries(GlobalRow, { all: obj({}) }),
+		growing: queries(GrowingRow, { of: obj({ thing: ThingId }) }),
 		tasks: queries(TaskRow, { live: obj({}), of: obj({ grid: ThingId }) }),
 		traffic: queries(Traffic, { of: obj({ grid: ThingId }) }),
 		start: method(obj({ grid: ThingId, place: WorkspaceId, at: EpochMs })),
@@ -200,7 +215,15 @@ export function serveStore(host: PluginHost): void {
 		const tasks = self.table(Tasks);
 		const traffics = self.table(Traffics);
 		const globals = self.table(Globals);
+		const growing = self.table(Growing);
 		return {
+			growing: self.queries(
+				growing,
+				{ map: ({ grid }) => ({ grid }), reads: ["grid"] },
+				{
+					of: ({ thing }: { thing: ThingId }) => query(Growing).where((row) => eq(row.thing, thing)),
+				},
+			),
 			globals: self.queries(
 				globals,
 				{ map: ({ thing }) => ({ thing }), reads: ["thing"] },
@@ -278,6 +301,12 @@ export function serveStore(host: PluginHost): void {
 						return false;
 					}
 					tx.update(boards, { grid }, { revision: revision + 1, board });
+					for (const thing of growingOnly(board, row.board)) {
+						tx.put(growing, { thing, grid });
+					}
+					for (const thing of growingOnly(row.board, board)) {
+						tx.delete(growing, { thing, grid });
+					}
 					return true;
 				}, ctx),
 			putTasks: ({ grid, tasks: rows, delivered }, ctx) =>
@@ -312,6 +341,7 @@ export function serveStore(host: PluginHost): void {
 					tx.delete(boards, { grid });
 					tx.deleteWhere(tasks, (row) => eq(row.grid, grid));
 					tx.deleteWhere(traffics, (row) => eq(row.grid, grid));
+					tx.deleteWhere(growing, (row) => eq(row.grid, grid));
 					return null;
 				}, ctx),
 		};
