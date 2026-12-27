@@ -52,6 +52,30 @@ export function putCaret({ intent, live }: Pick<Scene, "intent" | "live">, id: s
 	look();
 }
 
+/** Puts the keys on the first question of agent `id` as soon as its card shows it. */
+export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, id: string): void {
+	const mine = new Awaited();
+	awaited = mine;
+	live.hurry(id);
+	const look = () => {
+		if (awaited !== mine) {
+			return;
+		}
+		const card = `[data-kurowire-card="${CSS.escape(id)}"]`;
+		const first = document.querySelector<HTMLElement>(`${card} [data-question] :is(input, textarea)`);
+		if (first?.checkVisibility() === true) {
+			intent.current = { at: performance.now(), card: id, stays: true };
+			first.focus({ preventScroll: true });
+		}
+		if ((first !== null && document.activeElement === first) || performance.now() > mine.until) {
+			awaited = undefined;
+		} else {
+			requestAnimationFrame(look);
+		}
+	};
+	look();
+}
+
 /** A press in the card of agent `id` where its conversation isn't drawn yet: it is one on what comes there. */
 export function pressUndrawn(scene: Scene, id: string, event: PointerEvent<HTMLElement>): void {
 	const { currentTarget: card, target, clientX, clientY } = event;

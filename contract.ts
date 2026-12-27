@@ -30,6 +30,7 @@ import {
 import { InputAuthor, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
 import { Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
@@ -126,6 +127,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		ownWords: str(),
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** What agents here ask a person and isn't answered: whose, since when. The rest is with the agent (`Asking`). */
+		questions: arr(OpenMatter),
 		/** What operators arranged last: a person can take it back. */
 		arranged: arr(Arranged),
 		/** Who works in another folder than the project's once off the grid, where it did before it came. */
@@ -388,6 +391,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		report: method(
 			obj({ text: str({ min: 1, max: 160 }), state: ReportState, progress: opt(num({ min: 0, max: 1 })) }),
 		),
+		/** Notes that the caller asks a person so many `questions`, by the id of Pi's request that has them. */
+		ask: method(obj({ id: AskedId, at: EpochMs, about: str(), waits: bool(), questions: int({ min: 1 }) })),
 		/** Says that the caller has begun something else since it reported at `at`. */
 		goOn: method(obj({ at: EpochMs })),
 		/** What an agent it reaches does now, and its newest answer. */
@@ -455,6 +460,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"ownWords",
 				"tasks",
 				"traffic",
+				"questions",
 				"arranged",
 				"homes",
 				"inspect",
@@ -473,6 +479,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"message",
 				"assign",
 				"report",
+				"ask",
 				"goOn",
 				"check",
 				"standing",

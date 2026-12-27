@@ -67,10 +67,18 @@ function End({ grid }: { readonly grid: ThingId }) {
 	);
 }
 
+/** An agent waits for the person. */
+export const NeedsMark = () => (
+	<span aria-label="Needs you" className={styles.needs} data-kurowire-needs="" role="img" title="Needs you" />
+);
+
 /** Pi's own mark of how a session does, nothing while it rests. */
 export function StatusMark({ status }: { readonly status: Facts["status"] }) {
 	if (status === "idle") {
 		return null;
+	}
+	if (status === "needs") {
+		return <NeedsMark />;
 	}
 	return status === "working" ? (
 		<span aria-label="Working" className={styles.working} role="img">

@@ -6,7 +6,7 @@ import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/codi
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo, useSyncExternalStore } from "react";
 import { GridKind } from "../contract.ts";
-import { type Ask, arranged, folders, type GridRow, mostUrgent } from "../folders.ts";
+import { type Ask, arranged, folders, type GridRow, lookOf, mostUrgent, needing } from "../folders.ts";
 import { CellIcon, NotesIcon } from "../icons.tsx";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -17,7 +17,7 @@ import { useOnPage } from "./pi.ts";
 import styles from "./sidebar.module.css";
 
 /** How an open folder groups it. */
-const GROUPS = ["cells", "sectors"] as const;
+const GROUPS = ["cells", "sectors", "questions"] as const;
 
 export function Contents({
 	row,
@@ -38,13 +38,19 @@ export function Contents({
 	const hold = useThing(GridKind, workspace, thing as never, GROUPS);
 	const links = useLinks();
 	const operators = agents.flatMap(({ id, operator }) => (operator ? [id] : [])).join();
-	const cards = useMemo(() => onGrid(model, row, new Set(operators.split(","))), [model, row, operators]);
+	const data = hold.kind === "ready" ? hold.held.data : undefined;
+	const asking = needing(data?.questions ?? []).join();
+	const cards = useMemo(
+		() => onGrid(model, row, { operators: new Set(operators.split(",")), asking: new Set(asking.split(",")) }),
+		[model, row, operators, asking],
+	);
 	const onPage = useOnPage(model, row);
 	const chosen = useSyncExternalStore(folders.subscribe, () => folders.chosen);
-	if (hold.kind !== "ready") {
+	if (data === undefined) {
 		return null;
 	}
-	const { cells, sectors } = hold.held.data;
+	const { cells, sectors, questions } = data;
+	const needs = new Set(needing(questions));
 	const there = arranged(
 		agents.filter((agent) => rows.has(agent.id)),
 		cells,
@@ -62,7 +68,7 @@ export function Contents({
 		mostUrgent(
 			some.map(({ id }) => {
 				const { presence } = sure(rows.get(id));
-				return presence.kind === "present" ? markOf(presence) : "idle";
+				return lookOf(presence.kind === "present" ? markOf(presence) : "idle", needs.has(id));
 			}),
 		);
 	const agentAt = (at: number) => (agent: Agent) => (

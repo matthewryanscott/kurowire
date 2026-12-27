@@ -65,6 +65,15 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Put a deleted role back | Roles, "Deleted lately" | `roles/held.ts edit.putBackRole` | It only adds; it is deleted again |
 | Rename a cell or a sector | A double click, the menu | `cells/head.tsx edit.updateCell` `rail/sector-row.tsx edit.updateSector` | Named back |
 
+## Answers to agents
+
+Not of the grid, but of the agent's session (`questions/asking-contract.ts`), so not held to this list by its text.
+
+| Action | From | What it does |
+| --- | --- | --- |
+| Send, Skip | The form of a question | At once, as a message one writes. No undo: a correction is another message. `verify prove "are answered by a press, some of them now, and keep the rest"` |
+| Pick, write, "All as suggested" | The same | Fills it in, and keeps that for this person. Nothing is sent |
+
 ## Changes only what one sees
 
 Nothing on the grid, for nobody else: no call, and so none that is held to this list.

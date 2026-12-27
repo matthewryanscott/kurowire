@@ -5,15 +5,26 @@ import "./kept.ts";
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { command, LanIcon, MenuBookIcon, pageHold, Recommended, thingPage } from "@earendil-works/pi-roam/v1/web";
+import {
+	command,
+	LanIcon,
+	MenuBookIcon,
+	pageHold,
+	Recommended,
+	requestForm,
+	thingPage,
+} from "@earendil-works/pi-roam/v1/web";
 import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { COMMANDS } from "./commands.ts";
 import { GridKind, GridView, LibraryKind, LibraryView } from "./contract.ts";
 import { PutOnAsked } from "./dialogs/put-on.tsx";
 import { GRID_READ, GridScreen } from "./grid-view.tsx";
+import { QuestionIcon } from "./icons.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
 import { NeonHold } from "./look.ts";
 import { messages } from "./messages.ts";
+import { RequestForm, RequestName } from "./questions/dock.tsx";
+import { QuestionsRequest } from "./questions/kept.ts";
 import { RAIL_ACTIONS, RAIL_ROWS, RAIL_SECTIONS } from "./sidebar.tsx";
 
 export default defineFacet((_host, self) => {
@@ -45,6 +56,7 @@ export default defineFacet((_host, self) => {
 			},
 		],
 	});
+	requestForm(self, QuestionsRequest, RequestForm, { icon: QuestionIcon, description: RequestName, keepDraft: true });
 	for (const each of Object.values(COMMANDS)) {
 		command(self, each);
 	}

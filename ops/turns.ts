@@ -10,9 +10,11 @@ import { agentOf, type Board } from "../board.ts";
 import { Queue } from "../contract.ts";
 import { bringBack, callOff, type End, ended, hand, requestsOf } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
+import { askedNews, askedParts, bringAnswers, type Part } from "../questions/bringing.ts";
+import type { Asked } from "../questions/kept.ts";
 import type { Root } from "../root.ts";
 import type { Task } from "../shapes.ts";
-import { boardOf, type Given, KurowireStore, whole } from "../store.ts";
+import { boardOf, KurowireStore, whole } from "../store.ts";
 import { sure } from "../sure.ts";
 import { runNow } from "../transcript.ts";
 
@@ -39,6 +41,10 @@ interface Has {
 	readonly backs: readonly (readonly OnBoard[])[];
 	/** Those it gave that are open. */
 	readonly out: readonly Task[];
+	/** What it asked a person that is open, or whose answer it doesn't have. */
+	readonly asked: readonly Asked[];
+	/** Whether somebody waits for a task of it, on a frozen grid too. */
+	readonly isAwaited: boolean;
 }
 
 /** What of `rows` is for `session`. Nothing is done on a frozen grid: what is there counts only `withFrozen`. */
@@ -46,7 +52,7 @@ export async function hasNow(
 	session: SessionId,
 	rows: readonly Live[],
 	root: Root,
-	{ withFrozen = false }: { readonly withFrozen?: boolean } = {},
+	{ withFrozen = false, asked = [] }: { readonly withFrozen?: boolean; readonly asked?: readonly Asked[] } = {},
 ): Promise<Has> {
 	const own = rows.filter(({ task }) => task.from === session || (task.to === session && isOpen(task)));
 	const boards = new Map<ThingId, Board>();
@@ -66,14 +72,17 @@ export async function hasNow(
 		tasks: there.filter(({ task }) => task.to === session && isOpen(task)),
 		backs: [...batches.values()].filter((batch) => !batch.some(({ task }) => isOpen(task))),
 		out: gave.map(({ task }) => task).filter(isOpen),
+		asked: asked.filter((one) => one.session === session),
+		isAwaited: own.some(({ task }) => task.to === session),
 	};
 }
 
 /** What tells one state of that from another. */
-export const newsOf = ({ tasks, backs, out }: Has): readonly string[][] => [
+export const newsOf = ({ tasks, backs, out, asked }: Has): readonly string[][] => [
 	tasks.map(({ task }) => task.id),
 	backs.flat().map(({ task }) => task.id),
 	out.map(({ id }) => id),
+	askedNews(asked),
 ];
 
 interface How {
@@ -89,6 +98,9 @@ interface How {
  */
 export async function goOn(session: SessionId, has: Has, { isThere, stoppedAt }: How, root: Root): Promise<boolean> {
 	const there = await stillOn(has.tasks, isThere, root);
+	if (isThere) {
+		await bringAnswers(session, has.asked, has.isAwaited, root);
+	}
 	const isNew = (at: EpochMs | null) => stoppedAt === undefined || (at ?? 0) > stoppedAt;
 	/** Answers it won't read, as a person stopped it. They stay, for when it works again. */
 	const kept = new Set<string>();
@@ -241,17 +253,21 @@ async function allCome(
 	const store = await root.get(KurowireStore, {});
 	const queue = await root.get(Queue, { session: to });
 	const grids = Map.groupBy(tasks, ({ grid }) => grid);
-	/** What the taker gave on itself since it was given the first of them. */
+	/** What the taker gave on itself, and what it asked a person, since it was given the first of them. */
 	const givenOn = async () => {
 		const all = await Promise.all(
 			[...grids].map(([grid, [first]]) =>
 				whole((after) => store.given.since.page({ grid, at: sure(first).task.at }, PAGE, root, after)),
 			),
 		);
-		return all.flat().filter(({ from }) => from === to);
+		const given = all.flat().filter(({ from }) => from === to);
+		return [
+			...given.map((part): Part => ({ id: part.id, at: part.at, requests: requestsOf(part).back })),
+			...(await askedParts(to, sure(tasks[0]).task.at, root)),
+		];
 	};
 	const stands = new Map<string, Stand | undefined>([...kept].map((id) => [id, { kind: "left", reason: STOPPED }]));
-	const ask = async (all: readonly { readonly id: string; readonly requests: readonly string[] }[]) => {
+	const ask = async (all: readonly Pick<Part, "id" | "requests">[]) => {
 		const answers = await queue.stands({ requests: all.flatMap(({ requests }) => requests) }, root);
 		for (const { id, requests } of all) {
 			stands.set(id, answers.find(({ request }) => requests.includes(request))?.stand);
@@ -264,10 +280,10 @@ async function allCome(
 		const parts = await givenOn();
 		const fresh = parts.filter(({ id }) => !stands.has(id));
 		if (fresh.length === 0) {
-			const standOf = ({ id }: Pick<Given, "id">) => stands.get(id);
+			const standOf = ({ id }: Pick<Part, "id">) => stands.get(id);
 			return new Map(tasks.map(({ task }) => [task.id, cameTo(standOf(task), parts, standOf)]));
 		}
-		await ask(fresh.map((part) => ({ id: part.id, requests: requestsOf(part).back })));
+		await ask(fresh);
 	}
 }
 

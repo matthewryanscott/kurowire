@@ -6,14 +6,14 @@ import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from "react";
 
 import { GridKind } from "../contract.ts";
-import { type Facts, folders, type GridRow, mostUrgent } from "../folders.ts";
+import { type Facts, folders, type GridRow, lookOf, mostUrgent, needing } from "../folders.ts";
 import type { SessionRow } from "./agent-item.tsx";
 import { Contents } from "./contents.tsx";
 import { useFolder } from "./fold.tsx";
 import { useLevel, useOnPage, usePlaceThings } from "./pi.ts";
 
 /** What is on a grid: all a folded one reads. */
-const ON_IT = ["agents", "pins"] as const;
+const ON_IT = ["agents", "pins", "questions"] as const;
 
 /** The coding app's own mark on a session the person pinned: Pinned lists it then, and the tree doesn't. */
 const PINNED = "pi.coding.pinned";
@@ -47,21 +47,25 @@ export function Folder({ row, model }: { readonly row: GridRow; readonly model: 
 		return all.filter((each) => pins?.some((pin) => pin.thing === each.thing));
 	}, [content, above, pins]);
 
+	const questions = data?.questions;
 	const facts = useMemo((): Facts | undefined => {
 		// All of it at once: with only some of it there, what it lists would seem to be less.
 		if (agents === undefined || sessions === undefined || content === undefined) {
 			return undefined;
 		}
+		const asking = new Set<string>(needing(questions ?? []));
 		return {
 			agents: new Set(agents.map((agent) => agent.id)),
 			pins: new Map(pins?.map((pin) => [pin.thing as string, pin.id])),
 			// A global note's own row is where it lives, and stays there: any grid may show it.
 			listed: new Set([...rows.keys(), ...notes.flatMap((note) => (note.from === null ? [note.thing] : []))]),
 			status: mostUrgent(
-				[...rows.values()].map((each) => (each.presence.kind === "present" ? markOf(each.presence) : "idle")),
+				[...rows.values()].map((each) =>
+					lookOf(each.presence.kind === "present" ? markOf(each.presence) : "idle", asking.has(each.workspace)),
+				),
 			),
 		};
-	}, [agents, pins, sessions, content, rows, notes]);
+	}, [agents, pins, sessions, content, rows, notes, questions]);
 	useLayoutEffect(() => {
 		if (facts !== undefined) {
 			folders.tellFacts(row, facts);

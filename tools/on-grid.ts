@@ -22,6 +22,8 @@ export interface Told {
 	readonly ctx: Root;
 	/** Which call it is: one that is sent again is done once. */
 	readonly call: string;
+	/** What a request to a person is raised in. */
+	readonly raising: Parameters<typeof chord>[1];
 }
 
 interface GridTool<Args, Answer> {
@@ -53,7 +55,7 @@ export function gridTool<Args extends object, Answer extends JsonValue>(
 					throw invalid("args", "kurowire: you are not on the grid any more");
 				}
 				// Checked against `parameters` before it gets here.
-				return run(args as Args, { use, desk, ctx, call: String(api.taskId) });
+				return run(args as Args, { use, desk, ctx, call: String(api.taskId), raising: context });
 			}, context);
 			return answered(answer);
 		},

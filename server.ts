@@ -3,7 +3,7 @@
 // is an operator.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { PageHeadScripts } from "@earendil-works/pi-roam/v1/server";
+import { PageHeadScripts, serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
 import { serveDefaultStore } from "./default-store.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
@@ -12,6 +12,9 @@ import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
 import { NEON_HEAD_SCRIPT } from "./look-head.ts";
 import { serveOwnWords } from "./own-words.ts";
+import { serveAsking } from "./questions/asking.ts";
+import { QuestionsRequest } from "./questions/kept.ts";
+import { serveAsked } from "./questions/store.ts";
 import { serveRoleStore } from "./role-store.ts";
 import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
@@ -24,7 +27,10 @@ import { serveStore } from "./store.ts";
 
 export default defineFacet((host, self) => {
 	self.contribute(PageHeadScripts, { source: NEON_HEAD_SCRIPT, when: "always" });
+	serveRequestTypes(self, [QuestionsRequest]);
 	serveStore(host);
+	serveAsked(host);
+	serveAsking(host);
 	serveDismissed(host);
 	serveGuests(host);
 	serveOwnWords(host);

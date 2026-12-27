@@ -317,7 +317,7 @@
 .crew[data-tone="working"] {
 	color: var(--accent);
 }
-.crew[data-tone="needs-you"] {
+.crew[data-tone="needs"] {
 	background: color-mix(in srgb, var(--warn) 15%, transparent);
 	color: var(--warn);
 }

@@ -6,6 +6,7 @@ import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionComposer, Transcript, TranscriptDock, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type MouseEvent, memo, useCallback } from "react";
 import { useStill } from "../kurowire.ts";
+import { DockedContext, QuestionDock } from "../questions/dock.tsx";
 import { writeIn } from "../writing.ts";
 import styles from "./cards.module.css";
 
@@ -55,8 +56,11 @@ const Talk = memo(function TalkView({
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the field in it is what takes the keys.
 		// biome-ignore lint/a11y/noStaticElementInteractions: the field in it is what takes the keys.
 		<div className={styles.talk} onMouseDown={writeAt}>
-			<Transcript conversation={main} session={id} {...(onShown === undefined ? {} : { onShown })} />
+			<DockedContext.Provider value={true}>
+				<Transcript conversation={main} session={id} {...(onShown === undefined ? {} : { onShown })} />
+			</DockedContext.Provider>
 			<TranscriptDock>
+				<QuestionDock id={id} />
 				<SessionComposer conversation={main} session={id} />
 			</TranscriptDock>
 		</div>

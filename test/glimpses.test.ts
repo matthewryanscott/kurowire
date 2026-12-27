@@ -246,7 +246,7 @@ describe("what an agent waits on", () => {
 	const does = (id: string, ...ways: readonly (readonly [from: string, to: string])[]) => {
 		const tasks = ways.map(([from, to]) => ({ from, to, state: "open", title: `For ${to}`, at: 1, endedAt: null }));
 		const statuses = new StatusStore();
-		return doing({ data: { agents, cells, tasks } as unknown as Data, statuses }, id).words;
+		return doing({ data: { agents, cells, tasks, questions: [] } as unknown as Data, statuses }, id).words;
 	};
 
 	it("is called by its name, and one in another cell by the cell's", () => {

@@ -58,7 +58,7 @@ export async function say({ to, ...said }: Saying, root: Root): Promise<void> {
 /** What somebody waits for an answer to, or what answers it; `say` in `contract.ts` tells how it is said. */
 type Telling = Parameters<Awaited<ReturnType<typeof queueOf>>["say"]>[0];
 const queueOf = (session: SessionId, root: Root) => root.get(Queue, { session });
-const tell = (to: SessionId, telling: Telling, root: Root) =>
+export const tell = (to: SessionId, telling: Telling, root: Root) =>
 	sent(async () => (await queueOf(to, root)).say(telling, root), root);
 
 /** The most letters of what went between two agents that the grid shows, of an answer, and of all that go back together. */

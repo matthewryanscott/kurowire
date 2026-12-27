@@ -3,7 +3,7 @@
 export const SECOND = 1000;
 export const MINUTE = 60_000;
 export const HOUR = 3_600_000;
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 /** `ms` in short: `45s`, `1m 18s`, `2h 4m`, `3d`. */
 export function lasted(ms: number): string {

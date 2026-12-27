@@ -19,6 +19,10 @@ export function writes(): boolean {
 	if (at === null || at.closest("[data-command-menu]") !== null) {
 		return false;
 	}
+	// Numbers and letters answer there.
+	if (at.closest("[data-kurowire-questions]") !== null) {
+		return true;
+	}
 	if (at instanceof HTMLInputElement) {
 		return !NO_TEXT.has(at.type);
 	}
