@@ -289,7 +289,7 @@ function Where({
 	readonly onPick: (to: Saving["to"]) => void;
 }) {
 	const { may, project } = roles;
-	if (role?.at === "kurowire") {
+	if (to === "kurowire") {
 		return <p className={shared.muted}>A default: every project offers it, on every grid.</p>;
 	}
 	const places: readonly Saving["to"][] = role?.at === "outer" ? ["outer", ...may] : may;
@@ -316,11 +316,10 @@ function saveWords(isChanged: boolean, isForAgent: boolean): string {
 }
 
 /** Whom a role kept there is offered to. */
-const REACH: Readonly<Record<Saving["to"], (project: string) => string>> = {
+const REACH: Readonly<Record<Exclude<Saving["to"], "kurowire">, (project: string) => string>> = {
 	project: (project) => `Only ${project}, on every grid in it`,
 	outer: () => "Every project in it, this one too",
 	global: () => "Every project, on every grid",
-	kurowire: () => "Every project, on every grid",
 };
 function placeWords(place: Saving["to"], role: SeenRole | undefined, { placeAbove }: RolesHeld): string {
 	return { project: "Project", outer: placeAbove(role?.above ?? 1), global: "Global", kurowire: "Default" }[place];

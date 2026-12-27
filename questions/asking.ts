@@ -23,16 +23,14 @@ export function serveAsking(host: PluginHost): void {
 	host.serve(
 		Asking,
 		({ session }, principal, admitted, self) => {
-			const person = principal.kind === "person" ? principal.person : undefined;
+			// Nobody else is let in (`admit`).
+			const person = principal.kind === "person" ? principal.person : ("" as never);
 			const store = self.get(AskedStore, {});
 			const runtime = self.registry(ServerRuntime);
 			const all = self.liveQuery(store.asked.since, { session, at: START }, { first: ASKED_MAX });
-			const drafts =
-				person === undefined
-					? undefined
-					: self.liveQuery(store.drafts.of, { person, session }, { first: ASKED_MAX });
+			const drafts = self.liveQuery(store.drafts.of, { person, session }, { first: ASKED_MAX });
 			const mayOf = () => {
-				if (person === undefined || !admitted.may) {
+				if (!admitted.may) {
 					throw forbidden("kurowire: only who may write to this agent answers it");
 				}
 				return person;
@@ -40,7 +38,7 @@ export function serveAsking(host: PluginHost): void {
 			return {
 				open: self.derive([all], ([{ rows }]) => rows.filter(({ left }) => left.length > 0)),
 				closed: self.derive([all], ([{ rows }]) => rows.filter((one) => one.closed !== null)),
-				drafts: drafts === undefined ? self.derive([all], () => []) : self.derive([drafts], ([{ rows }]) => rows),
+				drafts: self.derive([drafts], ([{ rows }]) => rows),
 				may: constant(admitted.may),
 				answer: async ({ id, reply }, ctx) => {
 					const by = mayOf();
@@ -72,7 +70,7 @@ export function serveAsking(host: PluginHost): void {
 		{
 			admit: ({ session }, principal, self) =>
 				self.derive([self.get(SessionAccess, { session, callerKey: callerKey(principal) }).answer], ([answer]) =>
-					answer?.ticks.includes("read")
+					principal.kind === "person" && answer?.ticks.includes("read")
 						? allow({ may: answer.ticks.includes("send") })
 						: deny("kurowire: this session isn't given to you"),
 				),
