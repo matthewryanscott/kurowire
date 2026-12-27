@@ -35,6 +35,7 @@ import { type Data, KurowireContext } from "./kurowire.ts";
 import { usePresses } from "./press.ts";
 import { Rail } from "./rail.tsx";
 import { useRoles } from "./roles/held.ts";
+import { useRunBook } from "./runs/book.ts";
 import { CORE } from "./shapes.ts";
 import { Welcome } from "./welcome.tsx";
 export const GRID_READ = [
@@ -48,6 +49,7 @@ export const GRID_READ = [
 	"tasks",
 	"traffic",
 	"questions",
+	"runs",
 	"arranged",
 	"homes",
 ] as const;
@@ -69,13 +71,14 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
 
 	const git = useGit(read, scene, data);
+	const book = useRunBook(read, data.runs);
 	const [hands] = useState(() => handsOf(scene, git.look));
 	const { acts, isBusy, showNext, steps, view } = hands;
 	const { kurowire, still } = useContexts(
 		{ workspace, grid, data, mayEdit },
 		{ sector, selected, crews, hinted, away, kept },
 		scene,
-		{ acts, git: git.states },
+		{ acts, git: git.states, book },
 	);
 	const roles = useRoles(workspace);
 	const library = useLibrary(roles);

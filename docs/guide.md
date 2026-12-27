@@ -154,6 +154,28 @@ lost. Who may only look at the grid can read all of it and change only the look.
 Every key can be changed in Pi's own settings, and every command is in ⌘K under "Kurowire".
 While you write in a card or a note, the keys are that field's: Undo and Select all too.
 
+### What runs in the background
+
+An agent can start something that takes hours, a build or a server, and end its turn. The agent is at rest then, what it
+started isn't. You see it without anybody reporting it: a line with a square on the agent's card, open, collapsed or from
+afar, with the name of the script, how long it has run and the last line it wrote. In a cell it is in the agent's row. The list
+of sectors names it instead of "Nobody at work", the top right counts it ("2 in the background"), and so does the grid's row
+in Pi's sidebar.
+
+A press opens all of them: the whole command, its folder, the end of what it writes, **Stop…**, and **Don't count it** for a
+server that is there to stay. What ended in the last day stands below. It says "ended", because from outside nobody can tell
+how: open its output, or let the agent say. Those who may not read an agent's conversation see that something runs, not what.
+
+When you stop, remove, merge or close, the question names what goes on in the background, with a switch to end it too. The
+switch is on for the kill switch and where the folder goes with the sector.
+
+Kurowire knows what runs from the machine itself, on macOS and Linux: what an agent's command left behind, and what runs in
+the terminals of its session. It doesn't know of what was started before this version was in your Pi, or on another machine than
+the project's.
+
+While an agent works, its collapsed card says what it does this minute. Once a step has taken longer than a minute the card
+says how long, so one that hangs is seen.
+
 ### When an agent asks you
 
 An agent can ask you for a decision that is yours. Its card turns amber and the question stands at the end of the conversation, with
@@ -435,6 +457,8 @@ and in scripts the rest under `pasevin__kurowire__grid`, each named in what it i
 
 - **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things
   stand, and `views` what you see.
+- **What it left running:** `background` gives it a better name, says how far it is or how it ended, and with `wake: true` has
+  the agent told when it ends. It is seen without that.
 - **Arrange:** `place`, `line_up` and `tidy`, by names or by numbers. `at` says where a new agent, cell or note goes. `show`
   moves your view.
 - **Change:** `make_cell`, `change_sector`, `add_note`, `show_note` and `change_note`, for example. `bring_back` puts an agent
@@ -451,7 +475,8 @@ A file is about one thing, and says in its first lines which.
 - **Roles**: `roles/`, what counts where (`here.ts`), the box, the list and the window. `role-store.ts` keeps them,
   `ops/roles.ts` changes them.
 - **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
-  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `deliver.ts` puts the
+  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `runs/` finds what goes on
+  behind the agents. `deliver.ts` puts the
   words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
 - **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
   notes.

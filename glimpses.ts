@@ -18,6 +18,10 @@ export interface Glimpse {
 	readonly using: readonly Using[];
 	/** What it does now, in its tool's words; `""`: nothing, or nothing known. */
 	readonly now: string;
+	/** When the step it is at began; 0: none, or not known. */
+	readonly stepAt: number;
+	/** Whether that step is a script, `now` what it does just then: how long that alone has taken nobody knows. */
+	readonly inScript: boolean;
 	/** The tokens its context holds, as its last request measured them; 0: not known. */
 	readonly tokens: number;
 	/** What the conversation cost so far, in dollars. */
@@ -28,6 +32,10 @@ export interface Glimpse {
 const JOB = 200;
 /** How many tools' icons fit beside it. */
 const TOOLS = 4;
+
+/** What is kept of one once its run is over. */
+export type Past = Omit<Glimpse, "now" | "stepAt" | "inScript">;
+export const NO_STEP = { now: "", stepAt: 0, inScript: false };
 
 export function glimpseOf({ docs, entries }: ConversationView): Glimpse {
 	const live = docs["pi.live"] as LiveState | undefined;
@@ -41,13 +49,16 @@ export function glimpseOf({ docs, entries }: ConversationView): Glimpse {
 		endedAt: live?.run === undefined ? (answers.at(-1)?.timestamp ?? 0) : 0,
 		using: usedIn(answers, underWay(live?.nestedTools)?.name),
 		now: nowOf(live, entries),
+		// Each step is written down before the next one begins: a call with the answer it is in, a request with what it follows.
+		stepAt: live?.run === undefined ? 0 : (entries.at(-1)?.model?.at(-1)?.timestamp ?? 0),
+		inScript: live?.run !== undefined && underWay(live.nestedTools) !== undefined,
 		tokens: answers.map(tokensOf).findLast((tokens) => tokens > 0) ?? 0,
 		cost: costOf(docs["pi.usage"] as Usage | undefined),
 	};
 }
 
 /** What comes back by itself. */
-const COMES_BACK = /^(?:\[(?:Answer to|No answer to|Cancelled:) |\[Stopped\] |All \d+ tasks of this batch)/u;
+const COMES_BACK = /^(?:\[(?:Answer to|No answer to|Cancelled:|Over:) |\[Stopped\] |All \d+ tasks of this batch)/u;
 const TASK = /^\[Task [^\]]+\] (?<title>.*)/u;
 
 /**

@@ -10,7 +10,7 @@ import { AgentIcon, NoteIcon, OperatorIcon } from "../icons.tsx";
 import { messages } from "../messages.ts";
 import { kurowirePlugin } from "../plugin.ts";
 import { puttingOn } from "../putting-on.ts";
-import { NeedsMark } from "./grid-row.tsx";
+import { markOfAgent } from "./grid-row.tsx";
 
 /**
  * The sidebar's model for the agents on `grid`: each row is Pi's for its session, but it has an agent's icon and leads
@@ -19,7 +19,16 @@ import { NeedsMark } from "./grid-row.tsx";
 export function onGrid(
 	model: RailModel,
 	grid: GridRow,
-	{ operators, asking }: { readonly operators: ReadonlySet<string>; readonly asking: ReadonlySet<string> },
+	{
+		operators,
+		asking,
+		behind,
+	}: {
+		readonly operators: ReadonlySet<string>;
+		readonly asking: ReadonlySet<string>;
+		/** Who has something running in the background. */
+		readonly behind: ReadonlySet<string>;
+	},
 ): RailModel {
 	const isAgent = (row: RailRow) => row.kind === "workspace";
 	return {
@@ -34,7 +43,9 @@ export function onGrid(
 			const component = operators.has(row.workspace) ? OperatorIcon : AgentIcon;
 			return {
 				...look,
-				...(asking.has(row.workspace) && rests(row) ? { mark: NeedsMark } : {}),
+				...((asking.has(row.workspace) || behind.has(row.workspace)) && rests(row)
+					? { mark: markOfAgent(asking.has(row.workspace)) }
+					: {}),
 				lead: look.lead === "none" ? "icon" : "fold",
 				icon: { kind: "kind", component },
 			};

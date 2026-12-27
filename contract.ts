@@ -30,6 +30,7 @@ import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
+import { Run, RunNote, RunWords } from "./runs/shape.ts";
 import { DeletedNote, NoteEnd, Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
 	Agent,
@@ -127,6 +128,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		traffic: arr(Traffic),
 		/** The notes that were deleted, the last ones first. */
 		deletedNotes: arr(DeletedNote),
+		/** What agents here left running, and what of that ended last: the newest first. */
+		runs: arr(Run),
 		/** What agents here ask a person and isn't answered: whose, since when. The rest is with the agent (`Asking`). */
 		questions: arr(OpenMatter),
 		/** What operators arranged last: a person can take it back. */
@@ -254,6 +257,14 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ commit: str(), into: str(), closed: bool() }),
 		),
 		commitSector: method(obj({ id: Id, message: str({ min: 1, max: 5000 }) }), obj({ commit: str() })),
+		/** Ends what agents left running, by their ids. */
+		stopRuns: method(obj({ ids: arr(str(), { min: 1, max: 500 }) })),
+		/** Leaves one that stays out of the count, or counts it again. */
+		hideRun: method(obj({ id: str(), hidden: bool() })),
+		/** What a run wrote last. */
+		readRun: method(obj({ id: str() }), obj({ text: str() })),
+		/** Looks at the machine what runs, and says what each is whose agent's conversation the caller may read. */
+		lookAtRuns: method(obj({}), arr(RunWords)),
 		/** How the sectors stand (`sectors`: only these). */
 		inspect: method(obj({ sectors: opt(arr(Id)) }), arr(GitState)),
 		applyProtocol: method(
@@ -401,6 +412,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		report: method(
 			obj({ text: str({ min: 1, max: 160 }), state: ReportState, progress: opt(num({ min: 0, max: 1 })) }),
 		),
+		/** What the caller says of something it left running. */
+		noteRun: method(RunNote, obj({ run: str() })),
 		/** Notes that the caller asks a person so many `questions`, by the id of Pi's request that has them. */
 		ask: method(obj({ id: AskedId, at: EpochMs, about: str(), waits: bool(), questions: int({ min: 1 }) })),
 		/** Closes a question of the caller's, by what it is about: the person sees why. */
@@ -474,6 +487,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"traffic",
 				"deletedNotes",
 				"questions",
+				"runs",
+				"lookAtRuns",
+				"readRun",
 				"arranged",
 				"homes",
 				"inspect",
@@ -495,6 +511,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"ask",
 				"unask",
 				"goOn",
+				"noteRun",
+				"lookAtRuns",
 				"check",
 				"standing",
 				"arrange",
@@ -574,6 +592,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"endedByStop",
 				"putBack",
 				"stop",
+				"stopRuns",
+				"hideRun",
 				"setSettings",
 				"setOwnWords",
 				"saveProtocol",

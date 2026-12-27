@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { isDocument, removal } from "../grid/leaving-steps.ts";
 import { type Data, useKurowire } from "../kurowire.ts";
+import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import type { Agent } from "../shapes.ts";
 import { agentsIn, type Stake, stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
@@ -30,9 +31,12 @@ export function RemoveDialog({
 	readonly yes: () => void;
 	readonly onClose: () => void;
 }) {
-	const { data, statuses } = useKurowire();
+	const { acts, data, statuses } = useKurowire();
 	useStatuses(statuses);
 	const agents = agentsIn(data, ids);
+	const of = agents.map(({ id }) => id);
+	const [also, setAlso] = useState(false);
+	const endRuns = useEndRuns(of);
 	const after = useFoldersAfter(archive ? NOBODY : agents);
 	const now = removal(data, ids);
 	const [asked] = useState(now);
@@ -50,6 +54,9 @@ export function RemoveDialog({
 			onClose={onClose}
 			onYes={() => {
 				onClose();
+				if (also) {
+					void acts.run(endRuns);
+				}
 				yes();
 			}}
 			over={isOver ? `Somebody took ${name} off the grid meanwhile.` : undefined}
@@ -67,6 +74,7 @@ export function RemoveDialog({
 				{cells.length === 0 ? null : <li>{cellWords(cells.length)}</li>}
 				{pins.length === 0 ? null : <li>{pinWords(pins, notesOnly)}</li>}
 			</ul>
+			<RunEnds also={also} ids={of} onAlso={setAlso} />
 			<p>
 				{back} puts {whom} back on the grid{asWas(data, agents)}
 				{lost.length === 0 ? "" : `, but not ${listed(lost)}`}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import { CORE, type Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
 import { Over } from "./ask.tsx";
@@ -40,6 +41,10 @@ function Close({
 	const { ahead = 0, dirty = 0 } = git.get(id) ?? {};
 	const agents = data.agents.filter((agent) => agent.sector === id);
 	const own = kind === "worktree";
+	const ids = agents.map((agent) => agent.id);
+	// Its folder goes: what runs there would go on without.
+	const [also, setAlso] = useState(own);
+	const endRuns = useEndRuns(ids);
 	const looking = own && !isFresh;
 	const unmerged = own && ahead + dirty > 0;
 	const work = [
@@ -48,6 +53,7 @@ function Close({
 	];
 	const close = () =>
 		run(async (edit, ctx) => {
+			await (also ? endRuns(edit, ctx) : undefined);
 			const { recovery } = await edit.closeSector({ id, discard: unmerged }, ctx);
 			acts.show(CORE);
 			if (recovery === "") {
@@ -74,6 +80,7 @@ function Close({
 						<li>Its notes go off the grid, and stay in the project.</li>
 					) : null}
 				</ul>
+				<RunEnds also={also} ids={ids} lost={own ? "without that folder" : ""} onAlso={setAlso} />
 				{looking ? <p className={shared.muted}>Looking for work that isn't merged…</p> : null}
 				{unmerged && !looking ? (
 					<p className={styles.warning}>

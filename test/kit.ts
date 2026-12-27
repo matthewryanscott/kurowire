@@ -164,6 +164,7 @@ export type Part =
 	| "ownWords"
 	| "pins"
 	| "questions"
+	| "runs"
 	| "sectors"
 	| "settings"
 	| "tasks"

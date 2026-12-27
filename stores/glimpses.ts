@@ -1,6 +1,6 @@
 // What every agent's card says of its work.
 
-import type { Glimpse } from "../glimpses.ts";
+import { type Glimpse, NO_STEP } from "../glimpses.ts";
 import { Signal } from "./signal.ts";
 
 /** What each agent followed in a glance does and said, told to its own card alone. */
@@ -15,6 +15,8 @@ export class GlimpseStore extends Signal {
 		if (
 			before !== undefined &&
 			before.now === next.now &&
+			before.stepAt === next.stepAt &&
+			before.inScript === next.inScript &&
 			before.job === next.job &&
 			before.startedAt === next.startedAt &&
 			before.endedAt === next.endedAt &&
@@ -31,7 +33,7 @@ export class GlimpseStore extends Signal {
 	settle(id: string): void {
 		const before = this.#glimpses.get(id);
 		if (before !== undefined && before.now !== "") {
-			this.set(id, { ...before, now: "" });
+			this.set(id, { ...before, ...NO_STEP });
 		}
 	}
 }

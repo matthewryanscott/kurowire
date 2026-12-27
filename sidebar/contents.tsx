@@ -8,6 +8,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { GridKind } from "../contract.ts";
 import { type Ask, arranged, folders, type GridRow, lookOf, mostUrgent, needing } from "../folders.ts";
 import { CellIcon, NotesIcon } from "../icons.tsx";
+import { isRunning } from "../runs/book.ts";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { AgentItem, type SessionRow } from "./agent-item.tsx";
@@ -17,7 +18,7 @@ import { useOnPage } from "./pi.ts";
 import styles from "./sidebar.module.css";
 
 /** How an open folder groups it. */
-const GROUPS = ["cells", "sectors", "questions"] as const;
+const GROUPS = ["cells", "sectors", "questions", "runs"] as const;
 
 export function Contents({
 	row,
@@ -40,9 +41,18 @@ export function Contents({
 	const operators = agents.flatMap(({ id, operator }) => (operator ? [id] : [])).join();
 	const data = hold.kind === "ready" ? hold.held.data : undefined;
 	const asking = needing(data?.questions ?? []).join();
+	const behind = (data?.runs ?? [])
+		.filter(isRunning)
+		.map(({ session }) => session)
+		.join();
 	const cards = useMemo(
-		() => onGrid(model, row, { operators: new Set(operators.split(",")), asking: new Set(asking.split(",")) }),
-		[model, row, operators, asking],
+		() =>
+			onGrid(model, row, {
+				operators: new Set(operators.split(",")),
+				asking: new Set(asking.split(",")),
+				behind: new Set(behind.split(",")),
+			}),
+		[model, row, operators, asking, behind],
 	);
 	const onPage = useOnPage(model, row);
 	const chosen = useSyncExternalStore(folders.subscribe, () => folders.chosen);

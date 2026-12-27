@@ -1,0 +1,270 @@
+// What agents leave running, seen on the machine itself, whoever says it or not. No page.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { readdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
+import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
+import { person } from "@earendil-works/pi-roam/v1/testing";
+import { GridKind } from "../contract.ts";
+import { storyOf } from "../rail/story.ts";
+import { elapsed, linesOf, seenIn } from "../runs/look.ts";
+import { commandOf, nameOf } from "../runs/naming.ts";
+import { RunStore } from "../runs/store.ts";
+import { sure } from "../sure.ts";
+import { call, kurowireServer, script, type World, world } from "./kit.ts";
+import "./proof.ts";
+
+const S = "01a2b89b-a2c2-75f4-97d9-362665e8a6e6";
+
+describe("what a run is called", () => {
+	it("is its script or its program, never its whole line", () => {
+		const names = {
+			"nohup bash /tmp/proof/release-proof.sh all > /tmp/x.log 2>&1 &": "release-proof.sh all",
+			"cd /a/b && nohup npm run dev >log 2>&1 &": "npm run dev",
+			"/opt/homebrew/bin/node --test --import ./x.js test/a.test.ts": "a.test.ts",
+			"caffeinate -i ./film.sh": "film.sh",
+			"FOO=1 timeout 60 python3 -u train.py --epochs 3": "train.py",
+			". /tmp/env.sh; export A=1; make test": "make test",
+			"while true; do sleep 60; done": "sleep 60",
+			"/Applications/Chrome.app/Contents/MacOS/chrome --headless": "chrome",
+			"npx vite --port 3000": "vite",
+			"git push origin main": "git push origin",
+			"sleep 600": "sleep 600",
+		};
+		const got = Object.fromEntries(Object.keys(names).map((command) => [command, nameOf(command)]));
+		assert.deepEqual(got, names);
+	});
+	it("leaves out what Kurowire put before it", () => {
+		const args = `/bin/bash -c { [ -d ~/.cache/kurowire/runs ] || mkdir -p ~/.cache/kurowire/runs; echo $$ >~/.cache/kurowire/runs/${S}.a1; } 2>/dev/null; (sleep 9; make all) & sleep 1`;
+		assert.equal(commandOf(args), "(sleep 9; make all) & sleep 1");
+		assert.equal(commandOf("/bin/bash -c echo hi; sleep 9"), "echo hi; sleep 9");
+	});
+});
+
+describe("what a machine says", () => {
+	const at = 1_800_000_000_000;
+	const seen = (lines: readonly string[], ...more: [] | [Parameters<typeof seenIn>[2]]) =>
+		seenIn([`T ${at / 1000}`, ...lines].join("\n"), at, ...more);
+	it("tells what goes on alone from a command its agent is at", () => {
+		const { found, under } = seen([
+			`M ${S}.a 100 ${at / 1000 - 60}`,
+			`M ${S}.b 200 `,
+			"P   101     1   100       01:00 /bin/bash /x/film.sh",
+			"P   102   101   100       00:05 ffmpeg -i a",
+			"P   200    50   200       00:09 /bin/bash -c npm test",
+		]);
+		assert.deepEqual(
+			found.map(({ id, processes }) => [id, ...processes.map(({ pid }) => pid)]),
+			[[`${S}.a`, 101, 102]],
+		);
+		assert.equal(found[0]?.processes[0].at, at - 60_000);
+		assert.deepEqual([...under], [`${S}.b`]);
+	});
+	it("doesn't take a number that is another's by now for the agent's", () => {
+		const { found } = seen([`M ${S}.a 100 ${at / 1000 - 600}`, "P   101     1   100       00:20 /usr/bin/vim"]);
+		assert.deepEqual(found, []);
+	});
+	it("knows what left its group by its environment, and what runs in a terminal", () => {
+		const { found } = seen(
+			[
+				`E 300 ${S}.c`,
+				"P   300     1   300       02:00 node server.js",
+				"P   401   400   401       00:30 npm run dev",
+			],
+			[{ id: "t1", session: S as SessionId, pid: 400, name: "dev" }],
+		);
+		assert.deepEqual(
+			found.map(({ id, terminal }) => [id, terminal]),
+			[
+				[`${S}.c`, ""],
+				["t1.401", "dev"],
+			],
+		);
+	});
+	it("reads how long, and lines as a terminal shows them", () => {
+		assert.deepEqual(["00:05", "01:02:03", "2-01:00:00"].map(elapsed), [5000, 3_723_000, 176_400_000]);
+		assert.deepEqual(linesOf("10%\r50%\r99%\n\u001b[32mok\u001b[0m \n\n"), ["99%", "ok"]);
+	});
+});
+
+it("is never nobody at work while something runs", () => {
+	const rests = { id: "a", name: "Ann", tone: "idle", words: "Done", task: "", askedAt: 0, answeredAt: 1 } as const;
+	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf(null, [rests], [], runs);
+	assert.deepEqual([story([]).now, story([]).behind], ["Nobody at work", 0]);
+	assert.deepEqual(
+		[story([{ name: "film.sh", at: 5 }]).now, story([{ name: "film.sh", at: 5 }]).behind],
+		["film.sh runs", 5],
+	);
+	assert.equal(
+		story([
+			{ name: "film.sh", at: 5 },
+			{ name: "b", at: 3 },
+		]).now,
+		"2 run in the background",
+	);
+});
+
+describe("what goes on behind an agent", () => {
+	let server: Awaited<ReturnType<typeof kurowireServer>>;
+	let w: World;
+	before(async () => {
+		server = await kurowireServer();
+	});
+	beforeEach(async () => {
+		w = await world(server.t);
+	});
+	afterEach(() => w?.close());
+	after(() => server?.close());
+
+	const words = () => w.as(({ read }, ctx) => read.lookAtRuns({}, ctx));
+	const marksOf = async (id: string) =>
+		(await readdir(join(homedir(), ".cache/kurowire/runs"))).filter((name) => name.startsWith(id));
+	const alive = (what: string) =>
+		new Promise<boolean>((done) => execFile("pgrep", ["-f", what], (error) => done(error === null)));
+
+	it("is on the grid by itself, with its name, its folder and its last line, and is over once it is", async () => {
+		const id = await w.add("Ann", [
+			call("bash", { command: "nohup /bin/bash -c 'echo hello; sleep 8; echo bye' >run.log 2>&1 &" }),
+			"Done.",
+		]);
+		await w.tell(id, "Go");
+		await w.heard(id, /Done\./u);
+		const [run] = await w.settled("runs", (all) => all.length > 0);
+		assert.deepEqual([run?.session, run?.state, run?.endedAt], [id, "running", null]);
+		const [said] = await words();
+		assert.equal(said?.command, "echo hello; sleep 8; echo bye");
+		assert.deepEqual([said?.folder, said?.log], [w.folder, join(w.folder, "run.log")]);
+		await nap(2500);
+		assert.equal((await words())[0]?.line, "hello");
+		const [over] = await w.settled("runs", ([one]) => one?.state !== "running");
+		assert.equal(over?.state, "ended");
+		assert.ok((over?.endedAt ?? 0) - (over?.at ?? 0) >= 6000);
+		assert.deepEqual(await marksOf(id), []);
+		// What its agent wrote stays as it wrote it.
+		assert.doesNotMatch(await w.entriesIn(id), /kurowire\/runs/u);
+	});
+
+	it("is seen from a script too, and from what left its group; a command that is over leaves nothing", async () => {
+		const id = await w.add("Ann", [
+			call("bash", { command: "echo short" }),
+			script(
+				`return await tools.bash({ command: "node -e 'require(\\"child_process\\").spawn(\\"node\\",[\\"-e\\",\\"setTimeout(()=>{},9000)//far\\"],{detached:true,stdio:\\"ignore\\"}).unref()'" })`,
+			),
+			"Done.",
+		]);
+		await w.tell(id, "Go");
+		await w.heard(id, /Done\./u);
+		const all = await w.settled("runs", (runs) => runs.length > 0);
+		assert.equal(all.length, 1);
+		assert.match((await words())[0]?.command ?? "", /far/u);
+	});
+
+	it("is seen in one of Pi's terminals too, and not once only its shell waits there", async () => {
+		const id = await w.add("Ann", [
+			script(`return (await tools.pi__terminals__tools__open({ name: "dev", command: "sleep 7.5" })).running`),
+			"Done.",
+		]);
+		await w.tell(id, "Go");
+		await w.heard(id, /Done\./u);
+		await nap(2000);
+		await words();
+		await w.settled("runs", (all) => all.length > 0);
+		const [said] = await words();
+		assert.deepEqual([said?.name, said?.terminal], ["sleep 7.5", "dev"]);
+		await w.settled("runs", ([one]) => one?.state === "ended");
+		assert.equal((await words()).length, 1);
+	});
+
+	it("is stopped by a person with all it started, and nobody else's is", async () => {
+		const id = await w.add("Ann", [
+			call("bash", { command: "nohup /bin/bash -c 'sleep 61.25; true' >/dev/null 2>&1 &" }),
+			call("bash", { command: "nohup /bin/bash -c 'sleep 62.25; true' >/dev/null 2>&1 &" }),
+			"Done.",
+		]);
+		await w.tell(id, "Go");
+		const runs = await w.settled("runs", (all) => all.length === 2);
+		const named = await words();
+		const one = sure(named.find(({ command }) => command.includes("61.25")));
+		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [one.id] }, ctx));
+		assert.equal((await w.settled("runs")).find((each) => each.id === one.id)?.state, "stopped");
+		assert.deepEqual([await alive("sleep 61.25"), await alive("sleep 62.25")], [false, true]);
+		await w.as(({ edit }, ctx) =>
+			edit.hideRun({ id: sure(runs.find((each) => each.id !== one.id)).id, hidden: true }, ctx),
+		);
+		assert.equal((await w.settled("runs", (all) => all.some(({ hidden }) => hidden))).length, 2);
+		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: runs.map((each) => each.id) }, ctx));
+		assert.equal(await alive("sleep 62.25"), false);
+	});
+
+	it("has a better name from its agent, who is told when it ends", async () => {
+		const id = await w.add("Ann", [
+			call("bash", { command: "nohup /bin/bash -c 'sleep 6; echo all good' >run.log 2>&1 &" }),
+			script(
+				`return await tools.pasevin__kurowire__grid__background({ name: "The proof", progress: 0.5, wake: true })`,
+			),
+			"Waiting.",
+			"It is over.",
+		]);
+		await w.tell(id, "Go");
+		const [run] = await w.settled("runs", ([one]) => one?.progress === 0.5);
+		assert.equal((await words())[0]?.name, "The proof");
+		const said = await w.heard(id, /It is over\./u);
+		assert.match(said, /\[Over: The proof\] What you left running ended after \d+s/u);
+		assert.match(said, /Its last line: all good/u);
+		assert.equal(run?.session, id);
+	});
+
+	it("says no more than that something runs to whom Pi doesn't show the agent", async () => {
+		const id = await w.add("Ann", [call("bash", { command: "nohup sleep 63.25 >/dev/null 2>&1 &" }), "Done."]);
+		await w.link.root(async (ctx) => {
+			const place = sure(withTicks(await ctx.get(Workspace, { workspace: id as never }), "share"));
+			await place.setPrivate({ private: true }, ctx);
+		}, context);
+		await w.tell(id, "Go");
+		const [run] = await w.settled("runs", (all) => all.length > 0);
+		assert.equal((await words())[0]?.name, "sleep 63.25");
+		const mo = await person(server.t, { name: "Mo" }, context);
+		await w.share({ kind: "person", person: mo.person }, "viewer");
+		const theirs = await server.t.client(mo, context);
+		const seen = await theirs.root(async (ctx) => {
+			const ref = await ctx.get(GridKind.contract, { workspace: w.home, thing: w.grid as never });
+			const read = sure(withTicks(ref, "read"));
+			const runs = await until(read.runs, (all) => all.length > 0, ctx);
+			return {
+				runs,
+				words: await read.lookAtRuns({}, ctx),
+				last: await read.readRun({ id: runs[0]?.id ?? "" }, ctx).catch(String),
+			};
+		}, context);
+		assert.deepEqual([seen.runs[0]?.id, seen.words], [run?.id, []]);
+		assert.match(String(seen.last), /may not read/u);
+		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [sure(run).id] }, ctx));
+	});
+});
+
+it("runs on through a restart of Pi, and is known by its name after it", { timeout: 90_000 }, async () => {
+	const own = await kurowireServer();
+	const at = await world(own.t);
+	const id = await at.add("Ann", [call("bash", { command: "nohup sleep 64.25 >/dev/null 2>&1 &" }), "Done."]);
+	await at.tell(id, "Go");
+	const [run] = await at.settled("runs", (all) => all.length > 0);
+	const again = await own.t.restart(context);
+	try {
+		const kept = await again.host.root(async (ctx) => {
+			const { runs } = await ctx.get(RunStore, {});
+			await nap(6000);
+			return (await runs.of.page({ grid: at.grid }, 10, ctx)).items;
+		}, context);
+		assert.deepEqual(
+			kept.map(({ kept: { run: now, words } }) => [now.id, now.state, now.at, words.name]),
+			[[run?.id, "running", run?.at, "sleep 64.25"]],
+		);
+	} finally {
+		execFile("pkill", ["-f", "sleep 64.25"]);
+		await again.close(context);
+		await at.close();
+	}
+});

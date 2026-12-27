@@ -10,6 +10,7 @@ import { OwnWordsStore } from "../own-words.ts";
 import type { Asked } from "../questions/kept.ts";
 import { ASKED_MAX, AskedStore } from "../questions/store.ts";
 import { counting } from "../roles/here.ts";
+import { RUNS_SHOWN, RunStore } from "../runs/store.ts";
 import type { DeletedNote } from "../seen.ts";
 import { type Desk, OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
@@ -66,6 +67,10 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		traffic: () => {
 			const rows = self.liveQuery(store.traffic.of, { grid }, { first: TRAFFIC_SHOWN });
 			return self.derive([rows], ([{ rows: found }]): Traffic[] => found.toReversed());
+		},
+		runs: () => {
+			const rows = self.liveQuery(self.get(RunStore, {}).runs.of, { grid }, { first: RUNS_SHOWN });
+			return self.derive([rows], ([{ rows: found }]) => found.map(({ kept }) => kept.run));
 		},
 		questions: () => {
 			const rows = self.liveQuery(self.get(AskedStore, {}).asked.on, { grid, live: true }, { first: ASKED_MAX });

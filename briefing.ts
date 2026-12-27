@@ -3,6 +3,8 @@
 // asks to be used. What a person set (the guardrails) is told as a bound. Pure text over its desk, so it is tested as it
 // is read.
 
+import { agentTool } from "@earendil-works/pi-roam/v1";
+import { GridKind } from "./contract.ts";
 import type { Desk } from "./shapes.ts";
 import { listed, OPERATOR } from "./words.ts";
 
@@ -81,6 +83,7 @@ export const COMMON = together([
 		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
 	`${TOOLS.ask} asks the person for a decision that is theirs, or several at once, as a form that waits for them. Ordinary talk stays in the conversation.`,
 	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
+	`What you leave running as you end your turn (nohup, &) shows on the grid by itself. In scripts ${agentTool(GridKind.name, "background")} gives it a better name, says how far it is, and with \`wake\` you are told when it ends, so nobody has to wait or poll for it.`,
 ]);
 
 /** The cell an agent is in, with whom, and what being in one means. */

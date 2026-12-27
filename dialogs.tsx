@@ -21,6 +21,7 @@ import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { RolesHeld } from "./roles/held.ts";
+import { RunsDialog } from "./runs/dialog.tsx";
 import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
 
@@ -55,6 +56,8 @@ export function Dialogs({
 			return <TakeBackDialog onClose={onClose} task={dialog.task} />;
 		case "stop":
 			return <StopDialog ids={dialog.ids} onClose={onClose} />;
+		case "runs":
+			return <RunsDialog of={dialog.of} onClose={onClose} />;
 		case "remove":
 			return <RemoveDialog {...dialog} onClose={onClose} />;
 		case "dissolve":
