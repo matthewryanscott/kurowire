@@ -63,6 +63,9 @@ export type Question =
 	/** `agents`: those of `name` that are at work off the grid, and would change their folder. */
 	| { readonly kind: "back"; readonly agents: readonly Agent[]; readonly name: string };
 
+/** What Kurowire's settings are about, each on a page of its own. */
+export type SettingsSection = "grid" | "roles" | "protocols" | "prompt" | "look";
+
 export type Dialog =
 	| {
 			readonly kind: "agent";
@@ -81,15 +84,13 @@ export type Dialog =
 	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
 	/** `yes` does it. */
 	| (Question & { readonly yes: () => void })
-	| { readonly kind: "protocols"; readonly saving?: boolean }
+	| { readonly kind: "saveProtocol" }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
-	| { readonly kind: "settings" }
-	| { readonly kind: "deleteGrid" }
+	/** `at`: the section it opens at. `newRole`: at a new role of that name. */
+	| { readonly kind: "settings"; readonly at?: SettingsSection; readonly newRole?: string }
 	| { readonly kind: "write"; readonly ids: readonly SessionId[]; readonly cell?: string }
 	| { readonly kind: "existing"; readonly at?: Point }
 	| { readonly kind: "find" }
-	/** `name`: at a new one of that name. */
-	| { readonly kind: "roles"; readonly name?: string }
 	/** A cell to make, at `at`, or one there is. */
 	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
 

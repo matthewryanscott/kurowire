@@ -16,7 +16,7 @@ A role is a name and what it says: what an agent does and how it goes about it. 
 
 - The Role box in "Spawn an agent", "Edit role and name…" and "Put on a grid…"; the arrow beside Agent in the dock; "Add an agent by role" in a new cell.
 - "Manage roles…" and "New role…" at the foot of each list; "Edit role…", "Edit a copy…", "Save as a role…", "Save to the role…" under what a role says.
-- `roles` in Pi's command menu; the dock's … menu, "Roles…".
+- `roles` in Pi's command menu; the dock's … menu, "Roles…"; the gear, "Roles". All three open the section of [the settings](./settings.md).
 - "Roles" of a project and "Kurowire library" in Pi's sidebar.
 - Agents: `roles`, `save_role`, `delete_role`; `spawn_agent` and `begin` by a role's name.
 

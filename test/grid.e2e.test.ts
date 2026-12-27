@@ -269,7 +269,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		await h.key("Escape");
 		await h.thereAre(0, "[data-kurowire-dialog]");
 		await h.click("[data-kurowire-more]");
-		await h.click(item("Grid settings"));
+		await h.click(item("Settings"));
 		await h.thereAre(1, '[data-kurowire-toggle="operators-merge"]');
 		await shot("20-settings");
 		await h.click('[data-kurowire-toggle="operators-merge"]');
@@ -283,7 +283,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		const calm = await h.js<string>(ground);
 		await h.gridKey("N", { shift: true });
 		await h.there("html[data-kurowire-neon]");
-		assert.equal(await h.js(ground), "rgb(5, 7, 11)");
+		assert.equal(await h.js(ground), "rgb(14, 20, 29)");
 		// What the grid hosts wears it too.
 		const words = `getComputedStyle(${found(`${CARD} [data-composer-field]`)}).color`;
 		assert.equal(await h.js(words), "rgb(220, 236, 247)");

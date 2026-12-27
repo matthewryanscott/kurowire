@@ -11,7 +11,7 @@ A protocol is a saved crew to start again, kept in the library for every grid. W
 
 ## How to get to it (user POV)
 
-- `protocols` (`B`), the dock's Protocols button, the start page, the New sector dialog.
+- `protocols` (`B`), the dock's Protocols button, the start page: the section of [the settings](./settings.md), the New sector dialog.
 - Dock ⋯ "Save as protocol".
 - "Kurowire library" in Pi's sidebar.
 - Agents: `protocols`, `run_protocol`, `save_protocol`.

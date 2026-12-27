@@ -37,9 +37,11 @@ import {
 	member,
 	NOTE,
 	onMessage,
+	panel,
 	READER,
 	SELECTED,
 	STAGE,
+	section,
 	sectorRow,
 	submit,
 	text,
@@ -110,64 +112,19 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("leads to all the protocols there are, where it shows but some", async () => {
 			await h.click(text("[data-kurowire-welcome] button", "All "));
-			await h.there(dialog("protocols"));
+			await h.there(panel("protocols"));
 			assert.ok((await h.count("[data-kurowire-protocol]")) > (await h.count("[data-kurowire-start]")));
 			await h.key("Escape");
-			await h.gone(dialog("protocols"));
+			await h.gone(panel("protocols"));
 		});
 		it("freezes from its settings, and says so on the grid until it is taken back", async () => {
 			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
+			await h.choose("Settings");
 			await h.click(`${dialog("settings")} [data-kurowire-toggle="frozen"]`);
 			await w.settled("settings", ({ frozen }) => frozen);
 			await h.key("Escape");
 			await h.click("[data-kurowire-unfreeze]");
 			await w.settled("settings", ({ frozen }) => !frozen);
-		});
-		it("shows what agents are told behind a row of its settings, Kurowire's to read and one's own to write", async () => {
-			const [row, own, told] = ["[data-kurowire-told]", "[data-kurowire-own-words]", dialog("told")];
-			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
-			await h.says(row, "Their system prompt");
-			await h.says(row, "Nothing of yours yet");
-			await h.click(row);
-			await h.says(told, "The system prompt of every agent on this grid");
-			await h.click("[data-kurowire-text] summary");
-			await h.says("[data-kurowire-text]", "Only operators");
-			await h.says("[data-kurowire-text]", "You are an operator");
-			assert.equal(await h.count("[data-kurowire-text] :is(textarea, input, [contenteditable])"), 0);
-			await h.click("[data-kurowire-text] summary");
-			await h.click(own);
-			await h.write("Answer in German.");
-			await h.click("[data-kurowire-save-words]");
-			await w.settled("ownWords", (words) => words === "Answer in German.");
-			await h.click("[data-kurowire-undo-words]");
-			await w.settled("ownWords", (words) => words === "");
-			// Escape leads back to the settings, with what isn't saved yet.
-			await h.click(own);
-			await h.write("Run the tests.");
-			await h.key("Escape");
-			await h.gone(told);
-			await h.says(row, "Not saved yet");
-			await h.click(row);
-			assert.equal(await h.js(`document.querySelector("${own}").value`), "Run the tests.");
-			await h.click(text(`${told} button`, "Back"));
-			await h.gone(told);
-			await h.click(text(`${dialog("settings")} button`, "Save and close"));
-			await w.settled("ownWords", (words) => words === "Run the tests.");
-			await h.gone(dialog("settings"));
-			// The guardrails stand first, and the row says that there is something of one's own.
-			await h.click(text("[data-kurowire-welcome] button", "Guardrails"));
-			await h.says(row, "With your text");
-			assert.match(await h.words(dialog("settings")), /^Grid settings\s*Guardrails/u);
-			await h.key("Escape");
-			await h.gone(dialog("settings"));
-			// It is nowhere but there.
-			await h.click(text("[data-kurowire-welcome] button", "Spawn a single agent"));
-			await h.there(dialog("agent"));
-			assert.doesNotMatch(await h.words(dialog("agent")), /Run the tests|Kurowire's text/u);
-			await h.key("Escape");
-			await h.gone(dialog("agent"));
 		});
 		it("says that a daemon needs an agent first", async () => {
 			await h.click("[data-kurowire-more]");
@@ -329,7 +286,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 				["Spawn agent", "agent"],
 				["New cell", "cell"],
 				["Add something already here", "existing"],
-				["Protocols", "protocols"],
+				["Protocols", "settings"],
 			] as const) {
 				await onGrid(words);
 				await h.there(dialog(name));
@@ -426,7 +383,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await isOff("agent");
 			await h.calm();
 			await h.menuOn(head("Ann"));
-			await h.choose("Edit role and brief");
+			await h.choose("Edit role and name");
 			await h.fill(field("name"), "Crew");
 			await h.says(dialog("agent"), "There is a cell named Crew on this grid already");
 			await isOff("agent");
@@ -704,7 +661,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			};
 			await isSaid("Only you edit it");
 			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
+			await h.choose("Settings");
 			await h.there(dialog("settings"));
 			await h.shot("settings-globals");
 			await h.click(`${dialog("settings")} [data-kurowire-toggle="agents-edit-globals"]`);
@@ -898,8 +855,9 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("wears and takes off the neon theme and the collapse from its settings", async () => {
 			const toggles = async (name: string) => {
 				await h.click("[data-kurowire-more]");
-				await h.choose("Grid settings");
-				await h.click(`${dialog("settings")} [data-kurowire-toggle="${name}"]`);
+				await h.choose("Settings");
+				await h.click(section("look"));
+				await h.click(`${panel("look")} [data-kurowire-toggle="${name}"]`);
 				await h.key("Escape");
 				await h.gone(dialog("settings"));
 			};
@@ -1550,7 +1508,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("saves the sector as a protocol from the list of them, and moves an agent, going after it", async () => {
 			await h.click('[aria-label="Protocols"]');
-			await h.click(text(`${dialog("protocols")} button`, "Save this sector as one"));
+			await h.click(text(`${panel("protocols")} button`, "Save this sector as one"));
 			await h.there(dialog("save-protocol"));
 			await h.key("Escape");
 			await h.gone(dialog("save-protocol"));
@@ -1575,7 +1533,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click('[aria-label="Protocols"]');
 			await h.there('[data-kurowire-protocol="With a note"] svg path');
 			await h.key("Escape");
-			await h.gone(dialog("protocols"));
+			await h.gone(panel("protocols"));
 		});
 		it("starts a sector's work from its own goal, its operator named apart from the others", async () => {
 			await w.as(({ edit }, ctx) => edit.openSector({ name: "New", kind: "shared" }, ctx));

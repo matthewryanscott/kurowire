@@ -46,6 +46,10 @@ export const sectorRow = (name: string) => `[data-kurowire-show-sector="${name}"
 
 export const item = (words: string) => text('[role="menuitem"]', words);
 export const dialog = (name: string) => `[data-kurowire-dialog="${name}"]`;
+/** A section of the settings that is open. */
+export const panel = (name: string) => `${dialog("settings")} [data-kurowire-panel="${name}"]`;
+/** What opens one, in their list. */
+export const section = (name: string) => `[data-kurowire-section="${name}"]`;
 export const field = (name: string) => `[data-kurowire-field="${name}"]`;
 /** The button that does what a dialog is for. */
 export const submit = (name: string) => `${dialog(name)} [data-kurowire-submit]`;

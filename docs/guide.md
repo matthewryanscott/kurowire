@@ -56,7 +56,7 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 ## Guardrails
 
 Agents can take work as far as a merged branch or a pull request. What they may do without you is set for each grid, in its
-**Grid settings**, the gear at the top right:
+**Settings → This grid**, behind the gear at the top right:
 
 | Guardrail | From the start |
 | --- | --- |
@@ -67,9 +67,9 @@ Agents can take work as far as a merged branch or a pull request. What they may 
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
-**What agents are told…**, further down there, is their system prompt. Every agent on the grid reads three texts, in this order: Kurowire's own, which you
-can read and nobody can change; its role; and yours, a text you write for all agents on this grid. They read yours from
-their next step. It is a request like any other of yours: tools, limits and guardrails stay as they are. Empty it to take
+**Settings → System prompt** has what every agent on the grid reads, three texts in this order: Kurowire's own, which you can
+read and nobody can change; its role; and yours, a text you write for all agents on this grid. They read yours from their
+next step. It is a request like any other of yours: tools, limits and guardrails stay as they are. Empty it to take
 it back. Protocols don't carry it, and no agent can change it.
 
 An operator stops an agent only if it spawned it, or if nobody else waits for what it is on: work the operator gave, however
@@ -81,6 +81,21 @@ are taken back, and an operator takes back only tasks it gave itself. You can st
 
 Whatever is set, you can open any agent and write to it, stop one, freeze the grid or pull the kill switch. Kurowire holds
 to these itself, but an agent also has a shell, as in any Pi session: whether it pushes is an instruction, not a sandbox.
+
+## Settings
+
+The gear at the top right, or **⋯ → Settings…**, opens all of them in one window. **Roles…** and **Protocols…** open it at theirs.
+
+| Section | What is there | Whom it applies to |
+| --- | --- | --- |
+| **This grid** | Guardrails, limits, Frozen, Delete this grid… | This grid |
+| **Roles** | [Every role](#roles), to make, edit, copy, move and delete | This project, or every project. Each role says which |
+| **Protocols** | The saved crews, to put on the grid or to delete | Every project |
+| **System prompt** | Kurowire's text to read, and yours to write | Every agent on this grid |
+| **Look** | The neon theme, and every agent collapsed | Only you, on this device |
+
+What you wrote and didn't save is still there when you come back from another section, and closing the window asks before it is
+lost. Who may only look at the grid can read all of it and change only the look.
 
 ## The grid
 
@@ -180,7 +195,7 @@ Pi's Archive nothing can be done with a session, so one that is there has it a f
 **Undo** brings back whoever can come. It names those who can't, because they are on another grid by now or in another
 project, and says why.
 
-**Delete a grid** with **Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
+**Delete a grid** with **Settings → This grid → Delete this grid…**, which says first what becomes of everyone on it, or by its
 menu in Pi's sidebar, which asks in Pi's own words. Its agents' sessions, its notes and its sectors' folders and branches stay.
 There is no undo.
 
@@ -281,7 +296,7 @@ tools, all at the same time. The tag beside its name says which agents are told 
 - **Who may choose:** making a note global is for a person who may put things in Pi's Global place. An operator can choose
   between Grid and Linked.
 - **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
-  so it is yours to change. **Grid settings → Agents may edit global notes** lets the agents of that one grid do it
+  so it is yours to change. **Settings → This grid → Agents may edit global notes** lets the agents of that one grid do it
   too. Everybody else's edits are refused, those of sessions on no grid as well.
 - An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
@@ -294,7 +309,7 @@ A card you don't need to read can show the job instead of the conversation: how 
 asked for with the tools it uses for it, what it cost and how long it takes, as it happens. Nothing it
 says is on it; what runs right now is where you point at that word. An operator's card also counts the agents it leads: a
 press on the number folds them away behind it, and shows them again. The button on a card's head collapses it, **C** every
-card selected. **⇧C**, the button by the zoom, or **Grid settings → Collapse every agent**
+card selected. **⇧C**, the button by the zoom, or **Settings → Look → Collapse every agent**
 make it how all agents start, those here now and every new one; any card still opens by itself. A double click opens the
 conversation large without opening the card. It is yours alone, kept on your device. Zoomed out, every card shows the same
 in letters that can still be read.
@@ -345,7 +360,7 @@ whom, a sector on which files they work.
 - Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that
   wasn't merged is kept in git under `refs/kurowire/closed/…`; `git branch rescued <that ref>` brings it back.
 - You and operators can give a sector another name. Its branch and folder keep theirs, and Core stays Core.
-- Operators may open and close sectors. Merging is yours, unless you allow it in **Grid settings**.
+- Operators may open and close sectors. Merging is yours, unless you allow it in **Settings → This grid**.
 
 ## Limits
 
@@ -387,7 +402,7 @@ A file is about one thing, and says in its first lines which.
   notes.
 - **The grid on the page**: `grid-view.tsx` and `grid/`. On it stand `cards/` and `cells/`, each in short in `glance/`, with
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
-- **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
+- **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
   has what moves without rendering.
 - **Its look**: a stylesheet beside each part, with that part's neon theme at its end. The theme's colours are in
   `neon.module.css`.

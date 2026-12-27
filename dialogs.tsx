@@ -7,22 +7,21 @@ import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
-import { DeleteGrid } from "./dialogs/delete.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
 import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
-import { ProtocolsDialog } from "./dialogs/protocols.tsx";
 import { DissolveDialog, RemoveDialog } from "./dialogs/remove.tsx";
-import { RolesDialog } from "./dialogs/roles.tsx";
+import { SaveProtocolDialog } from "./dialogs/save-protocol.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
-import { SettingsDialog } from "./dialogs/settings.tsx";
 import { StopDialog } from "./dialogs/stop.tsx";
 import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { RolesHeld } from "./roles/held.ts";
+import type { RemoveProtocol } from "./settings/gallery.tsx";
+import { SettingsWindow } from "./settings/window.tsx";
 import type { Protocol } from "./shapes.ts";
 
 export function Dialogs({
@@ -37,7 +36,7 @@ export function Dialogs({
 	readonly onClose: () => void;
 	readonly roles: RolesHeld;
 	readonly protocols: readonly Protocol[];
-	readonly removeProtocol: ((id: string) => void) | undefined;
+	readonly removeProtocol: RemoveProtocol | undefined;
 	/** Sends the person's own words to agents. */
 	readonly write: (ids: readonly SessionId[], text: string) => Promise<void>;
 }) {
@@ -66,27 +65,25 @@ export function Dialogs({
 			return <MoveDialog {...dialog} onClose={onClose} />;
 		case "back":
 			return <BackDialog {...dialog} onClose={onClose} />;
-		case "protocols":
-			return (
-				<ProtocolsDialog
-					protocols={protocols}
-					onClose={onClose}
-					onRemove={removeProtocol}
-					saving={dialog.saving === true}
-				/>
-			);
+		case "saveProtocol":
+			return <SaveProtocolDialog onClose={onClose} />;
 		case "daemons":
 			return <DaemonsDialog onClose={onClose} to={dialog.to} />;
 		case "settings":
-			return <SettingsDialog onClose={onClose} />;
-		case "deleteGrid":
-			return <DeleteGrid onClose={onClose} />;
+			return (
+				<SettingsWindow
+					at={dialog.at}
+					newRole={dialog.newRole}
+					onClose={onClose}
+					protocols={protocols}
+					removeProtocol={removeProtocol}
+					roles={roles}
+				/>
+			);
 		case "write":
 			return <WriteDialog cell={dialog.cell} ids={dialog.ids} onClose={onClose} write={write} />;
 		case "cell":
 			return <CellDialog dialog={dialog} onClose={onClose} roles={roles} />;
-		case "roles":
-			return <RolesDialog name={dialog.name} onClose={onClose} roles={roles} />;
 		case "existing":
 			return <ExistingDialog dialog={dialog} onClose={onClose} />;
 		case "find":

@@ -5,7 +5,7 @@ The tests prove that the tools work; only a real model shows whether their words
 ## Before
 
 - A project of its own, with a new git repository and one commit: `git init /tmp/crew && cd /tmp/crew && git commit --allow-empty -m First`. Never one that matters: a sector is merged and closed in it.
-- A new grid in it, with this version of the plugin. In Grid settings, "Operators may merge sectors" on: without it there is no `merge_sector`.
+- A new grid in it, with this version of the plugin. In Settings, "This grid", "Operators may merge sectors" on: without it there is no `merge_sector`.
 - One operator, Boss, without a brief, on the cheapest model that is to do. Its brief would hide what the words of the tools don't say.
 - The grid stays open on the page: `views` and `show` answer for who looks.
 

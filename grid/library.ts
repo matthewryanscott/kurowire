@@ -1,9 +1,10 @@
 // The Pi's library, as the grid's page offers it: its protocols, and Kurowire's own while it isn't there.
 
-import { BACKGROUND_CONTEXT, PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
+import { PI_WORKSPACE } from "@earendil-works/pi-roam/v1";
 import { useThing, useThings } from "@earendil-works/pi-roam/v1/web";
 import { LibraryKind } from "../contract.ts";
 import { PROTOCOLS } from "../library.ts";
+import type { RemoveProtocol } from "../settings/gallery.tsx";
 
 const LIBRARY = ["protocols"] as const;
 
@@ -15,7 +16,8 @@ export function useLibrary() {
 	const edit = ready?.can.edit;
 	return {
 		protocols: ready?.data.protocols ?? PROTOCOLS,
-		removeProtocol:
-			edit === undefined ? undefined : (id: string) => void edit.removeProtocol({ id }, BACKGROUND_CONTEXT),
+		removeProtocol: (edit === undefined ? undefined : (id, ctx) => edit.removeProtocol({ id }, ctx)) satisfies
+			| RemoveProtocol
+			| undefined,
 	};
 }

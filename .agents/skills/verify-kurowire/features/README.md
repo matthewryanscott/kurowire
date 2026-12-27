@@ -49,6 +49,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Protocols and the library](./protocols.md) covers saved crews and the library.
 - [Daemons](./daemons.md) covers prompts by the clock.
 - [Guardrails, freeze and the kill switch](./guardrails.md) covers limits, freeze and the kill switch.
+- [Settings](./settings.md) covers the one window with all of them, its sections, the system prompt and what isn't saved.
 - [What agents can do on the grid](./tools.md) covers every tool agents have.
 - [Operators arrange the grid](./arranging.md) covers where things stand, moving them, the person's view and undo.
 - [Grids in Pi's sidebar](./sidebar.md) covers grids as folders in Pi's sidebar, on a phone too.

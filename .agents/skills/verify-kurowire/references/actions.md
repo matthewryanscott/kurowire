@@ -32,12 +32,12 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Delete a protocol | Protocols, the library's page | Always: every grid loses it | `grid/library.ts edit.removeProtocol` `library-view.tsx edit.removeProtocol` | `verify prove "saves the sector as a protocol, puts it on again, and deletes it"`, `verify prove "lists the protocols on the library's page, and deletes one's own"` |
 | Delete a role | Roles | Always: grids lose it, a global one those of every project. It says what is offered instead, and that it can be put back | `roles/held.ts edit.removeRole` | `verify prove "deletes one only once one says so, and puts it back"` |
 | Keep a global role in one project only | Roles, "Offered in" | Always: every other project loses it | `roles/held.ts edit.saveRole` | `verify prove "makes, renames, copies and moves one, and asks before other projects lose it"` |
-| Leave roles one wrote in | Roles: Escape, a press beside it, Close, Cancel, Save and use | While anything is written and not saved, in whichever role. Their page in Pi can't ask: it keeps it in this tab, and has it there when one comes back | None: it only leaves | `verify prove "asks at every way out while anything is unsaved, in a role one isn't looking at too"` |
+| Leave the settings, or the roles over an agent's dialog, with something written | Escape, a press beside it, Done, Close, Cancel, Save and use; a protocol put on or saved from there | While anything is written and not saved, in whichever role or for the system prompt. From section to section it stays. Their page in Pi can't ask: it keeps it in this tab, and has it there when one comes back | None: it only leaves | `verify prove "asks at every way out while anything is unsaved, in a role one isn't looking at too"`, `verify prove "keep what isn't saved from section to section, and ask once for all of it before it is lost"` |
 | Make a note global | Its tag, its menu | Always, by undo and redo too: agents of every project read it | `grid/steps.ts edit.setScope` | `verify prove "is every grid when it is global: another project's shows it from its own list of them"` |
 | Make a global note this grid's | Its tag, its menu | While grids of other projects show it, by undo and redo too | `grid/steps.ts edit.setScope` | `verify prove "asks before other projects' grids lose it"`, `verify prove "asks as it is undone and done again, too"` |
 | Delete a grid in a session | The page of one from before 0.15 | Always. It can have no agents; its notes stay in the session | `deleting.ts`, by Pi's own `removeThing` | `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"` |
 | Delete a project's roles, all of them | The menu of "Roles" in Pi's sidebar | Always, in Pi's own words: a plugin can't add to them | None: Pi's own | `verify prove "goes with its library, and the next role brings another"` |
-| Delete a grid | Grid settings; its menu in Pi's sidebar | Always. Its settings say what becomes of who is on it, by name. Pi's menu asks in Pi's own words: a plugin can't add to them | `deleting.ts`, by Pi's own `removeThing` | `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`, `verify prove "lists every agent as Pi does once their grid is deleted"` |
+| Delete a grid | Settings, "This grid"; its menu in Pi's sidebar | Always. Its settings say what becomes of who is on it, by name. Pi's menu asks in Pi's own words: a plugin can't add to them | `deleting.ts`, by Pi's own `removeThing` | `verify prove "is deleted from its settings once one says so, having said what becomes of who is on it"`, `verify prove "lists every agent as Pi does once their grid is deleted"` |
 
 ## Is done at once, and undone whole
 
@@ -55,8 +55,8 @@ Every way the page changes something, and whether it asks first. What agents do 
 | Action | From | Call | Why it doesn't ask |
 | --- | --- | --- | --- |
 | Freeze, unfreeze | The card at the top, ⌘K | `grid/acts.ts edit.setSettings` | Nothing is lost; the top says it is frozen, with the way back |
-| Guardrails | Grid settings | `dialogs/settings.tsx edit.setSettings` | Each says what it lets agents do, and is a switch |
-| What one says to every agent | Grid settings, "What agents are told" | `dialogs/told.tsx edit.setOwnWords` `dialogs/settings.tsx edit.setOwnWords` | Only once one presses Save, with Undo beside it |
+| Guardrails | Settings, "This grid" | `settings/grid.tsx edit.setSettings` | Each says what it lets agents do, and is a switch |
+| What one says to every agent | Settings, "System prompt" | `settings/prompt.tsx edit.setOwnWords` | Only once one presses Save, with Undo beside it. It asks where somebody else wrote there meanwhile: `verify prove "ask before one's text takes the place of what somebody else wrote meanwhile"` |
 | Switch a daemon on or off, start one | Daemons | `dialogs/daemons.tsx edit.putDaemon` ×2 | A switch; a new one is filled in first |
 | Run a daemon now | Daemons | `dialogs/daemons.tsx edit.runDaemon` | It is what it says: one prompt, as if one wrote it |
 | Put a deleted role back | Roles, "Deleted lately" | `roles/held.ts edit.putBackRole` | It only adds; it is deleted again |
@@ -82,7 +82,7 @@ Its button does what it says, and nothing before that.
 - A sector: `dialogs/sector.tsx edit.openSector` `dialogs/sector.tsx edit.applyProtocol`.
 - What isn't committed in a sector, its files listed: `dialogs/merge.tsx edit.commitSector`.
 - A role, new or another text for one there is: `roles/held.ts edit.saveRole`, by Save role, or Save and use from an agent's dialog. It says whom it is offered to, what it is used instead of, who on this grid keeps the text they have, and who saved it while one wrote. One that an operator changed says what it was before.
-- A protocol saved: `dialogs/protocols.tsx edit.saveProtocol`.
+- A protocol saved: `dialogs/save-protocol.tsx edit.saveProtocol`.
 - What a question says of folders and of tasks: `dialogs/ends.tsx edit.foldersAfter` `dialogs/ends.tsx edit.endedByStop`. Neither changes anything.
 - A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
 - Another thing the project has already: `dialogs/existing.tsx edit.pin`.

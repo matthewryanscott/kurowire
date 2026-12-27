@@ -546,7 +546,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			);
 			const asked = async () => {
 				await h.click("[data-kurowire-more]");
-				await h.choose("Grid settings");
+				await h.choose("Settings");
 				await h.reach("[data-kurowire-delete-grid]");
 				await h.click("[data-kurowire-delete-grid]");
 				await h.there(submit("delete"));
@@ -564,6 +564,8 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.shot("delete-grid");
 			await h.click(text(`${dialog("delete")} button`, "Cancel"));
 			await h.gone(dialog("delete"));
+			await h.key("Escape");
+			await h.gone(dialog("settings"));
 			assert.ok((await w.agents()).some(({ name }) => name === "Ivy"));
 			await asked();
 			await h.click(submit("delete"));

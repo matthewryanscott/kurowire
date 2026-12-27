@@ -256,7 +256,12 @@ export function GridItems({ at, menu: M, extra }: Of<{ readonly at: Point; reado
 			<M.Item icon={<LayersIcon />} onClick={() => acts.open({ kind: "existing", at })}>
 				Add something already here…
 			</M.Item>
-			<KeyItem menu={M} keys="protocols" icon={<ViewAgendaIcon />} onClick={() => acts.open({ kind: "protocols" })}>
+			<KeyItem
+				menu={M}
+				keys="protocols"
+				icon={<ViewAgendaIcon />}
+				onClick={() => acts.open({ kind: "settings", at: "protocols" })}
+			>
 				Protocols…
 			</KeyItem>
 			<M.Separator />

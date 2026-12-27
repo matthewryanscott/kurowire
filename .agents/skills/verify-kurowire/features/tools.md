@@ -19,7 +19,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 
 - Ask an operator on the grid, in its card.
 - Ask any agent of the project to start a grid.
-- Whether they may add agents and merge: Grid settings, [Guardrails](guardrails.md).
+- Whether they may add agents and merge: Settings, [Guardrails](guardrails.md).
 
 ## Driving it with verify
 

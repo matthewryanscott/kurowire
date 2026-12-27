@@ -1,0 +1,301 @@
+// Kurowire's settings, all in one window: its sections by the mouse and the keys, what isn't saved in them, and who may
+// only look.
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
+import { BACKGROUND_CONTEXT as context, until, withTicks } from "@earendil-works/pi-roam/v1";
+import { GridKind } from "../contract.ts";
+import { sure } from "../sure.ts";
+import { type Desk, desk } from "./desk.ts";
+import { card, dialog, field, found, panel, section, submit } from "./elements.ts";
+import { type Hands, noErrors } from "./hands.ts";
+import type { World } from "./kit.ts";
+import "./proof.ts";
+
+if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	const start = async (options: Parameters<typeof desk>[0] = {}) => {
+		d = await desk(options);
+		({ h, w } = d);
+	};
+	const close = () => d?.close();
+
+	const WINDOW = dialog("settings");
+	const OWN = "[data-kurowire-own-words]";
+	const LEAVE = dialog("leave");
+	const NAMES = ["grid", "roles", "protocols", "prompt", "look"];
+	const DONE = `${WINDOW} [data-kurowire-done]`;
+	const own = () => h.js<string>(`document.querySelector("${OWN}").value`);
+	const open = async (name = "grid") => {
+		await h.click("[data-kurowire-settings]");
+		await h.there(panel("grid"));
+		if (name !== "grid") {
+			await h.click(section(name));
+			await h.there(panel(name));
+		}
+	};
+	/** Closes whatever is open, whether something is written in it or not. */
+	const shut = async () => {
+		for (let tries = 0; tries < 6 && (await h.has("[data-kurowire-dialog]")); tries++) {
+			await ((await h.has(submit("leave"))) ? h.click(submit("leave")) : h.key("Escape"));
+			await h.page.browser.evaluate("new Promise((next) => setTimeout(next, 200))");
+		}
+	};
+	const onTab = (name: string) => h.see(`document.activeElement?.matches('${section(name)}')`);
+	/** That all of the window is in view and nothing in it is wider than it, with the way out in reach. */
+	const fits = async (name: string) => {
+		const { left, right, top, bottom } = await h.box(WINDOW);
+		const [width, height] = await h.js<[number, number]>("[innerWidth, innerHeight]");
+		assert.ok(left >= 0 && right <= width && top >= 0 && bottom <= height, `${name} is in view`);
+		assert.ok(await h.js(`${found(WINDOW)}.scrollWidth <= ${found(WINDOW)}.clientWidth`), `${name} is no wider`);
+		const way = await h.box(
+			name === "roles" ? `${WINDOW} [data-kurowire-role-reading] button, ${WINDOW} form` : DONE,
+		);
+		assert.ok(way.left >= 0 && way.right <= width, `${name} has its way out in view`);
+	};
+
+	describe("the settings in one window", () => {
+		before(() => start());
+		beforeEach(shut);
+		after(close);
+
+		it("open by the gear with the guardrails first, and each section says whom it applies to", async () => {
+			await open();
+			assert.match(await h.words(WINDOW), /^Kurowire settings/u);
+			assert.match(await h.words(panel("grid")), /^For this grid alone, whoever opens it\.\s*Guardrails/u);
+			for (const [name, words] of [
+				["roles", "for this project or for every project"],
+				["protocols", "For every project"],
+				["prompt", "For every agent on this grid"],
+				["look", "Only for you, on this device"],
+			] as const) {
+				await h.click(section(name));
+				await h.says(`${panel(name)} [data-kurowire-applies]`, words);
+			}
+			await h.click(DONE);
+			await h.gone(WINDOW);
+		});
+		it("go through their sections by the arrows, and Tab goes on into the open one", async () => {
+			await open();
+			await onTab("grid");
+			for (const [key, name] of [
+				["ArrowDown", "roles"],
+				["ArrowDown", "protocols"],
+				["ArrowUp", "roles"],
+				["ArrowUp", "grid"],
+				["ArrowUp", "look"],
+				["ArrowDown", "grid"],
+				["ArrowRight", "roles"],
+				["ArrowLeft", "grid"],
+			] as const) {
+				await h.key(key);
+				await h.there(panel(name));
+				await onTab(name);
+			}
+			await h.key("Tab");
+			await h.see(`${found(panel("grid"))}.contains(document.activeElement)`);
+		});
+		it("open at the section that a menu or a key is about", async () => {
+			await h.click("[data-kurowire-more]");
+			await h.choose("Settings");
+			await h.there(panel("grid"));
+			await shut();
+			await h.click("[data-kurowire-more]");
+			await h.choose("Roles");
+			await h.there(panel("roles"));
+			assert.equal(await h.count("[data-kurowire-dialog]"), 1);
+			await shut();
+			await h.gridKey("b");
+			await h.there(panel("protocols"));
+		});
+		it("keep a limit one typed, though one goes to another section or presses Escape", async () => {
+			const limit = (name: string) => `${panel("grid")} [data-kurowire-limit="${name}"] input`;
+			await open();
+			await h.fill(limit("agents"), "7");
+			await h.click(section("look"));
+			await w.settled("settings", ({ maxAgents }) => maxAgents === 7);
+			await h.click(section("grid"));
+			await h.fill(limit("hourly"), "30");
+			await h.key("Escape");
+			await h.gone(WINDOW);
+			await w.settled("settings", ({ hourly }) => hourly === 30);
+		});
+		it("show the system prompt, Kurowire's text to read and one's own to write", async () => {
+			await open("prompt");
+			await h.says(panel("prompt"), "The system prompt is what an agent has before it at every step");
+			await h.click("[data-kurowire-text] summary");
+			await h.says("[data-kurowire-text]", "You are an operator");
+			assert.equal(await h.count("[data-kurowire-text] :is(textarea, input, [contenteditable])"), 0);
+			await h.click("[data-kurowire-text] summary");
+			await h.click(OWN);
+			await h.write("Answer in German.");
+			await h.click("[data-kurowire-save-words]");
+			await w.settled("ownWords", (words) => words === "Answer in German.");
+			await h.click("[data-kurowire-undo-words]");
+			await w.settled("ownWords", (words) => words === "");
+		});
+		it("keep what isn't saved from section to section, and ask once for all of it before it is lost", async () => {
+			await open("prompt");
+			await h.click(OWN);
+			await h.write("Run the tests.");
+			await h.click(section("roles"));
+			await h.click("[data-kurowire-make-role]");
+			await h.write("Bard");
+			await h.click(section("prompt"));
+			assert.equal(await own(), "Run the tests.");
+			for (const name of ["roles", "prompt"]) {
+				await h.says(section(name), "Not saved");
+			}
+			await h.key("Escape");
+			await h.says(LEAVE, "What you wrote in Bard and the system prompt isn't saved, and is lost.");
+			await h.key("Escape");
+			await h.gone(LEAVE);
+			assert.equal(await own(), "Run the tests.");
+			await h.click(section("roles"));
+			assert.equal(await h.js(`${found(`${panel("roles")} ${field("role-name")}`)}.value`), "Bard");
+			// What leads away from the settings asks too.
+			await h.click(section("protocols"));
+			await h.click('[data-kurowire-protocol="Build and review"]');
+			await h.there(LEAVE);
+			assert.equal((await w.agents()).length, 0);
+			await h.click(submit("leave"));
+			await w.settled("agents", (agents) => agents.length > 1);
+			await h.gone(WINDOW);
+			await open("prompt");
+			assert.equal(await own(), "");
+			const there = (await w.agents()).map(({ id }) => id);
+			await w.as(({ edit }, ctx) => edit.remove({ ids: there, archive: true }, ctx));
+		});
+		it("ask before one's text takes the place of what somebody else wrote meanwhile", async () => {
+			await open("prompt");
+			await h.click(OWN);
+			await h.write("Mine.");
+			await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "Theirs." }, ctx));
+			await h.page.browser.evaluate("new Promise((next) => setTimeout(next, 400))");
+			await h.click("[data-kurowire-save-words]");
+			await h.says(dialog("over-words"), "Theirs.");
+			await h.key("Escape");
+			await h.gone(dialog("over-words"));
+			assert.equal(await w.settled("ownWords"), "Theirs.");
+			await h.click("[data-kurowire-save-words]");
+			await h.click(submit("over-words"));
+			await w.settled("ownWords", (words) => words === "Mine.");
+			await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "" }, ctx));
+		});
+		it("ask over the window before the grid is deleted, and are there after a no", async () => {
+			await open();
+			await h.reach("[data-kurowire-delete-grid]");
+			await h.click("[data-kurowire-delete-grid]");
+			await h.says(dialog("delete"), "There is no undo");
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			await h.there(panel("grid"));
+		});
+		it("are drawn in light, dark and neon", async () => {
+			await w.add("Ann", ["ok"], { x: 0, y: 0 });
+			await h.there(card("Ann"));
+			await open();
+			for (const theme of ["light", "dark", "neon"] as const) {
+				await h.page.browser.colorScheme(theme === "light" ? "light" : "dark");
+				if (theme === "neon") {
+					await h.click(section("look"));
+					await h.click('[data-kurowire-toggle="neon"]');
+				}
+				for (const name of NAMES) {
+					await h.click(section(name));
+					await h.there(panel(name));
+					await fits(name);
+					await h.shot(`settings-${theme}-${name}`);
+				}
+			}
+			await h.click('[data-kurowire-toggle="neon"]');
+			await h.page.browser.colorScheme("light");
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	/** Opens each section where there is little room, and leaves. */
+	const goThrough = async (where: string) => {
+		await open();
+		for (const name of NAMES) {
+			await h.reach(section(name));
+			await h.click(section(name));
+			await h.there(panel(name));
+			const [list, shown] = [await h.box(`${WINDOW} [role="tablist"]`), await h.box(panel(name))];
+			assert.ok(list.bottom <= shown.top, `${name} is under the list of sections`);
+			await fits(name);
+			await h.shot(`settings-${where}-${name}`);
+		}
+		await h.click(DONE);
+		await h.gone(WINDOW);
+	};
+	describe("the settings on a phone", () => {
+		before(() => start({ phone: true }));
+		after(close);
+		it("have their sections above what is open, on a phone", () => goThrough("phone"));
+		it("wrote no error to the page", () => noErrors(h));
+	});
+	describe("the settings in a low window", () => {
+		before(() => start({ low: true }));
+		after(close);
+		it("have their sections above what is open, in a low window", () => goThrough("low"));
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("the settings of who may only look", () => {
+		before(() => start({ looksOnly: true }));
+		after(close);
+
+		it("are all there to read, with nothing to press that would be refused", async () => {
+			await open();
+			await h.says(panel("grid"), "Operators may merge sectors");
+			assert.equal(
+				await h.count(
+					`${panel("grid")} :is([role="switch"]:not([data-disabled]), input:enabled:not([aria-hidden]))`,
+				),
+				0,
+			);
+			assert.equal(await h.count("[data-kurowire-delete-grid]"), 0);
+			await h.click(section("roles"));
+			assert.equal(
+				await h.count("[data-kurowire-make-role], [data-kurowire-copy-role], [data-kurowire-save-role]"),
+				0,
+			);
+			await h.click(section("protocols"));
+			await h.there('[data-kurowire-protocol="Build and review"]');
+			assert.equal(await h.count(`${panel("protocols")} button:not([data-kurowire-done])`), 0);
+			await h.click(section("look"));
+			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
+			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);
+			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
+			await h.click(DONE);
+			await h.gone(WINDOW);
+		});
+		it("reads what is said to every agent, and can't write it, nor once one may no longer", async () => {
+			const mo = { kind: "person", person: h.page.as.person } as const;
+			const client = await w.t.client(h.page.as, context);
+			const says = (words: string) =>
+				client.root(async (ctx) => {
+					const ref = await ctx.get(GridKind.contract, { workspace: w.home, thing: w.grid });
+					await withTicks(ref, "edit")?.setOwnWords({ text: words }, ctx);
+					return sure(await until(sure(withTicks(ref, "read")).ownWords, (now) => now !== undefined, ctx));
+				}, context);
+			await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "Answer in German." }, ctx));
+			assert.equal(await says("Mine"), "Answer in German.");
+			// The settings are open as one's right to change them goes.
+			await w.share(mo, "editor");
+			await open("prompt");
+			await h.click("[data-kurowire-own-words]");
+			await h.write(" And mine.");
+			await h.there("[data-kurowire-save-words]");
+			await w.share(mo, "viewer");
+			await h.gone("[data-kurowire-save-words]");
+			assert.equal(await h.js(`document.querySelector("[data-kurowire-own-words]").readOnly`), true);
+			await h.click(DONE);
+			await h.gone(WINDOW);
+			assert.equal(await w.settled("ownWords"), "Answer in German.");
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+}

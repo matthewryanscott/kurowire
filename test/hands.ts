@@ -259,7 +259,10 @@ export class Hands {
 	}
 
 	/** Brings `what` into view, as one scrolls to it. */
-	reach = (what: What) => this.js(`${found(what)}.scrollIntoView({ block: "center" })`);
+	reach = async (what: What) => {
+		await this.there(what);
+		await this.js(`${found(what)}.scrollIntoView({ block: "center" })`);
+	};
 	/** Picks `value` in a native select or date field: its own popup is the system's, which no browser here draws. */
 	async pick(what: What, value: string): Promise<void> {
 		this.trace.push(`picks ${value} in ${what}`);

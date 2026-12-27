@@ -1,4 +1,4 @@
-// Top right: who needs the person, everything stopped or held, the grid's settings, the activity.
+// Top right: who needs the person, everything stopped or held, the settings, the activity.
 
 import { Button, IconButton, Popover } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -50,18 +50,16 @@ export function TopControls({
 					<SearchIcon />
 				</IconButton>
 			</Hint>
-			{mayEdit ? (
-				<Hint label="Grid settings…">
-					<IconButton
-						aria-label="Grid settings"
-						data-kurowire-settings=""
-						density="default"
-						onClick={() => acts.open({ kind: "settings" })}
-					>
-						<SettingsIcon />
-					</IconButton>
-				</Hint>
-			) : null}
+			<Hint label="Settings…">
+				<IconButton
+					aria-label="Settings"
+					data-kurowire-settings=""
+					density="default"
+					onClick={() => acts.open({ kind: "settings" })}
+				>
+					<SettingsIcon />
+				</IconButton>
+			</Hint>
 			<Hint label="Activity" of="activity">
 				<IconButton
 					aria-label="Activity"

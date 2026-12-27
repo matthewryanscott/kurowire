@@ -100,15 +100,15 @@ function useFocusIn(): RefObject<HTMLDivElement | null> {
 export function Frame({
 	title,
 	wide = false,
-	rests = false,
+	className = "",
 	onClose,
 	children,
 	name,
 }: {
 	readonly title: string;
 	readonly wide?: boolean;
-	/** Whether it opens with the keys on nothing in it: what comes first does something at one press. */
-	readonly rests?: boolean;
+	/** What makes it another size. */
+	readonly className?: string | undefined;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 	readonly name: string;
@@ -126,10 +126,9 @@ export function Frame({
 				<Modal.Backdrop forceRender={true} />
 				<Modal.Viewport>
 					<Modal.Popup
-						className={wide ? styles.wide : styles.dialog}
+						className={`${wide ? styles.wide : styles.dialog} ${className}`}
 						data-kurowire-dialog={name}
 						data-kurowire-look=""
-						{...(rests ? { initialFocus: popup } : {})}
 						ref={popup}
 					>
 						<Modal.Title>{title}</Modal.Title>
@@ -248,12 +247,14 @@ export function Toggle({
 	label,
 	hint,
 	checked,
+	disabled = false,
 	onChange,
 	name,
 }: {
 	readonly label: string;
 	readonly hint?: string;
 	readonly checked: boolean;
+	readonly disabled?: boolean;
 	readonly onChange: (checked: boolean) => void;
 	readonly name?: string;
 }) {
@@ -264,7 +265,7 @@ export function Toggle({
 				{label}
 				{hint === undefined ? null : <small>{hint}</small>}
 			</span>
-			<Switch.Root checked={checked} onCheckedChange={onChange}>
+			<Switch.Root checked={checked} disabled={disabled} onCheckedChange={onChange}>
 				<Switch.Thumb />
 			</Switch.Root>
 		</label>

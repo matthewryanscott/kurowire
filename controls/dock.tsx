@@ -121,7 +121,9 @@ function SpawnByRole({ roles }: { readonly roles: RolesHeld }) {
 					▾
 				</Button>
 			}
-			onOpen={(name) => acts.open({ kind: "roles", ...(name === undefined ? {} : { name }) })}
+			onOpen={(name) =>
+				acts.open({ kind: "settings", at: "roles", ...(name === undefined ? {} : { newRole: name }) })
+			}
 			onPick={({ name }) => acts.open({ kind: "agent", role: name })}
 			roles={roles}
 		/>
@@ -153,7 +155,7 @@ function Adding({ canLink, onLink }: { readonly canLink: boolean; readonly onLin
 					aria-label="Protocols"
 					data-kurowire-protocols=""
 					density="default"
-					onClick={() => acts.open({ kind: "protocols" })}
+					onClick={() => acts.open({ kind: "settings", at: "protocols" })}
 				>
 					<ViewAgendaIcon />
 				</IconButton>
@@ -185,14 +187,14 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 						<Menu.Item
 							data-kurowire-save-protocol=""
 							icon={<ViewAgendaIcon />}
-							onClick={() => acts.open({ kind: "protocols", saving: true })}
+							onClick={() => acts.open({ kind: "saveProtocol" })}
 						>
 							Save as protocol…
 						</Menu.Item>
 						<Menu.Item
 							data-kurowire-open-roles=""
 							icon={<PersonIcon />}
-							onClick={() => acts.open({ kind: "roles" })}
+							onClick={() => acts.open({ kind: "settings", at: "roles" })}
 						>
 							Roles…
 						</Menu.Item>
@@ -218,7 +220,7 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 							{neon ? "Neon theme off" : "Neon theme on"}
 						</KeyItem>
 						<Menu.Item icon={<SettingsIcon />} onClick={() => acts.open({ kind: "settings" })}>
-							Grid settings…
+							Settings…
 						</Menu.Item>
 					</Menu.Popup>
 				</Menu.Positioner>

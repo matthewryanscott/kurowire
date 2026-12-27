@@ -6,7 +6,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { person } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { dialog, field, found, head, submit, text } from "./elements.ts";
+import { dialog, field, found, head, panel, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
@@ -30,7 +30,9 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 	};
 	const close = () => d?.close();
 
-	const [AGENT, ROLES] = [dialog("agent"), dialog("roles")];
+	const AGENT = dialog("agent");
+	/** In the settings, or in a window over the agent one is for. */
+	const ROLES = `:is(${dialog("roles")}, ${panel("roles")})`;
 	const SAYS = field("role-says");
 	const ORIGIN = `${AGENT} [data-kurowire-role-origin]`;
 	const [NAME, TEXT] = [`${ROLES} ${field("role-name")}`, `${ROLES} ${field("role-text")}`];
@@ -47,7 +49,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 	/** Closes whatever is open, whether something is written in it or not. */
 	const shut = async () => {
 		for (let tries = 0; tries < 6 && (await h.has("[data-kurowire-dialog]")); tries++) {
-			const leaves = `${dialog("leave-roles")} [data-kurowire-submit]`;
+			const leaves = `${dialog("leave")} [data-kurowire-submit]`;
 			await ((await h.has(leaves)) ? h.click(leaves) : h.key("Escape"));
 			await h.page.browser.evaluate("new Promise((next) => setTimeout(next, 200))");
 		}
@@ -444,9 +446,9 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.click(row("Bard"));
 			assert.equal(await value(TEXT), "Sing.");
 			await h.key("Escape");
-			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved, and is lost.");
+			await h.says(dialog("leave"), "What you wrote in Bard isn't saved, and is lost.");
 			await h.key("Escape");
-			await h.gone(dialog("leave-roles"));
+			await h.gone(dialog("leave"));
 			assert.equal(await value(TEXT), "Sing.");
 			// Written back to what is saved, there is nothing to lose.
 			await h.fill(TEXT, "Rhyme.");
@@ -460,8 +462,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.fill(TEXT, "Much written.");
 			await h.click(row("Builder"));
 			await h.click("[data-kurowire-role-close]");
-			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved");
-			await h.click(submit("leave-roles"));
+			await h.says(dialog("leave"), "What you wrote in Bard isn't saved");
+			await h.click(submit("leave"));
 			await h.gone(ROLES);
 			// For an agent: it gets the role that was saved for it, and the other one isn't lost.
 			await spawning();
@@ -472,9 +474,9 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.fill(TEXT, "Written again.");
 			await h.click(row("Builder"));
 			await h.click(SAVE);
-			await h.says(dialog("leave-roles"), "What you wrote in Bard isn't saved");
+			await h.says(dialog("leave"), "What you wrote in Bard isn't saved");
 			await h.key("Escape");
-			await h.gone(dialog("leave-roles"));
+			await h.gone(dialog("leave"));
 			await h.click(row("Bard"));
 			assert.equal(await value(TEXT), "Written again.");
 			await h.click(SAVE);
@@ -498,8 +500,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.click("[data-kurowire-role-discard]");
 			await h.gone(row("Half done"));
 			await h.key("Escape");
-			await h.says(dialog("leave-roles"), "Another and Bard");
-			await h.click(submit("leave-roles"));
+			await h.says(dialog("leave"), "Another and Bard");
+			await h.click(submit("leave"));
 			await h.gone(ROLES);
 			await openRoles();
 			assert.equal(await h.count(`${ROLES} fieldset[aria-label="New"]`), 0);

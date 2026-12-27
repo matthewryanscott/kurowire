@@ -5,9 +5,8 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as context, type SessionId, until, withTicks } from "@earendil-works/pi-roam/v1";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
-import { GridKind } from "../contract.ts";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
@@ -27,9 +26,11 @@ import {
 	LARGE,
 	member,
 	NOTE,
+	panel,
 	READER,
 	SELECTED,
 	STAGE,
+	section,
 	sectorRow,
 	submit,
 	text,
@@ -559,15 +560,15 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const { length } = await w.agents();
 			await h.click('[data-kurowire-protocol="My crew"]');
 			await w.settled("agents", (agents) => agents.length > length);
-			await h.gone(dialog("protocols"));
+			await h.gone(panel("protocols"));
 			await h.gridKey("b");
 			await h.click(
-				`js:[...document.querySelectorAll(${JSON.stringify(`${dialog("protocols")} article`)})].find((each) => each.textContent.includes("My crew")).querySelector("button:last-child")`,
+				`js:[...document.querySelectorAll(${JSON.stringify(`${panel("protocols")} article`)})].find((each) => each.textContent.includes("My crew")).querySelector("button:last-child")`,
 			);
 			await h.says(dialog("delete"), "No grid offers it any more, in any project");
 			await h.key("Escape");
 			await h.gone(dialog("delete"));
-			await h.click(text(`${dialog("protocols")} button`, "Delete"));
+			await h.click(text(`${panel("protocols")} button`, "Delete"));
 			await h.click(submit("delete"));
 			await h.gone('[data-kurowire-protocol="My crew"]');
 		});
@@ -617,7 +618,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("keeps the limits one types in", async () => {
 			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
+			await h.choose("Settings");
 			await h.fill(`${dialog("settings")} [data-kurowire-limit="hourly"] input`, "12");
 			await h.fill(`${dialog("settings")} [data-kurowire-limit="agents"] input`, "40");
 			await h.click(text(`${dialog("settings")} button`, "Done"));
@@ -1024,8 +1025,9 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		it("is set in the grid's settings too", async () => {
 			await h.calm();
 			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
-			await h.click(`${dialog("settings")} [data-kurowire-toggle="collapsed"] [role="switch"]`);
+			await h.choose("Settings");
+			await h.click(section("look"));
+			await h.click(`${panel("look")} [data-kurowire-toggle="collapsed"] [role="switch"]`);
 			await h.thereAre(0, '[data-kind="agent"][data-collapsed]');
 			await h.key("Escape");
 			await h.gone(dialog("settings"));
@@ -1663,33 +1665,6 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Escape");
 			await h.gridKey("Escape");
 			await h.gone(LARGE);
-		});
-		it("reads what is said to every agent, and can't write it, nor once one may no longer", async () => {
-			const mo = { kind: "person", person: h.page.as.person } as const;
-			const client = await w.t.client(h.page.as, context);
-			const says = (words: string) =>
-				client.root(async (ctx) => {
-					const ref = await ctx.get(GridKind.contract, { workspace: w.home, thing: w.grid });
-					await withTicks(ref, "edit")?.setOwnWords({ text: words }, ctx);
-					return sure(await until(sure(withTicks(ref, "read")).ownWords, (now) => now !== undefined, ctx));
-				}, context);
-			await w.as(({ edit }, ctx) => edit.setOwnWords({ text: "Answer in German." }, ctx));
-			assert.equal(await says("Mine"), "Answer in German.");
-			// The settings are open as one's right to change them goes.
-			await w.share(mo, "editor");
-			await h.click("[data-kurowire-more]");
-			await h.choose("Grid settings");
-			await h.click("[data-kurowire-told]");
-			await h.click("[data-kurowire-own-words]");
-			await h.write(" And mine.");
-			await h.there("[data-kurowire-save-words]");
-			await w.share(mo, "viewer");
-			await h.gone("[data-kurowire-save-words]");
-			assert.equal(await h.js(`document.querySelector("[data-kurowire-own-words]").readOnly`), true);
-			await h.click(text(`${dialog("told")} button`, "Back"));
-			await h.click(text(`${dialog("settings")} button`, "Done"));
-			await h.gone(dialog("settings"));
-			assert.equal(await w.settled("ownWords"), "Answer in German.");
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

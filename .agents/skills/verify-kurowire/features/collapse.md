@@ -12,7 +12,7 @@ A card shrinks to what its agent was asked and how it does, and an operator fold
 ## How to get to it (user POV)
 
 - The arrows on a card's head, `collapse` (`C`), its menu.
-- `collapse-all` (Shift+C), beside the zoom at the bottom right, dock ⋯ "Collapse every agent", Grid settings.
+- `collapse-all` (Shift+C), beside the zoom at the bottom right, dock ⋯ "Collapse every agent", Settings, "Look".
 - The number with an arrow on an operator's card, "Fold the agents it leads" in its menu.
 
 ## Driving it with verify

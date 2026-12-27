@@ -19,6 +19,7 @@ import {
 	item,
 	member,
 	onMessage,
+	panel,
 	sectorRow,
 	submit,
 	text,
@@ -369,13 +370,13 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await w.add("Ann", ["ok"], { x: 0, y: 0 });
 		await h.there(card("Ann"));
 		await h.gridKey("b");
-		await h.there(dialog("protocols"));
+		await h.there(panel("protocols"));
 		await h.key("Enter");
 		await h.key("Enter");
 		await h.key(" ");
 		assert.deepEqual(await names(), ["Ann"]);
 		await h.click('[data-kurowire-protocol="Build and review"]');
-		await h.gone(dialog("protocols"));
+		await h.gone(panel("protocols"));
 		await w.settled("agents", (all) => all.length > 1);
 		await h.click(onMessage("Build and review is on the grid"));
 		await h.agree("remove");
@@ -850,7 +851,7 @@ describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 	});
 	it("says of a grid that is deleted that runs go on, and that nobody is told", async () => {
 		await h.click("[data-kurowire-more]");
-		await h.choose("Grid settings");
+		await h.choose("Settings");
 		await h.reach("[data-kurowire-delete-grid]");
 		await h.click("[data-kurowire-delete-grid]");
 		await h.says(dialog("delete"), "Bob and Cy are at work and go on, in their own sessions");
@@ -858,6 +859,8 @@ describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 		await h.shot("delete-ends");
 		await h.key("Escape");
 		await h.gone(dialog("delete"));
+		await h.key("Escape");
+		await h.gone(dialog("settings"));
 	});
 	it("keeps the message with where a closed sector's work is until it is closed", async () => {
 		const { workdir } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side" }, ctx));

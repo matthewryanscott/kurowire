@@ -159,7 +159,7 @@ export const CREW: Readonly<Record<string, Act>> = {
 			await later(700);
 			await film.click("[data-kurowire-more]", 800);
 			await later(350);
-			await page.browser.evaluate(`${item("Grid settings")}.setAttribute("data-film", "")`);
+			await page.browser.evaluate(`${item("Settings")}.setAttribute("data-film", "")`);
 			await film.click("[data-film]", 600);
 			await see(stage, `${many('[data-kurowire-dialog="settings"]')} === 1`);
 			await later(900);

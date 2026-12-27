@@ -1,13 +1,12 @@
-// The roles there are, to look at, make, change, copy, move, delete and put back: on a library's page, and in a window over
-// the grid and over any dialog in which one picks a role.
+// The roles there are, to look at, make, change, copy, move, delete and put back: in the settings, on a library's page, and
+// in a window over any dialog in which one picks a role.
 
 import { Button, Search } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, useId, useState } from "react";
-import { Ask } from "../dialogs/ask.tsx";
 import { Frame } from "../dialogs/frame.tsx";
+import { useLeaving } from "../dialogs/leaving.tsx";
 import shared from "../kurowire.module.css";
 import type { Role } from "../shapes.ts";
-import { listed } from "../words.ts";
 import { asNew, type Drafts, isNew, type Start, useDrafts } from "./drafts.ts";
 import { RoleForm } from "./form.tsx";
 import type { RolesHeld } from "./held.ts";
@@ -29,51 +28,33 @@ interface Given {
 	readonly onUse?: ((role: Role) => void) | undefined;
 }
 
-/** In a window over the grid, or over the dialog of the agent a role is for. */
+/** In a window over the dialog of the agent or the cell a role is for. */
 export function RolesWindow({ onClose, onUse, ...given }: Given & { readonly onClose: () => void }) {
 	const drafts = useDrafts(given.roles, given.start);
-	const [leaving, setLeaving] = useState<readonly string[]>();
-	/** Every way out: what is written, in whichever role, isn't lost without a word. */
-	const leave = () => {
-		const unsaved = drafts.unsaved();
-		if (unsaved.length > 0) {
-			setLeaving(unsaved);
-		} else {
-			drafts.dropAll();
-			onClose();
-		}
-	};
+	const { leave, question } = useLeaving({
+		unsaved: () => drafts.unsaved().map((name) => name || "a new role"),
+		drop: drafts.dropAll,
+		onClose,
+	});
 	const use = (role: Role) => {
 		onUse?.(role);
 		leave();
 	};
 	return (
-		<Frame name="roles" onClose={leave} title="Roles" wide={true}>
-			<Body {...given} drafts={drafts} onClose={leave} onUse={onUse === undefined ? undefined : use} />
-			{leaving === undefined ? null : (
-				<Ask
-					name="leave-roles"
-					onClose={() => setLeaving(undefined)}
-					onYes={() => {
-						drafts.dropAll();
-						onClose();
-					}}
-					title="Leave without saving?"
-					yes="Leave without saving"
-				>
-					<p>What you wrote in {listed(leaving.map((each) => each || "a new role"))} isn't saved, and is lost.</p>
-				</Ask>
-			)}
+		<Frame name="roles" onClose={() => leave()} title="Roles" wide={true}>
+			<RolesPanel {...given} drafts={drafts} onClose={() => leave()} onUse={onUse === undefined ? undefined : use} />
+			{question}
 		</Frame>
 	);
 }
 
 /** On a page of its own. Nothing asks before one leaves that: what is written is there when one comes back. */
 export const RolesPage = ({ roles }: Pick<Given, "roles">) => (
-	<Body drafts={useDrafts(roles)} onClose={undefined} roles={roles} />
+	<RolesPanel drafts={useDrafts(roles)} onClose={undefined} roles={roles} />
 );
 
-function Body({
+/** They themselves, in whatever they stand. */
+export function RolesPanel({
 	roles,
 	start,
 	having = NOBODY,

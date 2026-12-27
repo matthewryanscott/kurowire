@@ -16,8 +16,8 @@ What operators may do by themselves is set by the person, and everything can be 
 
 ## How to get to it (user POV)
 
-- The gear at the top right, dock ⋯ "Grid settings", "Guardrails" on the start page. Who may only look has none of them.
-- `freeze` in ⌘K, Grid settings; "Frozen · Unfreeze" at the top.
+- The gear at the top right, dock ⋯ "Settings…", "Guardrails" on the start page. Who may only look has the gear, and can't press the switches.
+- `freeze` in ⌘K, Settings; "Frozen · Unfreeze" at the top.
 - "2 running" at the top right while somebody works: a card with Freeze and the kill switch, which says by name what ends.
 - `freeze` has no key.
 
@@ -42,7 +42,7 @@ Preconditions:
 - **Global notes.** Run `verify prove "is read by an agent, which changes it only once a person lets those of its grid do that"`. Run `verify prove "is as closed to a subagent, and to a session on no grid whatever a grid allows"`. Run `verify prove "is looked at and not touched where it is a board or a widget"`. Run `verify prove "is asked about by its id whatever an agent does to it, and nothing else is"`. Run `verify prove "is the person's to change while it is global, unless they let the grid's agents do it"`. The document's own text, and what the agent was told.
 - **An hour.** Run `verify prove "no more messages than were set go out in an hour"`. The rest is refused.
 - **Told.** Run `verify prove "tell an operator what it may do by itself, and what is the person's"`. The briefing says what holds.
-- **One's own words.** Run `verify prove "read what a person says to all of them after Kurowire's own text, and none of them can change it"`. Run `verify prove "shows what agents are told behind a row of its settings, Kurowire's to read and one's own to write"`. Run `verify prove "reads what is said to every agent, and can't write it, nor once one may no longer"`. The agent's conversation has them in a piece of their own.
+- **One's own words.** Run `verify prove "read what a person says to all of them after Kurowire's own text, and none of them can change it"`. The field is in [the settings](./settings.md). Run `verify prove "reads what is said to every agent, and can't write it, nor once one may no longer"`. The agent's conversation has them in a piece of their own.
 - **Older grids.** Run `verify prove "stand open where a grid from before had none, what a person had set kept"`. Nobody finds their grid locked.
 
 ## Gotchas

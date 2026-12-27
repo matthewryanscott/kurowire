@@ -186,7 +186,11 @@ export function Welcome({
 					Spawn a single agent…
 				</button>
 				{offered.length > STARTERS ? (
-					<button className={shared.textButton} onClick={() => acts.open({ kind: "protocols" })} type="button">
+					<button
+						className={shared.textButton}
+						onClick={() => acts.open({ kind: "settings", at: "protocols" })}
+						type="button"
+					>
 						All {offered.length} protocols…
 					</button>
 				) : null}

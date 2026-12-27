@@ -1,82 +1,46 @@
-// The grid's settings: how far its agents may go by themselves, what they are told, and how this person sees it.
+// What holds on this grid: how far its agents may go by themselves, and the way to delete it.
 
-import { Button, Input, Modal } from "@earendil-works/elanor-react";
+import { Button, Input } from "@earendil-works/elanor-react";
 import { useState } from "react";
-import { useAllCollapsed } from "../collapsed.ts";
 import { useDeleteGrid } from "../deleting.ts";
+import { DeleteGrid } from "../dialogs/delete.tsx";
+import styles from "../dialogs/dialogs.module.css";
+import { Refusal, Toggle, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
-import { setNeon, useNeon } from "../look.ts";
 import type { Settings } from "../shapes.ts";
-import styles from "./dialogs.module.css";
-import { Frame, Refusal, Toggle, useCalls } from "./frame.tsx";
-import { ToldRow } from "./told.tsx";
 
-export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
-	const { data, acts, mayEdit } = useKurowire();
-	const { error, run } = useCalls(onClose);
-	/** What the person wrote to every agent and didn't save yet. */
-	const [written, setDraft] = useState<string>();
-	const draft = mayEdit ? written : undefined;
-	const collapsed = useAllCollapsed();
-	const neon = useNeon();
+export function GridSection() {
+	const { data } = useKurowire();
+	const { error, run } = useCalls();
+	const [isDeleting, setDeleting] = useState(false);
 	const mayDelete = useDeleteGrid() !== undefined;
-	const set = (change: Partial<Settings>) => void run((edit, ctx) => edit.setSettings(change, ctx), { stay: true });
 	return (
-		<Frame name="settings" onClose={onClose} title="Grid settings">
-			<div className={styles.form}>
-				{mayEdit ? <Guardrails onChange={set} settings={data.settings} /> : null}
-				<ToldRow draft={draft} error={error} onDraft={setDraft} run={run} />
+		<div>
+			<Guardrails
+				onChange={(change) => void run((edit, ctx) => edit.setSettings(change, ctx), { stay: true })}
+				settings={data.settings}
+			/>
+			<Refusal error={error} />
+			{mayDelete ? (
 				<section className={styles.settings}>
-					<h3>Only for you, on this device</h3>
-					<Toggle
-						checked={neon}
-						hint="A dark grid with uplinks that glow."
-						label="Neon theme"
-						name="neon"
-						onChange={setNeon}
-					/>
-					<Toggle
-						checked={collapsed}
-						hint="Cards say how their agents do instead of showing the conversation. Any card still opens by itself (C)."
-						label="Collapse every agent"
-						name="collapsed"
-						onChange={acts.collapseAll}
-					/>
+					<h3>The grid itself</h3>
+					<Button
+						data-kurowire-delete-grid=""
+						hierarchy="secondary"
+						onClick={() => setDeleting(true)}
+						semantic="negative"
+					>
+						Delete this grid…
+					</Button>
 				</section>
-				{mayDelete ? (
-					<section className={styles.settings}>
-						<h3>The grid itself</h3>
-						<Button
-							data-kurowire-delete-grid=""
-							hierarchy="secondary"
-							onClick={() => acts.open({ kind: "deleteGrid" })}
-							semantic="negative"
-						>
-							Delete this grid…
-						</Button>
-					</section>
-				) : null}
-				<div className={styles.foot}>
-					<Refusal error={error} />
-					<Modal.Actions>
-						<Button
-							hierarchy="primary"
-							onClick={() =>
-								draft === undefined
-									? onClose()
-									: void run((edit, ctx) => edit.setOwnWords({ text: draft.trim() }, ctx))
-							}
-						>
-							{draft === undefined ? "Done" : "Save and close"}
-						</Button>
-					</Modal.Actions>
-				</div>
-			</div>
-		</Frame>
+			) : null}
+			{isDeleting ? <DeleteGrid onClose={() => setDeleting(false)} /> : null}
+		</div>
 	);
 }
 
+/** Who may only look sees how each is set, and can't press it. */
 function Guardrails({
 	settings,
 	onChange,
@@ -84,6 +48,7 @@ function Guardrails({
 	readonly settings: Settings;
 	readonly onChange: (change: Partial<Settings>) => void;
 }) {
+	const { mayEdit } = useKurowire();
 	return (
 		<section className={styles.settings}>
 			<h3>Guardrails</h3>
@@ -91,6 +56,7 @@ function Guardrails({
 				What agents may do without asking you. You can step into any of them at any time, whatever is set here.
 			</p>
 			<Toggle
+				disabled={!mayEdit}
 				checked={settings.operatorsSpawn}
 				hint="They can add agents to the grid without you. Off: they can ask you to."
 				label="Operators may spawn agents"
@@ -98,6 +64,7 @@ function Guardrails({
 				onChange={(operatorsSpawn) => onChange({ operatorsSpawn })}
 			/>
 			<Limit
+				disabled={!mayEdit}
 				hint="Operators add no more once there are so many. You still can."
 				label="Most agents on the grid"
 				name="agents"
@@ -105,6 +72,7 @@ function Guardrails({
 				value={settings.maxAgents}
 			/>
 			<Toggle
+				disabled={!mayEdit}
 				checked={settings.operatorsMerge}
 				hint="They can merge a sector whose work is committed, without conflicts, into the project's branch. Off: only you can."
 				label="Operators may merge sectors"
@@ -112,6 +80,7 @@ function Guardrails({
 				onChange={(operatorsMerge) => onChange({ operatorsMerge })}
 			/>
 			<Toggle
+				disabled={!mayEdit}
 				checked={settings.agentsPush}
 				hint="They can push branches and open pull requests, with your git sign-in. Off: they are told to leave that to you."
 				label="Agents may push"
@@ -119,6 +88,7 @@ function Guardrails({
 				onChange={(agentsPush) => onChange({ agentsPush })}
 			/>
 			<Toggle
+				disabled={!mayEdit}
 				checked={settings.agentsEditGlobals}
 				hint="They can change what agents in every project read. Off: they read it, and only you edit it."
 				label="Agents may edit global notes"
@@ -126,6 +96,7 @@ function Guardrails({
 				onChange={(agentsEditGlobals) => onChange({ agentsEditGlobals })}
 			/>
 			<Limit
+				disabled={!mayEdit}
 				hint="Messages and tasks between agents. A stop for those that keep each other busy."
 				label="Most messages an hour"
 				name="hourly"
@@ -133,6 +104,7 @@ function Guardrails({
 				value={settings.hourly}
 			/>
 			<Toggle
+				disabled={!mayEdit}
 				checked={settings.frozen}
 				hint="Holds messages, tasks and daemons. You can still write to every agent."
 				label="Frozen"
@@ -152,12 +124,14 @@ function Limit({
 	hint,
 	name,
 	value,
+	disabled,
 	onChange,
 }: {
 	readonly label: string;
 	readonly hint: string;
 	readonly name: string;
 	readonly value: number;
+	readonly disabled: boolean;
 	readonly onChange: (value: number) => void;
 }) {
 	const [text, setText] = useState(shown(value));
@@ -179,6 +153,7 @@ function Limit({
 			</span>
 			<Input
 				className={styles.limit}
+				disabled={disabled}
 				inputMode="numeric"
 				onBlur={onBlur}
 				onValueChange={setText}

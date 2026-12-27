@@ -15,7 +15,7 @@ The grid is calm by default and neon when asked, in light and dark. Every agent 
 
 ## How to get to it (user POV)
 
-- `neon` (Shift+N), the dock's ⋯, Grid settings. Who may only look has the key alone. It is this browser's own.
+- `neon` (Shift+N), the dock's ⋯, Settings, "Look". Who may only look has the key alone. It is this browser's own.
 - Pi's own appearance for light and dark.
 - A project shared with somebody as a viewer.
 - Kuro is on every card, in a cell's rows, in `find` (`/`) and on an empty grid.
