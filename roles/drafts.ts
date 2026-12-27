@@ -2,7 +2,7 @@
 // saved or thrown away on purpose: it is kept in this tab for the place it is of, as nothing asks before one leaves a page.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { keyOf } from "../kept.ts";
+import { keyOf } from "../kept-key.ts";
 import { Signal } from "../stores/signal.ts";
 import { newKey } from "../words.ts";
 import type { RolesHeld } from "./held.ts";

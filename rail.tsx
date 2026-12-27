@@ -4,7 +4,7 @@
 import { Button, IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { keyOf } from "./kept.ts";
+import { keyOf } from "./kept-key.ts";
 import { useKurowire } from "./kurowire.ts";
 import { Keys } from "./menus.tsx";
 import styles from "./rail/rail.module.css";

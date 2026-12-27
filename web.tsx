@@ -1,5 +1,8 @@
 // Kurowire on the page: the grid's view, its commands, the library, a grid recommended in a project, and the grids as
 // folders in the sidebar.
+// What a former version kept is under its present name before anything reads it.
+import "./kept.ts";
+
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { command, LanIcon, MenuBookIcon, pageHold, Recommended, thingPage } from "@earendil-works/pi-roam/v1/web";
@@ -9,6 +12,7 @@ import { GridKind, GridView, LibraryKind, LibraryView } from "./contract.ts";
 import { PutOnAsked } from "./dialogs/put-on.tsx";
 import { GRID_READ, GridScreen } from "./grid-view.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
+import { NeonHold } from "./look.ts";
 import { messages } from "./messages.ts";
 import { RAIL_ACTIONS, RAIL_ROWS, RAIL_SECTIONS } from "./sidebar.tsx";
 
@@ -44,6 +48,7 @@ export default defineFacet((_host, self) => {
 	for (const each of Object.values(COMMANDS)) {
 		command(self, each);
 	}
+	pageHold(self, NeonHold);
 	pageHold(self, PutOnAsked);
 	self.contribute(Recommended, [{ place: Project, kinds: [GridKind] }]);
 	self.contribute(CodingRailRows, RAIL_ROWS);

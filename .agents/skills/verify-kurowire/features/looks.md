@@ -9,13 +9,15 @@ The grid is calm by default and neon when asked, in light and dark. Every agent 
 - `ring` the ring beside "Running" turns around its middle.
 - `maker` whose model an agent runs on, by a mark beside its name.
 - `theme-neon` on, off, kept.
+- `theme-neon-all` in all of Pi: its sidebar, inbox, settings and sessions.
 - `theme-roles` operators told apart by a tag and a tint.
 - `viewer` sees, moves about, collapses for itself.
 - `grids` two grids at once.
 
 ## How to get to it (user POV)
 
-- `neon` (Shift+N), the dock's ⋯, Settings, "Look". Who may only look has the key alone. It is this browser's own.
+- `neon` (Shift+N), the dock's ⋯, Settings, "Look". It is this browser's own.
+- "Neon for all of Pi" in Settings, "Look", once neon is on.
 - Pi's own appearance for light and dark.
 - A project shared with somebody as a viewer.
 - Kuro is on every card, in a cell's rows, in `find` (`/`) and on an empty grid.
@@ -31,6 +33,7 @@ Preconditions:
 - **The ring.** Run `verify prove "has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble"`. Its size has no fraction: WebKit turns another around a point beside its middle.
 - **Whose model.** Run `verify prove "has the mark of who makes its model beside the name, near and far, and none where nobody knows"`. Run `verify prove "know who makes a model by its id, whatever it comes through"`. The mark is there from afar and in a cell.
 - **Neon.** Run `verify prove "wears the neon theme when asked, and takes it off"`. The page's colours change, and back.
+- **Neon in all of Pi.** Run `verify prove "needs neon, says so, and then has the sidebar and all else wear it"`. Run `verify prove "is there from a page's first frame, on one without a grid too, a session on softer ground"`. Run `verify prove "leaves nothing on the page once it is off, and Pi's own light or dark as Pi has it"`. The page's root has the colours, and none of it once it is off.
 - **What this browser kept.** Run `verify prove "keeps what this browser remembered under the plugin's former name"`. The theme is as it was before 0.11.
 - **Roles.** Run `verify prove "says its role in a tag beside its name, open and collapsed"`. Run `verify prove "tints the field one writes in as its card, and its icon in the sidebar too"`. The same tint in each place.
 - **Viewer.** Run `verify prove "sees the grid, and is offered nothing that would change it"`. Run `verify prove "collapses a card for itself alone"`. Run `verify prove "moves about, and opens an agent large"`. Run `verify prove "folds the same"`. No control that would be refused.
@@ -38,5 +41,6 @@ Preconditions:
 
 ## Gotchas
 
+- The colours are in `neon.module.css` alone. The page keeps its rules in this browser, and a script in the next page's head (`look-head.ts`) puts them on before the first frame: right after an update that is for a moment the look of the version before.
 - Colours can't be asserted for taste: open the pictures in the proof, in light, dark and neon, and look.
 - The tests run in Chromium. Pi's Mac app is WebKit: `verify webkit` does the main things there.

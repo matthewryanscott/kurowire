@@ -11,7 +11,7 @@ import {
 	viewOf,
 	zoomedTo,
 } from "../geometry.ts";
-import { keyOf } from "../kept.ts";
+import { keyOf } from "../kept-key.ts";
 import { foundAgain, type Left, leftAt } from "./framing.ts";
 import { Signal } from "./signal.ts";
 

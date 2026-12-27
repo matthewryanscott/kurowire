@@ -92,7 +92,7 @@ The gear at the top right, or **⋯ → Settings…**, opens all of them in one 
 | **Roles** | [Every role](#roles), to make, edit, copy, move and delete | This project, or every project. Each role says which |
 | **Protocols** | The saved crews, to put on the grid or to delete | Every project |
 | **System prompt** | Kurowire's text to read, and yours to write | Every agent on this grid |
-| **Look** | The neon theme, and every agent collapsed | Only you, on this device |
+| **Look** | The neon theme, on the grid or in all of Pi, and every agent collapsed | Only you, on this device |
 
 What you wrote and didn't save is still there when you come back from another section, and closing the window asks before it is
 lost. Who may only look at the grid can read all of it and change only the look.
@@ -341,7 +341,11 @@ Pi, and opens its session there.
 ## The neon theme
 
 Off by default: the grid follows Pi's own light or dark theme. **⇧N**, or **⋯ → Neon theme on**, gives it a dark grid
-with uplinks that glow. It is yours alone, on this device, and covers the grid and its dialogs, not the rest of Pi.
+with uplinks that glow. It is yours alone, on this device, and covers the grid and its dialogs.
+
+**Settings → Look → Neon for all of Pi** has the rest of Pi wear it too: the sidebar, the inbox, Pi's own settings, sessions and
+notes on pages of their own. It is off from the start and goes on and off with the neon theme. While it is on, Pi is dark whatever
+its own setting says, and has that back afterwards. The bar of Pi's Mac app keeps its colour.
 
 ## Sectors and git worktrees
 

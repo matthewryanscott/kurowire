@@ -1,8 +1,9 @@
 /* The neon theme: a dark grid, sharp edges, uplinks that glow while work goes over them. It names Elanor's tokens anew,
    so what the grid hosts (conversations, composers, notes) wears it too; each part's own stylesheet ends with the rest,
-   under the same attribute. Tokens made from others are named each: they were worked out at the page's root already. */
+   under the same attribute. Where a person wants it in all of Pi, the page's root has them, and so every page. Tokens made from others are named each: they were worked out at the page's root already. */
 
-:root[data-kurowire-neon] [data-kurowire-look] {
+:root[data-kurowire-neon] [data-kurowire-look],
+:root[data-kurowire-neon][data-kurowire-neon-all] {
 	color-scheme: dark;
 
 	--semantic-color-background-canvas: #0e141d;
@@ -123,8 +124,9 @@
 	--semantic-shadow-popup: 0 0 0 1px rgb(53 220 255 / 22%), 0 12px 40px rgb(0 0 0 / 70%);
 }
 
-/* One opened large is read for long: softer letters, on a lighter ground. */
-:root[data-kurowire-neon] [data-kurowire-look] [data-kurowire-large] {
+/* One opened large is read for long: softer letters, on a lighter ground. So is a session on a page of its own. */
+:root[data-kurowire-neon] [data-kurowire-look] [data-kurowire-large],
+:root[data-kurowire-neon][data-kurowire-neon-all] [data-coding-session] {
 	--semantic-color-background-canvas: #121923;
 	--semantic-color-background-surface: #18212e;
 	--semantic-color-text-primary: #bccad7;
@@ -138,4 +140,8 @@
 	--paper: var(--semantic-color-background-surface);
 	--quiet: var(--semantic-color-text-secondary);
 	color: var(--semantic-color-text-primary);
+}
+/* It shows what is behind it, which is darker than what it lays over its own edges. */
+:root[data-kurowire-neon][data-kurowire-neon-all] [data-coding-session] {
+	background: var(--semantic-color-background-canvas);
 }

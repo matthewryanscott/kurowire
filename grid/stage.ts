@@ -3,7 +3,7 @@
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { UNIT } from "../geometry.ts";
-import { keyOf } from "../kept.ts";
+import { keyOf } from "../kept-key.ts";
 import { useCamera } from "../stores/camera.ts";
 import { sure } from "../sure.ts";
 import { NONE, type Scene } from "./scene.ts";

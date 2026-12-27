@@ -4,7 +4,7 @@
 // its agents as rows, and beside them the conversation of the one opened: `reads`.
 
 import { useSyncExternalStore } from "react";
-import { keyOf } from "./kept.ts";
+import { keyOf } from "./kept-key.ts";
 
 /** What is collapsed now. Another one after each change, so whatever is worked out from it is worked out again. */
 export interface Collapses {

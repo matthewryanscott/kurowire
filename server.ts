@@ -3,11 +3,13 @@
 // is an operator.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { PageHeadScripts } from "@earendil-works/pi-roam/v1/server";
 import { serveDefaultStore } from "./default-store.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
+import { NEON_HEAD_SCRIPT } from "./look-head.ts";
 import { serveOwnWords } from "./own-words.ts";
 import { serveRoleStore } from "./role-store.ts";
 import { serveEyes } from "./server/eyes.ts";
@@ -19,7 +21,8 @@ import { serveSettling } from "./server/settling.ts";
 import { serveWhereabouts } from "./server/whereabouts.ts";
 import { serveStore } from "./store.ts";
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	self.contribute(PageHeadScripts, { source: NEON_HEAD_SCRIPT, when: "always" });
 	serveStore(host);
 	serveDismissed(host);
 	serveGuests(host);

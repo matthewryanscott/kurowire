@@ -5,7 +5,7 @@
 import type { ThingId } from "@earendil-works/pi-roam/v1";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
-import { keyOf } from "./kept.ts";
+import { keyOf } from "./kept-key.ts";
 import { sorted } from "./lists.ts";
 import type { Agent, Cell, Sector } from "./shapes.ts";
 

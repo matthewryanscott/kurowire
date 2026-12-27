@@ -1,7 +1,7 @@
 // How every agent does.
 
 import { useCallback, useSyncExternalStore } from "react";
-import { keyOf } from "../kept.ts";
+import { keyOf } from "../kept-key.ts";
 import { Signal } from "./signal.ts";
 
 /** How an agent stands: as its session does, and whether its answer was seen. */

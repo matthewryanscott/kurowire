@@ -2,16 +2,13 @@
 // name. Before 0.11 that name was `ghost.kurowire`: what was kept under it moves over the first time this is read. Where
 // the view was goes with the grid it was of, which has another id now.
 
+import { keyOf } from "./kept-key.ts";
 import { sure } from "./sure.ts";
 
-const NAME = "pasevin.kurowire.";
 const FORMER = "ghost.kurowire.";
 
 /** What was kept of a grid by its id. */
 const OF_A_GRID = /^(?:camera|sector|folders)(?:\.|$)/u;
-
-/** The key `what` is kept under. */
-export const keyOf = (what: string): string => NAME + what;
 
 try {
 	for (const key of Object.keys(localStorage)) {

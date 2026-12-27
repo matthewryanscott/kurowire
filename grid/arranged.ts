@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { putBackTo } from "../board/arranging.ts";
 import { cellBox } from "../board/spots.ts";
-import { keyOf } from "../kept.ts";
+import { keyOf } from "../kept-key.ts";
 import type { Data } from "../kurowire.ts";
 import type { Arranged } from "../shapes.ts";
 import type { Step } from "../stores/undo.ts";
