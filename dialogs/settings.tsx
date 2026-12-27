@@ -1,4 +1,4 @@
-// The grid's settings: how far its agents may go by themselves, and how this person sees it.
+// The grid's settings: how far its agents may go by themselves, what they are told, and how this person sees it.
 
 import { Button, Input, Modal } from "@earendil-works/elanor-react";
 import { useState } from "react";
@@ -10,10 +10,14 @@ import { setNeon, useNeon } from "../look.ts";
 import type { Settings } from "../shapes.ts";
 import styles from "./dialogs.module.css";
 import { Frame, Refusal, Toggle, useCalls } from "./frame.tsx";
+import { ToldRow } from "./told.tsx";
 
 export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 	const { data, acts, mayEdit } = useKurowire();
 	const { error, run } = useCalls(onClose);
+	/** What the person wrote to every agent and didn't save yet. */
+	const [written, setDraft] = useState<string>();
+	const draft = mayEdit ? written : undefined;
 	const collapsed = useAllCollapsed();
 	const neon = useNeon();
 	const mayDelete = useDeleteGrid() !== undefined;
@@ -22,6 +26,7 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 		<Frame name="settings" onClose={onClose} title="Grid settings">
 			<div className={styles.form}>
 				{mayEdit ? <Guardrails onChange={set} settings={data.settings} /> : null}
+				<ToldRow draft={draft} error={error} onDraft={setDraft} run={run} />
 				<section className={styles.settings}>
 					<h3>Only for you, on this device</h3>
 					<Toggle
@@ -52,12 +57,21 @@ export function SettingsDialog({ onClose }: { readonly onClose: () => void }) {
 						</Button>
 					</section>
 				) : null}
-				<Refusal error={error} />
-				<Modal.Actions>
-					<Button hierarchy="primary" onClick={onClose}>
-						Done
-					</Button>
-				</Modal.Actions>
+				<div className={styles.foot}>
+					<Refusal error={error} />
+					<Modal.Actions>
+						<Button
+							hierarchy="primary"
+							onClick={() =>
+								draft === undefined
+									? onClose()
+									: void run((edit, ctx) => edit.setOwnWords({ text: draft.trim() }, ctx))
+							}
+						>
+							{draft === undefined ? "Done" : "Save and close"}
+						</Button>
+					</Modal.Actions>
+				</div>
 			</div>
 		</Frame>
 	);

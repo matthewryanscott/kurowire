@@ -13,6 +13,7 @@ import { callOffGiven, checkEnds, stopAll } from "../ops/ending.ts";
 import { foldersAfter } from "../ops/settling.ts";
 import type { Actor } from "../ops/site.ts";
 import { endedByStop } from "../ops/turns.ts";
+import { OwnWordsStore } from "../own-words.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
 import { edit } from "../store.ts";
@@ -95,6 +96,11 @@ export const agentCalls = ({ grid, caller, roleNamed, asked, changed, onGrid }: 
 			changed(ctx, (board) => placed(board, new Map(boxes.map(({ id, ...to }) => [id, to])))),
 		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, a, b, by)),
 		unlink: ({ a, b }, ctx) => changed(ctx, (board, by) => withoutLink(board, a, b, by)),
+		setOwnWords: ({ text }, ctx) =>
+			asked(ctx, async ({ root }) => {
+				await (await root.get(OwnWordsStore, {})).write({ grid, text: text.trim() }, root);
+				return null;
+			}),
 		setSettings: (change, ctx) => changed(ctx, (board) => ({ ...board, settings: { ...board.settings, ...change } })),
 		rename: ({ names }, ctx) =>
 			onGrid(ctx, async ({ place, root }, board) => {

@@ -849,7 +849,7 @@ describe("what comes with it", () => {
 		const on = board(agent("Boss", { operator: true, role: "Operator", brief: "" }), agent("Ann", { role: "Poet" }));
 		const boss = briefing(sure(deskOf(on, id("Boss"))), "grid");
 		assert.match(boss, /That is an ability, not a job/u);
-		assert.doesNotMatch(boss, /Your brief/u);
+		assert.doesNotMatch(boss, /Your role:/u);
 		// Nobody is told how to work: that is a role's, a brief's and the person's.
 		for (const name of ["Boss", "Ann"]) {
 			assert.match(
@@ -957,7 +957,7 @@ describe("a sector's report, as agents are told of it", () => {
 		const desk = sure(deskOf(on, id("Boss")));
 		assert.equal(sure(desk.sectors[0]).report, "Sill last said review: 2 things to fix");
 		// It is looked up: told, each one would have all sectors sent again.
-		assert.match(briefing(desk, "grid"), /what each last reported is in scripts \(roster\):\n- Core$/u);
+		assert.match(briefing(desk, "grid"), /what each last reported is in scripts \(roster\):\n- Core\n/u);
 	});
 });
 
@@ -981,6 +981,8 @@ describe("what an agent is told", () => {
 		assert.deepEqual(renewed({ ...on, agents: [...on.agents, agent("Bob")] }), ["kurowire_agents"]);
 		assert.deepEqual(renewed(withLink(on, id("Boss"), id("Ann"), "person"), "Ann"), ["kurowire_agents"]);
 		assert.deepEqual(renewed({ ...on, pins: [] }), ["kurowire_notes"]);
+		const other = on.agents.map((each) => (each.name === "Ann" ? { ...each, brief: "Only the tests" } : each));
+		assert.deepEqual(renewed({ ...on, agents: other }, "Ann"), ["kurowire_role"]);
 		const side = { ...sure(core), id: "side", name: "Side" };
 		assert.deepEqual(renewed({ ...on, sectors: [...on.sectors, side] }), ["kurowire_place", "kurowire_sectors"]);
 		const set = (change: Partial<Board["settings"]>) => ({ ...on, settings: { ...on.settings, ...change } });

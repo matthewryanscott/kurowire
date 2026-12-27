@@ -161,6 +161,7 @@ export type Part =
 	| "daemons"
 	| "globals"
 	| "links"
+	| "ownWords"
 	| "pins"
 	| "sectors"
 	| "settings"

@@ -5,6 +5,7 @@ import { Gives } from "@earendil-works/pi-roam/v1/server";
 import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
 import { GuestStore } from "../guests.ts";
+import { OwnWordsStore } from "../own-words.ts";
 import { counting } from "../roles/here.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
@@ -29,6 +30,7 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 	const store = self.get(KurowireStore, {});
 	const row = self.liveQuery(store.boards.one, { grid }, { first: 1 });
 	const globals = self.liveQuery(store.globals.all, {}, { first: GLOBALS_MAX });
+	const texts = self.liveQuery(self.get(OwnWordsStore, {}).texts.of, { grid }, { first: 1 });
 	/** What Pi lets the caller open here, with what each is called: a note's name is its document's. */
 	const known = self.get(Gives, { workspace, callerKey: callerKeyOf(caller) }).answers;
 	const things = (rows: readonly { readonly thing: ThingId }[]) => rows.map(({ thing }) => thing);
@@ -47,6 +49,7 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		daemons: () => of((board) => board.daemons, []),
 		arranged: () => of((board) => board.arranged, []),
 		asked: () => self.get(Eyes, { grid }).asked,
+		ownWords: () => self.derive([texts], ([{ rows }]) => rows[0]?.text ?? ""),
 		settings: () => of((board) => board.settings, OPEN_SETTINGS),
 		tasks: () => {
 			const rows = self.liveQuery(store.tasks.of, { grid }, { first: TASKS_SHOWN });
@@ -69,13 +72,16 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 			const roles = self.derive([rolesLive({ self, caller, workspace })], ([{ roles: there }]) =>
 				counting(there).map(({ name, at }) => ({ name, at })),
 			);
-			return self.derive([row, globals, known, roles], ([{ rows }, { rows: all }, answers, named]) => {
-				if (rows[0] === undefined || caller.kind !== "agent") {
-					return null;
-				}
-				const desk = deskOf(rows[0].board, caller.session, things(all), answers);
-				return desk?.me.operator === true ? { ...desk, roles: named } : desk;
-			});
+			return self.derive(
+				[row, globals, known, roles, texts],
+				([{ rows }, { rows: all }, answers, named, { rows: said }]) => {
+					if (rows[0] === undefined || caller.kind !== "agent") {
+						return null;
+					}
+					const desk = deskOf(rows[0].board, caller.session, things(all), answers);
+					return desk && { ...desk, roles: desk.me.operator === true ? named : [], ownWords: said[0]?.text ?? "" };
+				},
+			);
 		},
 	} satisfies Partial<Members>;
 }

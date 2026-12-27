@@ -67,6 +67,11 @@ Agents can take work as far as a merged branch or a pull request. What they may 
 | Agents may edit global notes | Off: they read them, and only you edit them |
 | Most messages an hour between agents | No limit |
 
+**What agents are told…**, further down there, is their system prompt. Every agent on the grid reads three texts, in this order: Kurowire's own, which you
+can read and nobody can change; its role; and yours, a text you write for all agents on this grid. They read yours from
+their next step. It is a request like any other of yours: tools, limits and guardrails stay as they are. Empty it to take
+it back. Protocols don't carry it, and no agent can change it.
+
 An operator stops an agent only if it spawned it, or if nobody else waits for what it is on: work the operator gave, however
 far that was passed on. It never stops one at something you asked it for. That is yours until it is answered: while the agent
 works on it, while a subagent does or another agent it passed it on to, and once their answer is back. A stop ends that one
@@ -352,7 +357,8 @@ whom, a sector on which files they work.
 ## For agents
 
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
-left to its role and you. That comes in pieces, and only one that changed is sent again. What each sector last
+left to its role and you, also by what you write for all of them in the settings. That comes in pieces, and only one that
+changed is sent again. What each sector last
 reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:

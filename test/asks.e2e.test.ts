@@ -851,6 +851,7 @@ describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 	it("says of a grid that is deleted that runs go on, and that nobody is told", async () => {
 		await h.click("[data-kurowire-more]");
 		await h.choose("Grid settings");
+		await h.reach("[data-kurowire-delete-grid]");
 		await h.click("[data-kurowire-delete-grid]");
 		await h.says(dialog("delete"), "Bob and Cy are at work and go on, in their own sessions");
 		await h.says(dialog("delete"), "4 open tasks on it end with it. Whoever waits for an answer isn't told");

@@ -92,17 +92,24 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 		cells: cellsFor(board, me),
 		// Put there where they are known (`server/state.ts`).
 		roles: [],
+		// Put there where it is known (`server/state.ts`).
+		ownWords: "",
 		may: {
-			spawn: board.settings.operatorsSpawn,
-			merge: board.settings.operatorsMerge,
-			push: board.settings.agentsPush,
-			globals: board.settings.agentsEditGlobals,
+			...mayOf(board.settings),
 			atMost: board.settings.maxAgents,
 			agents: board.agents.length,
 		},
 		frozen: board.settings.frozen,
 	};
 }
+
+/** What a person lets agents do by themselves. */
+export const mayOf = (settings: Board["settings"]): Pick<Desk["may"], "spawn" | "merge" | "push" | "globals"> => ({
+	spawn: settings.operatorsSpawn,
+	merge: settings.operatorsMerge,
+	push: settings.agentsPush,
+	globals: settings.agentsEditGlobals,
+});
 
 /** The notes `me` sees on this grid, and the global ones that aren't on it. */
 function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: Known | undefined): Desk["notes"] {

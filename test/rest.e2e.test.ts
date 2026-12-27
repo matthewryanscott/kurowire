@@ -124,6 +124,51 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-unfreeze]");
 			await w.settled("settings", ({ frozen }) => !frozen);
 		});
+		it("shows what agents are told behind a row of its settings, Kurowire's to read and one's own to write", async () => {
+			const [row, own, told] = ["[data-kurowire-told]", "[data-kurowire-own-words]", dialog("told")];
+			await h.click("[data-kurowire-more]");
+			await h.choose("Grid settings");
+			await h.says(row, "Their system prompt");
+			await h.says(row, "Nothing of yours yet");
+			await h.click(row);
+			await h.says(told, "The system prompt of every agent on this grid");
+			await h.click("[data-kurowire-text] summary");
+			await h.says("[data-kurowire-text]", "Only operators");
+			await h.says("[data-kurowire-text]", "You are an operator");
+			assert.equal(await h.count("[data-kurowire-text] :is(textarea, input, [contenteditable])"), 0);
+			await h.click("[data-kurowire-text] summary");
+			await h.click(own);
+			await h.write("Answer in German.");
+			await h.click("[data-kurowire-save-words]");
+			await w.settled("ownWords", (words) => words === "Answer in German.");
+			await h.click("[data-kurowire-undo-words]");
+			await w.settled("ownWords", (words) => words === "");
+			// Escape leads back to the settings, with what isn't saved yet.
+			await h.click(own);
+			await h.write("Run the tests.");
+			await h.key("Escape");
+			await h.gone(told);
+			await h.says(row, "Not saved yet");
+			await h.click(row);
+			assert.equal(await h.js(`document.querySelector("${own}").value`), "Run the tests.");
+			await h.click(text(`${told} button`, "Back"));
+			await h.gone(told);
+			await h.click(text(`${dialog("settings")} button`, "Save and close"));
+			await w.settled("ownWords", (words) => words === "Run the tests.");
+			await h.gone(dialog("settings"));
+			// The guardrails stand first, and the row says that there is something of one's own.
+			await h.click(text("[data-kurowire-welcome] button", "Guardrails"));
+			await h.says(row, "With your text");
+			assert.match(await h.words(dialog("settings")), /^Grid settings\s*Guardrails/u);
+			await h.key("Escape");
+			await h.gone(dialog("settings"));
+			// It is nowhere but there.
+			await h.click(text("[data-kurowire-welcome] button", "Spawn a single agent"));
+			await h.there(dialog("agent"));
+			assert.doesNotMatch(await h.words(dialog("agent")), /Run the tests|Kurowire's text/u);
+			await h.key("Escape");
+			await h.gone(dialog("agent"));
+		});
 		it("says that a daemon needs an agent first", async () => {
 			await h.click("[data-kurowire-more]");
 			await h.choose("Daemons");

@@ -56,6 +56,7 @@ Every way the page changes something, and whether it asks first. What agents do 
 | --- | --- | --- | --- |
 | Freeze, unfreeze | The card at the top, ⌘K | `grid/acts.ts edit.setSettings` | Nothing is lost; the top says it is frozen, with the way back |
 | Guardrails | Grid settings | `dialogs/settings.tsx edit.setSettings` | Each says what it lets agents do, and is a switch |
+| What one says to every agent | Grid settings, "What agents are told" | `dialogs/told.tsx edit.setOwnWords` `dialogs/settings.tsx edit.setOwnWords` | Only once one presses Save, with Undo beside it |
 | Switch a daemon on or off, start one | Daemons | `dialogs/daemons.tsx edit.putDaemon` ×2 | A switch; a new one is filled in first |
 | Run a daemon now | Daemons | `dialogs/daemons.tsx edit.runDaemon` | It is what it says: one prompt, as if one wrote it |
 | Put a deleted role back | Roles, "Deleted lately" | `roles/held.ts edit.putBackRole` | It only adds; it is deleted again |
