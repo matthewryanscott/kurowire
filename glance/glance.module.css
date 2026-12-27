@@ -284,6 +284,34 @@ button.asks {
 	}
 }
 
+/* ---- What it does this minute, and what runs on behind it ---- */
+
+.step {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.5em;
+	min-inline-size: 0;
+	margin: 0;
+	color: var(--quiet);
+	font-size: 0.93em;
+	line-height: 1.42;
+	white-space: nowrap;
+}
+.goes {
+	overflow: hidden;
+	min-inline-size: 0;
+	text-overflow: ellipsis;
+}
+.stepTime {
+	flex: none;
+	color: var(--warn);
+	font-variant-numeric: tabular-nums;
+}
+.stepTime:has(> :empty) {
+	display: none;
+}
+
 /* ---- The foot ---- */
 
 .foot {
@@ -469,7 +497,7 @@ button.asks {
 	.farIn .pill {
 		margin: 0;
 	}
-	.farIn :is(.under, .job, .foot) {
+	.farIn :is(.under, .job, .step, .foot) {
 		display: none;
 	}
 	.farIn .name {

@@ -26,21 +26,30 @@ function onTick(write: () => void): () => void {
 	};
 }
 
-/** How long something goes on that began at `since`. Nothing for 0. */
-export function Since({ since, className }: { readonly since: number; readonly className?: string | undefined }) {
+/** How long something goes on that began at `since`. Nothing for 0, nor before it has gone on for `after`. */
+export function Since({
+	since,
+	className,
+	after = 0,
+}: {
+	readonly since: number;
+	readonly className?: string | undefined;
+	readonly after?: number;
+}) {
 	const element = useRef<HTMLSpanElement>(null);
 	useLayoutEffect(() => {
 		if (since === 0) {
 			return;
 		}
 		const write = () => {
-			const words = lasted(Date.now() - since);
+			const ms = Date.now() - since;
+			const words = ms < after ? "" : lasted(ms);
 			if (element.current !== null && element.current.textContent !== words) {
 				element.current.textContent = words;
 			}
 		};
 		write();
 		return onTick(write);
-	}, [since]);
+	}, [since, after]);
 	return since === 0 ? null : <span className={className} ref={element} />;
 }

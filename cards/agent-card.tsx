@@ -12,6 +12,7 @@ import { GlanceFeed } from "../glance/feed.tsx";
 import { Foot } from "../glance/foot.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
+import { Step } from "../glance/step.tsx";
 import { useDoing, useFar, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
@@ -67,6 +68,7 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 			{collapsed ? (
 				<div className={glances.small}>
 					{job}
+					<Step id={id} tone={tone} />
 					<Foot id={id} tone={tone} />
 				</div>
 			) : null}

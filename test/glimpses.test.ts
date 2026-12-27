@@ -64,6 +64,8 @@ describe("a glimpse", () => {
 				endedAt: 25_000,
 				using: ["read", "run"],
 				now: "",
+				stepAt: 0,
+				inScript: false,
 				tokens: 1200,
 				cost: 3,
 			},
@@ -90,11 +92,13 @@ describe("a glimpse", () => {
 		const seen = (live: object) => glimpseOf(view(entries, { "pi.live": live }));
 		const running = seen({ run: {}, tools: [{ callId: "c1", name: "bash", status: "running" }] });
 		assert.deepEqual([running.now, running.endedAt, running.using], ["$ npm test", 0, ["run"]]);
+		assert.deepEqual([running.stepAt, running.inScript], [2000, false]);
 		const nested = seen({
 			run: {},
 			nestedTools: [{ name: "read", status: "running", arguments: { path: "/a/b/src/date.ts" } }],
 		});
 		assert.deepEqual([nested.now, nested.using], ["Reading src/date.ts", ["run", "read"]]);
+		assert.deepEqual([nested.stepAt, nested.inScript], [2000, true]);
 		assert.equal(
 			seen({ run: {}, generation: { message: { content: [text("Secret words")] } } }).now,
 			"Writing its answer",
