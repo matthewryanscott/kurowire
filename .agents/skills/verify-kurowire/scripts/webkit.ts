@@ -173,6 +173,22 @@ await step("opens an agent large by a double click, and closes it", async () => 
 	await press("Escape");
 	await page.locator(LARGE).waitFor({ state: "detached" });
 });
+await step("wears neon in one opened large, its letters softer", async () => {
+	const colour = (at: string) =>
+		page
+			.locator(at)
+			.first()
+			.evaluate((element) => getComputedStyle(element).color);
+	await press("Shift+N");
+	await page.locator(head("Ann")).dblclick();
+	await page.locator(`${LARGE} [data-composer-field]`).waitFor();
+	await calm();
+	assert.equal(await colour(`${LARGE} > *`), "rgb(188, 202, 215)");
+	assert.equal(await colour("[data-kurowire-look]"), "rgb(220, 236, 247)");
+});
+await press("Escape");
+await page.locator(LARGE).waitFor({ state: "detached" });
+await press("Shift+N");
 await step("reads one of a cell beside the others", async () => {
 	await page
 		.locator(`${member("Bob")} button`)
