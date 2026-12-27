@@ -18,6 +18,8 @@ export const SeenRole = obj({
 	name: Name,
 	brief: Brief,
 	operator: bool(),
+	/** Whether new agents start with it, as far as it counts: it stays marked while it is deleted, and isn't it then. */
+	first: bool(),
 	at: RolePlace,
 	/** How many places above the one asked about it is kept: which one that is. */
 	above: int({ min: 0 }),
@@ -58,5 +60,7 @@ export const Saving = obj({
 	role: Written,
 	/** Where it is kept from then on; `outer` and `kurowire`: where it is. */
 	to: RolePlace,
+	/** Whether new agents start with it, instead of the one that did in that place; left out: that stays as it is. */
+	first: opt(bool()),
 });
 export type Saving = Static<typeof Saving>;

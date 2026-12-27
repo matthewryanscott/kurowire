@@ -343,6 +343,11 @@
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
 }
+.instead {
+	display: block;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-tertiary);
+}
 /* It stays in view while what is above it scrolls: at the lower edge of the window, whose padding it covers, or of the page. */
 .detailFoot {
 	position: sticky;

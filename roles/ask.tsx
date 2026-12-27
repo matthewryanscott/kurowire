@@ -41,6 +41,7 @@ export function AskDelete({ role, roles, onYes, onClose }: Given) {
 					<li>{next.at === "kurowire" ? "The default" : "The other one"} of that name is offered instead.</li>
 				)}
 				<li>Agents that have it keep it, as it is for them.</li>
+				{role.first ? <li>New agents don't start with it any more.</li> : null}
 				<li>It can be put back: the last ones deleted are at the end of the list.</li>
 			</ul>
 		</Ask>

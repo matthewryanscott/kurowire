@@ -225,6 +225,9 @@ role.
   it says **Changed**, and **Set back to Kurowire's text** undoes that. Delete one, or all with **Delete all defaults…**. They
   stay deleted after an update and in every project, and after "all" new ones that an update brings don't show up either.
   **Bring the defaults back** has them again, as you had changed them. One you didn't change gets the better text of an update.
+- **New agents start with this role** marks a role for that. It then stands in the dialog as you spawn an agent, where you can take
+  another or none. A project has one, and all projects together have one; the project's goes first. With none marked, a new
+  agent has no role. The first agent on an empty grid is an operator without one, and operators give the role they name.
 - **An operator** is a switch where you spawn or edit an agent, not a role. **Operator, without a role** in the arrow beside
   **Agent** spawns one.
 - **An agent gets a copy** as it is spawned. Editing, moving or deleting a role changes no agent there is. To give one the new

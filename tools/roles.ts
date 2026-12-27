@@ -43,6 +43,12 @@ export const roleTools = (held: Held): HarnessTool[] => [
 			keep: opt(
 				described(OwnPlace, "Where it is kept from then on: this `project` alone, or `global`, for every one."),
 			),
+			first: opt(
+				described(
+					bool(),
+					"Whether new agents that a person spawns start with it, instead of the one marked so far where it is kept. Yours have the role you name.",
+				),
+			),
 		}),
 		answers: RoleSaved,
 		run: (change, { use, ctx }) => use.saveRole(change, ctx),

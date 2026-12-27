@@ -64,7 +64,7 @@ function mayKeep(view: View): OwnPlace[] {
 }
 
 /** The defaults, for who may change them where `may`: those that are gone are told to them alone. */
-function defaultRoles(rows: readonly DefaultRow[], may: boolean): SeenRole[] {
+function defaultRoles(rows: readonly DefaultRow[], may: boolean, first: string | undefined): SeenRole[] {
 	return defaultsOf("role", rows).all.flatMap(({ one, row }): SeenRole[] => {
 		const gone = row?.gone === true;
 		const before = row?.before ?? null;
@@ -74,7 +74,7 @@ function defaultRoles(rows: readonly DefaultRow[], may: boolean): SeenRole[] {
 			: [
 					{
 						...one,
-						...{ at: "kurowire", above: 0, may, gone },
+						...{ at: "kurowire", above: 0, may, gone, first: !gone && one.id === first },
 						saved: row?.saved ?? (0 as SeenRole["saved"]),
 						by: row?.by ?? null,
 						before: was && may ? { role: was, at: "kurowire" } : null,
@@ -91,8 +91,20 @@ const inOrder = (a: SeenRole, b: SeenRole) =>
 	a.name.localeCompare(b.name, undefined, { numeric: true }) ||
 	b.saved - a.saved;
 
+/** The role new agents start with, of those of a library. */
+export interface Marked {
+	readonly library: string;
+	readonly role: string;
+}
+
 /** What there is for whoever `view` is of, of all that is stored. */
-export function rolesHere(rows: readonly StoredRole[], defaults: readonly DefaultRow[], view: View): RolesHere {
+export function rolesHere(
+	rows: readonly StoredRole[],
+	defaults: readonly DefaultRow[],
+	firsts: readonly Marked[],
+	view: View,
+): RolesHere {
+	const firstIn = (library: string) => firsts.find((each) => each.library === library)?.role;
 	const seen = rows.flatMap(({ library, saved, gone, by, role, before, past }): SeenRole[] => {
 		const at = placeOf(view, library);
 		const may = answerFor(view, library)?.ticks.includes("edit") === true;
@@ -103,11 +115,12 @@ export function rolesHere(rows: readonly StoredRole[], defaults: readonly Defaul
 		const was = before === null || !may ? undefined : placeOf(view, before.library);
 		const left = before === null || was === undefined ? null : { role: before.role, at: was };
 		const above = Math.max(0, (answerFor(view, library)?.depth ?? 0) - view.below);
-		return [{ ...role, at, above, may, saved, by, before: left, past, gone }];
+		const first = !gone && firstIn(library) === role.id;
+		return [{ ...role, at, above, may, first, saved, by, before: left, past, gone }];
 	});
 	const may = answerFor(view, view.global)?.ticks.includes("edit") === true;
 	return {
-		roles: [...seen.toSorted(inOrder), ...defaultRoles(defaults, may)],
+		roles: [...seen.toSorted(inOrder), ...defaultRoles(defaults, may, firstIn(view.global))],
 		may: mayKeep(view),
 		away: may && defaultsOf("role", defaults).away,
 		protocols: defaultsOf("protocol", defaults).all.flatMap(({ one, row }) =>
@@ -119,6 +132,18 @@ export function rolesHere(rows: readonly StoredRole[], defaults: readonly Defaul
 /** The one of `roles` a name means, however it is written: the nearest there is. They come in the order of `rolesHere`. */
 export const named = <T extends { readonly name: string; readonly gone: boolean }>(name: string, roles: readonly T[]) =>
 	roles.find((role) => !role.gone && folded(role.name) === folded(name));
+
+/** The role a new agent starts with, of the nearest place where one is marked: by its name, so one's own of that name goes first. */
+export const firstOf = (roles: readonly SeenRole[]): SeenRole | undefined => {
+	const marked = roles.find(({ first }) => first);
+	return marked && named(marked.name, roles);
+};
+
+/** The one of `roles` that is marked where one kept in `to` would be: the defaults are every project's, as global ones. */
+export const markedIn = (to: RolePlace, roles: readonly SeenRole[]): SeenRole | undefined => {
+	const isEverywhere = (at: RolePlace) => at === "global" || at === "kurowire";
+	return roles.find(({ at, first }) => first && (at === to || (isEverywhere(at) && isEverywhere(to))));
+};
 
 /** Those a name means: of several of one name the nearest. */
 export const counting = (roles: readonly SeenRole[]): SeenRole[] =>

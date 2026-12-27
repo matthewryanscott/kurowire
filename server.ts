@@ -7,6 +7,7 @@ import { PageHeadScripts } from "@earendil-works/pi-roam/v1/server";
 import { serveDefaultStore } from "./default-store.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
+import { serveFirstRoles } from "./first-roles.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
 import { NEON_HEAD_SCRIPT } from "./look-head.ts";
@@ -34,6 +35,7 @@ export default defineFacet((host, self) => {
 	serveWhereabouts(host);
 	serveRoleStore(host);
 	serveDefaultStore(host);
+	serveFirstRoles(host);
 	serveLibrary(host);
 	serveRoles(host);
 	serveEyes(host);

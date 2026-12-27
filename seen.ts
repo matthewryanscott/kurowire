@@ -50,6 +50,8 @@ export const ToldRole = obj({
 	name: str(),
 	from: RolePlace,
 	operator: bool(),
+	/** Whether agents a person spawns start with it. */
+	first: bool(),
 	brief: str(),
 	/** Who changed it last, and when; `""`: a default nobody changed, or nobody wrote that down. */
 	changed: str(),
@@ -68,6 +70,7 @@ export const RoleChange = obj({
 	brief: opt(Brief),
 	operator: opt(bool()),
 	keep: opt(OwnPlace),
+	first: opt(bool()),
 });
 /** What came of it: `copied`: it was Kurowire's own, and this is another one of its name. */
 export const RoleSaved = obj({ role: str(), from: RolePlace, did: oneOf("made", "changed", "copied") });

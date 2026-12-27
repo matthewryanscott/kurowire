@@ -227,6 +227,11 @@ function Row({
 				{role.at === "kurowire" && changeOf("role", role) !== undefined ? (
 					<span className={styles.changed}>Changed</span>
 				) : null}
+				{role.first ? (
+					<span className={styles.tag} data-kurowire-role-first="">
+						New agents
+					</span>
+				) : null}
 				{isUnsaved ? <span className={styles.unsaved}>Not saved</span> : null}
 				{isPicked ? <CheckIcon aria-label="It has this one" /> : null}
 			</span>

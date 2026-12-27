@@ -8,6 +8,7 @@ import { folded } from "../board/names.ts";
 import { LibraryKind } from "../contract.ts";
 import { DEFAULTS_MAX, DefaultStore } from "../default-store.ts";
 import { defaultsOf, protocolsWith } from "../defaults.ts";
+import { FirstRoles } from "../first-roles.ts";
 import { isBuiltIn, PROTOCOLS } from "../library.ts";
 import { placeOfPi } from "../ops/site.ts";
 import { kurowirePlugin } from "../plugin.ts";
@@ -41,6 +42,7 @@ export function serveLibrary(host: PluginHost): void {
 		values: [Saved],
 		deleted: async (library, ctx) => {
 			await (await ctx.get(RoleStore, {})).drop({ library }, ctx);
+			await (await ctx.get(FirstRoles, {})).drop({ library }, ctx);
 		},
 		implement: ({ thing, self }) => {
 			const saved = Saved.at(self, thing);

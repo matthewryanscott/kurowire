@@ -24,7 +24,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind, Roles } from "../contract.ts";
 import { PROTOCOLS } from "../library.ts";
-import { named as meant } from "../roles/here.ts";
+import { firstOf, named as meant } from "../roles/here.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
 import { assign, call, type GridRef, gridAs, pluginCopy, talksOn, type World } from "./kit.ts";
@@ -305,6 +305,7 @@ await defaults(async (roles, ctx) => {
 	const lead = sure(all.find(({ id }) => id === "kurowire:lead"));
 	await roles.saveRole({ id: lead.id, to: "kurowire", role: { name: "Boss", brief: "Ours.", operator: true } }, ctx);
 	await roles.removeRole({ id: "kurowire:tester" }, ctx);
+	await roles.saveRole({ role: { name: "First", brief: "", operator: false }, to: "project", first: true }, ctx);
 });
 /** The defaults there are, by name. */
 const left = () =>
@@ -314,6 +315,9 @@ const left = () =>
 	});
 server = await server.restart(context);
 const kept = await left();
+await defaults((roles, ctx) =>
+	until(sure(roles.here), ({ roles: all }) => firstOf(all)?.name === "First", within("the mark", ctx)),
+);
 assert.ok(kept.includes("Boss") && kept.includes("Builder") && !kept.includes("Lead") && !kept.includes("Tester"));
 await defaults((roles, ctx) => roles.removeDefaults({}, ctx));
 server = await server.restart(context);

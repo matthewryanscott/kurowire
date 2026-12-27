@@ -454,6 +454,44 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(`${row("Tester")} [class*="changed"]`);
 		});
 
+		it("has new agents start with the role one marks, where one can take another or none", async () => {
+			const FIRST = `${ROLES} [data-kurowire-toggle="role-first"]`;
+			const marks = async (name: string) => {
+				await openRoles();
+				await h.reach(row(name));
+				await h.click(row(name));
+				await h.click(FIRST);
+			};
+			await marks("Builder");
+			await h.says(FIRST, "On every grid in Shop.");
+			await h.click(SAVE);
+			await h.there(`${row("Builder")} [data-kurowire-role-first]`);
+			await shut();
+			await spawning();
+			assert.deepEqual([await value(field("role")), await value(SAYS)], ["Builder", "Build it our way, twice."]);
+			await h.over("");
+			await h.key("Tab");
+			assert.equal(await value(field("role")), "");
+			await shut();
+			await marks("Price tester");
+			await h.says("[data-kurowire-first-instead]", "Instead of Builder");
+			await h.shot("role-first");
+			await h.click(SAVE);
+			await h.there(`${row("Price tester")} [data-kurowire-role-first]`);
+			await h.gone(`${row("Builder")} [data-kurowire-role-first]`);
+			// An operator without a role stays one.
+			await shut();
+			await h.click("[data-kurowire-roles]");
+			await h.shot("role-first-menu");
+			await h.click("[data-kurowire-bare-operator]");
+			await h.there(AGENT);
+			assert.equal(await value(field("role")), "");
+			await shut();
+			await marks("Price tester");
+			await h.click(SAVE);
+			await h.gone("[data-kurowire-role-first]");
+		});
+
 		it("deletes all defaults by one question, and brings them back", async () => {
 			await openRoles();
 			await h.click(`${DEFAULTS} [aria-expanded]`);

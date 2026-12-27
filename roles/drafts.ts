@@ -11,6 +11,8 @@ import type { Saving, SeenRole, Written } from "./kept.ts";
 export interface Draft {
 	readonly written: Written;
 	readonly to: Saving["to"];
+	/** Whether new agents are to start with it; `undefined`: as it is. */
+	readonly first?: boolean | undefined;
 	/** What was saved as one began to write (`SeenRole.saved`); `undefined`: a new one. */
 	readonly seen?: SeenRole["saved"] | undefined;
 	/** What it goes back to: what it was before an operator changed it, or Kurowire's text. */
@@ -78,6 +80,7 @@ export const asNew = (
 });
 
 const isSame = (a: Draft, b: Draft) =>
+	a.first === b.first &&
 	a.to === b.to &&
 	a.written.name === b.written.name &&
 	a.written.brief === b.written.brief &&

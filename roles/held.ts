@@ -5,7 +5,7 @@ import { useHeld, useHost, useLocate, useNames } from "@earendil-works/pi-roam/v
 import { useMemo } from "react";
 import { Roles } from "../contract.ts";
 import type { AllDefaults } from "../dialogs/defaults.tsx";
-import { counting } from "./here.ts";
+import { counting, firstOf } from "./here.ts";
 import type { OwnPlace, Saving, SeenRole } from "./kept.ts";
 
 const HERE = ["here"] as const;
@@ -21,6 +21,8 @@ export interface RolesHeld {
 	readonly all: readonly SeenRole[];
 	/** Those a name means here: what is offered. */
 	readonly offered: readonly SeenRole[];
+	/** What a new agent starts with; `undefined`: no role. */
+	readonly first: SeenRole | undefined;
 	/** Those that were deleted lately, which the person may put back. */
 	readonly gone: readonly SeenRole[];
 	/** Where the person may keep one, the project first. */
@@ -65,6 +67,7 @@ export function useRoles(place: WorkspaceId = PI_WORKSPACE): RolesHeld {
 			place,
 			all: live,
 			offered: counting(live),
+			first: firstOf(live),
 			gone: roles.filter(({ gone }) => gone).toSorted((a, b) => b.saved - a.saved),
 			may: here?.may ?? NOWHERE,
 			project: path?.length === 1 || place === PI_WORKSPACE ? undefined : placeAbove(0),

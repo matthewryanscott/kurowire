@@ -18,6 +18,7 @@ import { LibraryKind } from "../contract.ts";
 import { DEFAULTS_MAX, DefaultStore } from "../default-store.ts";
 import { type DefaultRow, OURS } from "../defaults.ts";
 import { newId } from "../deliver.ts";
+import { FirstRoles, MARKS_MAX, type Mark } from "../first-roles.ts";
 import { isBuiltIn } from "../library.ts";
 import { kurowirePlugin } from "../plugin.ts";
 import { ROLES_MAX, RoleStore } from "../role-store.ts";
@@ -67,8 +68,14 @@ export async function rolesAt(
 	return rolesHere(
 		items,
 		await defaultRows(root),
+		await firsts(root),
 		viewOf(answers, (await globalLibrary(root)) ?? "", { workspace, place }),
 	);
+}
+
+/** Which roles new agents start with, by library. */
+async function firsts(root: Root): Promise<readonly Mark[]> {
+	return (await (await root.get(FirstRoles, {})).marks.all.page({}, MARKS_MAX, root)).items;
 }
 
 /** What was done to the defaults. */
@@ -191,11 +198,17 @@ async function libraryFor(
 }
 
 /** Saves a role at `place`, new or in the place of what it was; its id. */
-export async function saveRole(hand: Hand, place: WorkspaceId, { id, seen, role, to }: Saving, root: Root) {
+export async function saveRole(hand: Hand, place: WorkspaceId, { id, seen, role, to, first }: Saving, root: Root) {
+	const mark = async (where: ThingId, which: string) => {
+		if (first !== undefined) {
+			await (await root.get(FirstRoles, {})).mark({ library: where, role: which, on: first }, root);
+		}
+	};
 	const past = seen === undefined ? {} : { seen };
 	if (id !== undefined && isBuiltIn(id)) {
 		await checkDefaults(hand, place, root);
 		await (await root.get(DefaultStore, {})).saveRole({ role: { id, ...role }, by: hand.by, ...past }, root);
+		await mark(sure(await globalLibrary(root)), id);
 		return id;
 	}
 	const there = await (await root.get(Things, {})).answerOf(
@@ -214,6 +227,7 @@ export async function saveRole(hand: Hand, place: WorkspaceId, { id, seen, role,
 	const its = id ?? `role-${newId()}`;
 	const whole: Role = { id: its, ...role };
 	await store.save({ id: its, by: hand.by, library, role: whole, isNew: id === undefined, ...past }, root);
+	await mark(library, its);
 	return its;
 }
 

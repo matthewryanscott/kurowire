@@ -77,6 +77,12 @@ function Edit({ agent, onClose, roles }: Given & { readonly agent: Agent }) {
 	);
 }
 
+/** The role a new agent starts with: the one asked for, or the one marked for that. An operator that is just that has none. */
+const startOf = ({ role, operator = false }: Asked, { offered, first }: RolesHeld, isFirst: boolean) => {
+	const unasked = operator || isFirst ? undefined : first;
+	return role === undefined ? unasked : named(role, offered);
+};
+
 /** Whether a new agent starts as an operator: as its role or the person says, or as the first one, to bring others. */
 const startsAsOperator = ({ operator = false }: Asked, role: Role | undefined, isFirst: boolean): boolean =>
 	role?.operator ?? (operator || isFirst);
@@ -92,8 +98,9 @@ function Spawn({
 	const cell = data.cells.find(({ id }) => id === dialog.cell);
 	const sector = cell?.sector ?? shown;
 	const taken = takenOn(data);
-	const start = named(dialog.role ?? "", roles.offered);
-	const isOperator = cell === undefined && startsAsOperator(dialog, start, data.agents.length === 0);
+	const isFirst = cell === undefined && data.agents.length === 0;
+	const start = startOf(dialog, roles, isFirst);
+	const isOperator = cell === undefined && startsAsOperator(dialog, start, isFirst);
 	const { draft, said, change, pick } = useDraft(
 		{
 			name: calledFor(taken, start?.name ?? (isOperator ? "Operator" : "Agent")),

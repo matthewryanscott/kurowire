@@ -6,6 +6,7 @@ import { person, within } from "@earendil-works/pi-roam/v1/testing";
 import { LibraryKind, Roles } from "../contract.ts";
 import { allOf, type DefaultRow, defaultsOf, protocolsWith } from "../defaults.ts";
 import { PROTOCOLS, ROLES } from "../library.ts";
+import { firstOf } from "../roles/here.ts";
 import type { SeenRole } from "../roles/kept.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
@@ -189,6 +190,52 @@ describe("a default protocol", () => {
 		await inLibrary(({ edit }, ctx) =>
 			edit.removeProtocol({ id: sure(back.find(({ name }) => name === "Mine")).id }, ctx),
 		);
+	});
+});
+
+describe("the role new agents start with", () => {
+	const first = async (place = w.home) => firstOf((await here(() => true, { place })).roles)?.name;
+	it("is one of a project and one for every project, the project's first, and another takes its place", async () => {
+		assert.equal(await first(), undefined);
+		await save({ name: "Judge", brief: "Fair." }, { to: "global", first: true });
+		assert.deepEqual([await first(), await first(w.pi)], ["Judge", "Judge"]);
+		const poet = await save({ name: "Poet", brief: "Rhyme." }, { first: true });
+		assert.deepEqual([await first(), await first(w.pi)], ["Poet", "Judge"]);
+		// A default is every project's, as a global one is: there is one of them all.
+		const tester = await role("Tester");
+		await save({ name: "Tester", brief: tester.brief }, { id: tester.id, to: "kurowire", first: true });
+		assert.equal(await first(w.pi), "Tester");
+		assert.equal((await here()).roles.filter((each) => each.first).length, 2);
+		// It stays with a role under another name, and is gone with it until that is back.
+		await save({ name: "Bard", brief: "Rhyme." }, { id: poet });
+		assert.equal(await first(), "Bard");
+		await remove(poet);
+		assert.equal(await first(), "Tester");
+		await putBack(poet);
+		assert.equal(await first(), "Bard");
+		await save({ name: "Bard", brief: "Rhyme." }, { id: poet, first: false });
+		await allOfThem("removeDefaults");
+		assert.equal(await first(), undefined);
+		await allOfThem("bringDefaults");
+		assert.equal(await first(), "Tester");
+		await save({ name: "Tester", brief: tester.brief }, { id: tester.id, to: "kurowire", first: false });
+		await remove((await here()).roles.find(({ name }) => name === "Judge")?.id ?? "", { place: w.pi });
+	});
+	it("is told to an operator, which marks one if its person asks, and spawns by the role it names", async () => {
+		const id = await boss(STEPS);
+		await runs(id, `return grid.save_role({ role: "Poet", brief: "Rhyme.", first: true });`);
+		assert.equal(await first(), "Poet");
+		const told = await runs<{ name: string; first: boolean }[]>(id, "return grid.roles();");
+		assert.deepEqual(
+			told.filter((each) => each.first).map(({ name }) => name),
+			["Poet"],
+		);
+		await runs(id, `return tools.spawn_agent({ name: "Ann", role: "Counter" });`);
+		assert.deepEqual([(await w.agent("Ann")).role, (await w.agent("Ann")).brief], ["Counter", ""]);
+		// Moved, it is what they start with there.
+		await runs(id, `return grid.save_role({ role: "Poet", keep: "global" });`);
+		assert.equal(await first(w.pi), "Poet");
+		await remove((await here()).roles.find(({ name }) => name === "Poet")?.id ?? "", { place: w.pi });
 	});
 });
 

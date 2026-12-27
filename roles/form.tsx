@@ -11,7 +11,7 @@ import { listed, worded } from "../words.ts";
 import { AskDelete, AskNarrow } from "./ask.tsx";
 import { asNew, asSaved, type Draft } from "./drafts.ts";
 import type { RolesHeld } from "./held.ts";
-import { named } from "./here.ts";
+import { markedIn, named } from "./here.ts";
 import { History } from "./history.tsx";
 import type { Saving, SeenRole, Written } from "./kept.ts";
 import styles from "./roles.module.css";
@@ -52,10 +52,14 @@ function useSaving({ role, roles, onSettled, onUse }: Given, draft: Draft) {
 	const { pending, error, run } = useAction();
 	const save = async () => {
 		const { written, to } = draft;
+		// Kept somewhere else, it is marked there as it was.
+		const first = draft.first ?? (to === role?.at ? undefined : role?.first);
 		const whole = { ...written, name: written.name.trim() };
 		// The text on the page says who saved it meanwhile: this is meant to stand in its place.
 		const which: Partial<Saving> = role === undefined ? {} : { id: role.id, seen: role.saved };
-		const done = await run(() => roles.save({ ...which, role: whole, to }));
+		const done = await run(() =>
+			roles.save({ ...which, role: whole, to, ...(first === undefined ? {} : { first }) }),
+		);
 		if (done.kind === "done") {
 			onSettled(done.value);
 			onUse?.({ id: done.value, ...whole });
@@ -149,6 +153,12 @@ export function RoleForm(given: Given) {
 				name="role-operator"
 				onChange={(next) => change({ operator: next })}
 			/>
+			<First
+				draft={draft}
+				onChange={(first) => onChange({ ...draft, first: first === (role?.first ?? false) ? undefined : first })}
+				role={role}
+				roles={roles}
+			/>
 			<Keeps names={role === undefined ? [] : having(role.name)} />
 			<Refusal error={problem ?? error} />
 			<Buttons
@@ -168,6 +178,47 @@ export function RoleForm(given: Given) {
 				/>
 			)}
 		</form>
+	);
+}
+
+/** Whether new agents start with it, where it is kept, and which one did so far. */
+function First({
+	draft: { first, to },
+	role,
+	roles: { all, project },
+	onChange,
+}: {
+	readonly draft: Draft;
+	readonly role: SeenRole | undefined;
+	readonly roles: RolesHeld;
+	readonly onChange: (first: boolean) => void;
+}) {
+	const isOn = first ?? role?.first === true;
+	const other = markedIn(
+		to,
+		all.filter(({ id }) => id !== role?.id),
+	);
+	const isEverywhere = to === "global" || to === "kurowire";
+	const nearer = all.find(({ at, first: marked }) => marked && (at === "project" || at === "outer"));
+	const where = isEverywhere ? "In every project that marks none of its own." : `On every grid in ${project}.`;
+	return (
+		<div>
+			<Toggle
+				checked={isOn}
+				hint={`${where} You can pick another one as you spawn an agent.`}
+				label="New agents start with this role"
+				name="role-first"
+				onChange={onChange}
+			/>
+			{isOn && other !== undefined ? (
+				<small className={styles.instead} data-kurowire-first-instead="">
+					Instead of {other.name}
+				</small>
+			) : null}
+			{isOn && isEverywhere && nearer !== undefined ? (
+				<small className={styles.instead}>Here they start with {nearer.name}</small>
+			) : null}
+		</div>
 	);
 }
 

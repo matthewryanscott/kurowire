@@ -20,6 +20,7 @@ import { runAsServer } from "../as-server.ts";
 import { agentOf } from "../board.ts";
 import { LibraryKind, Roles } from "../contract.ts";
 import { DEFAULTS_MAX, DefaultStore } from "../default-store.ts";
+import { FirstRoles, MARKS_MAX } from "../first-roles.ts";
 import { changeable, handOf, putBackRole, removeRole, saveRole, setDefaults, viewOf } from "../ops/roles.ts";
 import { placeOfPi } from "../ops/site.ts";
 import { kurowirePlugin } from "../plugin.ts";
@@ -39,10 +40,13 @@ export function rolesLive(
 ): Watchable<RolesHere> {
 	const rows = self.liveQuery(self.get(RoleStore, {}).roles.all, {}, { first: ROLES_MAX });
 	const defaults = self.liveQuery(self.get(DefaultStore, {}).rows.all, {}, { first: DEFAULTS_MAX });
+	const marks = self.liveQuery(self.get(FirstRoles, {}).marks.all, {}, { first: MARKS_MAX });
 	const { answers } = self.get(Gives, { workspace, callerKey: callerKeyOf(caller) });
 	const { thing } = self.get(OneThing, { kind: LibraryKind.name });
-	return self.derive([rows, defaults, answers, thing], ([{ rows: all }, { rows: done }, given, global]) =>
-		rolesHere(all, done, viewOf(given, global, { workspace, place: place ?? ("" as WorkspaceId) })),
+	return self.derive(
+		[rows, defaults, marks, answers, thing],
+		([{ rows: all }, { rows: done }, { rows: firsts }, given, global]) =>
+			rolesHere(all, done, firsts, viewOf(given, global, { workspace, place: place ?? ("" as WorkspaceId) })),
 	);
 }
 
@@ -127,6 +131,7 @@ const told = (role: SeenRole, whole: boolean, mine: ReadonlySet<string>) => ({
 	name: role.name,
 	from: role.at,
 	operator: role.operator,
+	first: role.first,
 	brief: whole ? role.brief : gist(role).slice(0, SHORT),
 	changed: role.by === null ? "" : `${changerWords(role)}, ${new Date(role.saved).toISOString()}`,
 	mayChange: mine.has(role.id),
@@ -134,7 +139,7 @@ const told = (role: SeenRole, whole: boolean, mine: ReadonlySet<string>) => ({
 const changerWords = ({ by }: SeenRole) => (by?.kind === "operator" ? `${by.name}, an operator` : (by?.name ?? ""));
 
 /** What an operator says of a role, in whole: what it leaves out stays as it is in `was`. */
-function wanted(was: SeenRole | undefined, { role, name, brief, operator, keep }: Change) {
+function wanted(was: SeenRole | undefined, { role, name, brief, operator, keep, first }: Change) {
 	// A default is every project's: kept in one place it is a role of that place's own, beside it.
 	const isIt = was !== undefined && !(was.at === "kurowire" && keep !== undefined);
 	return {
@@ -144,6 +149,8 @@ function wanted(was: SeenRole | undefined, { role, name, brief, operator, keep }
 			operator: operator ?? was?.operator ?? false,
 		},
 		to: keep ?? was?.at ?? "project",
+		// Kept somewhere else, it is what new agents start with there.
+		...(first === undefined && !(isIt && was.first && keep !== undefined) ? {} : { first: first ?? true }),
 		...(isIt ? { id: was.id, seen: was.saved } : {}),
 	};
 }
