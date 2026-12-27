@@ -15,6 +15,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `ops/agents.ts setAway(place, id, true, root).catch()`: one that was brought back, couldn't be settled, and that Pi won't put away again.
 - `ops/agents.ts  => without(now, [session]), root).catch()`: a new session whose card couldn't be put on, on a grid that is gone by then.
 - `ops/agents.ts endTasksOf(id, root).catch()`: the tasks of one that left a grid can't be ended; it is reported, and the engine ends them at its next look.
+- `ops/settling.ts OptionalCallExpression`: a session is settled twice at a time, and the first try fails; that says so itself, and the second goes on.
 - `ops/settling.ts settle(session, root).catch()`: a session that can't be settled as it leaves a grid; it is reported, the next ones are, and it is tried again as the server starts.
 - `ops/settling.ts board.agents, board.sectors, root).catch()`: a grid that can't be read as the server starts; it is reported, and the others are looked at.
 - `server/grid.ts w, agents, row.board.sectors, ctx).catch()`: where a deleted grid's agents worked can't be written down; the grid is deleted all the same.

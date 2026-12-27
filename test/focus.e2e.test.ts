@@ -311,14 +311,18 @@ describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () =
 		await h.see(`${found(composer(name))}.textContent.trim() === ${JSON.stringify(words)}`);
 		assert.equal((await w.agents()).length, 3);
 		assert.equal(await h.count("[data-kurowire-dialog]"), 0);
-		await writesAnew("");
+		// The page's own Select all isn't among the keys a test presses.
+		for (const _ of words) {
+			await h.key("Backspace");
+		}
+		await h.see(`${found(composer(name))}.textContent.trim() === ""`);
 		await h.gridKey("Escape");
 	};
 	/**
 	 * Presses at `at` as the view comes back to agent `name`, stands almost still, and draws no conversation yet. Whether
 	 * that came in time.
 	 */
-	const pressesAsItComes = async (name: string, at: Point) => {
+	const pressesAsItComes = async (name: string, at: Point, first = async () => undefined as unknown) => {
 		await h.wheel(await h.bare(), { right: 6000 });
 		await h.see(`document.querySelector('${card(name)} [data-shows]').dataset.shows === "kept"`);
 		await nap(500);
@@ -331,6 +335,7 @@ describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () =
 		const there = sure(places.get(name));
 		await h.gridKey("!", { shift: true });
 		await h.see(`Math.abs(document.querySelector('${card(name)}').getBoundingClientRect().left - ${there}) < 3`);
+		await first();
 		await h.point(at);
 		return (await h.js<string | undefined>("window.pressed")) === "kept";
 	};
@@ -369,6 +374,32 @@ describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () =
 			}
 			assert.equal(inTime, 2, `the view of ${name} was at rest each time: it proves nothing`);
 		}
+	});
+	it("are kept while the caret is on its way, and stand in the box as it comes", async () => {
+		const { left, top, width, height } = await h.box(boxOf("Ann"));
+		const at = { x: left + width / 2, y: top + height / 2 };
+		// A page whose next drawings come late.
+		const slow = () =>
+			h.js(`(() => {
+				const draw = window.requestAnimationFrame;
+				window.requestAnimationFrame = (then) => setTimeout(() => draw(then), 700);
+				setTimeout(() => { window.requestAnimationFrame = draw; }, 2500);
+			})()`);
+		let inTime = 0;
+		for (let tries = 0; tries < 8 && inTime < 2; tries++) {
+			const isKept = await pressesAsItComes("Ann", at, slow);
+			await writesAnew("hix");
+			await h.key("Backspace");
+			inTime += isKept && !(await h.js<boolean>(isWriting("Ann"))) ? 1 : 0;
+			await isWritten("Ann", "hi");
+			await nap(2500);
+		}
+		assert.equal(inTime, 2, "the caret was there first each time: it proves nothing");
+		// Escape lets go of it: the keys are the grid's again.
+		await pressesAsItComes("Ann", at, slow);
+		await h.key("Escape");
+		await nap(2500);
+		assert.equal(await h.js(isWriting("Ann")), false);
 	});
 	it("are the grid's where it wasn't the box that was pressed", async () => {
 		const [box, all] = [await h.box(boxOf("Ann")), await h.box(card("Ann"))];

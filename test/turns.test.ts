@@ -114,6 +114,9 @@ describe("an answer on its way back", () => {
 		await atWork(lead);
 		await over("Part");
 		await nap(500);
+		// Bob's part is back and waits to be read. Said before the stop, and so it is.
+		const whole = sure((await w.settled("tasks")).find(({ title }) => title === "Whole"));
+		assert.deepEqual(await w.as(({ edit }, ctx) => edit.endedByStop({ ids: [lead] }, ctx)), [whole.id]);
 		await stop(lead);
 		assert.equal((await over("Whole")).result, "The agent was stopped while it worked on it.");
 		await nap(6000);
@@ -138,6 +141,19 @@ describe("a task", () => {
 		assert.equal((await over("First")).result, "First is 7.");
 		assert.equal((await over("Second")).result, "Second is 42.");
 		assert.match(await w.spoken(bob), /Waiting for my subagent.*First is 7.*\] Second.*Second is 42/su);
+	});
+
+	it("isn't answered yet while its agent works on with what its subagent reported", async () => {
+		const lead = await w.add("Lead", [assign([task("Bob", "First")]), "Asked.", "Noted."], operator);
+		const spawns = `try { return await tools.pi__subagents__tools__spawn({ name: "side", task: "go" }); } catch { return await tools.bash({ command: "sleep 2" }); }`;
+		const bob = await w.add("Bob", [script(spawns), "Off it goes.", sleeps(6), "First is 7."]);
+		await w.tell(lead, "Go");
+		// Said by Bob, and then by the subagent, whose report that is.
+		await w.heard(bob, /Off it goes\..*Off it goes\./su);
+		const [first] = await w.settled("tasks");
+		const ends = await w.as(({ edit }, ctx) => edit.endedByStop({ ids: [bob] }, ctx));
+		assert.deepEqual(ends, [sure(first).id], "a stop would end it now");
+		assert.equal((await over("First")).result, "First is 7.");
 	});
 
 	it("is answered though its agent stopped its subagent itself, which then reports nothing", async () => {
