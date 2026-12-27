@@ -6,7 +6,7 @@ import { RequestOutcomeOf } from "@earendil-works/pi-roam/v1/server";
 import { tell } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
-import { type Asked, waits } from "./kept.ts";
+import type { Asked } from "./kept.ts";
 import { ASKED_MAX, AskedStore, askedSince } from "./store.ts";
 
 /** What answer `sending` to matter `id` goes under with its agent. */
@@ -72,7 +72,7 @@ export interface Part {
 /** What `session` asked since `at` and can't go on without: each answer a part, and what is open one that isn't back. */
 export async function askedParts(session: SessionId, at: Asked["at"], root: Root): Promise<readonly Part[]> {
 	return (await askedSince(session, at, root))
-		.filter(({ matter }) => waits(matter))
+		.filter(({ waits }) => waits)
 		.flatMap((asked) => [
 			...asked.sendings.map((_one, n) => ({
 				id: `${asked.id} ${n}`,
@@ -89,7 +89,10 @@ export async function skipDeclined(open: readonly Asked[], root: Root): Promise<
 	await inTurn(open.filter(({ left }) => left.length > 0).slice(0, ASKED_MAX), async ({ id }) => {
 		const outcome = (await root.get(RequestOutcomeOf, { request: id })).outcome.value;
 		if (outcome?.kind === "declined") {
-			await store.answer({ id, person: outcome.by, name: outcome.name ?? "", at: epochNow(), reply: null }, root);
+			await store.answer(
+				{ id, person: outcome.by, name: outcome.name ?? "", at: epochNow(), reply: null, matter: null },
+				root,
+			);
 		}
 	});
 }

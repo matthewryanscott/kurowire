@@ -13,8 +13,9 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { callerKey, People, ServerRuntime, SessionAccess } from "@earendil-works/pi-roam/v1/server";
 import { runAsServer } from "../as-server.ts";
-import type { PluginHost } from "../root.ts";
+import type { PluginHost, Root } from "../root.ts";
 import { Asking } from "./asking-contract.ts";
+import type { Asked, Matter } from "./kept.ts";
 import { ASKED_MAX, AskedStore } from "./store.ts";
 
 export function serveAsking(host: PluginHost): void {
@@ -41,12 +42,13 @@ export function serveAsking(host: PluginHost): void {
 				may: constant(admitted.may),
 				answer: async ({ id, reply }, ctx) => {
 					const by = mayOf();
+					const matter = await matterOf(id, ctx);
 					const asked = await runAsServer(
 						runtime.value.host,
 						async (root) => {
 							const { name } = (await (await root.get(People, {})).named({ person: by }, root)) ?? { name: "" };
 							const at = epochNow();
-							return (await root.get(AskedStore, {})).answer({ id, person: by, name, at, reply }, root);
+							return (await root.get(AskedStore, {})).answer({ id, person: by, name, at, reply, matter }, root);
 						},
 						ctx,
 					);
@@ -54,15 +56,7 @@ export function serveAsking(host: PluginHost): void {
 						throw invalid("args", "kurowire: this was answered already, or taken back");
 					}
 					if (asked.left.length === 0) {
-						// Pi asks no longer. The answer counts without it.
-						try {
-							const request = withTicks(await ctx.get(Request, { request: id }), "respond");
-							await (reply === null
-								? request?.decline({}, ctx)
-								: request?.answer({ answer: { text: asked.sendings.at(-1)?.text ?? "" } }, ctx));
-						} catch (error) {
-							reportError("kurowire: closing a question in Pi's Inbox", error, ctx);
-						}
+						await settle(id, reply === null ? null : (asked.sendings.at(-1)?.text ?? ""), ctx);
 					}
 					return null;
 				},
@@ -78,4 +72,23 @@ export function serveAsking(host: PluginHost): void {
 				),
 		},
 	);
+}
+
+/** The questions of request `id`, as Pi has them for the person who asks for them. */
+async function matterOf(id: Asked["id"], ctx: Root): Promise<Matter> {
+	const view = await withTicks(await ctx.get(Request, { request: id }), "view")?.read({}, ctx);
+	if (view?.available !== true) {
+		throw forbidden("kurowire: Pi doesn't ask you this");
+	}
+	return view.input as Matter;
+}
+
+/** Tells Pi that request `id` is answered with `text`, or skipped where that is `null`. The answer counts without it. */
+async function settle(id: Asked["id"], text: string | null, ctx: Root): Promise<void> {
+	try {
+		const request = withTicks(await ctx.get(Request, { request: id }), "respond");
+		await (text === null ? request?.decline({}, ctx) : request?.answer({ answer: { text } }, ctx));
+	} catch (error) {
+		reportError("kurowire: closing a question in Pi's Inbox", error, ctx);
+	}
 }

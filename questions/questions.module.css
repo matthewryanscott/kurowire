@@ -39,6 +39,10 @@
 .because {
 	white-space: pre-line;
 }
+.dock .note {
+	padding: 0 12px 10px;
+	color: var(--quiet);
+}
 .look {
 	display: flex;
 	flex-wrap: wrap;

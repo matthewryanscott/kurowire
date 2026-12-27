@@ -1,4 +1,4 @@
-// What agents ask, kept beside the grids: it belongs to the agent's session, on whichever grid that is. An answer is
+// What Pi keeps nothing of when an agent asks (`kept.ts`). It belongs to the agent's session, on whichever grid that is. An answer is
 // written down here before it is said to the agent, so none is lost, and what a person has filled in is kept for them.
 
 import {
@@ -23,7 +23,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { kurowirePlugin } from "../plugin.ts";
 import type { PluginHost, Root } from "../root.ts";
-import { Asked, AskedId, answeredBy, Draft, Reply, replyText, type Sending, skipText } from "./kept.ts";
+import { Asked, AskedId, answeredBy, Draft, Matter, Reply, replyText, type Sending, skipText } from "./kept.ts";
 
 /** `live`: something of it is open, or an answer to it isn't with the agent yet. */
 const Table = kurowirePlugin.table("asked", {
@@ -46,13 +46,14 @@ const Drafts = kurowirePlugin.table("asked-drafts", {
 	indexes: { by_person: ["person", "session"] },
 });
 
-/** Whoever answers, and what; `reply` `null`: they skip what is open. */
+/** Whoever answers, and what; `reply` `null`: they skip what is open. `matter`: as Pi has it, for the words. */
 const Answering = obj({
 	id: AskedId,
 	person: PersonId,
 	name: str(),
 	at: EpochMs,
 	reply: union([Reply, nul()]),
+	matter: union([Matter, nul()]),
 });
 
 export const AskedStore = kurowirePlugin.local("asked", {
@@ -103,8 +104,7 @@ const BY = {
 };
 
 /** `asked` with what `by` says to it; `undefined`: nothing of that is open. */
-function withAnswer(asked: Asked, { person, name, at, reply }: Static<typeof Answering>): Asked | undefined {
-	const { matter } = asked;
+function withAnswer(asked: Asked, { person, name, at, reply, matter }: Static<typeof Answering>): Asked | undefined {
 	const said = reply === null ? asked.left : answeredBy(reply, asked.left);
 	if (said.length === 0) {
 		return undefined;
@@ -112,7 +112,7 @@ function withAnswer(asked: Asked, { person, name, at, reply }: Static<typeof Ans
 	const left = asked.left.filter((each) => !said.includes(each));
 	// Only what it answers: somebody else may have answered the rest while this one wrote.
 	const own = reply && { ...reply, each: reply.each.map((one, n) => (said.includes(n) ? one : NOTHING)) };
-	const text = own === null ? skipText(matter, said) : replyText(matter, own, left);
+	const text = own === null || matter === null ? skipText(asked.about, matter, said) : replyText(matter, own, left);
 	const sending: Sending = { at, by: person, name, text, delivered: false };
 	return { ...asked, left, sendings: [...asked.sendings, sending] };
 }
@@ -156,7 +156,7 @@ export function serveAsked(host: PluginHost): void {
 					const row = await tx.get(table, { id });
 					if (row !== undefined) {
 						const sendings = row.asked.sendings.map((one, n) =>
-							n === sending ? { ...one, delivered: true } : one,
+							n === sending ? { ...one, delivered: true, text: "" } : one,
 						);
 						tx.put(table, rowOf({ ...row.asked, sendings }));
 					}

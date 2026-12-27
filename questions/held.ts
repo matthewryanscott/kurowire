@@ -5,7 +5,7 @@ import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { worded } from "../words.ts";
 import { Asking } from "./asking-contract.ts";
-import type { Asked, Reply, Said } from "./kept.ts";
+import type { Asked, Matter, Reply, Said } from "./kept.ts";
 
 const READ = ["open", "drafts", "may"] as const;
 const NONE = { open: [], drafts: [], may: false } as const;
@@ -32,7 +32,7 @@ const same = (a: Reply | undefined, b: Reply) => JSON.stringify(a) === JSON.stri
 const NOTHING: Said = { picks: [], words: "" };
 
 /** What the person says to `asked`: as they fill it in here, else as it was `kept` by them, here or on another device. */
-export function useReply({ id, session, matter }: Asked, kept: Reply | undefined) {
+export function useReply({ id, session }: Asked, matter: Matter, kept: Reply | undefined) {
 	const host = useHost();
 	const { pending, error, run } = useAction();
 	const [own, setOwn] = useState<Reply>();

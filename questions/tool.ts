@@ -22,7 +22,8 @@ export const askTool = (held: Held): HarnessTool =>
 			checkMatter(matter);
 			const at = epochNow();
 			const { request } = await raiseAsAgents(QuestionsRequest, { input: matter, why: "" }, raising);
-			await use.ask({ id: request, at, matter }, ctx);
+			const { about, questions, meanwhile } = matter;
+			await use.ask({ id: request, at, about, waits: meanwhile === undefined, questions: questions.length }, ctx);
 			return { asked: matter.about };
 		},
 	});

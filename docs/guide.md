@@ -167,6 +167,10 @@ choices, the one the agent suggests, and what to look at first.
 - **Anywhere:** on the card, in the agent opened large, in a cell, in its session and in Pi's Inbox, on a phone too. Who may
   write to the agent may answer.
 
+**What is Pi's, and what is Kurowire's.** The questions are Pi's own requests: Pi keeps them, and its **Inbox** is the list of
+all that wait for you, from every grid and project, with their count. Kurowire puts the form on the card, turns the card
+amber, and brings your answer to the agent.
+
 A question the agent can go on without is one line until you open it. A task stays open while its agent waits for your answer.
 To put something right after you sent it, write to the agent.
 

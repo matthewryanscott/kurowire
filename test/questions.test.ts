@@ -158,7 +158,7 @@ describe("a question", () => {
 		await w.settled("questions", (all) => all.length === 0);
 	});
 
-	it("is answered once, and by those who may write to the agent; others read it", async () => {
+	it("is answered once, and by those who may write to the agent; others see that it is open", async () => {
 		const id = await w.add("Ann", [ask(COLOUR), "Asked.", "Noted."]);
 		await w.tell(id, "Go");
 		const [asked] = await open(id);
@@ -265,7 +265,10 @@ describe("a task whose taker asks a person", () => {
 		await w.asServer(async (ctx) => {
 			const store = await ctx.get(AskedStore, {});
 			const { id: which, at } = sure(asked);
-			await store.answer({ id: which, person: w.owner.person, name: "Ghost", at, reply: picks("Blue") }, ctx);
+			await store.answer(
+				{ id: which, person: w.owner.person, name: "Ghost", at, reply: picks("Blue"), matter: COLOUR },
+				ctx,
+			);
 		});
 		await over("Paint");
 		assert.equal((await w.spoken(id)).match(/\[Answer to what you asked/gu)?.length, 1);

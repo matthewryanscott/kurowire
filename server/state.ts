@@ -6,7 +6,6 @@ import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
 import { GuestStore } from "../guests.ts";
 import { OwnWordsStore } from "../own-words.ts";
-import { waits } from "../questions/kept.ts";
 import { ASKED_MAX, AskedStore } from "../questions/store.ts";
 import { counting } from "../roles/here.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
@@ -64,8 +63,8 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		questions: () => {
 			const rows = self.liveQuery(self.get(AskedStore, {}).asked.on, { grid, live: true }, { first: ASKED_MAX });
 			return self.derive([rows], ([{ rows: found }]) =>
-				found.flatMap(({ id, session, at, left, matter }) =>
-					left.length === 0 ? [] : [{ id, session, at, waits: waits(matter) }],
+				found.flatMap(({ id, session, at, left, waits }) =>
+					left.length === 0 ? [] : [{ id, session, at, waits }],
 				),
 			);
 		},

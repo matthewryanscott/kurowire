@@ -30,7 +30,7 @@ import {
 import { InputAuthor, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
-import { AskedId, Matter, OpenMatter } from "./questions/kept.ts";
+import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
 import { Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
@@ -385,8 +385,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		report: method(
 			obj({ text: str({ min: 1, max: 160 }), state: ReportState, progress: opt(num({ min: 0, max: 1 })) }),
 		),
-		/** Writes down what the caller asks a person, by the id Pi asks for it under. */
-		ask: method(obj({ id: AskedId, at: EpochMs, matter: Matter })),
+		/** Notes that the caller asks a person so many `questions`, by the id of Pi's request that has them. */
+		ask: method(obj({ id: AskedId, at: EpochMs, about: str(), waits: bool(), questions: int({ min: 1 }) })),
 		/** Says that the caller has begun something else since it reported at `at`. */
 		goOn: method(obj({ at: EpochMs })),
 		/** What an agent it reaches does now, and its newest answer. */

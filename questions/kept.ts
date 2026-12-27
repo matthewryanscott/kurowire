@@ -84,18 +84,25 @@ export type Reply = Static<typeof Reply>;
 /** What a person has filled in of a matter, and not sent. */
 export const Draft = obj({ id: AskedId, reply: Reply });
 
-/** One answer on its way to the agent, or there. */
+/** One answer on its way to the agent, or there: its words are only kept until then. */
 const Sending = obj({ at: EpochMs, by: PersonId, name: str(), text: str(), delivered: bool() });
 export type Sending = Static<typeof Sending>;
 
-/** A matter as it is kept. Pi knows it by the same id: it asks for the person in Pi's Inbox too. */
+/**
+ * What Kurowire keeps of a matter. The questions are Pi's: a request, by the same id, which Pi stores, counts and shows in
+ * its Inbox. Here is only what a request has no place for: which of its questions are open, as an answer settles a request
+ * whole; the answers on their way, as Pi tells the agent only that there is one; and what the grid shows of it.
+ */
 export const Asked = obj({
 	id: AskedId,
 	grid: ThingId,
 	session: SessionId,
 	at: EpochMs,
-	matter: Matter,
-	/** Which of its questions are open, by their place in it. */
+	about: str(),
+	/** Whether its agent can't go on without an answer. */
+	waits: bool(),
+	/** How many questions it has, and which of them are open, by their place in it. */
+	all: int(),
 	left: arr(int()),
 	sendings: arr(Sending),
 });
@@ -104,9 +111,6 @@ export type Asked = Static<typeof Asked>;
 /** What of an open matter the whole grid is told. */
 export const OpenMatter = obj({ id: AskedId, session: SessionId, at: EpochMs, waits: bool() });
 export type OpenMatter = Static<typeof OpenMatter>;
-
-/** Whether its agent can't go on without an answer. */
-export const waits = ({ meanwhile }: Matter): boolean => meanwhile === undefined;
 
 /** For how many days Pi asks: as long as it can. */
 const DAYS = 90;
@@ -186,10 +190,10 @@ export function replyText({ about, questions }: Matter, { each, all }: Reply, le
 	].join("\n");
 }
 
-/** The same for what a person skipped. */
-export const skipText = ({ about, questions }: Matter, left: readonly number[]): string =>
+/** The same for what a person skipped; `matter` `null`: Pi told only that they did. */
+export const skipText = (about: string, matter: Matter | null, left: readonly number[]): string =>
 	[
 		`[No answer to what you asked: ${about}]`,
-		...left.map((at) => questions[at]?.question ?? ""),
+		...(matter === null ? [] : left.map((at) => matter.questions[at]?.question ?? "")),
 		"The person skipped this. It is neither a yes nor a no: go on as you think right with what you may do, or leave it.",
 	].join("\n");

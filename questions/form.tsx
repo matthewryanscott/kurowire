@@ -15,12 +15,15 @@ const NOTHING: Said = { picks: [], words: "" };
 
 export function MatterForm({
 	asked,
+	matter,
 	kept,
 	may,
 	others,
 	isNamed = false,
 }: {
 	readonly asked: Asked;
+	/** The questions, as Pi has them. */
+	readonly matter: Matter;
 	readonly kept: Reply | undefined;
 	readonly may: boolean;
 	/** Who waits for the agent meanwhile. */
@@ -28,9 +31,9 @@ export function MatterForm({
 	/** Whether a question that is alone stands over it already. */
 	readonly isNamed?: boolean;
 }) {
-	const { matter, left } = asked;
+	const { left } = asked;
 	const { questions } = matter;
-	const { reply, write, onLeft, pending, error, send } = useReply(asked, kept);
+	const { reply, write, onLeft, pending, error, send } = useReply(asked, matter, kept);
 	const [isEmpty, setIsEmpty] = useState(false);
 	const form = useRef<HTMLFormElement>(null);
 	const many = questions.length > 1;

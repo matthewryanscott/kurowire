@@ -160,6 +160,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.there(`${card("Dee")} [data-kurowire-dock]`);
 			await h.gone(form("Dee"));
 			await h.gone(`${card("Dee")}[data-tone="needs"]`);
+			await h.fit();
 			await h.click(`${card("Dee")} [aria-label="Open Rings"]`);
 			await h.there(`${form("Dee")} a[href="https://example.com/rings"]`);
 			assert.match(await h.js(`document.querySelector(${JSON.stringify(form("Dee"))}).innerText`), /measures it/u);
@@ -249,10 +250,10 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 		});
 		after(close);
 
-		it("are there to read, and nothing to press", async () => {
-			await h.there(form("Ann"));
-			await h.there(`${form("Ann")} input:disabled`);
-			await h.gone(button("Ann", "send"));
+		it("say that one waits and for whom, and have nothing to press", async () => {
+			await h.there(`${card("Ann")}[data-tone="needs"]`);
+			await h.there(text(`${card("Ann")} [data-kurowire-dock] p`, "Whoever may write to this agent"));
+			await h.gone(form("Ann"));
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

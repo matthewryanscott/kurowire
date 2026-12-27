@@ -3,7 +3,7 @@
 
 import { IconButton } from "@earendil-works/elanor-react";
 import { type SessionId, type Static, sessionOf } from "@earendil-works/pi-roam/v1";
-import { ExpandLessIcon, ExpandMoreIcon, type RequestFormProps } from "@earendil-works/pi-roam/v1/web";
+import { ExpandLessIcon, ExpandMoreIcon, type RequestFormProps, useRequest } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useContext, useMemo, useState } from "react";
 import { QuestionIcon } from "../icons.tsx";
@@ -12,7 +12,7 @@ import { useNow } from "../stores/now.ts";
 import { counted } from "../words.ts";
 import { MatterForm } from "./form.tsx";
 import { useAsked } from "./held.ts";
-import { type Asked, type Matter, type QuestionsRequest, waits } from "./kept.ts";
+import type { Asked, Matter, QuestionsRequest, Reply } from "./kept.ts";
 import styles from "./questions.module.css";
 
 const NOBODY: readonly string[] = [];
@@ -50,16 +50,16 @@ function Dock({ id }: { readonly id: SessionId }) {
 		<section aria-label="Questions for you" className={styles.dock} data-kurowire-dock="" data-kurowire-solid="">
 			{open.map((asked) => {
 				// One it can go on without stands there in a line, until it is opened.
-				const isOpen = waits(asked.matter) !== turned.has(asked.id);
+				const isOpen = asked.waits !== turned.has(asked.id);
 				return (
 					<article className={styles.asked} data-open={isOpen ? "" : undefined} key={asked.id}>
 						<Head asked={asked} isOpen={isOpen} onTurn={() => turn(asked.id)} />
 						{isOpen ? (
-							<MatterForm
+							<FromPi
 								asked={asked}
 								kept={drafts.find((draft) => draft.id === asked.id)?.reply}
 								may={may}
-								others={waits(asked.matter) ? others : NOBODY}
+								others={asked.waits ? others : NOBODY}
 							/>
 						) : null}
 					</article>
@@ -69,8 +69,26 @@ function Dock({ id }: { readonly id: SessionId }) {
 	);
 }
 
+/** The form over the questions as Pi has them. Pi tells them to those it asks: to who may answer. */
+function FromPi({
+	asked,
+	may,
+	...more
+}: {
+	readonly asked: Asked;
+	readonly kept: Reply | undefined;
+	readonly may: boolean;
+	readonly others: readonly string[];
+}) {
+	const { shown, unavailable } = useRequest(may ? asked.id : undefined);
+	if (shown?.available === true) {
+		return <MatterForm asked={asked} matter={shown.input as Matter} may={may} {...more} />;
+	}
+	return may && !unavailable ? null : <p className={styles.note}>Whoever may write to this agent can answer it.</p>;
+}
+
 function Head({
-	asked: { at, left, matter },
+	asked: { at, left, about, all },
 	isOpen,
 	onTurn,
 }: {
@@ -78,19 +96,14 @@ function Head({
 	readonly isOpen: boolean;
 	readonly onTurn: () => void;
 }) {
-	const all = matter.questions.length;
 	const count = left.length < all ? `${left.length} left of ${all}` : counted(all, "question");
 	return (
 		<header className={styles.head}>
 			<QuestionIcon />
-			<strong>{matter.about}</strong>
+			<strong>{about}</strong>
 			<span>{count}</span>
 			<TimeAgo at={at} />
-			<IconButton
-				aria-expanded={isOpen}
-				aria-label={isOpen ? `Fold ${matter.about}` : `Open ${matter.about}`}
-				onClick={onTurn}
-			>
+			<IconButton aria-expanded={isOpen} aria-label={isOpen ? `Fold ${about}` : `Open ${about}`} onClick={onTurn}>
 				{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
 			</IconButton>
 		</header>
@@ -101,22 +114,32 @@ function Head({
 export function RequestForm({
 	request,
 	workspace,
+	input,
 	status,
 }: RequestFormProps<Matter, Static<typeof QuestionsRequest.answer>>) {
 	const docked = useContext(DockedContext);
 	if (docked) {
 		return <i data-kurowire-docked="" hidden={true} />;
 	}
-	return status === "open" ? <OneForm id={request} session={sessionOf(workspace)} /> : null;
+	return status === "open" ? <OneForm id={request} matter={input} session={sessionOf(workspace)} /> : null;
 }
 
-function OneForm({ id, session }: { readonly id: string; readonly session: SessionId }) {
+function OneForm({
+	id,
+	matter,
+	session,
+}: {
+	readonly id: string;
+	readonly matter: Matter;
+	readonly session: SessionId;
+}) {
 	const { open, drafts, may } = useAsked(session);
 	const asked = open.find((one) => one.id === id);
 	return asked === undefined ? null : (
 		<MatterForm
 			asked={asked}
 			isNamed={true}
+			matter={matter}
 			kept={drafts.find((draft) => draft.id === id)?.reply}
 			may={may}
 			others={NOBODY}
