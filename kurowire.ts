@@ -8,6 +8,7 @@ import { createContext, type PointerEvent, useContext, useMemo, useSyncExternalS
 import { folded } from "./board/names.ts";
 import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
+import type { OpenMatter } from "./questions/kept.ts";
 import type {
 	Agent,
 	Arranged,
@@ -46,6 +47,8 @@ export interface Data {
 	readonly settings: Settings;
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
+	/** What agents here ask a person, and isn't answered. */
+	readonly questions: readonly OpenMatter[];
 	readonly arranged: readonly Arranged[];
 	/** Who works in another folder than the project's once off the grid. */
 	readonly homes: readonly { readonly id: SessionId; readonly folder: string }[];
@@ -305,6 +308,9 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 			return { tone: "stopped", words: "Stopped" };
 		default:
 			break;
+	}
+	if (data.questions.some(({ session, waits }) => session === id && waits)) {
+		return { tone: "needs", words: "Needs you" };
 	}
 	const waited = waitedOn(data, id);
 	if (waited.length > 0) {

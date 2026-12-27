@@ -1,0 +1,101 @@
+// The open questions of an agent as the page has them, what the person has filled in, and their answer on its way.
+
+import { BACKGROUND_CONTEXT, type Reference, type SessionId } from "@earendil-works/pi-roam/v1";
+import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { worded } from "../words.ts";
+import { Asking } from "./asking-contract.ts";
+import type { Asked, Reply, Said } from "./kept.ts";
+
+const READ = ["open", "drafts", "may"] as const;
+const NONE = { open: [], drafts: [], may: false } as const;
+
+/** What agent `session` asks that is open, and what the person has filled in of it. */
+export function useAsked(session: SessionId): {
+	readonly open: readonly Asked[];
+	readonly drafts: readonly { readonly id: string; readonly reply: Reply }[];
+	/** Whether this person may answer. */
+	readonly may: boolean;
+} {
+	const hold = useHeld(Asking, { session }, READ);
+	return hold.kind === "ready" ? hold.held.data : NONE;
+}
+
+type Context = Parameters<Parameters<ReturnType<typeof useHost>["root"]>[0]>[0];
+type There = Reference<typeof Asking>;
+
+/** How long one writes on before it is kept. */
+const PAUSE = 300;
+
+const same = (a: Reply | undefined, b: Reply) => JSON.stringify(a) === JSON.stringify(b);
+
+const NOTHING: Said = { picks: [], words: "" };
+
+/** What the person says to `asked`: as they fill it in here, else as it was `kept` by them, here or on another device. */
+export function useReply({ id, session, matter }: Asked, kept: Reply | undefined) {
+	const host = useHost();
+	const { pending, error, run } = useAction();
+	const [own, setOwn] = useState<Reply>();
+	const empty = useMemo(() => ({ each: matter.questions.map(() => NOTHING), all: "" }), [matter]);
+	const reply = own ?? kept ?? empty;
+	/** What is written and not kept yet, and when that is done. */
+	const due = useRef<{ readonly reply: Reply; readonly timer: ReturnType<typeof setTimeout> }>(undefined);
+	const asks = useCallback(
+		(call: (there: There, ctx: Context) => Promise<unknown>) =>
+			host.root(async (ctx) => call(await ctx.get(Asking, { session }), ctx), BACKGROUND_CONTEXT),
+		[host, session],
+	);
+	const keep = useEffectEvent(() => {
+		const now = due.current;
+		if (now !== undefined) {
+			clearTimeout(now.timer);
+			due.current = undefined;
+			// Only the draft is lost, and it is on this page still.
+			asks((there, ctx) => there.keep({ id, reply: now.reply }, ctx)).catch(() => undefined);
+		}
+	});
+	useEffect(() => {
+		const onLeave = () => keep();
+		globalThis.addEventListener("pagehide", onLeave);
+		return () => {
+			globalThis.removeEventListener("pagehide", onLeave);
+			onLeave();
+		};
+	}, []);
+	const write = (next: Reply) => {
+		setOwn(next);
+		clearTimeout(due.current?.timer);
+		due.current = {
+			reply: next,
+			timer: setTimeout(() => {
+				const now = due.current;
+				due.current = undefined;
+				if (now !== undefined) {
+					asks((there, ctx) => there.keep({ id, reply: now.reply }, ctx)).catch(() => undefined);
+				}
+			}, PAUSE),
+		};
+	};
+	return {
+		reply,
+		write,
+		/** Lets go of what was filled in here once it is kept: what is written in another window shows here then. */
+		onLeft: () => {
+			if (own !== undefined && same(kept, own)) {
+				setOwn(undefined);
+			}
+		},
+		pending,
+		error: error === undefined ? undefined : worded(error),
+		/** Sends it; `null`: skips what is open. Whether it was. */
+		send: async (what: Reply | null) => {
+			clearTimeout(due.current?.timer);
+			due.current = undefined;
+			const { kind } = await run(() => asks((there, ctx) => there.answer({ id, reply: what }, ctx)));
+			if (kind === "done") {
+				setOwn(undefined);
+			}
+			return kind === "done";
+		},
+	};
+}

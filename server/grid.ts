@@ -6,6 +6,7 @@ import { GridKind } from "../contract.ts";
 import { dropCards } from "../dismissed.ts";
 import { recall, settleEach } from "../ops/settling.ts";
 import { OwnWordsStore } from "../own-words.ts";
+import { askCalls } from "../questions/calls.ts";
 import type { PluginHost } from "../root.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
@@ -49,6 +50,7 @@ export function serveGrid(host: PluginHost): void {
 				...sectorCalls(calls),
 				...protocolCalls(calls),
 				...taskCalls(calls),
+				...askCalls(calls),
 				...arrangingCalls(calls),
 				...wholeCalls(calls),
 				...roleCalls(calls),

@@ -101,6 +101,13 @@
 	display: inline-flex;
 	color: var(--semantic-color-icon-secondary);
 }
+.needs {
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--semantic-color-text-warning);
+}
 .unseen {
 	position: absolute;
 	inline-size: 1px;

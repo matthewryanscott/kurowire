@@ -7,6 +7,7 @@ import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { keyOf } from "./kept.ts";
 import { sorted } from "./lists.ts";
+import type { OpenMatter } from "./questions/kept.ts";
 import type { Agent, Cell, Sector } from "./shapes.ts";
 
 export type GridRow = Extract<RailRow, { readonly kind: "thing" }>;
@@ -26,7 +27,7 @@ export interface Facts {
 	/** What of the tree's own rows the folder lists in their place. */
 	readonly listed: ReadonlySet<string>;
 	/** What most needs a look among its agents. */
-	readonly status: SessionStatus;
+	readonly status: Look;
 }
 
 /** What the sidebar asks a grid for: a card or a cell shown, a sector, or a new agent or note there. */
@@ -41,11 +42,20 @@ export interface Ask {
 /** How long an ask stands while its grid is opened. */
 const ASKED_FOR = 10_000;
 
+/** How a session does as Pi says it, or that it waits for the person. */
+export type Look = SessionStatus | "needs";
+/** Pi knows nothing of what an agent asks: one that rests may wait for that. */
+export const lookOf = (status: SessionStatus, asks: boolean): Look =>
+	asks && (status === "idle" || status === "unread") ? "needs" : status;
+/** Whose questions of `questions` hold them up. */
+export const needing = (questions: readonly OpenMatter[]): readonly string[] =>
+	questions.filter(({ waits }) => waits).map(({ session }) => session);
+
 /** What asks for a look first. */
-const URGENCY: readonly SessionStatus[] = ["failed", "working", "unread", "idle"];
+const URGENCY: readonly Look[] = ["needs", "failed", "working", "unread", "idle"];
 
 /** The status that stands for all of `statuses`. */
-export const mostUrgent = (statuses: readonly SessionStatus[]): SessionStatus =>
+export const mostUrgent = (statuses: readonly Look[]): Look =>
 	URGENCY.find((each) => statuses.includes(each)) ?? "idle";
 
 /** What a folder listed when it was last drawn, at the place `at`. */

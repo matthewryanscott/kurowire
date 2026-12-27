@@ -9,6 +9,7 @@ import { listed, OPERATOR } from "./words.ts";
 export const TOOLS = {
 	assign: "assign_task",
 	message: "message_agent",
+	ask: "ask_person",
 	report: "report_status",
 	spawn: "spawn_agent",
 	openSector: "open_sector",
@@ -77,6 +78,7 @@ export const COMMON = together([
 		`${TOOLS.message} tells one something now, and no answer comes of it.`,
 	'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
 		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
+	`${TOOLS.ask} asks the person for a decision that is theirs, or several at once, as a form that waits for them. Ordinary talk stays in the conversation.`,
 	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
 ]);
 

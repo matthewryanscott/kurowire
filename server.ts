@@ -3,11 +3,15 @@
 // is an operator.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
 import { serveOwnWords } from "./own-words.ts";
+import { serveAsking } from "./questions/asking.ts";
+import { QuestionsRequest } from "./questions/kept.ts";
+import { serveAsked } from "./questions/store.ts";
 import { serveRoleStore } from "./role-store.ts";
 import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
@@ -18,8 +22,11 @@ import { serveSettling } from "./server/settling.ts";
 import { serveWhereabouts } from "./server/whereabouts.ts";
 import { serveStore } from "./store.ts";
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	serveRequestTypes(self, [QuestionsRequest]);
 	serveStore(host);
+	serveAsked(host);
+	serveAsking(host);
 	serveDismissed(host);
 	serveGuests(host);
 	serveOwnWords(host);

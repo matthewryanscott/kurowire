@@ -25,6 +25,9 @@ import { inTurn } from "./lists.ts";
 import { settleAll, settleBack } from "./ops/settling.ts";
 import { goOn, hasNow, isOpen, LIVE_MAX, type Live, newsOf } from "./ops/turns.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { skipDeclined } from "./questions/bringing.ts";
+import type { Asked } from "./questions/kept.ts";
+import { ASKED_MAX, AskedStore } from "./questions/store.ts";
 import type { PluginHost, Root } from "./root.ts";
 import type { Daemon } from "./shapes.ts";
 import { edit, everyBoard, KurowireStore } from "./store.ts";
@@ -41,24 +44,25 @@ export function serveEngine(host: PluginHost): void {
 	contribute(host, kurowirePlugin.id("engine"), (self) => {
 		const runtime = self.registry(ServerRuntime);
 		const live = self.liveQuery(self.get(KurowireStore, {}).tasks.live, {}, { first: LIVE_MAX });
+		const asked = self.liveQuery(self.get(AskedStore, {}).asked.live, {}, { first: ASKED_MAX });
 		self.onLive(async (ctx) => {
 			const engine = new Engine(
 				ctx,
 				(run, within) => runAsServer(runtime.value.host, run, within),
 				() => live.value.rows,
+				() => asked.value.rows,
 			);
 			const watch = await live.watch(ctx);
-			engine.sync(watch.value.rows);
-			watch.start(async (call) => {
-				if (call.kind === "value") {
-					engine.sync(call.value.rows);
-				}
-			});
+			const answers = await asked.watch(ctx);
+			engine.sync();
+			watch.start(async () => engine.sync());
+			answers.start(async () => engine.sync());
 			try {
 				await engine.run();
 			} finally {
 				engine.stop();
 				await watch.stop();
+				await answers.stop();
 			}
 		});
 	});
@@ -72,6 +76,8 @@ class Engine {
 	readonly #asServer: AsServer;
 	/** The open tasks now, and those ended and not brought back. */
 	readonly #rows: () => readonly Live[];
+	/** What agents asked a person that is open, or whose answer isn't with them. */
+	readonly #asked: () => readonly Asked[];
 	/** Sessions looked at now, one look at a time; one asked for meanwhile follows it. */
 	readonly #looking = new Map<SessionId, "once" | "again">();
 	/** Sessions followed, each with what ends that. */
@@ -83,10 +89,11 @@ class Engine {
 	/** What went wrong last, by what was done: it is said once, not each time it is tried again. */
 	readonly #wrong = new Map<string, string>();
 
-	constructor(ctx: Context, asServer: AsServer, rows: () => readonly Live[]) {
+	constructor(ctx: Context, asServer: AsServer, rows: () => readonly Live[], asked: () => readonly Asked[]) {
 		this.#ctx = ctx;
 		this.#asServer = asServer;
 		this.#rows = rows;
+		this.#asked = asked;
 	}
 
 	get #over(): boolean {
@@ -100,7 +107,10 @@ class Engine {
 			while (!this.#over) {
 				// biome-ignore lint/performance/noAwaitInLoops: it is a clock.
 				await sleep(LOOK_MS, this.#ctx);
-				this.sync(this.#rows());
+				this.sync();
+				await this.#guarded("looking what was skipped", () =>
+					this.#asServer((root) => skipDeclined(this.#asked(), root), this.#ctx),
+				);
 				await this.#guarded("settling who is back from the archive", () => this.#asServer(settleBack, this.#ctx));
 				await this.#guarded("running daemons", () => this.#asServer(runDaemons, this.#ctx));
 			}
@@ -111,9 +121,12 @@ class Engine {
 		}
 	}
 
-	/** Follows whoever has a task of `rows` or gave one, and looks at each of them. */
-	sync(rows: readonly Live[]): void {
-		const sessions = new Set(rows.flatMap(({ task }) => (isOpen(task) ? [task.to, task.from] : [task.from])));
+	/** Follows whoever has a task, gave one or waits for a person's answer, and looks at each of them. */
+	sync(): void {
+		const sessions = new Set([
+			...this.#rows().flatMap(({ task }) => (isOpen(task) ? [task.to, task.from] : [task.from])),
+			...this.#asked().map(({ session }) => session),
+		]);
 		for (const [session, stop] of this.#followed) {
 			if (!sessions.has(session)) {
 				stop();
@@ -161,7 +174,7 @@ class Engine {
 		} else if (!this.#stopped.has(session)) {
 			this.#stopped.set(session, epochNow());
 		}
-		const has = await hasNow(session, this.#rows(), root);
+		const has = await hasNow(session, this.#rows(), root, { asked: this.#asked() });
 		const news = JSON.stringify([run, newsOf(has)]);
 		// One that rests isn't asked again and again: that would keep its worker awake.
 		if (this.#quiet.get(session) !== news) {

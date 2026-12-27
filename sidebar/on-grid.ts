@@ -4,17 +4,23 @@ import { sessionOf } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { LanIcon, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import type { RailAction, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
+import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { folders, type GridRow } from "../folders.ts";
 import { AgentIcon, NoteIcon, OperatorIcon } from "../icons.tsx";
 import { messages } from "../messages.ts";
 import { kurowirePlugin } from "../plugin.ts";
 import { puttingOn } from "../putting-on.ts";
+import { NeedsMark } from "./grid-row.tsx";
 
 /**
  * The sidebar's model for the agents on `grid`: each row is Pi's for its session, but it has an agent's icon and leads
  * to its card on the grid; its session is in its menu.
  */
-export function onGrid(model: RailModel, grid: GridRow, operators: ReadonlySet<string>): RailModel {
+export function onGrid(
+	model: RailModel,
+	grid: GridRow,
+	{ operators, asking }: { readonly operators: ReadonlySet<string>; readonly asking: ReadonlySet<string> },
+): RailModel {
 	const isAgent = (row: RailRow) => row.kind === "workspace";
 	return {
 		...model,
@@ -26,7 +32,12 @@ export function onGrid(model: RailModel, grid: GridRow, operators: ReadonlySet<s
 				return { ...look, icon: { kind: "kind", component: NoteIcon } };
 			}
 			const component = operators.has(row.workspace) ? OperatorIcon : AgentIcon;
-			return { ...look, lead: look.lead === "none" ? "icon" : "fold", icon: { kind: "kind", component } };
+			return {
+				...look,
+				...(asking.has(row.workspace) && rests(row) ? { mark: NeedsMark } : {}),
+				lead: look.lead === "none" ? "icon" : "fold",
+				icon: { kind: "kind", component },
+			};
 		},
 		// It would load the session ahead, which isn't what the press opens.
 		press: (row, preHold) => (isAgent(row) ? undefined : model.press(row, preHold)),
@@ -55,6 +66,10 @@ export function onGrid(model: RailModel, grid: GridRow, operators: ReadonlySet<s
 		},
 	};
 }
+
+/** Whether the session of `row` neither works nor failed: that is said first. */
+const rests = (row: Extract<RailRow, { readonly kind: "workspace" }>) =>
+	row.presence.kind === "present" && ["idle", "unread"].includes(markOf(row.presence));
 
 const idOf = (row: RailRow): string => (row.kind === "workspace" ? row.workspace : row.thing);
 

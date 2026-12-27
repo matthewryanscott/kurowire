@@ -47,6 +47,7 @@ export const GRID_READ = [
 	"settings",
 	"tasks",
 	"traffic",
+	"questions",
 	"arranged",
 	"homes",
 ] as const;

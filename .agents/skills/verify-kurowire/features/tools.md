@@ -4,7 +4,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 
 ## Sub-features
 
-- `tool-shared` `assign_task`, `message_agent`, `report_status`.
+- `tool-shared` `assign_task`, `message_agent`, `ask_person` ([Questions](./questions.md)), `report_status`.
 - `tool-crew` `spawn_agent`, `change_agent`, `move_agent`, `dismiss`, `bring_back`, `make_cell`, `change_cell`, `dissolve_cell`.
 - `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `show_note`, `take_off_note`, `take_back`.
 - `tool-sector` `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.

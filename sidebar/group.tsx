@@ -2,8 +2,8 @@
 
 import { SideNavigation } from "@earendil-works/elanor-react";
 import { AddIcon, usePageSlot } from "@earendil-works/pi-roam/v1/web";
-import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
+import type { Look } from "../folders.ts";
 import { FoldButton, Folded } from "./fold.tsx";
 import { StatusMark } from "./grid-row.tsx";
 import styles from "./sidebar.module.css";
@@ -42,7 +42,7 @@ export function Group({
 	readonly hue?: string;
 	readonly count: number;
 	/** What most needs a look in it: said while it is folded, else each row says it. */
-	readonly status?: SessionStatus;
+	readonly status?: Look;
 	/** Whether there is nothing to fold. */
 	readonly empty: boolean;
 	readonly depth: number;

@@ -154,6 +154,22 @@ lost. Who may only look at the grid can read all of it and change only the look.
 Every key can be changed in Pi's own settings, and every command is in ⌘K under "Kurowire".
 While you write in a card or a note, the keys are that field's: Undo and Select all too.
 
+### When an agent asks you
+
+An agent can ask you for a decision that is yours. Its card turns amber and the question stands over its message field, with
+choices, the one the agent suggests, and what to look at first.
+
+- **Answer** with a press, in your own words, or both. You can send some answers now: the rest stays open.
+- **All as suggested** fills in what the agent would take. Nothing goes out before you press Send.
+- **Skip** tells the agent that no answer comes. That is neither a yes nor a no, and neither is silence.
+- **By the keys:** **.** goes to the next agent that needs you. There a number picks, Enter goes on, a letter begins your own
+  words, and ⌘Enter sends. Escape gives the keys back to the grid; what you filled in stays, on your other devices too.
+- **Anywhere:** on the card, in the agent opened large, in a cell, in its session and in Pi's Inbox, on a phone too. Who may
+  write to the agent may answer.
+
+A question the agent can go on without is one line until you open it. A task stays open while its agent waits for your answer.
+To put something right after you sent it, write to the agent.
+
 **Kuro** is the face of every agent, and it shows how that one is doing:
 
 <img src="kuro.svg" width="100%" alt="Kuro's seven faces. Eyes open: ready. Looking down: at work. Looking aside: waiting for another agent. Eyes wide and amber: needs you. Smiling, in green: has an answer you haven't seen. Eyes closed: done, or stopped. Crosses in red: failed.">
@@ -375,7 +391,7 @@ An agent on a grid is told at each request who it is, where it works, whom it re
 left to its role and you, also by what you write for all of them in the settings. That comes in pieces, and only one that
 changed is sent again. What each sector last
 reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
-`message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
+`message_agent`, `ask_person` for a decision that is yours, and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
 
 - **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things

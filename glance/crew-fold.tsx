@@ -2,23 +2,28 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { KeyboardArrowDownIcon } from "@earendil-works/pi-roam/v1/web";
-import { memo, useSyncExternalStore } from "react";
+import { memo, useMemo, useSyncExternalStore } from "react";
 import { foldedCrews, onCollapse } from "../collapsed.ts";
-import { useStill } from "../kurowire.ts";
+import { type Doing, doing, useStill } from "../kurowire.ts";
 import { useNow } from "../stores/now.ts";
+import { listenTo } from "../stores/signal.ts";
 import styles from "./glance.module.css";
+
+/** What asks for a look first. */
+const URGENCY: readonly Doing["tone"][] = ["needs", "failed", "working"];
 
 /** How many agents one leads: a press folds them away behind it, with what most needs a look among them. */
 export const CrewFold = memo(function CrewFoldView({ id }: { readonly id: SessionId }) {
 	const { now, acts, statuses } = useStill();
 	const crew = useNow(now, ({ crews }) => crews.get(id)?.join() ?? "");
 	const folded = useSyncExternalStore(onCollapse, () => foldedCrews().includes(id));
-	const tone = useSyncExternalStore(statuses.subscribe, () => {
+	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const tone = useSyncExternalStore(subscribe, () => {
 		if (!folded || crew === "") {
 			return "";
 		}
-		const all = new Set(crew.split(",").map((each) => statuses.of(each).activity));
-		return ["failed", "needs-you", "working"].find((each) => all.has(each as never)) ?? "";
+		const all = new Set(crew.split(",").map((each) => doing({ data: now.value.data, statuses }, each).tone));
+		return URGENCY.find((each) => all.has(each)) ?? "";
 	});
 	if (crew === "") {
 		return null;

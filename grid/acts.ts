@@ -4,7 +4,7 @@
 import { BACKGROUND_CONTEXT, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { type Acts, type Doing, doing } from "../kurowire.ts";
-import { pressUndrawn } from "./caret.ts";
+import { pressUndrawn, putOnQuestion } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
 import { leavingStepsOf } from "./leaving-steps.ts";
@@ -65,7 +65,8 @@ async function freeze(scene: Scene, frozen: boolean): Promise<void> {
 }
 
 /** Shows the next agent that waits for the person, after the one selected. */
-function showNext({ now, say, statuses }: Scene, { show }: View): void {
+function showNext(scene: Scene, { show }: View): void {
+	const { now, say, statuses } = scene;
 	const { data, selected } = now();
 	const waiting = data.agents.filter(({ id }) => WAITS.has(doing({ data, statuses }, id).tone));
 	const at = waiting.findIndex(({ id }) => selected.has(id));
@@ -74,6 +75,9 @@ function showNext({ now, say, statuses }: Scene, { show }: View): void {
 		say("No agent needs you now");
 	} else {
 		show(next.sector, next.id);
+		if (doing({ data, statuses }, next.id).tone === "needs") {
+			putOnQuestion(scene, next.id);
+		}
 	}
 }
 /** How an agent does that a person should have a look at. */

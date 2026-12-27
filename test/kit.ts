@@ -163,6 +163,7 @@ export type Part =
 	| "links"
 	| "ownWords"
 	| "pins"
+	| "questions"
 	| "sectors"
 	| "settings"
 	| "tasks"
