@@ -180,6 +180,39 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${card("Dee")} [aria-label="Open Rings"]`);
 			await h.there(`${form("Dee")} a[href="https://example.com/rings"]`);
 			assert.match(await h.js(`document.querySelector(${JSON.stringify(form("Dee"))}).innerText`), /measures it/u);
+			await h.click(`${card("Dee")} [aria-label="Fold Rings"]`);
+			await h.gone(form("Dee"));
+			await h.there(text(`${card("Dee")} [data-kurowire-dock] header`, "Rings"));
+		});
+
+		it("take one's own words by a press, and a word on all of it", async () => {
+			const fay = await asker("Fay", ROLES, "Thanks.");
+			await h.gridKey("/");
+			await h.write("Fay");
+			await h.key("Enter");
+			await h.gone("[data-kurowire-dialog]");
+			await presses(`${form("Fay")} [data-question="0"] [data-kurowire-say]`);
+			await h.write("Ask me each time");
+			await presses(`${form("Fay")} [aria-label="To all of it"]`);
+			await h.write("Keep it small");
+			await reads(form("Fay"), "Ask me each time | Keep it small");
+			await h.key("Enter");
+			await h.there(`${button("Fay", "send")}:focus`);
+			await h.key("Enter");
+			await w.heard(fay, /“Ask me each time”[\s\S]*Keep it small/u);
+		});
+
+		it("open the file to look at first beside the conversation, in its session", async () => {
+			const dee = (await w.agent("Dee")).id;
+			await h.page.open(targetPath([w.pi, w.home, dee as never], { kind: "workspace", workspace: dee as never }));
+			await h.click('[aria-label="Open Rings"]');
+			await h.click(text("[data-kurowire-questions] button", "The notes"));
+			await h.see(
+				`[...document.querySelectorAll("[data-coding-view]")].some((each) => /a\\.txt|one/.test(each.innerText))`,
+			);
+			await h.shot("question-file");
+			await h.page.open(addressOf(w));
+			await h.there(card("Dee"));
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
@@ -221,6 +254,24 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			assert.ok(send.bottom <= send.high && send.bottom > send.high - 30, JSON.stringify(send));
 			await h.click(`${card("Ann")} [data-composer-field] [contenteditable]`);
 			await h.gone(PILL);
+		});
+
+		it("leave one who reads further up where they are as they come, and say so at the edge", async () => {
+			const lines = Array.from({ length: 40 }, (_, n) => `Line ${n} of what was done.`).join("\n\n");
+			const zoe = await w.add("Zoe", [lines, ask(ROLES), "I've asked."], { x: 520, y: 0 });
+			await w.tell(zoe, "Work");
+			await w.heard(zoe, /Line 39/u);
+			await h.there(text(`${card("Zoe")} p`, "Line 39"));
+			await nap(500);
+			await wheel(text(`${card("Zoe")} p`, "Line 39"), -900);
+			const up = await position(card("Zoe"));
+			await w.tell(zoe, "Go");
+			await h.there(form("Zoe"));
+			await nap(1200);
+			const now = await position(card("Zoe"));
+			assert.ok(Math.abs(now - up) < 5, `from ${up} to ${now}`);
+			await h.there(text(`${card("Zoe")} [data-kurowire-to-question]`, "3 questions"));
+			await w.as(({ edit }, ctx) => edit.remove({ ids: [zoe], archive: true }, ctx));
 		});
 
 		it("scroll with the conversation, the pointer over them, and stay where one scrolled", async () => {
@@ -335,6 +386,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			for (const name of ["Ann", "Bob", "Cy"]) {
 				ids.set(name, await asker(name, ROLES, "Thanks."));
 			}
+			await asker("Dee", { ...RINGS, meanwhile: "measures it" });
 		});
 		after(close);
 
@@ -342,6 +394,8 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("c", { shift: true });
 			await h.there(`${collapsed("Ann")}`);
 			await h.fit();
+			// What one goes on without is said there too.
+			await h.there(text(answer("Dee"), "Asks you: Rings"));
 			await h.click(answer("Ann"));
 			await h.there(`${HERE} [data-question="0"] input:focus`);
 			await h.key("2");
@@ -383,12 +437,21 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 	});
 
 	describe("that end without an answer", () => {
+		let ann: SessionId;
 		before(async () => {
 			await start();
 			const takesBack = script(
 				`return tools.pasevin__kurowire__grid__withdraw_question({ about: "Roles", because: "You decided that in the chat." });`,
 			);
-			const id = await w.add("Ann", [ask(ROLES), "I've asked.", takesBack, "Taken back."], { x: 0, y: 0 });
+			const again = script(
+				`return tools.pasevin__kurowire__grid__withdraw_question({ about: "Rings", because: "It is measured by now." });`,
+			);
+			const id = await w.add(
+				"Ann",
+				[ask(ROLES), "I've asked.", takesBack, "Taken back.", ask(RINGS), "One more.", again, "That one too."],
+				{ x: 0, y: 0 },
+			);
+			ann = id;
 			await w.tell(id, "Go");
 			await h.there(form("Ann"));
 			await h.click(choice("Ann", "In all projects"));
@@ -407,6 +470,20 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${note} [data-kurowire-seen]`);
 			await h.gone(note);
 			await h.gone(`${card("Ann")} [data-kurowire-dock]`);
+		});
+		it("are gone from Pi's Inbox while one looks at them there, the next one as well", async () => {
+			await w.tell(ann, "And the rings?");
+			await w.heard(ann, /One more\./u);
+			await h.page.open(`${addressOf(w)}/-/~inbox?app=pi.coding.app`);
+			await h.click(text("[data-coding-inbox-row]", "Is the right one smoother?"));
+			const detail = "[data-coding-inbox-detail]";
+			await h.there(`${detail} [data-kurowire-choice="New is good"]`);
+			// Nothing of the one before it stands there.
+			assert.doesNotMatch(await h.words(detail), /You decided that in the chat/u);
+			await w.tell(ann, "Leave it");
+			await w.heard(ann, /That one too\./u);
+			await h.gone(`${detail} [data-kurowire-choice="New is good"]`);
+			await h.shot("question-back-inbox");
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

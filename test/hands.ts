@@ -58,6 +58,8 @@ const CODES: Record<string, readonly [string, number]> = {
 	ArrowUp: ["ArrowUp", 38],
 	ArrowLeft: ["ArrowLeft", 37],
 	ArrowRight: ["ArrowRight", 39],
+	End: ["End", 35],
+	Home: ["Home", 36],
 	" ": ["Space", 32],
 	"/": ["Slash", 191],
 	".": ["Period", 190],

@@ -96,6 +96,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 				["ArrowDown", "grid"],
 				["ArrowRight", "roles"],
 				["ArrowLeft", "grid"],
+				["End", "look"],
+				["Home", "grid"],
 			] as const) {
 				await h.key(key);
 				await h.there(panel(name));
@@ -221,6 +223,17 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.click(submit("reset-protocol"));
 			await h.there(plan("Bug hunt"));
 			assert.equal(await h.count("[data-kurowire-protocol-way=reset]"), 0);
+			// Backed out of, it is called what it was: by Escape with a word on what is typed, and by Cancel.
+			await press(way("Bug hunt", "rename"));
+			await h.over("Moth hunt");
+			await h.key("Escape");
+			await h.click(submit("leave"));
+			await h.gone(dialog("rename-protocol"));
+			await press(way("Bug hunt", "rename"));
+			assert.equal(await h.js(`${found(field("protocol-name"))}.value`), "Bug hunt");
+			await h.click(text(`${dialog("rename-protocol")} button`, "Cancel"));
+			await h.gone(dialog("rename-protocol"));
+			await h.there(plan("Bug hunt"));
 		});
 		it("deletes and brings back the default protocols, and invites to save the first of one's own", async () => {
 			await open("protocols");
@@ -256,6 +269,11 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(dialog("save-protocol"));
 			await saves();
 			await h.says(dialog("replace-protocol"), "Every grid offers what you save now by that name");
+			// After a no the name is there still, to be written over.
+			await h.key("Escape");
+			await h.gone(dialog("replace-protocol"));
+			assert.equal(await h.js(`${found(`${dialog("save-protocol")} input`)}.value`), "My crew");
+			await h.click(submit("save-protocol"));
 			await h.click(submit("replace-protocol"));
 			await h.gone(dialog("save-protocol"));
 			await open("protocols");
@@ -263,6 +281,10 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there(plan("My crew"));
 			assert.equal(await h.count("[data-kurowire-protocol]"), 1);
 			await h.shot("protocols-own");
+			await h.click('[data-kurowire-defaults="protocols"] [aria-expanded]');
+			await h.there(plan("Bug hunt"));
+			await h.click('[data-kurowire-defaults="protocols"] [aria-expanded]');
+			await h.gone(plan("Bug hunt"));
 			await press(way("My crew", "delete"));
 			await h.click(submit("delete"));
 			await h.gone(plan("My crew"));

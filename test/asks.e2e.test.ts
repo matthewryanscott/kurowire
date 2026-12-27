@@ -926,3 +926,37 @@ describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });
+
+describe("a note one may not delete", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	before(async () => {
+		d = await desk({ inProject: true });
+	});
+	after(() => d?.close());
+
+	it("says why, and is named as the one that stays where another goes", async () => {
+		const { h, w } = d;
+		// So long that a press on its name isn't one on the tag behind it.
+		const STYLE = "House style of every project";
+		await w.as(({ edit }, ctx) => edit.addNote({ name: STYLE, text: "x", scope: "global", x: 0, y: 0 }, ctx));
+		await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", text: "x", x: 500, y: 0 }, ctx));
+		const [ASK, ITEM] = [dialog("delete-notes"), "[data-kurowire-delete-note]"];
+		await h.there(card(STYLE));
+		await h.there(card("Plan"));
+		await h.menuOn(head(STYLE));
+		await h.click(ITEM);
+		await h.says(ASK, "You may not delete anything in");
+		assert.equal(await h.count(submit("delete-notes")), 0);
+		await h.click(text(`${ASK} button`, "Close"));
+		await h.gone(ASK);
+		await h.select(STYLE, "Plan");
+		await h.menuOn(head("Plan"));
+		await h.click(ITEM);
+		await h.says(ASK, `${STYLE} stays. You may not delete anything in`);
+		await h.says(ASK, "Delete the note “Plan”?");
+		await h.click(submit("delete-notes"));
+		await h.gone(card("Plan"));
+		await h.there(card(STYLE));
+	});
+	it("wrote no error to the page", () => noErrors(d.h));
+});

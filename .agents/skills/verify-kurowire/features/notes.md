@@ -41,6 +41,7 @@ Preconditions:
 - **In a protocol.** Run `verify prove "goes into a protocol with who sees it, a global one as the one it is"`. The same document, not a copy.
 - **From before.** Run `verify prove "stays with those it was linked to on a grid from before notes had a scope"`, and `verify upgrade`. An update shows a note to nobody new.
 - **Deleted.** Run `verify prove "asks before a note is deleted with its document, says where else it is, and offers no undo"`. Run `verify prove "is gone for good from every grid that showed it, which each says in its activity, and no undo puts it back"`. Run `verify prove "isn't for who may not delete it where it lives, who is told why"`. Run `verify prove "is an operator's on its own grid, once it was told where else it is, a global one only where a person lets it"`. The document is gone in Pi, the card on every grid, and the activity says who did it.
+- **Not one's own to delete.** Run `verify prove "says why, and is named as the one that stays where another goes"`. The reason stands there, and no button that fails.
 
 ## Gotchas
 

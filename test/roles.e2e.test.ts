@@ -2,8 +2,10 @@
 // and put back.
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { person } from "@earendil-works/pi-roam/v1/testing";
+import { BACKGROUND_CONTEXT as context, type FolderPath, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { person, targetPath } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { dialog, field, found, head, panel, submit, text } from "./elements.ts";
@@ -206,12 +208,30 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 				assert.equal(await value(field("role")), role);
 				await shut();
 			}
+			// By a press as well: one of its own, and none.
+			await spawning();
+			await h.click(field("role"));
+			await h.write("Docs");
+			await h.click(text(`${AGENT} [role="option"]`, "“Docs”"));
+			await h.says(ORIGIN, "has this role.");
+			assert.equal(await value(field("role")), "Docs");
+			await h.click(field("role"));
+			await h.over("");
+			await h.click(text(`${AGENT} [role="option"]`, "No role"));
+			await h.says(ORIGIN, "No role: it does what you ask of it.");
+			assert.equal(await value(field("role")), "");
+			await shut();
 			// From the dock too, where there is no role to write.
 			await h.click("[data-kurowire-roles]");
 			await h.write("security");
 			await h.key("Enter");
 			await h.there("[data-kurowire-role-menu]");
 			assert.equal(await h.has(AGENT), false);
+			// The way from there is to make one of that name.
+			await h.over("Fresh eyes");
+			await h.click(text("[data-kurowire-role-menu] button", "New role “Fresh eyes”"));
+			await h.there(ROLES);
+			assert.equal(await value(NAME), "Fresh eyes");
 		});
 
 		it("takes the marked one by Tab, and goes on to what it says", async () => {
@@ -307,6 +327,15 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await shut();
 			await h.menuAt(await h.bare());
 			await h.choose("New cell");
+			// To all of them and back, the new cell under them stays.
+			for (const back of [() => h.key("Escape"), () => h.click("[data-kurowire-role-close]")]) {
+				await h.click("[data-kurowire-cell-roles]");
+				await h.click("[data-kurowire-role-menu] [data-kurowire-manage-roles]");
+				await h.says(dialog("roles"), "Ours, for Shop.");
+				await back();
+				await h.gone(dialog("roles"));
+				await h.there(dialog("cell"));
+			}
 			await h.click("[data-kurowire-cell-roles]");
 			await h.there('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
 			// Nobody is an operator there.
@@ -479,6 +508,11 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.click(SAVE);
 			await h.there(`${row("Price tester")} [data-kurowire-role-first]`);
 			await h.gone(`${row("Builder")} [data-kurowire-role-first]`);
+			// Marked for every project, another one says that it isn't what they start with here.
+			await h.click(row("Bard 2"));
+			await h.click(FIRST);
+			await h.says(ROLES, "Here they start with Price tester");
+			await h.click("[data-kurowire-role-discard]");
 			// An operator without a role stays one.
 			await shut();
 			await h.click("[data-kurowire-roles]");
@@ -582,6 +616,12 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			assert.equal(await h.count(`${ROLES} fieldset[aria-label="New"] [role="option"]`), 3);
 			await h.click(row("Half done"));
 			assert.deepEqual([await value(NAME), await value(TEXT)], ["Half done", "So far."]);
+			// The arrows go through those too.
+			await h.focus(`${ROLES} [role="listbox"]`);
+			await h.key("ArrowDown");
+			await h.see(`${found(NAME)}.value === "Another"`);
+			await h.key("ArrowUp");
+			await h.see(`${found(NAME)}.value === "Half done"`);
 			await h.click("[data-kurowire-role-discard]");
 			await h.gone(row("Half done"));
 			await h.key("Escape");
@@ -714,6 +754,30 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.fill(`[data-kurowire-library] ${field("role-text")}`, "Fair, always.");
 			await h.click(SAVE);
 			await one("Judge", {}, ({ brief }) => brief === "Fair, always.");
+		});
+		it("shows a role of the project around it as that, and changes it for all in there", async () => {
+			const outer = await w.asServer(async (ctx) => {
+				const things = await ctx.get(Things, {});
+				const by = { kind: "person", person: w.owner.person } as const;
+				const input = { folder: w.folder as FolderPath };
+				return (await makeWorkspace(things, Project, { workspace: w.pi, name: "Studio", input, by }, ctx))
+					.workspace;
+			});
+			await save({ name: "Critic of all", brief: "Doubt." }, {}, { place: outer });
+			await w.link.root(async (ctx) => {
+				const pi = sure(withTicks(await ctx.get(Workspace, { workspace: w.pi }), "move"));
+				await pi.moveWorkspace({ workspace: w.home, to: outer }, ctx);
+			}, context);
+			await h.page.open(targetPath([w.pi, outer, w.home], { kind: "thing", workspace: w.home, thing: w.grid }));
+			await h.there("[data-kurowire-stage]");
+			await openRoles();
+			await h.reach(row("Critic of all"));
+			await h.click(row("Critic of all"));
+			await h.says(ROLES, "Every project in it, this one too");
+			await h.there(text(`${ROLES} [data-kurowire-role-place="outer"]`, "Studio"));
+			await h.fill(TEXT, "Doubt all.");
+			await h.click(SAVE);
+			await one("Critic of all", { place: outer }, ({ brief }) => brief === "Doubt all.");
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
