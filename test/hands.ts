@@ -4,7 +4,21 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { type OpenedPage, SHOTS } from "@earendil-works/pi-roam/v1/testing";
-import { countOf, EDITOR, field, found, head, item, NOTE, SELECTED, STAGE, text, type What } from "./elements.ts";
+import {
+	countOf,
+	dialog,
+	EDITOR,
+	field,
+	found,
+	head,
+	item,
+	NOTE,
+	SELECTED,
+	STAGE,
+	submit,
+	text,
+	type What,
+} from "./elements.ts";
 import { proven } from "./proof.ts";
 
 export interface Point {
@@ -208,6 +222,11 @@ export class Hands {
 	choose = async (words: string) => {
 		await this.click(item(words));
 		await this.gone(item(words));
+	};
+	/** Says yes in dialog `name`. */
+	agree = async (name: string) => {
+		await this.click(submit(name));
+		await this.gone(dialog(name));
 	};
 	/** Turns the wheel at `at`, to the right and down. */
 	wheel = (at: Point, { right = 0, down = 0 }: { right?: number; down?: number }, keys: Keys = {}) =>

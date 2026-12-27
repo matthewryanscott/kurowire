@@ -50,7 +50,7 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 | **Cell** | A group of agents in one card. They all reach each other and whoever leads them, and can be given a task as one. Nobody in one spawns agents. |
 | **Note** | The project's memory: context, a roadmap, tasks, ideas, decisions. A Markdown document that you and your agents write in, for as long as the project runs. It is visible to linked agents, to the whole grid or to every project. |
 | **Protocol** | A saved arrangement: agents with their roles and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples. |
-| **Daemon** | A prompt sent to an agent by the clock, while Pi runs. |
+| **Daemon** | A prompt sent to an agent by the clock, while Pi runs. A turn that was due while Pi was off or the grid frozen is missed, and one is skipped while the agent is busy; the list of daemons says which. |
 | **Freeze** | Holds everything the agents send each other. The **kill switch** ends their runs. |
 
 ## Guardrails
@@ -88,16 +88,30 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
   they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
   are in.
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
-  any uplink for what went over it, or to cut it.
-- **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
-  projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
-  asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
-  that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too.
+  any uplink for what went over it, or to cut it. Those to other sectors stand below the card, by name: press one to go
+  there, or **+3** to see the rest.
+- **What asks first:** a press that takes anything off the grid, ends work under way, or reaches other projects. The question
+  says by name what goes, what ends and what stays, and Escape or Cancel leaves all as it is. The keys start on Cancel, so a
+  key pressed by accident, held or pressed twice, takes nothing off. Cutting an uplink, moving and tidying up are done at once,
+  with an Undo. A name that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too, where
+  something leaves the grid by them.
+- **Undo is the way back** for what you took off the grid. An agent comes back with its role, its uplinks, its rights as an
+  operator and the cells it led. Tasks it had, its daemons and a run that ended don't. Put on again by hand it has none of
+  that. Undo is there as long as the page is open.
+- **Names:** agents call agents and cells by their names, so each name is on a grid once, whichever of the two has it. Type one
+  that is taken, and the dialog says so before anything is saved. A cell nobody named, or one that comes with a protocol or
+  back by Undo, gets one that is free. A grid from before may have two cells of one name: agents are told so when they use
+  it, until you rename one.
 - **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
   to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An
-  agent that gave part of it to others is done once it has read their answers. Tasks that pile up while it works are read
-  together, and get one answer. Whoever gave a task also hears when the agent was stopped, or its run failed.
+  agent that gave part of it to others, or to a subagent, is done once it has read what came of that. Whoever gave a task
+  also hears when the agent was stopped, or its run failed.
+- **Several tasks for one agent:** it gets them one at a time, the next one once it does nothing else, so each has an answer
+  of its own. Until then they wait on the grid, not in its conversation: the activity (**I**) lists them with those it is at.
+  So does an answer the agent waits for, while it is at something else.
+- **An agent you stopped** isn't started again by a task or an answer that waited for it. Whoever gave such a task is told; an
+  answer is there for it when you have it work again.
 - **Take a task back:** in the activity (**I**), after a question. An agent that hasn't started on it never sees it. One at
   work on it is told at its next step that nobody waits for the answer. It isn't stopped, so its other work goes on, and
   what it changed stays. Whoever gave the task is told too. There is no undo.
@@ -209,7 +223,7 @@ all of that project's, for good.
 
 A cell is one card for a group of agents: a row for each, with its face, whose model it is, what it was asked for, how it
 does and for how long. The line through the rows sparks when two of them talk. At the foot: what all of it cost, how long the
-work took, and the notes it reads.
+work took, a note it reads, with the others behind "+2", and three buttons: a new agent, its notes, and a task for it.
 
 - **Make one:** right-click the grid, **New cell…**. Say what it is for, who leads it, which roles to spawn in it and which
   notes it reads, or leave any of that out. Or select agents and press ⌘G; an operator among them leads it.
@@ -317,8 +331,7 @@ whom, a sector on which files they work.
 - The list of sectors says what goes on in each, from what its agents do: a ring and who works, on which task; whom they wait
   for; who needs you, before both. Below that is what an agent last reported. While that is true it says so ("Ready to
   review"). Once work has begun again it is only what was said "Last:", also when that work is over. "Blocked" stays until
-  who said so goes on, or somebody reports anew. One gap: write to who reported yourself, and once it is through with that,
-  its report shows as true again. A sector folded in Pi's sidebar has its mark too.
+  who said so goes on, or somebody reports anew. A sector folded in Pi's sidebar has its mark too.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
 - **Merge…** shows what would be merged, and merges nothing until you say so there. It looks at git anew first, and its
   button is off until it has. It also closes the sector unless you
@@ -361,8 +374,9 @@ A file is about one thing, and says in its first lines which.
 - **What a grid is**: `contract.ts` and `shapes.ts`, with its rules in `board.ts` and `board/`, all of it pure.
 - **Roles**: `roles/`, what counts where (`here.ts`), the box, the list and the window. `role-store.ts` keeps them,
   `ops/roles.ts` changes them.
-- **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` and
-  `deliver.ts` bring answers back and send daemons. `store.ts` keeps it.
+- **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
+  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `deliver.ts` puts the
+  words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
 - **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
   notes.
 - **The grid on the page**: `grid-view.tsx` and `grid/`. On it stand `cards/` and `cells/`, each in short in `glance/`, with

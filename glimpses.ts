@@ -55,16 +55,11 @@ const TASK = /^\[Task [^\]]+\] (?<title>.*)/u;
  * back, or what another agent says beside its work, asks nothing new.
  */
 function jobIn(entry: EntryRecord): { readonly job: string; readonly at: number } | undefined {
-	const message = entry.model?.find((each) => each.role === "user");
+	const message = toldIn(entry);
 	if (message === undefined) {
 		return undefined;
 	}
-	const { content, timestamp: at } = message;
-	const parts = typeof content === "string" ? [{ type: "text", text: content }] : content;
-	const text = parts
-		.map((part) => ("text" in part && !part.text.startsWith("<sender ") ? part.text : ""))
-		.join("")
-		.trim();
+	const { text, at } = message;
 	const title = TASK.exec(text)?.groups?.title;
 	if (title !== undefined) {
 		return { job: shortened(title, JOB), at };
@@ -73,6 +68,24 @@ function jobIn(entry: EntryRecord): { readonly job: string; readonly at: number 
 		return undefined;
 	}
 	return { job: shortened(plainWords(askedOf(text)), JOB), at };
+}
+
+/** Whether entry `entry` says something to the agent, whoever does, that is no answer it waited for, nor its subagent's. */
+export function asksIn(entry: EntryRecord): boolean {
+	const from = inputAuthor(entry as never)?.kind;
+	return from !== undefined && from !== "subagent" && !COMES_BACK.test(toldIn(entry)?.text ?? "");
+}
+
+/** What entry `entry` says to the agent, and when. */
+function toldIn(entry: EntryRecord): { readonly text: string; readonly at: number } | undefined {
+	const message = entry.model?.find((each) => each.role === "user");
+	if (message === undefined) {
+		return undefined;
+	}
+	const { content, timestamp: at } = message;
+	const parts = typeof content === "string" ? [{ type: "text", text: content }] : content;
+	const text = parts.map((part) => ("text" in part && !part.text.startsWith("<sender ") ? part.text : "")).join("");
+	return { text: text.trim(), at };
 }
 
 const answerIn = (entry: EntryRecord): AssistantMessage | undefined =>

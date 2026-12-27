@@ -10,6 +10,7 @@ import { ZOOM_STEP } from "../stores/camera.ts";
 import { sure } from "../sure.ts";
 import { useWriting } from "../writing.ts";
 import type { Hands } from "./acts.ts";
+import { isCaretAwaited } from "./caret.ts";
 import { NONE, type Scene } from "./scene.ts";
 
 /** What the keys are for now. */
@@ -32,10 +33,11 @@ export interface KeysNow {
 /** `run` where `is` holds: else the command isn't there. */
 const when = (is: boolean, run: () => void): (() => void) | undefined => (is ? run : undefined);
 
-/** A command of the grid's, there while nobody writes in a field: its keys are that field's then. */
+/** A command of the grid's, there while nobody writes in a field, or is about to: its keys are that field's then. */
 function useKey(command: Parameters<typeof useCommand>[0], run: (() => void) | undefined): void {
 	const writing = useWriting();
-	useCommand(command, writing ? undefined : run);
+	const unless = run && (() => (isCaretAwaited() ? undefined : run()));
+	useCommand(command, writing ? undefined : unless);
 }
 
 export function useGridKeys(scene: Scene, hands: Hands, now: KeysNow): void {

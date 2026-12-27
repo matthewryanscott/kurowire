@@ -5,16 +5,16 @@ An agent is a Pi session on a card: spawned, named, given a role, a model and an
 ## Sub-features
 
 - `agent-spawn` by the dock, a double click, the menus, `A`.
-- `agent-edit` name, role and what it says, model, effort.
+- `agent-edit` name, role and what it says, an operator or none; model and effort on its card.
 - `agent-write` writing to one or several.
-- `agent-remove` off the grid, its session kept or archived; undo.
+- `agent-remove` off the grid once one says so, its session kept or archived; undo.
 - `agent-place` move, snap, resize, nudge.
 - `agent-large` one agent large.
 
 ## How to get to it (user POV)
 
 - Dock "Agent", its roles menu, `add-agent` (`A`), a double click on the bare grid, the grid's right click menu.
-- A card's ⋯, or a right click on its head: edit, open large, go to its session, remove.
+- A card's ⋯, or a right click on its head: open large, edit, start a daemon, go to its session, collapse, fold the agents it leads, stop, move to a sector, remove, take off the grid. What isn't possible now isn't there.
 - Model and effort in the message box of a card.
 - Drag a card's head, its corner; arrows: `nudge-left`, `nudge-right`, `nudge-up`, `nudge-down`.
 - `focus` (`F`) or a double click on the head opens it large; `write` (Enter) puts the caret in its box; `remove` (Backspace, Delete); `undo`, `redo`.
@@ -34,6 +34,7 @@ Preconditions:
 - **An operator or none.** Run `verify prove "makes an agent an operator in its dialog, and none again"`. The stored agent says so.
 - **Large.** Run `verify prove "opens large by a double click on its head, and closes by Escape"`. Run `verify prove "offers its model in large too, and a press beside it closes"`. Run `verify prove "opens an agent large, edits it, and starts a daemon for it"`. Run `verify prove "opens an agent large, and adds a note both can write in"`. One dialog, one composer.
 - **Its session.** Run `verify prove "goes to an agent's session, and back to the grid"`. The address is the session's.
+- **A press on a message box.** Run `verify prove "go into it though the view still moves and it isn't drawn yet, on a card and in a cell"`. Run `verify prove "go into it though the page is slow, and gives it the caret late"`. Run `verify prove "are kept while the caret is on its way, and stand in the box as it comes"`. Run `verify prove "are the grid's where it wasn't the box that was pressed"`. The box has the letters, and nobody is off the grid.
 - **Reading and writing.** Run `verify prove "selects the words of a conversation without moving the card"`. Run `verify prove "takes the caret wherever in its box one presses, and keeps its tint"`. Run `verify prove "says what it runs on and costs only while it is pointed at or written in"`. Run `verify prove "keeps the caret where the person writes while many other agents arrive"`. The caret stays, the card stands still.
 - **Keys stay where they are typed.** Run `verify prove "keeps every key inside its menu"`. Run `verify prove "keeps the grid's keys out of an open menu and of its search"`. Run `verify prove "leaves Select all and Undo to the field one writes in"`. Nothing on the grid changes.
 - **Several at once.** Run `verify prove "writes to several at once, by the button and by the keys"`. Each conversation shows the words.
@@ -51,5 +52,6 @@ Preconditions:
 ## Gotchas
 
 - A plain letter is the grid's only while nobody writes. Focus the stage first (`verify do gridkey a`).
+- Whatever takes a card off the grid asks first, redo too, and an undo that does: `gridkey Backspace` alone removes nobody, nor does Enter after it. Press the button: `click "button:Remove Ann"`.
 - A card's composer appears a moment after the card: wait for it.
 - Closing by a press beside the large agent: press the dark, not the dialog's edge.

@@ -5,6 +5,7 @@ import { ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
 import { folded } from "../board/names.ts";
 import { type Desk, type ModelWish, Name } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { listed } from "../words.ts";
 
 const names = (list: readonly { readonly name: string }[]) =>
 	list.length === 0 ? "none" : list.map(({ name }) => name).join(", ");
@@ -32,10 +33,27 @@ export function sectorNamed(desk: Desk, name: string): string {
 	return sector.id;
 }
 
-const cellNamed = (desk: Desk, name: string) => desk.cells.find((cell) => folded(cell.name) === folded(name));
+/** The cell named `name`; refused where there are two, as on a grid of before 0.15. `agents`: that may be meant too. */
+function cellNamed(desk: Desk, name: string, agents: readonly { readonly name: string }[] = []) {
+	const has = (each: { readonly name: string }) => folded(each.name) === folded(name);
+	const cells = desk.cells.filter(has);
+	const all = [...agents.filter(has).map(() => "an agent"), ...cells.map(cellWords)];
+	if (cells.length > 0 && all.length > 1) {
+		throw invalid(
+			"args",
+			`kurowire: ${all.length} are named ${name}: ${listed(all)}. Name one of their agents instead, or ask the person to rename one`,
+		);
+	}
+	return cells[0];
+}
+
+/** Which one a cell is, where its name doesn't say. */
+const cellWords = ({ agents, lead }: Desk["cells"][number]) =>
+	`a cell ${agents.length === 0 ? "with nobody in it" : `of ${listed(agents)}`}${lead === "" ? "" : `, led by ${lead}`}`;
 
 /** Whom a task or a message goes to by its name: an agent, or a whole cell. */
-export const targetNamed = (desk: Desk, name: string): string => cellNamed(desk, name)?.id ?? peerNamed(desk, name);
+export const targetNamed = (desk: Desk, name: string): string =>
+	cellNamed(desk, name, desk.peers)?.id ?? peerNamed(desk, name);
 
 /** An agent by its name, the calling one too. */
 export const agentNamed = (desk: Desk, name: string) =>
@@ -43,10 +61,11 @@ export const agentNamed = (desk: Desk, name: string) =>
 
 /** An end of an uplink by its name: an agent, the calling one, a cell or a note. */
 export function endNamed(desk: Desk, name: string): string {
+	const cell = cellNamed(desk, name, [desk.me, ...desk.peers]);
 	if (folded(name) === folded(desk.me.name)) {
 		return desk.me.id;
 	}
-	return cellNamed(desk, name)?.id ?? noteNamed(desk, name)?.id ?? peerNamed(desk, name);
+	return cell?.id ?? noteNamed(desk, name)?.id ?? peerNamed(desk, name);
 }
 
 /** The note named `name` on this grid; `undefined`: none is, by that name. */

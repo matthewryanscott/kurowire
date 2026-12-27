@@ -21,6 +21,7 @@ import { named } from "./lists.ts";
 import { STEPS, stepsIn } from "./steps.ts";
 import "./proof.ts";
 import type { GitState, Link } from "../shapes.ts";
+import { edit as editBoard } from "../store.ts";
 import { rolesIn } from "./role-kit.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
@@ -415,6 +416,67 @@ describe("an operator's tools", () => {
 		const ann = await w.agent("Ann");
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [ann.id], archive: true }, ctx));
 		await w.settled("daemons", (all) => all.length === 0);
+	});
+
+	it("give no two cells one name, nor a cell an agent's, and are told a name that is free", async () => {
+		const id = await boss();
+		await w.add("Ann", ["ok"]);
+		const said = await runs<Record<string, { refused: string }>>(
+			id,
+			`await grid.make_cell({ name: "Crew" });
+			await grid.make_cell({ name: "Other" });
+			return {
+				again: await grid.make_cell({ name: "crew" }).catch(why),
+				agents: await grid.make_cell({ name: "Ann" }).catch(why),
+				renamed: await grid.change_cell({ cell: "Other", name: "Crew" }).catch(why),
+				spawned: await tools.spawn_agent({ name: "Crew", role: "Tester" }).catch(why),
+				same: await grid.change_cell({ cell: "Crew", name: "Crew", goal: "Ship it" }),
+			};`,
+		);
+		assert.match(
+			sure(said.again).refused,
+			/there is a cell named crew on this grid already; pick another name, such as crew 2/u,
+		);
+		assert.match(sure(said.agents).refused, /there is an agent named Ann .* such as Ann 2/u);
+		assert.match(sure(said.renamed).refused, /there is a cell named Crew .* such as Crew 2/u);
+		assert.match(sure(said.spawned).refused, /there is a cell named Crew/u);
+		const cells = await w.settled("cells", (all) => all.some(({ goal }) => goal === "Ship it"));
+		assert.deepEqual(
+			cells.map(({ name }) => name),
+			["Crew", "Other"],
+		);
+	});
+
+	it("say which two there are where a grid of before has two cells of one name, and take neither", async () => {
+		const id = await boss([assign([{ to: "Crew", title: "Build", details: "x" }]), "Refused.", ...STEPS]);
+		const [ann, bob] = [await w.add("Ann", ["ok"]), await w.add("Bob", ["ok"])];
+		await w.as(async ({ edit }, ctx) => {
+			await edit.makeCell({ name: "Crew", members: [ann, bob], spawner: id }, ctx);
+			await edit.makeCell({ name: "Crew two", members: [], spawner: id }, ctx);
+		});
+		await w.asServer((root) =>
+			editBoard(w.grid, (now) => ({ ...now, cells: now.cells.map((cell) => ({ ...cell, name: "Crew" })) }), root),
+		);
+		await w.tell(id, "Give it to Crew");
+		await w.heard(id, /Refused\./u);
+		const two = /2 are named Crew: a cell of Ann and Bob, led by Boss and a cell with nobody in it, led by Boss/u;
+		assert.match(await w.entriesIn(id), two);
+		assert.deepEqual(await w.settled("tasks"), []);
+		const said = await runs<Record<string, { refused: string }>>(
+			id,
+			`return {
+				change: await grid.change_cell({ cell: "Crew", goal: "x" }).catch(why),
+				link: await grid.add_uplink({ a: "Crew", b: "Boss" }).catch(why),
+			};`,
+		);
+		for (const { refused } of Object.values(said)) {
+			assert.match(refused, two);
+		}
+		// A person names one anew, and the name is one cell's again.
+		const [first] = await w.settled("cells");
+		await w.as(({ edit }, ctx) => edit.updateCell({ id: sure(first).id, name: "Builders" }, ctx));
+		await runs(id, `await grid.change_cell({ cell: "Crew", goal: "Later" });`);
+		await w.settled("cells", ([, other]) => other?.goal === "Later");
 	});
 
 	it("take a task back before its answer: take_back", async () => {

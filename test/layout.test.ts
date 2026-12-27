@@ -3,14 +3,18 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	type Box,
+	type Camera,
 	centreOf,
 	fitted,
+	isLookedAt,
 	overlapping,
 	type Placed,
 	snapped,
 	tidied,
 	toGrid,
 	toShow,
+	type ViewSize,
+	viewOf,
 	zoomedTo,
 } from "../geometry.ts";
 import { type Route, routed } from "../routing.ts";
@@ -163,6 +167,44 @@ describe("a view one left", () => {
 		assert.deepEqual(foundAgain(left, size, [...row.filter(({ id }) => id !== "b"), card("b", 9000, 9000)]), view);
 		const two = [card("b", 9000, 9000), card("c", 9500, 9000), sure(row[0])];
 		assert.equal(foundAgain(left, size, two)?.y, 8900, "it stays with the one that is left at its edge");
+	});
+	it("always has a card in it, whatever became of the cards, and of the window", () => {
+		// The same layouts each time: a simple generator, so that one that fails can be looked at.
+		let last = 7;
+		const between = (from: number, to: number) => {
+			last = (last * 16_807) % 2_147_483_647;
+			return from + (last / 2_147_483_647) * (to - from);
+		};
+		const oneOf = <T>(some: readonly T[]) => sure(some[Math.floor(between(0, some.length))]);
+		const windows = [1680, 1380, 1100, 900, 700].map((width) => ({ width, height: width * 0.6 }));
+		const changes: readonly ((row: readonly Placed[], main: string) => Placed[])[] = [
+			(row) => [...row],
+			(row, main) => row.map((one) => (one.id === main ? { ...one, x: one.x + 6000, y: one.y + 3000 } : one)),
+			(row) => [...row, card("new", 4000, 0)],
+			(row) => row.slice(1),
+			(row) => row.map((one) => ({ ...one, x: one.x + 9000 })),
+		];
+		// What is seen between the bars over the grid.
+		const isEmpty = (again: Camera, window: ViewSize, row: readonly Placed[]) =>
+			!row.some((one) => isLookedAt(one, viewOf(again, window, { top: 60, right: 0, bottom: 64, left: 0 })));
+		const empty: unknown[] = [];
+		let kept = 0;
+		for (let turn = 0; turn < 20_000; turn++) {
+			const row = Array.from({ length: Math.ceil(between(0, 8)) }, (_, n) =>
+				card(`c${n}`, (n % 3) * 520 + between(-40, 40), Math.floor(n / 3) * 620),
+			);
+			const [target, zoom, from, to] = [oneOf(row), between(0.4, 1.2), oneOf(windows), oneOf(windows)];
+			const [x, y] = [target.x + between(-1200, 300) / zoom, target.y + between(-700, 300) / zoom];
+			const left = leftAt({ x, y, zoom }, from, row);
+			const now = oneOf(changes)(row, left.seen?.[0]?.id ?? "c0");
+			const again = foundAgain(left, to, now);
+			kept += again === undefined ? 0 : 1;
+			if (again !== undefined && isEmpty(again, to, now)) {
+				empty.push({ left, to, now, again });
+			}
+		}
+		assert.equal(empty.length, 0, JSON.stringify(empty[0]));
+		assert.ok(kept > 5000, `only ${kept} were kept`);
 	});
 	it("shows a card clear of the map, or its middle where the window is too small for it", () => {
 		const [narrow, tiny] = [

@@ -2,19 +2,50 @@
 
 import { invalid } from "@earendil-works/pi-roam/v1";
 import type { Board } from "../board.ts";
+import type { Agent, Cell } from "../shapes.ts";
 import { sure } from "../sure.ts";
 
 /** A name, however it is written: two that differ in capitals or in the space around them are one. */
 export const folded = (name: string) => name.trim().toLowerCase();
 
-/** Refuses `name` for an agent other than `but`: agents address each other by name, so each is there once. */
-export function checkName(board: Board, name: string, but?: string): void {
-	if (board.agents.some((agent) => agent.id !== but && folded(agent.name) === folded(name))) {
-		throw invalid("args", `kurowire: there is an agent named ${name} on this grid already; pick another name`);
+/** Who is addressed by name on a grid. Each name is there once, but for grids where two had one before that was so. */
+interface Named {
+	readonly agents: readonly Pick<Agent, "id" | "name">[];
+	readonly cells: readonly Pick<Cell, "id" | "name">[];
+}
+
+/** The names agents and cells have. */
+export const takenOn = ({ agents, cells }: Named): string[] => [...agents, ...cells].map(({ name }) => name);
+
+/** Why agent or cell `id`, or a new one, can't be called `name`; `undefined`: it can, or it is called that already. */
+export function clashOf({ agents, cells }: Named, name: string, id?: string): string | undefined {
+	const has = (each: { readonly id: string; readonly name: string }) => folded(each.name) === folded(name);
+	if ([...agents, ...cells].some((each) => each.id === id && has(each))) {
+		return undefined;
+	}
+	const what = (agents.some(has) && "an agent") || (cells.some(has) && "a cell");
+	return what ? `there is ${what} named ${name} on this grid already` : undefined;
+}
+
+/** Refuses `name` for an agent or a cell, `id` or a new one, where another has it. */
+export function checkName(board: Board, name: string, id?: string): void {
+	const clash = clashOf(board, name, id);
+	if (clash !== undefined) {
+		throw invalid("args", `kurowire: ${clash}; pick another name, such as ${freeName(takenOn(board), name)}`);
 	}
 }
 
-/** `name`, or `name 2`, `name 3`…: the first no agent has. */
+/** What a cell is called when nobody says: `Cell 1`, `Cell 2`… after as many as there are. */
+export function freeCell(on: Named): string {
+	const names = new Set(takenOn(on).map(folded));
+	let n = on.cells.length + 1;
+	while (names.has(folded(`Cell ${n}`))) {
+		n += 1;
+	}
+	return `Cell ${n}`;
+}
+
+/** `name`, or `name 2`, `name 3`…: the first that isn't `taken`. */
 export function freeName(taken: readonly string[], name: string): string {
 	const names = new Set(taken.map(folded));
 	if (!names.has(folded(name))) {

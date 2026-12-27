@@ -37,8 +37,8 @@ export const Overview = obj({
 			skipBusy: bool(),
 			next: str(),
 			last: str(),
-			/** What came of the last turn. */
-			outcome: oneOf("none", "sent", "skipped", "failed"),
+			/** What came of the last turn. `skipped`: its agent was busy; `missed`: Pi was off then, or the grid frozen. */
+			outcome: oneOf("none", "sent", "skipped", "missed", "failed"),
 		}),
 	),
 	/** Whom the operator dismissed itself and can bring back, the latest first. */

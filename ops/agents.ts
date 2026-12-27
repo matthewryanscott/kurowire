@@ -19,13 +19,12 @@ import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type Place, spotAt } from "../board/arranging.ts";
-import { checkInCell, movedTo, withLink, without } from "../board/changes.ts";
-import { checkName, freeName } from "../board/names.ts";
+import { checkInCell, movedTo, withCells, withLink, without } from "../board/changes.ts";
+import { checkName, freeName, takenOn } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
 import { GridKind } from "../contract.ts";
 import { cardOf, forgetCards, keepCards } from "../dismissed.ts";
-import { endTasksOf } from "../engine.ts";
 import { inTurn } from "../lists.ts";
 import { projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
@@ -35,6 +34,7 @@ import { sure } from "../sure.ts";
 import { problemOf, worded } from "../words.ts";
 import { checkFolder, expect, type Left, recall, settle, settleEach, stateOf } from "./settling.ts";
 import { type Actor, actorKind, readySector, type Site } from "./site.ts";
+import { endTasksOf } from "./turns.ts";
 import { checkOnNoOther } from "./whereabouts.ts";
 
 export interface NewAgent {
@@ -271,9 +271,8 @@ function withAdopted(now: Board, agent: Omit<Agent, "name" | "x" | "y">, name: s
 		throw onIt();
 	}
 	readySector(now, agent.sector);
-	const taken = now.agents.map((each) => each.name);
 	const spot = at === undefined ? freeSpot(now, agent.sector, CARD) : spotAt(now, agent.sector, CARD, at);
-	return { ...now, agents: [...now.agents, { ...agent, name: freeName(taken, name), ...spot }] };
+	return { ...now, agents: [...now.agents, { ...agent, name: freeName(takenOn(now), name), ...spot }] };
 }
 
 const onIt = () => invalid("args", "kurowire: that session is on the grid already");
@@ -507,12 +506,11 @@ export function restored(board: Board, { agents, pins, links, cells = [] }: Remo
 
 /** `now` with `agent` in the cell it was in, if that is in its sector still; else on a card of its own. */
 function withAgentBack(now: Board, agent: Agent): Board {
-	const taken = now.agents.map(({ name }) => name);
 	const cell = agent.operator ? undefined : cellOf(now, agent.cell);
 	const inside = cell?.sector === agent.sector;
 	// In its cell it had no place of its own.
 	const spot = agent.cell === null || inside ? {} : freeSpot(now, agent.sector, agent, agent);
-	const one = { ...agent, ...spot, name: freeName(taken, agent.name), cell: inside ? agent.cell : null };
+	const one = { ...agent, ...spot, name: freeName(takenOn(now), agent.name), cell: inside ? agent.cell : null };
 	return { ...now, agents: [...now.agents, one] };
 }
 
@@ -525,8 +523,10 @@ function withCellsBack(board: Board, cells: NonNullable<Removed["cells"]>): Boar
 		({ cell }) => cellOf(board, cell.id) === undefined && sectorOf(board, cell.sector)?.state === "ready",
 	);
 	return {
-		...board,
-		cells: [...board.cells, ...missing.map(({ cell }) => cell)],
+		...withCells(
+			board,
+			missing.map(({ cell }) => cell),
+		),
 		agents: board.agents.map((agent) => {
 			const into = missing.find(({ cell, members }) => members.includes(agent.id) && cell.sector === agent.sector);
 			return into === undefined || agent.operator ? agent : { ...agent, cell: into.cell.id };

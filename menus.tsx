@@ -30,7 +30,7 @@ import styles from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { ScopeItems } from "./scope.tsx";
 import type { Agent, Cell, Link, Pin } from "./shapes.ts";
-import { endsWith, isAtWork, movedAtWork } from "./stake.ts";
+import { isAtWork, movedAtWork } from "./stake.ts";
 
 /** Elanor's menu or its context menu: both have these parts. */
 export type Parts = Pick<typeof Menu | typeof ContextMenu, "Item" | "Separator" | "Group" | "GroupLabel">;
@@ -161,12 +161,10 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 			)}
 			<M.Separator />
 			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove(ids)}>
-				Remove {what}
-				{asking(endsWith({ data, statuses }, ids, true))}
+				Remove {what}…
 			</KeyItem>
 			<M.Item icon={<CloseIcon />} onClick={() => acts.remove(ids, false)}>
-				Take off the grid, keep {many ? "the sessions" : "the session"}
-				{asking(endsWith({ data, statuses }, ids, false))}
+				Take off the grid, keep {many ? "the sessions" : "the session"}…
 			</M.Item>
 		</>
 	);
@@ -188,7 +186,7 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			<ScopeItems menu={M} pin={pin} />
 			<M.Separator />
 			<KeyItem menu={M} keys="remove" icon={<CloseIcon />} onClick={() => acts.remove([pin.id])}>
-				Take off the grid
+				Take off the grid…
 			</KeyItem>
 		</>
 	);
@@ -232,11 +230,10 @@ export function CellItems({ cell, menu: M }: Of<{ readonly cell: Cell }>) {
 			)}
 			<M.Separator />
 			<KeyItem menu={M} keys="ungroup" icon={<CloseIcon />} onClick={() => acts.ungroup(cell.id)}>
-				Dissolve it, keep the agents
+				Dissolve it, keep the agents…
 			</KeyItem>
 			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove([cell.id])}>
-				Remove it{members.length === 0 ? "" : " and its agents"}
-				{asking(endsWith({ data, statuses }, [cell.id], true))}
+				Remove it{members.length === 0 ? "" : " and its agents"}…
 			</KeyItem>
 		</>
 	);

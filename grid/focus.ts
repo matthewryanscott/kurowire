@@ -1,7 +1,7 @@
 // Who has the keys: the grid, or the field the person writes in, and no conversation that takes them for its own as it is
 // drawn.
 
-import { type RefObject, useEffect } from "react";
+import { type KeyboardEvent, type RefObject, useEffect } from "react";
 import { focused } from "../writing.ts";
 import type { Scene } from "./scene.ts";
 
@@ -9,6 +9,8 @@ import type { Scene } from "./scene.ts";
 export interface Intent {
 	readonly at: number;
 	readonly card?: string | undefined;
+	/** Whether it was its message box itself: that was meant however late a slow page gets to it, until the next press or key. */
+	readonly stays?: boolean;
 }
 export const NO_INTENT: Intent = { at: Number.NEGATIVE_INFINITY };
 
@@ -40,7 +42,13 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 		intent.current = { at: performance.now(), card: cardOf(event) ?? intent.current.card };
 	};
 	return {
-		onPointerDownCapture: touched,
+		onPointerDownCapture: (event: Happened): void => {
+			touched(event);
+			const { target } = event;
+			if (target instanceof Element && target.closest("[data-composer-field]") !== null) {
+				intent.current = { ...intent.current, stays: true };
+			}
+		},
 		onKeyDownCapture: (event: Happened & { readonly key: string }): void => {
 			// A key of the grid's own is meant for no card, one that comes by it too.
 			if (event.target === stage.current) {
@@ -49,6 +57,12 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 			// Any other: a menu's Enter may give the focus back to its composer.
 			else if (event.key !== "Escape") {
 				touched(event);
+			}
+		},
+		/** On a button these keys press it: they don't open the card that is selected, too. */
+		onKeyDown: ({ key, target, nativeEvent }: KeyboardEvent): void => {
+			if ((key === "Enter" || key === " ") && target instanceof Element && target.closest("button") !== null) {
+				nativeEvent.stopPropagation();
 			}
 		},
 	};
@@ -120,8 +134,9 @@ class FocusKeeper {
 	/** Whether `field` is a composer the person didn't mean. */
 	#isTaking(field: Element): boolean {
 		const card = composerCard(field);
-		const { at, card: meant } = this.#intent.current;
-		return card !== undefined && (performance.now() - at >= MEANT || meant !== card);
+		const { at, card: meant, stays } = this.#intent.current;
+		const isMeant = meant === card && (stays === true || performance.now() - at < MEANT);
+		return card !== undefined && !isMeant;
 	}
 
 	#keepCaret(field: EventTarget | null | undefined): void {

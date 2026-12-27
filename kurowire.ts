@@ -51,9 +51,12 @@ export interface Data {
 	readonly homes: readonly { readonly id: SessionId; readonly folder: string }[];
 }
 
-/** What is asked before a step that would end something under way. */
+/** What is asked before a step that takes something off the grid, or would end something under way. */
 export type Question =
-	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly archive: boolean }
+	/** `back`: what brings them back, where that isn't Undo: they go by an undo themselves. */
+	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly archive: boolean; readonly back?: "Redo" }
+	/** Cells whose agents stay on the grid, in the words of `stay`. */
+	| { readonly kind: "dissolve"; readonly ids: readonly string[]; readonly stay: string; readonly back?: "Redo" }
 	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string }
 	/** A note that is to be global, or a global one that would leave `others` grids of other projects. */
 	| { readonly kind: "scope"; readonly id: string; readonly scope: NoteScope; readonly others: number }
@@ -145,6 +148,8 @@ export interface Acts {
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
+	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
+	readonly pressUndrawn: (id: string, event: PointerEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */

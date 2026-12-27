@@ -35,6 +35,7 @@ export const Reader = memo(function ReaderView({
 			data-kurowire-card={agent.id}
 			data-kurowire-name={agent.name}
 			data-kurowire-reader=""
+			onPointerDown={(event) => (event.button === 0 && !isFar ? acts.pressUndrawn(agent.id, event) : undefined)}
 		>
 			<header className={styles.readerHead}>
 				<strong>{agent.name}</strong>

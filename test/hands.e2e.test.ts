@@ -440,6 +440,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const [was] = await w.settled("cells", (cells) => cells.length === 1);
 			await h.menuOn(`${CELL} header button`);
 			await h.choose("Dissolve it");
+			await h.agree("dissolve");
 			await w.settled("cells", (cells) => cells.length === 0);
 			for (const name of ["Bob", "Dee"]) {
 				await h.there(card(name));
@@ -454,6 +455,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.click(`${CELL} header`);
 			await h.key("Backspace");
+			await h.agree("remove");
 			await w.settled("cells", (cells) => cells.length === 0);
 			await w.settled("agents", (agents) => agents.length === 2);
 			await h.gridKey("z", { meta: true });
@@ -523,6 +525,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		it("takes an agent off, and puts its session back on from what is here", async () => {
 			await h.click(`${card("Dee")} [data-kurowire-menu]`);
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await h.gone(card("Dee"));
 			await h.click("[data-kurowire-more]");
 			await h.choose("Add something already here");
@@ -1333,6 +1336,96 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		it("wrote no error to the page", () => noErrors(h));
 	});
 
+	describe("an operator with many uplinks to other sectors", () => {
+		const boss = card("Boss");
+		const more = `${boss} [data-kurowire-stubs-more]`;
+		const isOpen = (open: boolean) => h.there(`${more}[aria-expanded="${open}"]`);
+		const shown = () => h.count(`${boss} [data-kurowire-stub]`);
+		before(async () => {
+			d = await desk();
+			({ h, w } = d);
+			const id = await w.add("Boss", ["Done."], { x: 0, y: 0, operator: true });
+			await w.add("Ann", ["Done."], { x: 0, y: 620 });
+			const side = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+			for (let n = 0; n < 40; n++) {
+				const other = await w.as(({ edit }, ctx) => edit.addAgent({ name: `Agent ${n}`, sector: side.id }, ctx));
+				await w.as(({ edit }, ctx) => edit.link({ a: id, b: other.id }, ctx));
+			}
+			await h.says(more, "+36");
+			await h.gridKey("!", { shift: true });
+			await h.calm();
+		});
+		after(() => d?.close());
+
+		it("shows the rest of them by its +36, over the card below, and folds them again", async () => {
+			const first = `${boss} [data-kurowire-stub="Agent 0"]`;
+			const [was, below] = [await h.box(first), await h.box(card("Ann"))];
+			assert.equal(await h.js(`${found(more)}.getAttribute("aria-label")`), "Show 36 more uplinks to other sectors");
+			await h.click(more);
+			await isOpen(true);
+			assert.equal(await shown(), 40);
+			assert.equal(await h.count("[data-selected]"), 0, "the press selected a card");
+			// Nothing moves, and the last one is reached by scrolling.
+			assert.deepEqual([await h.box(first), await h.box(card("Ann"))], [was, below]);
+			const { bottom } = await h.box(`${boss} [data-kurowire-stubs]`);
+			assert.ok(bottom > below.top && bottom < below.bottom, "it isn't over the card below, or hides all of it");
+			for (const theme of ["dark", "light"]) {
+				await h.page.browser.call("Emulation.setEmulatedMedia", {
+					features: [{ name: "prefers-color-scheme", value: theme }],
+				});
+				// Its colours change slowly.
+				await nap(400);
+				await h.shot(`stubs-${theme}`);
+			}
+			await h.wheel(await h.at(first), { down: 5000 });
+			await h.at(`${boss} [data-kurowire-stub="Agent 39"]`);
+			await h.click(more);
+			await isOpen(false);
+			assert.equal(await shown(), 4);
+			assert.equal(await h.count("[data-selected]"), 0);
+		});
+		it("folds them once one presses elsewhere, and by Escape, with the keys back on its button", async () => {
+			const hasKeys = `document.activeElement === ${found(more)}`;
+			await h.click(more);
+			await isOpen(true);
+			await h.click(composer("Ann"));
+			await isOpen(false);
+			await h.click(more);
+			await isOpen(true);
+			// Ann is selected: Enter opens her large, but not from a button.
+			await h.key("Enter");
+			await isOpen(false);
+			await h.key("Enter");
+			await isOpen(true);
+			await h.key("Tab", { shift: true });
+			assert.equal(await h.js(hasKeys), false);
+			await h.key("Escape");
+			await isOpen(false);
+			assert.equal(await h.js(hasKeys), true);
+			assert.equal(await h.has(LARGE), false);
+			await h.there(`${card("Ann")}[data-selected]`);
+		});
+		it("shows all marks of those folded away with its crew, too, and goes to one", async () => {
+			await h.click(`${boss} [data-kurowire-crew]`);
+			await h.says(more, "+30");
+			await h.click(more);
+			await h.thereAre(40, `${boss} [data-kurowire-stub][data-folded]`);
+			await h.shot("stubs-marks");
+			await h.click(`${boss} [data-kurowire-stub="Agent 32"]`);
+			await h.there(card("Agent 32"));
+			await h.click(sectorRow("Core"));
+			await isOpen(false);
+		});
+		it("shows them in neon", async () => {
+			await h.gridKey("n", { shift: true });
+			await h.click(more);
+			await isOpen(true);
+			await h.shot("stubs-neon");
+			await h.gridKey("n", { shift: true });
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
 	describe("a cell nobody is in", () => {
 		before(async () => {
 			d = await desk();
@@ -1515,6 +1608,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(CELL);
 			await h.choose("Dissolve it");
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			await h.gridKey("z", { meta: true });
 			await w.settled("cells", (all) => all.length === 1);

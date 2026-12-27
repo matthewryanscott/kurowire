@@ -5,7 +5,7 @@ import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
 import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
 import { type Agent, BRIEF_MAX, type Cell, CORE, type Link, type Sector, type Sponsor } from "../shapes.ts";
 import { type Place, spotAt } from "./arranging.ts";
-import { checkName, folded, recalled } from "./names.ts";
+import { checkName, folded, freeName, recalled, takenOn } from "./names.ts";
 import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
 /** `board` with ends `a` and `b` linked; the same board when they are, or an end isn't there. */
@@ -131,6 +131,15 @@ export function settled(before: Board, after: Board): Board {
 		put(agent.id, freeSpot(others, agent.sector, agent, cellBox(before, left)));
 	}
 	return next;
+}
+
+/** `board` with `cells` on it too, each by its name or, where that is taken, by one near it. */
+export function withCells(board: Board, cells: readonly Cell[]): Board {
+	const all = [...board.cells];
+	for (const cell of cells) {
+		all.push({ ...cell, name: freeName(takenOn({ agents: board.agents, cells: all }), cell.name) });
+	}
+	return { ...board, cells: all };
 }
 
 export type NewCell = Omit<Cell, "x" | "y"> & {
@@ -262,6 +271,17 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 			each.id === id && brief !== undefined ? each : toldAnew(each, agent.name, next.name),
 		),
 	};
+}
+
+/** `board` once agent `id` has begun something else since it reported at `at`; the same one where it said more since. */
+export function withOver(board: Board, id: string, at: number): Board {
+	const name = agentOf(board, id)?.name;
+	const sectors = board.sectors.map((sector) =>
+		sector.report?.by === name && sector.report?.at === at
+			? { ...sector, report: { ...sector.report, over: true } }
+			: sector,
+	);
+	return { ...board, sectors };
 }
 
 /** Reports are signed by name: those of agent `from` go on under its new one. */

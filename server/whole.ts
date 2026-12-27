@@ -3,6 +3,7 @@
 import { callerKeyOf, type EpochMs, invalid, type Static, type ThingId } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { waitsOn } from "../board/answers.ts";
+import { cameOf } from "../board/daemons.ts";
 import { deskOf, type Known } from "../board/desk.ts";
 import { folded } from "../board/names.ts";
 import { agentOf, type Board, cellOf, membersOf, sectorOf } from "../board.ts";
@@ -152,7 +153,7 @@ function overviewOf(board: Board, notes: Desk["notes"], dismissed: readonly Dism
 			skipBusy,
 			next: timeOf(next),
 			last: timeOf(last),
-			outcome,
+			outcome: cameOf({ last, outcome }),
 		})),
 		dismissed: dismissed.map(({ at, card: { agent } }) => ({
 			name: agent.name,

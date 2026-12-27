@@ -8,22 +8,20 @@ import { askedOf, asOne, briefing, PIECES } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
-import type { Data } from "../kurowire.ts";
 import { OPENS_SECTORS, PROTOCOLS, roleNamed } from "../library.ts";
 import { modelNamed } from "../models.ts";
-import { endsWith, folderOff } from "../stake.ts";
-import type { StatusStore } from "../stores/statuses.ts";
 import { sure } from "../sure.ts";
 import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 import { cameTo, type Stand } from "../board/answers.ts";
-import type { NewCell } from "../board/changes.ts";
 import {
 	checkInCell,
 	movedTo,
+	type NewCell,
 	settled,
 	withCell,
+	withCells,
 	withLink,
 	without,
 	withoutCells,
@@ -33,11 +31,11 @@ import {
 import { awayIn, crewOf, crewsOf } from "../board/crews.ts";
 import { nextTime, ruleWords } from "../board/daemons.ts";
 import { deskOf, pinsOf } from "../board/desk.ts";
-import { branchName, checkName, freeName } from "../board/names.ts";
+import { branchName, checkName, freeCell, freeName } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { boxesOn, cellBox, cellSize, crewSpot, freeSpot, NOTE, roomToGrow } from "../board/spots.ts";
 import { grown, guarded, locked, scoped, sized } from "../board/versions.ts";
-import { type Agent, CORE, type Pin, type Sector } from "../shapes.ts";
+import { type Agent, type Cell, CORE, type Pin, type Sector } from "../shapes.ts";
 import type { Held } from "../tools/on-grid.ts";
 import { operatorTools } from "../tools/operator.ts";
 
@@ -127,10 +125,9 @@ describe("a task's answer", () => {
 	/** A run that read something at `at`, and ended with `words`; the next one began at `next`. */
 	const run = (at: number, said: string, next: number | null = null): Stand => ({
 		kind: "answered",
-		at,
+		spans: [{ from: at, to: next }],
 		words: said,
 		entry: at,
-		next,
 	});
 	/** What a task came to that was read in run `own`, by what its taker gave on: when, and how its answer stands. */
 	const came = (own: Stand | undefined, given: readonly (readonly [number, Stand | undefined])[] = []) =>
@@ -148,7 +145,7 @@ describe("a task's answer", () => {
 	});
 	it("is the one given once all its helpers' answers were read, theirs too", () => {
 		const asked = run(1, "asked Bob", 10);
-		assert.equal(words(came(asked, [[2, undefined]])), "waits");
+		assert.equal(words(came(asked, [[2, undefined]])), "out");
 		assert.equal(words(came(asked, [[2, { kind: "waits" }]])), "waits");
 		assert.equal(words(came(asked, [[2, run(20, "all done")]])), "all done");
 		// Read in another order than given, and one leads to another.
@@ -465,6 +462,34 @@ it("keeps names apart, whatever their case", () => {
 	assert.throws(() => checkName(board(agent("Ann")), " ann "), /already/u);
 	checkName(board(agent("Ann")), "Ann", id("Ann"));
 	assert.equal(freeName(["Builder", "builder 2"], "Builder"), "Builder 3");
+});
+
+it("holds agents and cells to one rule, and leaves two that have one name already as they are", () => {
+	const cell = (key: string, name: string): Cell => ({
+		id: key,
+		name,
+		hue: "blue",
+		sector: CORE,
+		x: 0,
+		y: 0,
+		goal: "",
+		spawner: null,
+	});
+	const on = { ...board(agent("Ann")), cells: [cell("one", "Crew"), cell("two", "Crew")] };
+	assert.throws(
+		() => checkName(on, "crew "),
+		/there is a cell named crew {2}on this grid already; pick another name, such as crew {2}2/u,
+	);
+	assert.throws(() => checkName(on, "Ann", "one"), /there is an agent named Ann/u);
+	assert.throws(() => checkName(on, "Crew", id("Ann")), /there is a cell named Crew/u);
+	// One that is called that already may be changed otherwise.
+	checkName(on, "Crew", "two");
+	const more = withCells(on, [cell("three", "Crew"), cell("four", "Crew"), cell("five", "Ann")]);
+	assert.deepEqual(
+		more.cells.map(({ name }) => name),
+		["Crew", "Crew", "Crew 2", "Crew 3", "Ann 2"],
+	);
+	assert.equal(freeCell({ agents: [agent("cell 3")], cells: on.cells }), "Cell 4");
 });
 
 describe("a sector", () => {
@@ -962,31 +987,6 @@ describe("what an agent is told", () => {
 		assert.deepEqual(renewed(set({ frozen: true })), ["kurowire_frozen"]);
 		// How many there may be stands with who there is.
 		assert.deepEqual(renewed(set({ maxAgents: 6 })), ["kurowire_agents"]);
-	});
-});
-
-describe("what is at stake", () => {
-	it("knows where one works off the grid, and asks first of one at work whose folder changes", () => {
-		const [core, side] = [sure(emptyBoard(0 as EpochMs).sectors[0]), { id: "side", workdir: "/side" }];
-		const [ann, bob, cid] = [
-			{ ...agent("Ann"), sector: side.id },
-			agent("Bob"),
-			{ ...agent("Cid"), sector: side.id },
-		];
-		const homes = [
-			{ id: bob.id, folder: "/blog" },
-			{ id: cid.id, folder: "/side" },
-		];
-		const data = { agents: [ann, bob, cid], sectors: [core, side], homes, tasks: [], daemons: [] } as unknown as Data;
-		assert.deepEqual(
-			[ann, bob, cid, agent("Dee")].map((each) => folderOff(data, each)),
-			["the project's folder", "/blog", undefined, undefined],
-		);
-		const statuses = (activity: string) => ({ of: () => ({ activity }) }) as unknown as StatusStore;
-		const asks = (who: string, activity: string, archive: boolean) =>
-			endsWith({ data, statuses: statuses(activity) }, [who], archive);
-		assert.deepEqual([asks(ann.id, "working", false), asks(cid.id, "working", false)], [true, false]);
-		assert.deepEqual([asks(ann.id, "idle", false), asks(cid.id, "working", true)], [false, true]);
 	});
 });
 

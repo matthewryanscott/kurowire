@@ -517,6 +517,56 @@ it("keeps an agent's report its own as it is renamed, by a person or by an agent
 	assert.equal(await by(), "Cleo");
 });
 
+it("leaves an agent's report as it was while a subagent of its works, and as that brings back what it found", async () => {
+	// The subagent has the same script: it can't spawn one, and is no one to report.
+	const helped = script(
+		'try { return await tools.pi__subagents__tools__spawn({ name: "side", task: "Go" }); } catch { return await tools.bash({ command: "sleep 2" }); }',
+	);
+	const ann = await w.add("Ann", [
+		call("report_status", { text: "Which one?", state: "blocked" }),
+		helped,
+		"Asked.",
+		"Heard of it.",
+	]);
+	await w.tell(ann, "Pick one");
+	await w.heard(ann, /Heard of it\./u);
+	const report = (await w.settled("sectors")).find(({ id }) => id === CORE)?.report;
+	assert.deepEqual([report?.text, report?.over], ["Which one?", undefined]);
+});
+
+it("ends an agent's report as it goes on with something else, not with what its helper brings back", async () => {
+	const says = (text: string) => call("report_status", { text, state: "blocked" });
+	const ann = await w.add("Ann", [
+		assign([{ to: "Bob", title: "Look it up", details: "x" }]),
+		says("Which one?"),
+		"Asked.",
+		"Heard from Bob.",
+		"Taken.",
+		says("And now?"),
+		"Asked again.",
+	]);
+	const bob = await w.add("Bob", [call("bash", { command: "sleep 2" }), "Looked.", "Hello."]);
+	await w.as(({ edit }, ctx) => edit.link({ a: ann, b: bob }, ctx));
+	const said = async () => {
+		const report = sure((await w.settled("sectors")).find(({ id }) => id === CORE)?.report);
+		return [report.text, report.over ?? false];
+	};
+	await w.tell(ann, "Pick one");
+	await w.heard(ann, /Heard from Bob\./u);
+	assert.deepEqual(await said(), ["Which one?", false]);
+	// Another at work is no news of it.
+	await w.tell(bob, "Hello");
+	await w.heard(bob, /Hello\./u);
+	assert.deepEqual(await said(), ["Which one?", false]);
+	await w.tell(ann, "The first");
+	await w.heard(ann, /Taken\./u);
+	assert.deepEqual(await said(), ["Which one?", true]);
+	// Said anew, it counts anew.
+	await w.tell(ann, "Go on");
+	await w.heard(ann, /Asked again\./u);
+	assert.deepEqual(await said(), ["And now?", false]);
+});
+
 it("is started by an agent only where it may make sessions itself", async () => {
 	const asker = await w.makeSession("Asker");
 	const begin = script(
@@ -681,6 +731,33 @@ describe("a person", () => {
 		await w.settled("daemons", (all) =>
 			all.some(({ name, on, outcome }) => name === "Soon" && !on && outcome === "sent"),
 		);
+	});
+
+	it("gives a cell nobody named, or whose name is taken by now, a free one, and never fails for that", async () => {
+		const ann = await w.add("Ann", ["ok"]);
+		await w.add("Cell 1", ["ok"]);
+		const names = async () => (await w.settled("cells")).map(({ name }) => name);
+		await w.as(({ edit }, ctx) => edit.makeCell({ members: [ann] }, ctx));
+		assert.deepEqual(await names(), ["Cell 2"]);
+		await assert.rejects(
+			w.as(({ edit }, ctx) => edit.makeCell({ name: "ann", members: [] }, ctx)),
+			/there is an agent named ann .* such as ann 2/u,
+		);
+		// Taken off, and its name taken meanwhile.
+		const [cell] = await w.settled("cells");
+		const back = { cell: sure(cell), members: [ann] };
+		await w.as(async ({ edit }, ctx) => {
+			await edit.dissolveCell({ id: sure(cell).id }, ctx);
+			await edit.makeCell({ name: "Cell 2", members: [] }, ctx);
+			await edit.putBack({ agents: [], pins: [], links: [], cells: [back] }, ctx);
+		});
+		assert.deepEqual(await names(), ["Cell 2", "Cell 2 2"]);
+		const plan = PROTOCOLS.find(({ cells }) => cells.length > 0);
+		for (let time = 0; time < 2; time++) {
+			await w.as(({ edit }, ctx) => edit.applyProtocol({ protocol: sure(plan).id }, ctx));
+		}
+		const all = [...(await names()), ...(await w.agents()).map(({ name }) => name)];
+		assert.equal(new Set(all).size, all.length, all.join(", "));
 	});
 
 	it("puts a session that is there already on the grid, and takes it off as it was", async () => {

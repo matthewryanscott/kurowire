@@ -144,7 +144,14 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		await h.shot("sector-blocked-beside-work");
 		await h.gone(`${row} ${RING}`);
 		await h.says(row, "Blocked Which one?");
+		// A person helps it where it is, and it is through again.
 		await w.tell(ann, "The first");
+		await h.says(row, "Last: Which one?");
+		await w.heard(ann, /Taken\./u);
+		await h.says(now, "Nobody at work");
+		await h.says(row, "Last: Which one?");
+		await h.page.browser.reload();
+		await h.there(card("Boss"));
 		await h.says(row, "Last: Which one?");
 	});
 	it("doesn't say for a moment that one works there who was just moved away", async () => {

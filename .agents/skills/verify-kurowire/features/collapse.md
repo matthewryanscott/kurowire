@@ -12,8 +12,8 @@ A card shrinks to what its agent was asked and how it does, and an operator fold
 ## How to get to it (user POV)
 
 - The arrows on a card's head, `collapse` (`C`), its menu.
-- Dock at the right, `collapse-all` (Shift+C), Grid settings.
-- The stack button with a number on an operator's card.
+- `collapse-all` (Shift+C), beside the zoom at the bottom right, dock ⋯ "Collapse every agent", Grid settings.
+- The number with an arrow on an operator's card, "Fold the agents it leads" in its menu.
 
 ## Driving it with verify
 
@@ -34,4 +34,5 @@ Preconditions:
 ## Gotchas
 
 - Costs are 0 on scripted models, so a cost is proven by the rules alone; see it with a real model before a release that changes it.
+- Agents in a cell are rows: `C` closes the conversation that is open beside them, and collapses none of them.
 - A collapse is the person's own, kept in the browser: another person sees the cards open.

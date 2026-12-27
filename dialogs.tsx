@@ -14,7 +14,7 @@ import { MergeDialog } from "./dialogs/merge.tsx";
 import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { ProtocolsDialog } from "./dialogs/protocols.tsx";
-import { RemoveDialog } from "./dialogs/remove.tsx";
+import { DissolveDialog, RemoveDialog } from "./dialogs/remove.tsx";
 import { RolesDialog } from "./dialogs/roles.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { SettingsDialog } from "./dialogs/settings.tsx";
@@ -60,6 +60,8 @@ export function Dialogs({
 			return <StopDialog ids={dialog.ids} onClose={onClose} />;
 		case "remove":
 			return <RemoveDialog {...dialog} onClose={onClose} />;
+		case "dissolve":
+			return <DissolveDialog {...dialog} onClose={onClose} />;
 		case "move":
 			return <MoveDialog {...dialog} onClose={onClose} />;
 		case "back":

@@ -1,0 +1,95 @@
+/* A cell's foot: what it came to, what it reads, and what can be given to it. */
+
+.foot {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	box-sizing: border-box;
+	block-size: 42px;
+	margin-block-start: auto;
+	padding: 0 14px 4px;
+	color: var(--quiet);
+	cursor: grab;
+	font-variant-numeric: tabular-nums;
+	touch-action: none;
+	user-select: none;
+}
+.foot:active {
+	cursor: grabbing;
+}
+/* The notes give way first; this ends where a note would be no more than its sign. */
+.spent {
+	flex: none;
+	max-inline-size: 160px;
+	box-sizing: border-box;
+	overflow: hidden;
+	padding-inline-end: 3px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.spent > :first-child:not(.time) + .time:not(:empty)::before {
+	margin-inline: 0.36em;
+	content: "·";
+}
+.note {
+	display: inline-flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 5px;
+	min-inline-size: 31px;
+	box-sizing: border-box;
+	overflow: hidden;
+	padding: 2px 9px 2px 5px;
+	border: 1px solid color-mix(in srgb, var(--note) 34%, var(--line));
+	border-radius: 8px;
+	background: var(--note-paper);
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+	font: inherit;
+	font-size: 0.93em;
+}
+.note:hover {
+	border-color: var(--note);
+}
+.note > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.note > svg {
+	flex: none;
+	inline-size: 15px;
+	block-size: 15px;
+	color: var(--note);
+}
+.more {
+	flex: none;
+	padding: 2px 4px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--quiet);
+	cursor: pointer;
+	font: inherit;
+}
+.more:is(:hover, :focus-visible, [data-popup-open]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+/* What one can do for all of it: always there, in a place of its own, and clearer where the cell is pointed at. */
+.tools {
+	display: flex;
+	flex: none;
+	margin-inline: auto -6px;
+	transition: opacity 140ms;
+}
+@media (hover: hover) {
+	[data-kurowire-cell]:not(:hover, :focus-within) .tools {
+		opacity: 0.55;
+	}
+}
+:root[data-kurowire-neon] .note {
+	border-radius: 4px;
+}

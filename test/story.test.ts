@@ -130,12 +130,14 @@ describe("a sector's last report", () => {
 		}
 		assert.equal(stands(report("review"), [doer("Ann", "working", { askedAt: 90 })]), false);
 	});
-	it("is over for good once who said it was through with a task it got since", () => {
+	it("is over for good once who said it said that it goes on", () => {
 		const ann = doer("Ann", "answered", { askedAt: 170, answeredAt: 170 });
-		for (const state of ["review", "done", "blocked"] as const) {
-			assert.equal(stands(report(state), [ann], [given("Boss", "Ann", 150, 170)]), false);
-			assert.ok(stands(report(state), [ann], [given("Boss", "Ann", 90, 170)]), "the one it was at as it said so");
+		for (const state of ["working", "review", "done", "blocked"] as const) {
+			for (const now of [ann, doer("Ann", "working", { askedAt: 90 })]) {
+				assert.equal(stands(report(state, { over: true }), [now]), false);
+			}
 		}
+		assert.ok(stands(report("blocked"), [ann]));
 	});
 	it("stands with its progress while who said so is at that work, over what its helpers bring back too", () => {
 		const said = report("working", { progress: 0.4 });
@@ -155,7 +157,6 @@ describe("a sector's last report", () => {
 			assert.ok(stands(report("blocked"), [ann, doer("Bob", "answered", { askedAt, answeredAt: 170 })]));
 		}
 		assert.ok(stands(report("blocked"), [doer("Ann", "working", { askedAt: 90 })]));
-		assert.equal(stands(report("blocked"), [doer("Ann", "working", { askedAt: 150, answeredAt: 110 })]), false);
 	});
 	it("is ready or blocked while its author waits for a helper, and blocked still as it hears from that one", () => {
 		const waits = doer("Ann", "waiting", { askedAt: 200, answeredAt: 200 });
@@ -163,6 +164,5 @@ describe("a sector's last report", () => {
 		assert.ok(stands(report("review"), [waits], [given("Ann", "Sill", 150)]));
 		assert.ok(stands(report("blocked"), [waits], [given("Ann", "Sill", 90)]));
 		assert.ok(stands(report("blocked"), [hears], [given("Ann", "Sill", 90, 290)]));
-		assert.equal(stands(report("blocked"), [hears]), false);
 	});
 });

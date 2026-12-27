@@ -1,13 +1,14 @@
 // Sectors of a grid: opened, changed, looked at, committed, merged and closed.
 
 import { forbidden } from "@earendil-works/pi-roam/v1";
-import { withSectorChanged } from "../board/changes.ts";
+import { withOver, withSectorChanged } from "../board/changes.ts";
 import { agentOf } from "../board.ts";
 import { closeSector, commitSector, inspect, mergeSector, openSector } from "../ops/sectors.ts";
-import { asThemselves, notHere } from "./callers.ts";
+import { edit } from "../store.ts";
+import { asThemselves, notHere, sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
 
-export const sectorCalls = ({ caller, workspace, asked, changed, onGrid }: Calls) =>
+export const sectorCalls = ({ grid, caller, workspace, asked, changed, onGrid }: Calls) =>
 	({
 		openSector: (args, ctx) =>
 			asked(ctx, (site, actor) =>
@@ -42,6 +43,11 @@ export const sectorCalls = ({ caller, workspace, asked, changed, onGrid }: Calls
 			}),
 		commitSector: ({ id, message }, ctx) =>
 			asked(ctx, async (site, actor) => ({ commit: await commitSector(site, actor, id, message) })),
+		goOn: ({ at }, ctx) =>
+			onGrid(ctx, async ({ root }) => {
+				await edit(grid, (board) => withOver(board, sessionOfAgent(caller), at), root);
+				return null;
+			}),
 		inspect: ({ sectors }, ctx) =>
 			onGrid(ctx, (site, board) => {
 				if (caller.kind === "agent" && agentOf(board, caller.session) === undefined) {

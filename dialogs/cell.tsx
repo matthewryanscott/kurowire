@@ -3,7 +3,7 @@
 import { Field, Input, TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ReactNode, useState } from "react";
-import { calledFor, freeName } from "../board/names.ts";
+import { calledFor, clashOf, freeName, takenOn } from "../board/names.ts";
 import { notesOf } from "../board.ts";
 import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
@@ -15,6 +15,7 @@ import { RoleMenu } from "../roles/menu.tsx";
 import { RolesWindow } from "../roles/window.tsx";
 import { type Cell, GOAL_MAX, NAME_MAX, type Role } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { capital } from "../words.ts";
 import styles from "./dialogs.module.css";
 import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
 import { useHaving } from "./having.ts";
@@ -52,6 +53,7 @@ function EditCell({ cell, onClose }: { readonly cell: Cell; readonly onClose: ()
 		notes: had,
 	});
 	const name = draft.name.trim();
+	const clash = clashOf(data, name, cell.id);
 	const save = () =>
 		run(async (edit, ctx) => {
 			const spawner = leadOf(data, draft);
@@ -77,10 +79,10 @@ function EditCell({ cell, onClose }: { readonly cell: Cell; readonly onClose: ()
 		});
 	return (
 		<Frame name="cell" onClose={onClose} title={`Edit ${cell.name}`}>
-			<Form onSend={() => void save()} ready={name !== ""}>
+			<Form onSend={() => void save()} ready={name !== "" && clash === undefined}>
 				<Fields draft={draft} onChange={setDraft} sector={cell.sector} />
-				<Actions error={error} onClose={onClose}>
-					<Submit disabled={name === ""} pending={pending}>
+				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
+					<Submit disabled={name === "" || clash !== undefined} pending={pending}>
 						Save
 					</Submit>
 				</Actions>
@@ -108,10 +110,7 @@ function NewCell({
 	const { acts, data, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const [draft, setDraft] = useState<Draft>(() => ({
-		name: freeName(
-			data.cells.map((cell) => cell.name),
-			"Cell",
-		),
+		name: freeName(takenOn(data), "Cell"),
 		goal: "",
 		hue: sure(HUES[(data.cells.length + 1) % HUES.length]),
 		lead: data.agents.find((agent) => agent.operator && agent.sector === sector)?.id ?? "",
@@ -120,6 +119,7 @@ function NewCell({
 	const [spawned, setSpawned] = useState<Many>({});
 	const [joins, setJoins] = useState<readonly SessionId[]>([]);
 	const name = draft.name.trim();
+	const clash = clashOf(data, name);
 	const make = async () => {
 		let made: string | undefined;
 		const done = await run(async (edit, ctx) => {
@@ -140,7 +140,7 @@ function NewCell({
 			made = id;
 			const crew = named(
 				roles.offered.flatMap((role) => Array.from({ length: spawned[role.id] ?? 0 }, () => role)),
-				data.agents.map((agent) => agent.name),
+				[...takenOn(data), name],
 			);
 			await inTurn(crew, ({ called, role }) =>
 				edit.addAgent({ name: called, role: role.name, brief: role.brief, sector, cell: id }, ctx),
@@ -153,7 +153,7 @@ function NewCell({
 	const count = joins.length + Object.values(spawned).reduce((sum, each) => sum + each, 0);
 	return (
 		<Frame name="cell" onClose={onClose} title="New cell">
-			<Form onSend={() => void make()} ready={name !== ""}>
+			<Form onSend={() => void make()} ready={name !== "" && clash === undefined}>
 				<p className={shared.muted}>
 					Agents who all reach each other, and whoever leads them. They can talk, and don't have to. A task you
 					give the cell is answered by one of them for all.
@@ -162,8 +162,8 @@ function NewCell({
 					<SpawnPicks onChange={setSpawned} roles={roles} spawned={spawned} />
 					<JoinPicks joins={joins} onChange={setJoins} sector={sector} />
 				</Fields>
-				<Actions error={error} onClose={onClose}>
-					<Submit disabled={name === ""} pending={pending}>
+				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
+					<Submit disabled={name === "" || clash !== undefined} pending={pending}>
 						{count === 0 ? "Make an empty cell" : `Make a cell of ${count}`}
 					</Submit>
 				</Actions>

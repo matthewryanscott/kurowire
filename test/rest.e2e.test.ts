@@ -5,10 +5,19 @@ import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as context, ThingsList, until, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as context,
+	type EpochMs,
+	ThingsList,
+	until,
+	Workspace,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { BROWSER_SKIP, within } from "@earendil-works/pi-roam/v1/testing";
+import type { Board } from "../board.ts";
 import { LibraryKind } from "../contract.ts";
+import { edit as editBoard } from "../store.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
 import {
@@ -91,6 +100,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 				edit.setSettings({ maxAgents: 0, agentsPush: true, operatorsMerge: false }, ctx),
 			);
 			await says("Agents may open pull requests. Merging is yours.");
+			await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
+			await says(
+				"The grid is frozen: agents send each other nothing, and operators spawn nobody, until you unfreeze it.",
+			);
+			assert.doesNotMatch(await h.words("[data-kurowire-welcome] form"), /can spawn/u);
+			await w.as(({ edit }, ctx) => edit.setSettings({ frozen: false }, ctx));
+			await says("Operators can spawn agents here.");
 		});
 		it("leads to all the protocols there are, where it shows but some", async () => {
 			await h.click(text("[data-kurowire-welcome] button", "All "));
@@ -258,6 +274,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(`${CELL} header`);
 			await h.choose("Dissolve it, keep the agents");
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			const dee = await w.agent("Dee");
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [dee.id], archive: true }, ctx));
@@ -314,11 +331,99 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("removes an agent and puts it back by the word on it", async () => {
 			await onCard("Cy", "Remove Cy");
+			await h.agree("remove");
 			await h.gone(card("Cy"));
 			await h.click(onMessage("Cy removed"));
 			await h.there(card("Cy"));
 			await h.click('[data-kurowire-toast] [aria-label="Dismiss"]');
 			await h.see(`${countOf("[data-kurowire-toast]")} <= 1`);
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("what has a name, and when", () => {
+		before(() => start(() => w.add("Ann", [call("bash", { command: "sleep 60" }), "ok"], { x: 0, y: 0 })));
+		beforeEach(() => h.calm());
+		after(() => d?.close());
+
+		it("says that a cell's name is taken before anything is done, by a cell or an agent", async () => {
+			await w.as(async ({ edit }, ctx) => {
+				await edit.makeCell({ name: "Crew", members: [], x: 700, y: 0 }, ctx);
+				await edit.makeCell({ name: "Second", members: [], x: 700, y: 500 }, ctx);
+			});
+			const second = text(`${CELL} header button`, "Second");
+			await h.there(second);
+			await h.fit();
+			const isOff = async (name: string) => assert.equal(await h.js(`${found(submit(name))}.disabled`), true);
+			await h.menuOn(second);
+			await h.choose("Edit goal, lead and notes");
+			await h.fill(field("cell"), "crew");
+			await h.says(dialog("cell"), "There is a cell named crew on this grid already");
+			await isOff("cell");
+			await h.key("Enter");
+			await h.fill(field("cell"), "Ann");
+			await h.says(dialog("cell"), "There is an agent named Ann on this grid already");
+			await h.fill(field("cell"), "Second");
+			await h.see(`!${found(submit("cell"))}.disabled`);
+			await h.key("Escape");
+			await h.gone(dialog("cell"));
+			await h.menuAt(await h.bare());
+			await h.choose("New cell");
+			await h.fill(field("cell"), "Crew");
+			await h.says(dialog("cell"), "There is a cell named Crew on this grid already");
+			await isOff("cell");
+			await h.shot("name-taken");
+			await h.calm();
+			// The same of an agent, new or there already.
+			await h.gridKey("a");
+			await h.fill(field("name"), "Crew");
+			await h.says(dialog("agent"), "There is a cell named Crew on this grid already");
+			await isOff("agent");
+			await h.calm();
+			await h.menuOn(head("Ann"));
+			await h.choose("Edit role and brief");
+			await h.fill(field("name"), "Crew");
+			await h.says(dialog("agent"), "There is a cell named Crew on this grid already");
+			await isOff("agent");
+			await h.calm();
+			// Written over where it stands, it is refused as it is saved.
+			await h.twice(second);
+			await h.over("Crew");
+			await h.key("Enter");
+			await h.there(
+				text("[data-kurowire-toast]", "There is a cell named Crew on this grid already; pick another name"),
+			);
+			const names = (await w.settled("cells")).map(({ name }) => name);
+			assert.deepEqual(names, ["Crew", "Second"]);
+		});
+		it("says why a daemon's turn was left out: it was missed, or its agent was busy", async () => {
+			const { id: ann } = await w.agent("Ann");
+			await w.as(({ edit }, ctx) =>
+				edit.putDaemon({ name: "Digest", prompt: "Go", to: ann, rule: { kind: "every", minutes: 60 } }, ctx),
+			);
+			/** Has its turn be due `ago` milliseconds before now. */
+			const due = async (ago: number) => {
+				const next = (Date.now() - ago) as EpochMs;
+				const late = (now: Board) => ({ ...now, daemons: now.daemons.map((one) => ({ ...one, next })) });
+				await w.asServer((root) => editBoard(w.grid, late, root));
+			};
+			const hours = 3_600_000;
+			await due(3 * hours);
+			await h.click("[data-kurowire-more]");
+			await h.choose("Daemons");
+			await h.says(dialog("daemons"), "missed, Pi was off or the grid frozen");
+			assert.match(await h.words(dialog("daemons")), /last [23]h/u);
+			await h.shot("daemon-missed");
+			// Nothing is sent for it, and its next turn counts.
+			assert.deepEqual(await w.said(ann), []);
+			await w.settled("daemons", ([one]) => (one?.next ?? 0) > Date.now());
+			await w.tell(ann, "Work");
+			await h.see(`document.querySelector('${card("Ann")}')?.dataset.tone === "working"`);
+			await due(0);
+			await h.says(dialog("daemons"), "skipped, it was busy");
+			await h.click(text(`${dialog("daemons")} button`, "Run now"));
+			await w.settled("daemons", ([one]) => one?.outcome === "sent");
+			await h.gone(text(`${dialog("daemons")} small`, "skipped"));
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
@@ -380,6 +485,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const [pin] = await w.settled("pins", (all) => all.length === 1);
 			await h.menuOn(`${NOTE} header strong`);
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await w.settled("pins", (all) => all.length === 0);
 			await w.link.root(async (ctx) => {
 				const document = await ctx.get(DocumentKind.contract, {
@@ -391,6 +497,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("z", { meta: true });
 			await w.settled("pins", ([one]) => one?.id === sure(pin).id);
 			await h.gridKey("z", { meta: true, shift: true });
+			await h.agree("remove");
 			await w.settled("pins", (all) => all.length === 0);
 			await h.click("[data-kurowire-more]");
 			await h.choose("Add something already here");
@@ -900,15 +1007,19 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there(dialog("note"));
 			await h.write("Log");
 			await h.key("Enter");
-			await h.there('[data-kurowire-cell-note="Log"]');
-			// Taken off beside another one, and back: read by the cell again.
+			// There is room for one: the other is behind "+1", and goes to its card from there.
+			await h.there("[data-kurowire-cell-more]");
 			await h.calm();
-			await h.click('[data-kurowire-cell-note="Log"]');
+			await h.click("[data-kurowire-cell-more]");
+			await h.choose("Log");
+			await h.there(`${card("Log")}[data-selected]`);
 			await h.thereAre(1, SELECTED);
+			// Taken off beside another one, and back: read by the cell again.
 			await h.gridKey("Backspace");
-			await h.gone('[data-kurowire-cell-note="Log"]');
+			await h.agree("remove");
+			await h.gone("[data-kurowire-cell-more]");
 			await h.gridKey("z", { meta: true });
-			await h.there('[data-kurowire-cell-note="Log"]');
+			await h.there("[data-kurowire-cell-more]");
 			await w.settled("pins", (all) => all.length === 2);
 		});
 		it("opens one of it large by a double click on its row, and from beside the rows", async () => {
@@ -958,8 +1069,9 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(`${CELL} header`);
 			await h.choose("Remove it and its agents");
+			await h.agree("remove");
 			await w.settled("cells", (all) => all.length === 0);
-			await h.click(onMessage("Team removed"));
+			await h.click(onMessage("Team and its agent removed"));
 			await w.settled("cells", (all) => all.length === 1);
 			assert.notEqual((await w.agent("Ann")).cell, null);
 		});
@@ -1158,6 +1270,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			assert.deepEqual([back.x, back.y], [x, y]);
 			await h.click(`${CELL} p[data-kurowire-goal]`);
 			await h.gridKey("g", { meta: true, shift: true });
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			await h.gridKey("z", { meta: true });
 			await w.settled("cells", (all) => all.length === 1);
@@ -1249,6 +1362,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(new Set(cells.map(({ name }) => name)).size, 2);
 			await h.calm();
 			await h.gridKey("z", { meta: true });
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 1);
 		});
 		it("takes back a choice of roles, of who joins and of notes before a cell is made", async () => {

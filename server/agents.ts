@@ -6,13 +6,13 @@ import { signedAnew, toldAnew, withChanged, withLink, withoutLink } from "../boa
 import { checkName, folded } from "../board/names.ts";
 import { CARD, CREW_CARD, type Size } from "../board/spots.ts";
 import { agentOf, type Board, cellOf } from "../board.ts";
-import { endedByStop } from "../engine.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
 import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
 import { callOffGiven, checkEnds, stopAll } from "../ops/ending.ts";
 import { foldersAfter } from "../ops/settling.ts";
 import type { Actor } from "../ops/site.ts";
+import { endedByStop } from "../ops/turns.ts";
 import type { Root } from "../root.ts";
 import { CORE, type Role } from "../shapes.ts";
 import { edit } from "../store.ts";

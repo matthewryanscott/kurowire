@@ -6,6 +6,7 @@ import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionComposer, Transcript, TranscriptDock, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type MouseEvent, memo, useCallback } from "react";
 import { useStill } from "../kurowire.ts";
+import { writeIn } from "../writing.ts";
 import styles from "./cards.module.css";
 
 export const Conversation = memo(function ConversationView({ id }: { readonly id: SessionId }) {
@@ -35,15 +36,10 @@ function writeAt(event: MouseEvent): void {
 	if (event.button !== 0 || box === null || target.closest("button, a, input, [contenteditable]") !== null) {
 		return;
 	}
-	const field = box.querySelector<HTMLElement>("[contenteditable]");
-	if (field === null) {
-		return;
+	if (writeIn(box)) {
+		// It would take the focus from the field again.
+		event.preventDefault();
 	}
-	// It would take the focus from the field again.
-	event.preventDefault();
-	field.focus({ preventScroll: true });
-	getSelection()?.selectAllChildren(field);
-	getSelection()?.collapseToEnd();
 }
 
 const Talk = memo(function TalkView({

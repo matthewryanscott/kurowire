@@ -2,15 +2,15 @@
 
 Every way the page changes something, and whether it asks first. What agents do with their tools isn't meant.
 
-`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
+`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method taken out of `edit` where a function names what it is given (`({ stop }) => stop(…)`), one handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
 
 ## The line
 
-- **Asks first** what ends work under way, what an undo doesn't bring back in full, and what reaches other projects.
-- **Is done at once** what an undo brings back whole, or what only adds. A question for everything teaches people to press past it.
-- The question says by name what ends, what stays and what doesn't come back. The keys start on Cancel, but in Merge, whose first field is its message: Enter there does nothing. Escape and Cancel change nothing, and its button names the action.
+- **Asks first** whatever takes something off the grid, always, though an undo brings it back: a press or a key may have gone where it wasn't meant to. So does what ends work under way, what an undo doesn't bring back in full, and what reaches other projects.
+- **Is done at once** what leaves everything on the grid and an undo brings back whole, or what only adds.
+- The question says by name what ends, what stays and what doesn't come back. Of many cards at once, or all of a sector, it says that first. The keys start on Cancel, so a key that is held or pressed twice changes nothing, nor does the second press of a double click. That holds but in Merge, whose first field is its message: Enter there does nothing. Escape and Cancel change nothing, and its button names the action.
 - What it asks may be settled while it is open, by somebody else or by itself: then it says so, and has only the way out.
-- A name with "…" opens something first. "Remove Ann" becomes "Remove Ann…" while it would ask.
+- A name with "…" opens something first. The name of another sector gets one while moving there would ask.
 - Undo and redo ask as the step itself does: an agent may have begun to work since.
 - The Undo beside a message takes back what that message says. It goes once something else was done to the same cards. No message moves while others show.
 
@@ -20,8 +20,10 @@ Every way the page changes something, and whether it asks first. What agents do 
 | --- | --- | --- | --- | --- |
 | Stop an agent, several, a cell | Menus | Always | `dialogs/stop.tsx edit.stop` | `verify prove "stops only once one says so, and says who goes on by what it still waits for"`, `verify prove "says so when who was to be stopped is through meanwhile"`, `verify prove "spawns one more by its foot, and stops all of it at once"` |
 | Kill switch | "running" at the top | In its own card, which says the same as Stop | `controls/top.tsx edit.stop` | `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"` |
-| Remove cards | Menus, Delete, redo | While an agent among them works, has or gave a task without an answer, or has a daemon | `grid/leaving-steps.ts edit.remove` `grid/leaving-steps.ts edit.dissolveCell` | `verify prove "removes who is at work only once one says so, by the menu and by the key"`, `verify prove "removes who rests at once, and asks when that is done again and it works by then"` |
-| Take off the grid, keep the session | Menus, undone by Undo | The same, but for the run: that goes on, and it asks where the folder would be another. Its undo asks then too | `grid/leaving-steps.ts edit.remove` | `verify prove "takes one off the grid only once one says so where a task or a daemon ends with that"`, `verify prove "takes one at work off, and puts it back, only once one says so where its folder changes with that"` |
+| Remove agents, cells with their agents, several cards | Menus, Delete, redo | Always | `grid/leaving-steps.ts edit.remove` `grid/leaving-steps.ts edit.dissolveCell` | `verify prove "asks of an agent at rest, by its menu, by the keys and as it is done again"`, `verify prove "says what ends with who is at work, by the menu and by the key"`, `verify prove "says first that many go at once, or all of a sector, and Undo brings back who led whom"`, `verify prove "lets nothing through that is held or pressed twice, nor Enter after it"` |
+| Take off the grid, keep the session; take a note off | Menus, Delete, redo | Always. Its undo asks where an agent works by then and its folder would be another | `grid/leaving-steps.ts edit.remove`, back by `grid/leaving-steps.ts edit.putBack` ×2 | `verify prove "says which tasks and daemons end with one that is taken off and kept"`, `verify prove "says where one works that is taken off and kept, and asks as it is put back in the middle of that"`, `verify prove "asks of a note, in few words, by its menu, by the key and as it is done again"` |
+| Dissolve a cell | Its menu, `⇧⌘G`, redo, the undo that made it; grouping all of a cell's agents anew | Always | `grid/cell-steps.ts edit.dissolveCell` ×2, back by `grid/cell-steps.ts edit.putBack` ×2 | `verify prove "asks of a cell, whether its agents go or stay, by its menu, by the keys, and as it is made and unmade"`, `verify prove "puts agents grouped anew back in the cell they were in"` |
+| Take a protocol off again | Its undo | Always | `grid/leaving-steps.ts edit.applyProtocol` puts it on, at once | `verify prove "puts a protocol on from the start page, and Undo takes all of it off again"` |
 | Move to a sector | Menus, a drag on its row, undo, redo | While an agent among them works and its folder would be another | `grid/leaving-steps.ts edit.moveAgents` | `verify prove "moves an agent at work only once one says so, by its menu, by a drag and by an undo"`, `verify prove "moves one that rests at once, and an undo puts it back in its cell"` |
 | Take a task back | Activity | Always | `dialogs/take-back.tsx edit.takeBack` | `verify prove "shows what goes round in the activity, and takes a task back"` |
 | Merge a sector | Its bar, its menu | Always; its button says whether the sector is closed too | `dialogs/merge.tsx edit.mergeSector` | `verify prove "offers a merge in a sector's bar once there is something to, and says what closes with it"` |
@@ -41,11 +43,9 @@ Every way the page changes something, and whether it asks first. What agents do 
 
 | Action | From | Call |
 | --- | --- | --- |
-| Remove agents at rest, cells and notes | Menus, Delete | `grid/leaving-steps.ts edit.remove`, back by `grid/leaving-steps.ts edit.putBack` ×2 |
-| Put a protocol on | Protocols, the start page | `grid/leaving-steps.ts edit.applyProtocol`. Undo takes off what it put on, and asks where an agent of it works by then. Its notes stay in the project, as any taken off |
 | Move agents at rest | Menus, a drag | `grid/leaving-steps.ts edit.moveAgents`, back in their cells and places by `grid/leaving-steps.ts edit.updateAgent` `grid/leaving-steps.ts edit.place` |
 | Uplink, cut an uplink | A drag, `L`, its card, its menu, a cell's notes | `grid/steps.ts edit.link` `grid/steps.ts edit.unlink` |
-| Group into a cell, dissolve one, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.dissolveCell` ×2 `grid/cell-steps.ts edit.updateAgent` ×4 `grid/cell-steps.ts edit.putBack` ×2 |
+| Group into a cell, join and leave | Menus, keys, drags | `grid/cell-steps.ts edit.makeCell` `grid/cell-steps.ts edit.updateAgent` ×4 |
 | Move, resize, tidy up | Drags, arrows, `⇧T` | `grid/steps.ts edit.place` |
 | Take back what an operator arranged, or do it again | Undo beside "Boss arranged cards in Core", ⌘Z, ⇧⌘Z | `grid/arranged.ts edit.place`. Each message takes back its own; a card somebody moved since stays where it is, and one of which nothing stands any more is passed over. Proven by `verify prove "says that it arranged something, which one takes back and does again as one's own"`, `verify prove "says so of what it arranged while nobody looked, once somebody does"` |
 | Who sees a note, on this grid | Its tag | `grid/steps.ts edit.setScope` |

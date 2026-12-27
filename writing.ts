@@ -39,6 +39,22 @@ export function hasDraft(): boolean {
 	);
 }
 
+/** Puts the caret at the end of what is in `box`, and `text` there; `false`: it takes no focus. */
+export function writeIn(box: Element, text = ""): boolean {
+	const field = box.querySelector<HTMLElement>("[contenteditable]");
+	field?.focus({ preventScroll: true });
+	if (field?.contains(document.activeElement) !== true) {
+		return false;
+	}
+	getSelection()?.selectAllChildren(field);
+	getSelection()?.collapseToEnd();
+	if (text !== "") {
+		// The one way to write that every editor takes for typing.
+		document.execCommand("insertText", false, text);
+	}
+	return true;
+}
+
 export function useWriting(): boolean {
 	const [writing, setWriting] = useState(writes);
 	useEffect(() => {

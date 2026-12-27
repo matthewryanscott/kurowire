@@ -1,12 +1,12 @@
-// What asks before it is done: whatever ends work under way or can't be undone in full. Each says what it does by name,
-// and changes nothing on the way out. What an undo brings back is done at once.
+// What asks before it is done: whatever leaves the grid, ends work under way or can't be undone in full. Each says what it
+// does by name, and changes nothing on the way out.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
-import type { Sector } from "../shapes.ts";
+import type { Agent, Cell, Link, Pin, Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import {
@@ -25,7 +25,7 @@ import {
 } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { assign, call, run, type World } from "./kit.ts";
-import { named } from "./lists.ts";
+import { named, sorted } from "./lists.ts";
 
 const LONG = call("bash", { command: "sleep 90" });
 const BAR = "[data-kurowire-sector-bar]";
@@ -129,16 +129,27 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${member("Bob")} button`);
 		await h.click(`${member("Cy")} button`, { shift: true });
 		await h.gridKey("g", { meta: true });
+		await h.says(dialog("dissolve"), "stay on the grid, in the new cell");
+		assert.deepEqual(await w.settled("cells"), [was]);
+		await h.agree("dissolve");
 		await w.settled("cells", (all) => all.length === 1 && sure(all[0]).id !== sure(was).id);
 		await h.gridKey("z", { meta: true });
+		await h.says(dialog("dissolve"), "Redo puts Cell 2 back");
+		await h.agree("dissolve");
 		const [now] = await w.settled("cells", (all) => all.length === 1 && sure(all[0]).id === sure(was).id);
 		assert.deepEqual(now, was);
 		const inIt = (await w.agents()).filter(({ cell }) => cell === sure(was).id).map(({ name }) => name);
 		assert.deepEqual(inIt.toSorted(), ["Bob", "Cy"]);
 	});
-	it("removes who is at work only once one says so, by the menu and by the key", async () => {
+	it("says what ends with who is at work, by the menu and by the key", async () => {
 		const says = ["Ann is at work. Its run ends", "“Long job” ends without an answer, and Boss is told", "“Report”"];
-		await asks("remove", () => menu("Ann", "Remove Ann…"), ...says, "Undo puts Ann back on the grid, but not");
+		await asks(
+			"remove",
+			() => menu("Ann", "Remove Ann…"),
+			...says,
+			"Undo puts Ann back on the grid as before",
+			"but not the work under way, the tasks and the daemon",
+		);
 		await h.key("Escape");
 		await h.gone(dialog("remove"));
 		const byKey = async () => {
@@ -155,7 +166,7 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		);
 		await h.key("Escape");
 	});
-	it("takes one off the grid only once one says so where a task or a daemon ends with that", async () => {
+	it("says which tasks and daemons end with one that is taken off and kept", async () => {
 		await asks(
 			"remove",
 			() => menu("Ann", "Take off the grid, keep the session…"),
@@ -166,7 +177,7 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		);
 		await h.key("Escape");
 	});
-	it("takes one at work off, and puts it back, only once one says so where its folder changes with that", async () => {
+	it("says where one works that is taken off and kept, and asks as it is put back in the middle of that", async () => {
 		const fay = await w.add("Fay", [LONG, "ok"], { sector: side.id, x: 520, y: 0 });
 		await w.tell(fay, "Work");
 		await h.click(sectorRow("Side"));
@@ -186,7 +197,7 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 			"Fay is at work and goes on, in its own session",
 			"From the next step on Fay works in the project's folder",
 			"What it changed so far stays where it is",
-			"Undo puts Fay back on the grid.",
+			"Undo puts Fay back on the grid as before, with its role and its uplinks.",
 		);
 		await h.shot("take-off");
 		// Where it works then is the server's to say: nothing can be pressed before, nor moves as it is said.
@@ -216,23 +227,6 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		assert.equal(sure(await w.worksIn(fay)).folder, side.workdir);
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
 		await h.click(sectorRow("Core"));
-	});
-	it("removes who rests at once, and asks when that is done again and it works by then", async () => {
-		await w.as(({ edit }, ctx) => edit.addAgent({ name: "Dee", x: 0, y: 640 }, ctx));
-		const dee = await w.agent("Dee");
-		await w.scripted(dee.id, [LONG, "ok"]);
-		await h.calm();
-		await menu("Dee", "Remove Dee");
-		await h.gone(card("Dee"));
-		assert.equal(await h.count("[data-kurowire-dialog]"), 0);
-		await h.gridKey("z", { meta: true });
-		await h.there(card("Dee"));
-		await w.tell(dee.id, "Work");
-		await works("Dee");
-		await h.gridKey("z", { meta: true, shift: true });
-		await h.says(dialog("remove"), "Dee is at work. Its run ends");
-		await h.click(submit("remove"));
-		await h.gone(card("Dee"));
 	});
 	it("says that who gave a task hears of its end only later while the grid is frozen", async () => {
 		await w.as(({ edit }, ctx) => edit.setSettings({ frozen: true }, ctx));
@@ -266,12 +260,13 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await h.says(dialog("stop"), "Boss finished meanwhile. There is nothing to stop");
 		await h.key("Escape");
 	});
-	it("says of a cut uplink and a dissolved cell that they are undone by a press", async () => {
+	it("says of a cut uplink, which goes at once, and a dissolved cell that they are undone by a press", async () => {
 		const [ann, bob] = [await w.agent("Ann"), await w.agent("Bob")];
 		await w.as(({ edit }, ctx) => edit.link({ a: ann.id, b: bob.id }, ctx));
 		const had = await w.settled("links", (all) => all.some(({ b }) => b === bob.id));
 		await h.menuOn(`${CELL} header button`);
 		await h.choose("Dissolve it");
+		await h.agree("dissolve");
 		await h.there(text("[data-kurowire-toast]", "Pair dissolved"));
 		await h.click(onMessage("Pair dissolved"));
 		await h.there(`${CELL} ${member("Bob")}`);
@@ -339,6 +334,7 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 	const remove = async (name: string) => {
 		await h.click(head(name));
 		await h.key("Backspace");
+		await h.agree("remove");
 		await h.there(toast(`${name} removed`));
 	};
 	before(async () => {
@@ -354,6 +350,10 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		const crew = await names();
 		assert.ok(crew.length > 1);
 		await h.click(onMessage("Research desk is on the grid"));
+		await h.says(dialog("remove"), "This leaves no agent in Core. These go");
+		await h.says(dialog("remove"), "Redo puts");
+		assert.deepEqual(await names(), crew);
+		await h.agree("remove");
 		await w.settled("agents", (all) => all.length === 0);
 		await w.settled("cells", (all) => all.length === 0);
 		await w.settled("pins", (all) => all.length === 0);
@@ -362,6 +362,7 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await w.settled("agents", (all) => all.length === crew.length);
 		assert.deepEqual(await names(), crew);
 		await h.gridKey("z", { meta: true });
+		await h.agree("remove");
 		await w.settled("agents", (all) => all.length === 0);
 	});
 	it("opens the protocols with the keys on none of them, and undoes one put on beside others", async () => {
@@ -377,6 +378,7 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await h.gone(dialog("protocols"));
 		await w.settled("agents", (all) => all.length > 1);
 		await h.click(onMessage("Build and review is on the grid"));
+		await h.agree("remove");
 		await w.settled("agents", (all) => all.length === 1);
 	});
 	it("takes back what a message says by its own Undo, which goes once it can't by itself", async () => {
@@ -519,6 +521,7 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Old", members: [sue] }, ctx));
 		await h.click(`${member("Sue")} button`);
 		await h.gridKey("g", { meta: true });
+		await h.agree("dissolve");
 		await w.settled("cells", (cells) => cells.length === 1 && sure(cells[0]).name !== "Old");
 		await h.click(onMessage("Ned removed"));
 		await h.there(card("Ned"));
@@ -585,6 +588,213 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });
+
+describe("what leaves the grid", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	/** All there is on the grid. */
+	const all = async () =>
+		JSON.stringify([await w.agents(), await w.settled("cells"), await w.settled("pins"), await w.settled("links")]);
+	const undo = () => h.gridKey("z", { meta: true });
+	const redo = () => h.gridKey("z", { meta: true, shift: true });
+	/** Does `open`, twice: dialog `name` says all of `words`, and nothing goes by it, nor by Enter or Escape there. */
+	const asks = async (name: string, open: () => Promise<unknown>, ...words: string[]) => {
+		const was = await all();
+		for (const key of ["Enter", "Escape"]) {
+			await open();
+			for (const each of words) {
+				await h.says(dialog(name), each);
+			}
+			await h.see('document.activeElement.textContent === "Cancel"');
+			assert.equal(await all(), was);
+			await h.key(key);
+			await h.gone(dialog(name));
+		}
+		await nap(200);
+		assert.equal(await all(), was);
+	};
+	const inMenu = (what: string, words: string) => async () => {
+		await h.menuOn(what);
+		await h.choose(words);
+	};
+	const byKey =
+		(what: string, key: string, keys = {}) =>
+		async () => {
+			await h.click(what);
+			await h.gridKey(key, keys);
+		};
+
+	before(async () => {
+		d = await desk({ dark: process.env.KUROWIRE_DARK === "1" });
+		({ h, w } = d);
+		const boss = await w.add("Boss", ["ok"], { role: "Lead", operator: true, x: 0, y: 0 });
+		const [ann, bob, cy] = [
+			await w.add("Ann", ["ok"], { role: "Critic", x: 520, y: 0 }),
+			await w.add("Bob", ["ok"], { x: 1040, y: 0 }),
+			await w.add("Cy", ["ok"], { x: 1560, y: 0 }),
+		];
+		await w.as(async ({ edit }, ctx) => {
+			await edit.makeCell({ name: "Team", members: [bob, cy], spawner: boss, goal: "Ship it" }, ctx);
+			const { id: note } = await edit.addNote({ name: "Spec", x: 0, y: 700 }, ctx);
+			await edit.link({ a: ann, b: boss }, ctx);
+			await edit.link({ a: note, b: ann }, ctx);
+			await edit.putDaemon({ name: "Report", prompt: "Say", to: boss, rule: { kind: "every", minutes: 60 } }, ctx);
+		});
+		await h.there(card("Spec"));
+		await h.fit();
+		if (process.env.KUROWIRE_NEON === "1") {
+			await h.gridKey("N", { shift: true });
+		}
+	});
+	beforeEach(() => h.calm());
+	after(() => d?.close());
+
+	it("asks of an agent at rest, by its menu, by the keys and as it is done again", async () => {
+		const says = [
+			"Its session goes to Archive",
+			"Undo puts Ann back on the grid as before, with its role and its uplinks.",
+		];
+		await asks("remove", inMenu(head("Ann"), "Remove Ann…"), "Remove Ann?", ...says);
+		await asks("remove", byKey(head("Ann"), "Backspace"), ...says);
+		await asks("remove", byKey(head("Ann"), "Delete"), ...says);
+		await asks(
+			"remove",
+			inMenu(head("Ann"), "Take off the grid, keep the session…"),
+			"Take Ann off the grid?",
+			"Its session stays in Pi",
+		);
+		const uplinks = async () => sorted((await w.settled("links")).map(linkOf));
+		const had = await uplinks();
+		await byKey(head("Ann"), "Backspace")();
+		assert.equal(await h.words(submit("remove")), "Remove Ann");
+		await h.shot("leaves-agent");
+		await h.agree("remove");
+		await h.gone(card("Ann"));
+		await undo();
+		await h.there(card("Ann"));
+		await w.settled("links", (links) => links.length === 3);
+		assert.deepEqual(await uplinks(), had);
+		assert.equal((await w.agent("Ann")).role, "Critic");
+		await asks("remove", redo, "Remove Ann?");
+	});
+	it("asks of a note, in few words, by its menu, by the key and as it is done again", async () => {
+		const says = ["Take Spec off the grid?", "Its document stays in the project", "Undo puts Spec back on the grid"];
+		await asks("remove", inMenu(head("Spec"), "Take off the grid…"), ...says);
+		await asks("remove", byKey(head("Spec"), "Backspace"), ...says);
+		await byKey(head("Spec"), "Backspace")();
+		await h.shot("leaves-note");
+		await h.agree("remove");
+		await h.gone(card("Spec"));
+		await undo();
+		await h.there(card("Spec"));
+		await w.settled("links", (links) => links.length === 3);
+		await asks("remove", redo, ...says);
+	});
+	it("asks of a cell, whether its agents go or stay, by its menu, by the keys, and as it is made and unmade", async () => {
+		const bar = `${CELL} header button`;
+		await asks(
+			"remove",
+			inMenu(bar, "Remove it and its agents…"),
+			"Remove Team and its 2 agents?",
+			"Team, Bob and Cy",
+		);
+		await asks("remove", byKey(`${CELL} header`, "Backspace"), "Remove Team and its 2 agents?");
+		const says = ["Dissolve Team?", "Bob and Cy stay on the grid, each on a card of its own", "its goal, its lead"];
+		await asks("dissolve", inMenu(bar, "Dissolve it, keep the agents…"), ...says);
+		await asks("dissolve", byKey(`${CELL} header`, "g", { meta: true, shift: true }), ...says);
+		const [was] = await w.settled("cells");
+		await byKey(`${CELL} header`, "g", { meta: true, shift: true })();
+		await h.shot("leaves-dissolved");
+		await h.agree("dissolve");
+		await w.settled("cells", (cells) => cells.length === 0);
+		await undo();
+		assert.deepEqual(await w.settled("cells", (cells) => cells.length === 1), [was]);
+		await asks("dissolve", redo, "Dissolve Team?");
+		// Grouping makes one, and an undo takes that off again.
+		await h.click(head("Ann"));
+		await h.gridKey("g", { meta: true });
+		await w.settled("cells", (cells) => cells.length === 2);
+		await asks("dissolve", undo, "Ann stays on the grid, where they were before", "Redo puts");
+		await undo();
+		await h.agree("dissolve");
+		await w.settled("cells", (cells) => cells.length === 1);
+	});
+	it("lets nothing through that is held or pressed twice, nor Enter after it", async () => {
+		const was = await all();
+		const held = async (key: string, code: number) => {
+			for (let time = 0; time < 12; time++) {
+				await h.page.browser.call("Input.dispatchKeyEvent", {
+					type: "rawKeyDown",
+					key,
+					code: key,
+					windowsVirtualKeyCode: code,
+					autoRepeat: time > 0,
+				});
+				await nap(30);
+			}
+			await h.page.browser.call("Input.dispatchKeyEvent", { type: "keyUp", key, code: key });
+		};
+		await h.click(head("Ann"));
+		await held("Delete", 46);
+		await h.there(dialog("remove"));
+		await held("Enter", 13);
+		await h.calm();
+		assert.equal(await all(), was);
+		await h.click(head("Ann"));
+		await h.gridKey("a", { meta: true });
+		for (const key of ["Backspace", "Backspace", "Enter", "Enter", "Enter"]) {
+			await h.key(key);
+		}
+		await h.calm();
+		await nap(300);
+		assert.equal(await all(), was);
+		// A press on the button itself that is the second of a double click was meant for what lay there before.
+		await byKey(head("Ann"), "Backspace")();
+		const at = await h.at(submit("remove"));
+		await h.page.browser.call("Input.dispatchMouseEvent", { ...LEFT, ...at, type: "mousePressed", clickCount: 2 });
+		await h.page.browser.call("Input.dispatchMouseEvent", { ...LEFT, ...at, type: "mouseReleased", clickCount: 2 });
+		await nap(300);
+		await h.there(dialog("remove"));
+		assert.equal(await all(), was);
+	});
+	it("says first that many go at once, or all of a sector, and Undo brings back who led whom", async () => {
+		const was = await all();
+		await h.click(head("Boss"));
+		await h.gridKey("a", { meta: true });
+		await h.gridKey("Backspace");
+		await h.says(`${dialog("remove")} [data-kurowire-many]`, "This leaves no agent in Core. These go: Team, Boss");
+		assert.equal(await h.words(submit("remove")), "Remove 4 agents, 1 note and 1 cell");
+		await h.says(
+			dialog("remove"),
+			"as before, with their roles, their uplinks, who is an operator and the lead of Team, but not the daemon.",
+		);
+		await h.shot("leaves-all");
+		await h.agree("remove");
+		await w.settled("agents", (them) => them.length === 0);
+		await undo();
+		await w.settled("agents", (them) => them.length === 4);
+		const parse = (json: string) => JSON.parse(json) as [Agent[], Cell[], Pin[], Link[]];
+		const [[agents, cells, pins, links], [now, nowCells, nowPins, nowLinks]] = [parse(was), parse(await all())];
+		const who = (them: Agent[]) =>
+			them.map(({ name, role, operator, cell, x, y, spawner }) => ({ name, role, operator, cell, x, y, spawner }));
+		assert.deepEqual(byName(who(now)), byName(who(agents)));
+		assert.deepEqual([nowCells, nowPins], [cells, pins]);
+		assert.deepEqual(sorted(nowLinks.map(linkOf)), sorted(links.map(linkOf)));
+		assert.deepEqual(await w.settled("daemons"), []);
+		await h.see(`${countOf("[data-kurowire-toast]")} === 0`);
+		await h.select("Boss", "Ann");
+		await h.gridKey("Backspace");
+		await h.says(dialog("remove"), "Remove 2 agents?");
+		assert.equal(await h.count("[data-kurowire-many]"), 0);
+	});
+	it("wrote no error to the page", () => noErrors(h));
+});
+
+const LEFT = { button: "left", buttons: 1 };
+const linkOf = ({ a, b }: Link) => sorted([a, b]).join(" ");
+const byName = <T extends { readonly name: string }>(them: readonly T[]) =>
+	them.toSorted((one, other) => (one.name < other.name ? -1 : 1));
 
 describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
