@@ -5,8 +5,8 @@
 :root[data-kurowire-neon] [data-kurowire-look] {
 	color-scheme: dark;
 
-	--semantic-color-background-canvas: #0e141d;
-	--semantic-color-background-surface: #141c28;
+	--semantic-color-background-canvas: #121923;
+	--semantic-color-background-surface: #18212e;
 	--semantic-color-background-activity: rgb(53 220 255 / 5%);
 	--semantic-color-background-skeleton: #1e2a3a;
 	--semantic-color-background-media: #000;
@@ -70,8 +70,8 @@
 	--semantic-color-focus-ring: #35dcff;
 	--semantic-color-focus-halo: rgb(53 220 255 / 30%);
 
-	--semantic-color-text-primary: #dcecf7;
-	--semantic-color-text-secondary: #90a5ba;
+	--semantic-color-text-primary: #bccad7;
+	--semantic-color-text-secondary: #8b9fb3;
 	--semantic-color-text-information: #35dcff;
 	--semantic-color-text-link: #35dcff;
 	--semantic-color-text-negative: #ff6680;
@@ -85,8 +85,8 @@
 	--semantic-color-text-on-secondary-fill-positive: #37f5a0;
 	--semantic-color-text-on-secondary-fill-warning: #ffb62e;
 
-	--semantic-color-icon-primary: #dcecf7;
-	--semantic-color-icon-secondary: #90a5ba;
+	--semantic-color-icon-primary: #bccad7;
+	--semantic-color-icon-secondary: #8b9fb3;
 	--semantic-color-icon-information: #35dcff;
 	--semantic-color-icon-link: #35dcff;
 	--semantic-color-icon-negative: #ff6680;
@@ -99,7 +99,7 @@
 	--semantic-color-icon-checkbox-indicator: #031218;
 	--semantic-color-icon-radio-indicator: #031218;
 
-	--semantic-color-text-code: #c4d8e8;
+	--semantic-color-text-code: #b3c6d6;
 	--semantic-color-text-code-comment: #6f869c;
 	--semantic-color-text-code-function: #ffc65c;
 	--semantic-color-text-code-keyword: #35dcff;
