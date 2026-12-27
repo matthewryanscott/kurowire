@@ -89,10 +89,14 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it. Those to other sectors stand below the card, by name: press one to go
   there, or **+3** to see the rest.
-- **What asks first:** a press that ends work under way, that Undo doesn't bring back in full, or that reaches other
-  projects. The question says by name what ends and what stays, and Escape or Cancel leaves all as it is. So stopping an agent
-  asks, and removing one at work, with an open task or with a daemon. Removing one at rest doesn't: Undo brings it back. A name
-  that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too.
+- **What asks first:** a press that takes anything off the grid, ends work under way, or reaches other projects. The question
+  says by name what goes, what ends and what stays, and Escape or Cancel leaves all as it is. The keys start on Cancel, so a
+  key pressed by accident, held or pressed twice, takes nothing off. Cutting an uplink, moving and tidying up are done at once,
+  with an Undo. A name that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too, where
+  something leaves the grid by them.
+- **Undo is the way back** for what you took off the grid. An agent comes back with its role, its uplinks, its rights as an
+  operator and the cells it led. Tasks it had, its daemons and a run that ended don't. Put on again by hand it has none of
+  that. Undo is there as long as the page is open.
 - **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
   to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An

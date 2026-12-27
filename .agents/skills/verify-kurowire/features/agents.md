@@ -7,7 +7,7 @@ An agent is a Pi session on a card: spawned, named, given a role, brief, model a
 - `agent-spawn` by the dock, a double click, the menus, `A`.
 - `agent-edit` name, role, brief, an operator or none; model and effort on its card.
 - `agent-write` writing to one or several.
-- `agent-remove` off the grid, its session kept or archived; undo.
+- `agent-remove` off the grid once one says so, its session kept or archived; undo.
 - `agent-place` move, snap, resize, nudge.
 - `agent-large` one agent large.
 
@@ -52,5 +52,6 @@ Preconditions:
 ## Gotchas
 
 - A plain letter is the grid's only while nobody writes. Focus the stage first (`verify do gridkey a`).
+- Whatever takes a card off the grid asks first, redo too, and an undo that does: `gridkey Backspace` alone removes nobody, nor does Enter after it. Press the button: `click "button:Remove Ann"`.
 - A card's composer appears a moment after the card: wait for it.
 - Closing by a press beside the large agent: press the dark, not the dialog's edge.

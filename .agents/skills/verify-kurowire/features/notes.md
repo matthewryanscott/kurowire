@@ -8,7 +8,7 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - `note-read` given to agents and cells by an uplink.
 - `note-scope` visible to linked agents, to the grid or, as a global note, to every project.
 - `note-size` as large as its text needs, until somebody sizes it; an undo of that lets it grow again.
-- `note-off` off the grid, still in the project.
+- `note-off` off the grid once one says so, still in the project.
 - `thing-add` what the project has already.
 
 ## How to get to it (user POV)

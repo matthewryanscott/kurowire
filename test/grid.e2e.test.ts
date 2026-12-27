@@ -172,6 +172,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		await h.thereAre(0, '[role="menuitem"]');
 		// Each back in its own card, where it was.
 		await h.gridKey("z", { meta: true });
+		await h.agree("dissolve");
 		await h.see(`${countOf(CELL)} === 0 && ${countOf(CARD)} === 3`);
 	});
 
@@ -230,6 +231,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 	it("takes an agent off, and puts it back as it was", async () => {
 		await h.click(head("Iris"));
 		await h.gridKey("Backspace");
+		await h.agree("remove");
 		const undo = onMessage("Iris removed");
 		await h.see(`${countOf(CARD)} === 2 && ${found(undo)} !== undefined`);
 		await shot("15-removed");

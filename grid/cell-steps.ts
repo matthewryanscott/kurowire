@@ -4,7 +4,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { cellHue } from "../board/hues.ts";
 import { membersOf, sameLink } from "../board.ts";
 import type { Point } from "../geometry.ts";
-import type { Data } from "../kurowire.ts";
+import type { Data, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
@@ -20,12 +20,21 @@ const cellsOf = (agents: Agents) => agents.flatMap(({ cell }) => (cell === null 
 
 export type AllSteps = Steps & ReturnType<typeof cellStepsOf> & ReturnType<typeof leavingStepsOf>;
 
-export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step }: Steps) {
+export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step, whenSure }: Steps) {
+	/** Whether cells `ids` may go, their agents staying in the words of `stay`; nothing, once none of them is there. */
+	const asksGone = (ids: readonly string[], stay: string, back?: "Redo"): Question | undefined =>
+		now().data.cells.some(({ id }) => ids.includes(id))
+			? { kind: "dissolve", ids, stay, ...(back === undefined ? {} : { back }) }
+			: undefined;
+	const asksGroup = (ids: readonly SessionId[]) => () => asksGone(emptied(now().data, ids), "in the new cell");
+
 	/** Groups agents into a new cell. */
-	const group = async (ids: readonly SessionId[]): Promise<void> => {
-		if (ids.length === 0) {
-			return;
+	const group = (ids: readonly SessionId[]): void => {
+		if (ids.length > 0) {
+			whenSure(asksGroup(ids)(), () => groupNow(ids));
 		}
+	};
+	const groupNow = async (ids: readonly SessionId[]): Promise<void> => {
 		const { data } = now();
 		const { cells, links } = data;
 		// A cell all of whose agents go into this one is gone with that.
@@ -55,6 +64,10 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 					);
 					await settle(edit, ctx, data, ids);
 				}),
+			asks: {
+				redo: asksGroup(ids),
+				undo: () => asksGone(made === undefined ? [] : [made], "where they were before", "Redo"),
+			},
 		});
 		if (done && made !== undefined) {
 			setSelected(new Set([made]));
@@ -62,7 +75,14 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 	};
 
 	/** Dissolves cell `id`; its agents stay. */
-	const ungroup = async (id: string): Promise<void> => {
+	const ungroup = (id: string): void => {
+		const question = asksDissolve(id)();
+		if (question !== undefined) {
+			whenSure(question, () => ungroupNow(id));
+		}
+	};
+	const asksDissolve = (id: string) => () => asksGone([id], "each on a card of its own");
+	const ungroupNow = async (id: string): Promise<void> => {
 		const { data } = now();
 		const cell = data.cells.find((each) => each.id === id);
 		if (cell === undefined) {
@@ -78,6 +98,7 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 				redo: () => call((edit, ctx) => edit.dissolveCell({ id }, ctx)),
 				undo: () =>
 					call((edit, ctx) => edit.putBack({ agents: [], pins: [], links, cells: [{ cell, members }] }, ctx)),
+				asks: { redo: asksDissolve(id) },
 			},
 			() => `${cell.name} dissolved`,
 		);
@@ -136,6 +157,13 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 
 	return { group, ungroup, join, leave, give };
 }
+
+/** The cells that are gone once agents `ids` are in another one: nobody is left in them. */
+const emptied = (data: Data, ids: readonly string[]): string[] =>
+	data.cells.flatMap(({ id }) => {
+		const members = membersOf(data, id);
+		return members.length > 0 && members.every((agent) => ids.includes(agent.id)) ? [id] : [];
+	});
 
 /** The first of `Cell 1`, `Cell 2`… after as many as there are that none has. */
 function freeCell(cells: Data["cells"]): string {

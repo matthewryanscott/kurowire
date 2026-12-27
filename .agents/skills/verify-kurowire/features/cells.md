@@ -9,7 +9,7 @@ A cell is a group of agents on one card who all reach each other and can be give
 - `cell-members` in and out by dropping, by the row's menu.
 - `cell-reader` one of it beside the rows, or large.
 - `cell-work` one task for all, stop all.
-- `cell-end` dissolve or remove; undo.
+- `cell-end` dissolve or remove, once one says so; undo.
 
 ## How to get to it (user POV)
 
@@ -49,5 +49,6 @@ Preconditions:
 
 ## Gotchas
 
+- An undo of the grouping dissolves the cell, so it asks as well.
 - Zoomed out below half, a cell shows its far face and its rows can't be pressed: fit or zoom in first.
 - Two members reach each other without an uplink; none is drawn.
