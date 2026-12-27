@@ -27,6 +27,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `ops/ending.ts callOff(off, root).catch()`: an agent in Pi's archive can't be told that who gave its task was dismissed; it does nothing.
 - `queue.ts stopping.catch()`: a stop that failed in the session; whoever asked for it hears so.
 - `server/tasks.ts callOff(task, root).catch()`: a session that can't be told that its task was taken back; whoever took it back reads so.
+- `runs/watching.ts OptionalCallExpression`: Pi's terminals can't be listed, on a machine whose helper is too old to keep any; what runs outside of them is seen all the same.
 - `server/callers.ts notHere`: Pi takes the tools away from an agent off the grid before this could refuse them (proven: "are told so when a person takes them off the grid while they work").
 - `glance/feed.tsx ended.set()`: a conversation Pi stops showing while its card is collapsed keeps what it said last.
 - `grid/guided.ts OptionalCallExpression`: a page answers an operator that no longer waits, or a grid that is gone.

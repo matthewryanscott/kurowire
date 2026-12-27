@@ -16,6 +16,7 @@ export class RunBook extends Signal {
 	version = 0;
 
 	#read: Read | undefined;
+	#isLooking = false;
 
 	/** By what it is read from now on. */
 	use(read: Read | undefined): void {
@@ -26,6 +27,18 @@ export class RunBook extends Signal {
 	async lastOf(id: string): Promise<string | undefined> {
 		const said = await this.#read?.readRun({ id }, BACKGROUND_CONTEXT).catch(() => undefined);
 		return said?.text;
+	}
+	/** Reads what each is; it stays as it was where that can't be read just now. */
+	async look(): Promise<void> {
+		if (this.#read === undefined || this.#isLooking) {
+			return;
+		}
+		this.#isLooking = true;
+		const all = await this.#read.lookAtRuns({}, BACKGROUND_CONTEXT).catch(() => undefined);
+		this.#isLooking = false;
+		if (all !== undefined) {
+			this.set(all);
+		}
 	}
 	of(id: string): RunWords | undefined {
 		return this.#words.get(id);
@@ -49,17 +62,9 @@ export function useRunBook(read: Read | undefined, runs: Data["runs"]): RunBook 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another one is looked up at once.
 	useEffect(() => {
 		book.use(read);
-		let going = false;
 		const look = async () => {
-			if (read === undefined || going || document.visibilityState !== "visible") {
-				return;
-			}
-			going = true;
-			// Shown as it was; the next look tries again.
-			const all = await read.lookAtRuns({}, BACKGROUND_CONTEXT).catch(() => undefined);
-			going = false;
-			if (all !== undefined) {
-				book.set(all);
+			if (document.visibilityState === "visible") {
+				await book.look();
 			}
 		};
 		void look();

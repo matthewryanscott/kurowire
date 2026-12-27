@@ -21,9 +21,14 @@ type Marking = EnvOf & { [OWN]?: EnvOf };
 /** Written on one line before the command, so the lines of its errors stay as they are. */
 const before = (mark: string) => `{ [ -d ${MARKS} ] || mkdir -p ${MARKS}; echo $$ >${MARKS}/${mark}; } 2>/dev/null; `;
 
-/** The command is over: its mark goes, unless something of it runs on; then it says since when it does so alone. */
+/**
+ * The command is over: its mark goes, unless something of it runs on. Then it says since when, and what it began itself, by
+ * their numbers: whatever those begin is something else.
+ */
 const AFTER = `f=${MARKS}/$1; read p <"$f" || exit 0
-if kill -0 -- "-$p"; then echo "$p $(date +%s)" >"$f"; echo left; else rm -f "$f"; fi`;
+if kill -0 -- "-$p"; then
+	own=$(ps -Ao pid=,ppid=,pgid= | awk -v g="$p" '$3 == g { up[$1] = $2 } END { for (i in up) if (!(up[i] in up)) print i }')
+	echo "$p $(date +%s)" $own >"$f"; echo left; else rm -f "$f"; fi`;
 
 interface Marks {
 	/** The session this worker is of, while it is on a grid. */
@@ -66,7 +71,7 @@ function marked(env: ExecutionEnv, session: Marks["session"], onLeft: () => void
 /** Marks them from now on. Its hook has a look taken as the agent ends its turn, for what left its command's group. */
 export function markRuns(host: PluginHost, { session, onLeft }: Marks) {
 	let hasRun = false;
-	let tell = (): Promise<void> => Promise.resolve();
+	let tell: (() => Promise<void>) | undefined;
 	contribute(host, kurowirePlugin.id("marks"), (self) => {
 		const envs = self.registry(MachineEnvs);
 		const runtime = self.registry(WorkerRuntime);
@@ -79,7 +84,7 @@ export function markRuns(host: PluginHost, { session, onLeft }: Marks) {
 			hasRun ||= id !== undefined;
 			return id;
 		};
-		const onLeftBehind = () => void tell().catch(nothing);
+		const onLeftBehind = () => void tell?.().catch(nothing);
 		self.onLive(async (ctx) => {
 			const mine = new Map<MachineEnvironment, EnvOf>();
 			const markOne = (entry: MachineEnvironment) => {
@@ -116,7 +121,7 @@ export function markRuns(host: PluginHost, { session, onLeft }: Marks) {
 		onRunEnd: async () => {
 			if (hasRun) {
 				hasRun = false;
-				await tell().catch(nothing);
+				await tell?.().catch(nothing);
 			}
 		},
 	});

@@ -7,17 +7,19 @@ import type { Site } from "../ops/site.ts";
 import type { Root } from "../root.ts";
 import type { Change, Kept } from "../runs/shape.ts";
 import { RunStore, runsOf } from "../runs/store.ts";
-import { lineOf, lookAt, readLast } from "../runs/watching.ts";
+import { lineOf, lookAt, readLast, targetsOf } from "../runs/watching.ts";
 import { SECOND } from "../time.ts";
 import { sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
 
-/** Asks the groups that the processes `$@` are in to end; whatever hasn't after a moment is ended. */
-const END = `all=; for p; do g=$(ps -o pgid= -p "$p" | tr -d ' '); [ -n "$g" ] && all="$all -$g"; done
-[ -n "$all" ] || exit 0
-kill -TERM -- $all 2>/dev/null
-for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 -- $all 2>/dev/null || exit 0; sleep 0.3; done
-kill -KILL -- $all 2>/dev/null; exit 0`;
+/** Asks `$@`, processes and groups of them, to end; whatever hasn't after a moment is ended. */
+const END = `[ $# -gt 0 ] || exit 0
+kill -TERM -- "$@" 2>/dev/null
+for i in 1 2 3 4 5 6 7 8 9 10; do
+	left=; for t; do kill -0 -- "$t" 2>/dev/null && left=1; done
+	[ -n "$left" ] || exit 0; sleep 0.3
+done
+kill -KILL -- "$@" 2>/dev/null; exit 0`;
 
 const known = async ({ grid, root }: Site, id: string): Promise<Kept> => {
 	const kept = (await runsOf(grid, root)).find(({ run }) => run.id === id);
@@ -97,8 +99,8 @@ export const runCalls = ({ caller, asked, onGrid }: Calls) => {
 					({ run }) => ids.includes(run.id) && run.state === "running",
 				);
 				await Promise.all(
-					those.map(({ pids }) =>
-						there?.project.shell(["sh", "-c", END, "sh", ...pids.map(String)], there.project.folder),
+					those.map(({ run: { id } }) =>
+						there?.project.shell(["sh", "-c", END, "sh", ...targetsOf(site.grid, id)], there.project.folder),
 					),
 				);
 				// A look that goes on doesn't know who ended it.

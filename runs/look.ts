@@ -14,7 +14,7 @@ const SLACK = 3;
 const ARGS = 4000;
 
 /**
- * Says the time, each mark (`M name group since`), each process that has the mark in its environment (`E number name`,
+ * Says the time, each mark (`M name group since`, and the numbers of what it began), each process that has the mark in its environment (`E number name`,
  * only with `$1`), and the processes of all those, with what the numbers in `$2` started (`P number parent group elapsed command`).
  * A mark whose group is gone is taken away. macOS shows the environment of what isn't its own; Linux has files for it.
  */
@@ -59,12 +59,24 @@ export interface Found {
 	readonly session: SessionId;
 	/** What runs, the one that began it first. */
 	readonly processes: readonly [Process, ...Process[]];
+	/** Those it is over with: what the command itself began. What they leave behind is a run of its own by then. */
+	readonly roots: readonly number[];
 	readonly terminal: string;
 }
 export interface Seen {
 	readonly found: readonly Found[];
 	/** The commands that are under way still: their agent is at them. */
 	readonly under: ReadonlySet<string>;
+	/** All that runs of each command, to be found by its number the next time. */
+	readonly by: ReadonlyMap<string, readonly number[]>;
+}
+/** What is known from before. */
+export interface Known {
+	/** `by` of the look before, and when that was: the environment isn't read each time. */
+	readonly by: ReadonlyMap<string, readonly number[]>;
+	readonly before: number;
+	/** The roots of each run there is or was, by its id. */
+	readonly roots: ReadonlyMap<string, readonly number[]>;
 }
 /** One of Pi's terminals: the shell in it, and what it is called. */
 export interface Window {
@@ -74,9 +86,13 @@ export interface Window {
 	readonly name: string;
 }
 
-const NONE = { known: new Map<string, readonly number[]>(), before: 0 };
+const NONE: Known = { by: new Map(), before: 0, roots: new Map() };
+/** What Pi keeps its terminals with: it stays as long as the machine is on, and is nobody's work. */
+const HELPER = /\/pi-env(?:\.exe)? (?:hold|serve)(?: |$)/u;
 const LINE = /^P\s*(?<pid>\d+)\s+(?<parent>\d+)\s+(?<group>\d+)\s+(?<elapsed>[\d:-]+)\s+(?<args>.*)$/u;
 const ofMark = (mark: string) => mark.slice(0, mark.indexOf(".")) as SessionId;
+/** The command that run `id` is what is left of: `session.mark`, or `session.mark.number` for what that left behind. */
+export const markOf = (id: string): string => id.split(".").slice(0, 2).join(".");
 
 /** Seconds a minute has, and minutes an hour. */
 const PER = 60;
@@ -87,21 +103,11 @@ export function elapsed(words: string): number {
 	return Number(days) * DAY + seconds * SECOND;
 }
 
-/**
- * What `said`, the answer to `LOOK`, comes to at `now`. `windows`: Pi's terminals there; `known`: the processes each run
- * had at the look before, at `before`: the environment isn't read each time.
- */
-export function seenIn(
-	said: string,
-	now: number,
-	windows: readonly Window[] = [],
-	{ known, before }: { readonly known: ReadonlyMap<string, readonly number[]>; readonly before: number } = NONE,
-): Seen {
-	const lines = said.split("\n");
-	const words = (letter: string) => lines.flatMap((line) => (line.startsWith(`${letter} `) ? [line.split(" ")] : []));
-	const all = lines.flatMap((line): Process[] => {
+/** The processes `lines` have, but for those that ended and nobody looked after, and Pi's helpers. */
+const processesIn = (lines: readonly string[], now: number): readonly Process[] =>
+	lines.flatMap((line): Process[] => {
 		const at = LINE.exec(line)?.groups;
-		return at === undefined || at.args?.endsWith("<defunct>") === true
+		return at === undefined || at.args?.endsWith("<defunct>") === true || HELPER.test(at.args ?? "")
 			? []
 			: [
 					{
@@ -113,11 +119,33 @@ export function seenIn(
 					},
 				];
 	});
+
+/** The numbers that are known to be each command's: they say so themselves, or did when a run of it began. */
+function numbersIn(inherited: readonly { readonly mark: string; readonly pid: number }[], roots: Known["roots"]) {
+	const known = [...roots].flatMap(([id, pids]) => pids.map((pid) => ({ mark: markOf(id), pid })));
+	const by = Map.groupBy([...inherited, ...known], ({ mark }) => mark);
+	return new Map([...by].map(([mark, those]) => [mark, new Set(those.map(({ pid }) => pid))]));
+}
+
+/** What `said`, the answer to `LOOK`, comes to at `now`. `windows`: Pi's terminals there. */
+export function seenIn(
+	said: string,
+	now: number,
+	windows: readonly Window[] = [],
+	{ by: last, before, roots }: Known = NONE,
+): Seen {
+	const lines = said.split("\n");
+	const words = (letter: string) => lines.flatMap((line) => (line.startsWith(`${letter} `) ? [line.split(" ")] : []));
+	const all = processesIn(lines, now);
 	const clock = Number(words("T")[0]?.[1] ?? 0) * SECOND;
 	const under = new Set<string>();
 	const by = new Map<string, Process[]>();
 	const add = (id: string, those: readonly Process[]) => by.set(id, [...new Set([...(by.get(id) ?? []), ...those])]);
-	for (const [, mark = "", group = "", since = ""] of words("M")) {
+	const inherited = words("E").map(([, pid = "", mark = ""]) => ({ mark, pid: Number(pid) }));
+	const mine = numbersIn(inherited, roots);
+	const began = new Map<string, readonly number[]>();
+	for (const [, mark = "", group = "", since = "", ...own] of words("M")) {
+		began.set(mark, own.map(Number));
 		const those = all.filter((one) => one.group === Number(group));
 		const shell = those.find(({ pid }) => pid === Number(group));
 		// Its shell has a parent: Pi waits for it. Without one, Pi was ended in the middle of it.
@@ -125,15 +153,17 @@ export function seenIn(
 			under.add(mark);
 			continue;
 		}
-		// The number was free again and is another's now.
+		// Without anything known of it, the number may have been free again and be another's now.
 		const settled = since === "" ? Number.POSITIVE_INFINITY : now - (clock - Number(since) * SECOND) + SLACK * SECOND;
-		if (those.some(({ at }) => at <= settled)) {
+		const isIts = ({ pid, at }: Process) => at <= settled || mine.get(mark)?.has(pid) === true;
+		if (last.has(mark) || those.some(isIts)) {
 			add(mark, those);
 		}
 	}
-	const inherited = words("E").map(([, pid = "", mark = ""]) => ({ mark, pid: Number(pid) }));
-	const last = [...known].flatMap(([mark, pids]) => pids.map((pid) => ({ mark, pid, by: before + SLACK * SECOND })));
-	for (const { mark, pid, by: latest } of [...inherited.map((one) => ({ ...one, by: now })), ...last]) {
+	const remembered = [...last].flatMap(([mark, pids]) =>
+		pids.map((pid) => ({ mark, pid, by: before + SLACK * SECOND })),
+	);
+	for (const { mark, pid, by: latest } of [...inherited.map((one) => ({ ...one, by: now })), ...remembered]) {
 		const those = under.has(mark) ? [] : all.filter((one) => one.pid === pid && one.at <= latest);
 		if (those.length > 0) {
 			add(mark, those);
@@ -141,24 +171,66 @@ export function seenIn(
 	}
 	return {
 		under,
+		by: new Map([...by].map(([mark, those]) => [mark, those.map(({ pid }) => pid)])),
 		found: [
-			...[...by].flatMap(([mark, those]) => foundAs(mark, ofMark(mark), those, "")),
+			...[...by].flatMap(([mark, those]) => runsIn(mark, those, roots, began.get(mark))),
 			...windows.flatMap(({ id, session, pid, name }) =>
 				all
 					.filter(({ parent }) => parent === pid)
-					.flatMap((one) => foundAs(`${id}.${one.pid}`, session, [one], name)),
+					.flatMap((one) =>
+						foundAs({ id: `${id}.${one.pid}`, session, terminal: name, processes: [one], roots: [one] }),
+					),
 			),
 		],
 	};
 }
 
-/** What was started comes first, then what that started. */
-function foundAs(id: string, session: SessionId, those: readonly Process[], terminal: string): Found[] {
-	const isChild = ({ parent }: Process) => those.some(({ pid }) => pid === parent);
-	const [first, ...rest] = those.toSorted(
-		(a, b) => Number(isChild(a)) - Number(isChild(b)) || a.at - b.at || a.pid - b.pid,
+/** What began `those`: none of them did. */
+const begun = (those: readonly Process[]) => those.filter(({ parent }) => those.every(({ pid }) => pid !== parent));
+
+/**
+ * The runs `those`, all that is left of command `mark`, make up: one, while anything goes on that the command began itself.
+ * After that each thing left behind is one of its own.
+ */
+function runsIn(
+	mark: string,
+	those: readonly Process[],
+	roots: Known["roots"],
+	/** What it says itself that it began; one whose command left its group doesn't. */
+	began: readonly number[] = [],
+): Found[] {
+	const session = ofMark(mark);
+	const own = roots.get(mark);
+	const isKnown = own !== undefined || [...roots.keys()].some((id) => id.startsWith(`${mark}.`));
+	const said = those.filter(({ pid }) => (own ?? began).includes(pid));
+	const first = isKnown || said.length > 0 ? said : begun(those);
+	if (first.length > 0) {
+		return foundAs({ id: mark, session, terminal: "", processes: those, roots: first });
+	}
+	return begun(those).flatMap((one) =>
+		foundAs({ id: `${mark}.${one.pid}`, session, terminal: "", processes: withStarted(one, those), roots: [one] }),
 	);
-	return first === undefined ? [] : [{ id, session, processes: [first, ...rest], terminal }];
+}
+
+/** `one` with all of `those` that it started, and those did. */
+function withStarted(one: Process, those: readonly Process[]): readonly Process[] {
+	const children = those.filter(({ parent }) => parent === one.pid);
+	return [one, ...children.flatMap((child) => withStarted(child, those))];
+}
+
+/** `one`, its roots first, and of those the one that began first of all. */
+function foundAs({
+	processes,
+	roots,
+	...one
+}: Pick<Found, "id" | "session" | "terminal"> & {
+	readonly processes: readonly Process[];
+	readonly roots: readonly Process[];
+}): Found[] {
+	const [first, ...rest] = processes.toSorted(
+		(a, b) => Number(roots.includes(b)) - Number(roots.includes(a)) || a.at - b.at || a.pid - b.pid,
+	);
+	return first === undefined ? [] : [{ ...one, processes: [first, ...rest], roots: roots.map(({ pid }) => pid) }];
 }
 
 /**

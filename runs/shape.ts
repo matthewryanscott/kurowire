@@ -67,7 +67,7 @@ export const Kept = obj({
 	words: RunWords,
 	/** Its agent is told of its end. */
 	wake: bool(),
-	/** Its processes when it was looked at last. */
+	/** The processes it is over with. */
 	pids: arr(int()),
 });
 export type Kept = Static<typeof Kept>;
