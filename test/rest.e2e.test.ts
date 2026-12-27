@@ -936,15 +936,18 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.there(dialog("note"));
 			await h.write("Log");
 			await h.key("Enter");
-			await h.there('[data-kurowire-cell-note="Log"]');
-			// Taken off beside another one, and back: read by the cell again.
+			// There is room for one: the other is behind "+1", and goes to its card from there.
+			await h.there("[data-kurowire-cell-more]");
 			await h.calm();
-			await h.click('[data-kurowire-cell-note="Log"]');
+			await h.click("[data-kurowire-cell-more]");
+			await h.choose("Log");
+			await h.there(`${card("Log")}[data-selected]`);
 			await h.thereAre(1, SELECTED);
+			// Taken off beside another one, and back: read by the cell again.
 			await h.gridKey("Backspace");
-			await h.gone('[data-kurowire-cell-note="Log"]');
+			await h.gone("[data-kurowire-cell-more]");
 			await h.gridKey("z", { meta: true });
-			await h.there('[data-kurowire-cell-note="Log"]');
+			await h.there("[data-kurowire-cell-more]");
 			await w.settled("pins", (all) => all.length === 2);
 		});
 		it("opens one of it large by a double click on its row, and from beside the rows", async () => {
