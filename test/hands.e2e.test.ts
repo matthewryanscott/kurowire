@@ -1,8 +1,8 @@
 // Everything on the grid by hand: each control pressed, dragged and typed into as a person does. Runs with the browser
 // tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -668,6 +668,22 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			return named(await w.settled("sectors"), name);
 		};
 
+		it("merges by a press made while the commit before it goes on, once that is through", async () => {
+			const { folder } = await open("Slow");
+			await writeFile(join(folder, "slow.txt"), "slow\n");
+			// Git takes its time: all that while the button is busy, and a press on it does nothing.
+			const hook = join(w.folder, ".git/hooks/pre-commit");
+			await mkdir(dirname(hook), { recursive: true });
+			await writeFile(hook, "#!/bin/sh\nsleep 1\n", { mode: 0o755 });
+			await h.says("[data-kurowire-sector-bar]", "1 file to commit first");
+			await h.click("[data-kurowire-merge]");
+			await h.click("[data-kurowire-commit]");
+			await h.there(`${submit("merge")}[aria-busy="true"]`);
+			await h.click(submit("merge"));
+			await h.gone(sectorRow("Slow"));
+			await rm(hook);
+			assert.equal(await readFile(join(w.folder, "slow.txt"), "utf8"), "slow\n");
+		});
 		it("opens one that shares the project's folder", async () => {
 			const sector = await open("Shared", () => h.click(text(`${dialog("sector")} button`, "The project's folder")));
 			assert.deepEqual([sector.kind, sector.folder], ["shared", ""]);

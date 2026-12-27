@@ -211,9 +211,12 @@ export class Hands {
 		this.trace.push(`right clicks at ${spot(at)}`);
 		await this.#press(at, "right", 1, {});
 	}
-	/** Presses `what`, once it is on: one that says "Looking…" isn't yet, and a person waits for it. */
+	/** Presses `what`, once it is on: one that says "Looking…" isn't yet, nor one that is busy, which keeps the focus and isn't
+	 * `disabled`. A person waits for both. */
 	async click(what: What, keys: Keys = {}): Promise<void> {
-		await this.see(`${found(what)}?.disabled !== true`);
+		await this.see(
+			`(() => { const one = ${found(what)}; return one?.disabled !== true && one?.ariaBusy !== "true"; })()`,
+		);
 		await this.point(await this.at(what), 1, keys);
 	}
 	twice = async (what: What) => this.point(await this.at(what), 2);
