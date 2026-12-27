@@ -4,7 +4,7 @@
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
-import { calledFor } from "./board/names.ts";
+import { calledFor, takenOn } from "./board/names.ts";
 import { InSession, useIsInSession } from "./in-session.tsx";
 import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
@@ -16,7 +16,10 @@ import { Sketch } from "./sketch.tsx";
 import styles from "./welcome.module.css";
 
 /** What an operator here may do without asking, in two sentences. */
-function bounds({ operatorsSpawn, maxAgents, operatorsMerge, agentsPush }: Settings): string {
+function bounds({ frozen, operatorsSpawn, maxAgents, operatorsMerge, agentsPush }: Settings): string {
+	if (frozen) {
+		return "The grid is frozen: agents send each other nothing, and operators spawn nobody, until you unfreeze it.";
+	}
 	const most = maxAgents > 0 ? `, up to ${maxAgents} on the grid` : "";
 	const crew = operatorsSpawn ? `Operators can spawn agents here${most}.` : "Only you add agents here.";
 	return `${crew} ${yours(operatorsMerge, agentsPush)}`;
@@ -92,10 +95,7 @@ export function Welcome({
 		setApplying("goal");
 		let made: SessionId | undefined;
 		const done = await acts.run(async (edit, ctx) => {
-			const name = calledFor(
-				data.agents.map((each) => each.name),
-				"Operator",
-			);
+			const name = calledFor(takenOn(data), "Operator");
 			({ id: made } = await edit.addAgent({ name, role: "Operator", sector }, ctx));
 		});
 		setApplying(undefined);

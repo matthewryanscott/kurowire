@@ -310,7 +310,7 @@ export const Daemon = obj({
 	/** When it goes next; `null`: never again. */
 	next: orNull(EpochMs),
 	last: orNull(EpochMs),
-	/** What came of the last turn. */
+	/** What came of the last turn. `none`: there was none yet, or it was missed (`cameOf`). */
 	outcome: oneOf("none", "sent", "skipped", "failed"),
 });
 export type Daemon = Static<typeof Daemon>;

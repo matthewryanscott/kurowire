@@ -15,12 +15,13 @@ import { sectorNamed } from "../tools/names.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 import { cameTo, type Stand } from "../board/answers.ts";
-import type { NewCell } from "../board/changes.ts";
 import {
 	checkInCell,
 	movedTo,
+	type NewCell,
 	settled,
 	withCell,
+	withCells,
 	withLink,
 	without,
 	withoutCells,
@@ -30,11 +31,11 @@ import {
 import { awayIn, crewOf, crewsOf } from "../board/crews.ts";
 import { nextTime, ruleWords } from "../board/daemons.ts";
 import { deskOf, pinsOf } from "../board/desk.ts";
-import { branchName, checkName, freeName } from "../board/names.ts";
+import { branchName, checkName, freeCell, freeName } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { boxesOn, cellBox, cellSize, crewSpot, freeSpot, NOTE, roomToGrow } from "../board/spots.ts";
 import { grown, guarded, locked, scoped, sized } from "../board/versions.ts";
-import { type Agent, CORE, type Pin, type Sector } from "../shapes.ts";
+import { type Agent, type Cell, CORE, type Pin, type Sector } from "../shapes.ts";
 import type { Held } from "../tools/on-grid.ts";
 import { operatorTools } from "../tools/operator.ts";
 
@@ -461,6 +462,34 @@ it("keeps names apart, whatever their case", () => {
 	assert.throws(() => checkName(board(agent("Ann")), " ann "), /already/u);
 	checkName(board(agent("Ann")), "Ann", id("Ann"));
 	assert.equal(freeName(["Builder", "builder 2"], "Builder"), "Builder 3");
+});
+
+it("holds agents and cells to one rule, and leaves two that have one name already as they are", () => {
+	const cell = (key: string, name: string): Cell => ({
+		id: key,
+		name,
+		hue: "blue",
+		sector: CORE,
+		x: 0,
+		y: 0,
+		goal: "",
+		spawner: null,
+	});
+	const on = { ...board(agent("Ann")), cells: [cell("one", "Crew"), cell("two", "Crew")] };
+	assert.throws(
+		() => checkName(on, "crew "),
+		/there is a cell named crew {2}on this grid already; pick another name, such as crew {2}2/u,
+	);
+	assert.throws(() => checkName(on, "Ann", "one"), /there is an agent named Ann/u);
+	assert.throws(() => checkName(on, "Crew", id("Ann")), /there is a cell named Crew/u);
+	// One that is called that already may be changed otherwise.
+	checkName(on, "Crew", "two");
+	const more = withCells(on, [cell("three", "Crew"), cell("four", "Crew"), cell("five", "Ann")]);
+	assert.deepEqual(
+		more.cells.map(({ name }) => name),
+		["Crew", "Crew", "Crew 2", "Crew 3", "Ann 2"],
+	);
+	assert.equal(freeCell({ agents: [agent("cell 3")], cells: on.cells }), "Cell 4");
 });
 
 describe("a sector", () => {

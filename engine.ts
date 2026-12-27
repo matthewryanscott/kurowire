@@ -261,10 +261,16 @@ export async function fire(
 		);
 	// Its next time is written first, so a failure on the way never sends it twice.
 	const next = asked ? daemon.next : (nextTime(daemon.rule, now) as EpochMs | null);
-	await write({ next, last: now, ...(next === null && !asked ? { on: false } : {}) });
+	const then = { next, ...(next === null && !asked ? { on: false } : {}) };
+	if (late) {
+		// Missed: nothing came of it when it was due (`cameOf`).
+		await write({ ...then, last: daemon.next, outcome: "none" });
+		return;
+	}
+	await write({ ...then, last: now, outcome: "sent" });
 	let outcome: Daemon["outcome"] = "sent";
 	try {
-		if (late || (daemon.skipBusy && !asked && (await runNow(daemon.to, root)).state === "working")) {
+		if (daemon.skipBusy && !asked && (await runNow(daemon.to, root)).state === "working") {
 			outcome = "skipped";
 		} else {
 			await say(

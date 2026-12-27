@@ -167,7 +167,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		 */
 		makeCell: method(
 			obj({
-				name: Name,
+				/** Left out: `Cell 1`, or the next of those that is free. */
+				name: opt(Name),
 				hue: opt(Hue),
 				members: arr(SessionId, { max: 500 }),
 				goal: opt(Goal),

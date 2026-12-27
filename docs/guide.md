@@ -49,7 +49,7 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 | **Cell** | A group of agents in one card. They all reach each other and whoever leads them, and can be given a task as one. Nobody in one spawns agents. |
 | **Note** | The project's memory: context, a roadmap, tasks, ideas, decisions. A Markdown document that you and your agents write in, for as long as the project runs. It is visible to linked agents, to the whole grid or to every project. |
 | **Protocol** | A saved arrangement: agents with their roles, briefs and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples. |
-| **Daemon** | A prompt sent to an agent by the clock, while Pi runs. |
+| **Daemon** | A prompt sent to an agent by the clock, while Pi runs. A turn that was due while Pi was off or the grid frozen is missed, and one is skipped while the agent is busy; the list of daemons says which. |
 | **Freeze** | Holds everything the agents send each other. The **kill switch** ends their runs. |
 
 ## Guardrails
@@ -97,6 +97,10 @@ to these itself, but an agent also has a shell, as in any Pi session: whether it
 - **Undo is the way back** for what you took off the grid. An agent comes back with its role, its uplinks, its rights as an
   operator and the cells it led. Tasks it had, its daemons and a run that ended don't. Put on again by hand it has none of
   that. Undo is there as long as the page is open.
+- **Names:** agents call agents and cells by their names, so each name is on a grid once, whichever of the two has it. Type one
+  that is taken, and the dialog says so before anything is saved. A cell nobody named, or one that comes with a protocol or
+  back by Undo, gets one that is free. A grid from before may have two cells of one name: agents are told so when they use
+  it, until you rename one.
 - **Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
   to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
 - **When an answer comes:** as soon as the agent is done with the task, even when it goes straight on with the next one. An

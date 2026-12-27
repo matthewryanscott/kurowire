@@ -5,9 +5,9 @@ import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
-import { withLink } from "../board/changes.ts";
+import { withCells, withLink } from "../board/changes.ts";
 import { pinsOf } from "../board/desk.ts";
-import { agentName, freeName } from "../board/names.ts";
+import { agentName, takenOn } from "../board/names.ts";
 import { cellSize, freeSpot } from "../board/spots.ts";
 import { checkRoom } from "../board.ts";
 import { newId } from "../deliver.ts";
@@ -113,24 +113,19 @@ async function putCells({ site, sector, place, ids }: Job, cells: readonly Retur
 	}
 	await edit(
 		site.grid,
-		(now) => ({
-			...now,
-			cells: [
-				...now.cells,
-				...cells.map(({ key, name, hue, goal = "", x, y }) => ({
+		(now) =>
+			withCells(
+				now,
+				cells.map(({ key, name, hue, goal = "", x, y }) => ({
 					id: sure(ids.get(key)),
-					name: freeName(
-						now.cells.map((cell) => cell.name),
-						name,
-					),
+					name,
 					hue,
 					sector,
 					goal,
 					spawner: null,
 					...place({ x, y }),
 				})),
-			],
-		}),
+			),
 		site.root,
 	);
 }
@@ -141,11 +136,7 @@ async function putAgents(job: Job, agents: readonly Part[]): Promise<Made[]> {
 	const made: Made[] = [];
 	await inTurn(agents, async ({ key, name: called, role, brief, operator, cell, wish, x, y, w, h }) => {
 		const { board } = await boardOf(site.grid, site.root);
-		const name = agentName(
-			board.agents.map((agent) => agent.name),
-			called,
-			role,
-		);
+		const name = agentName(takenOn(board), called, role);
 		const { id } = await addAgent(site, actor, {
 			name,
 			role,

@@ -1,6 +1,6 @@
 // When a daemon goes: its rule against the clock, and in words.
 
-import type { DaemonRule } from "../shapes.ts";
+import type { Daemon, DaemonRule } from "../shapes.ts";
 import { MINUTE } from "../time.ts";
 
 const WEEK = 7;
@@ -27,6 +27,13 @@ export function nextTime(rule: DaemonRule, from: number): number | null {
 		}
 	}
 }
+
+/**
+ * What came of a daemon's last turn. One that is `missed` is kept as a turn nothing came of: nobody could send it, as Pi
+ * was off then or the grid was frozen.
+ */
+export const cameOf = ({ last, outcome }: Pick<Daemon, "last" | "outcome">): Daemon["outcome"] | "missed" =>
+	last !== null && outcome === "none" ? "missed" : outcome;
 
 /** The days of a week as one plans it, Monday first: 0 is Sunday. */
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name, at) => ({

@@ -45,10 +45,7 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 			on: () => [...ids, ...olds.map(({ id }) => id), ...(made === undefined ? [] : [made])],
 			redo: () =>
 				call(async (edit, ctx) => {
-					({ id: made } = await edit.makeCell(
-						{ name: freeCell(cells), members: [...ids], hue: cellHue(cells.length + 1) },
-						ctx,
-					));
+					({ id: made } = await edit.makeCell({ members: [...ids], hue: cellHue(cells.length + 1) }, ctx));
 				}),
 			undo: () =>
 				call(async (edit, ctx) => {
@@ -164,13 +161,3 @@ const emptied = (data: Data, ids: readonly string[]): string[] =>
 		const members = membersOf(data, id);
 		return members.length > 0 && members.every((agent) => ids.includes(agent.id)) ? [id] : [];
 	});
-
-/** The first of `Cell 1`, `Cell 2`… after as many as there are that none has. */
-function freeCell(cells: Data["cells"]): string {
-	const names = new Set(cells.map((cell) => cell.name));
-	let n = cells.length + 1;
-	while (names.has(`Cell ${n}`)) {
-		n += 1;
-	}
-	return `Cell ${n}`;
-}
