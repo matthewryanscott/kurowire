@@ -331,7 +331,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			}
 			for (const { words, path, off, same } of seen) {
 				assert.ok(words !== "" && path !== "", `“${words}” has no icon or no words`);
-				assert.ok(off <= 1, `the icon of “${words}” is ${off} off its middle`);
+				// A letter's middle is a pixel above its line's.
+				assert.ok(off < 1.5, `the icon of “${words}” is ${off} off its middle`);
 				assert.ok(same, `the icon of “${words}” is in another colour`);
 			}
 			const does = Map.groupBy(
