@@ -7,6 +7,7 @@ import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import { Choice, Refusal, sendOnEnter, Toggle } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
+import { Sign } from "../parts/sign.tsx";
 import { BRIEF_MAX, NAME_MAX, type Role } from "../shapes.ts";
 import { listed, worded } from "../words.ts";
 import { AskDelete, AskNarrow } from "./ask.tsx";
@@ -248,25 +249,23 @@ function Buttons({
 			{role === undefined || role.gone ? null : (
 				<>
 					{role.may ? (
-						<Button
+						<Sign
 							data-kurowire-delete-role=""
-							iconStart={<Does.Delete />}
-							hierarchy="tertiary"
+							ends={true}
+							Icon={Does.Delete}
+							label="Delete…"
+							of={role.name}
 							onClick={onDelete}
-							semantic="negative"
-						>
-							Delete…
-						</Button>
+						/>
 					) : null}
 					{may.length > 0 ? (
-						<Button
+						<Sign
 							data-kurowire-copy-role=""
-							iconStart={<Does.Copy />}
-							hierarchy="tertiary"
+							Icon={Does.Copy}
+							label="Copy"
+							of={role.name}
 							onClick={() => onCopy(written, role)}
-						>
-							Copy
-						</Button>
+						/>
 					) : null}
 				</>
 			)}

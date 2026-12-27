@@ -171,21 +171,26 @@ const rule = (selector: string, declared: Named): string =>
 		.map(([name, value]) => `\t${name}: ${value};`)
 		.join("\n")}\n}`;
 
-/** A theme as a stylesheet: on what Kurowire draws, its menus and dialogs too, and on all of Pi where the root says so. */
-export function sheetOf(theme: Theme): string {
+/** What Pi said of that before a page's head told it otherwise, "" for nothing; `look.ts` takes it from there. */
+export const PI_SAID = "data-kurowire-pi-said";
+/** Where Pi says that it is light or dark; it says nothing where that is the device's to say. */
+export const DARK = "data-color-scheme";
+
+/** `theme` on what Kurowire draws, its menus and dialogs too, and on all of Pi where the root says so. */
+function rulesOf(theme: Theme, root: string): string {
 	const { large, operator, scheme } = theme;
-	const everywhere = `:root[${THEME}][${ALL}]`;
+	const everywhere = `${root}[${ALL}]`;
 	return [
 		// Its icon stands in Pi's own sidebar too, which may be light or dark.
-		rule(`:root[${THEME}]`, {
+		rule(root, {
 			"--kurowire-operator": `light-dark(color-mix(in srgb, ${operator} 68%, #000), color-mix(in srgb, ${operator} 88%, #fff))`,
 		}),
-		rule(`:root[${THEME}] [data-kurowire-look],\n${everywhere}`, {
+		rule(`${root} [data-kurowire-look],\n${everywhere}`, {
 			"color-scheme": scheme,
 			...tokensOf(theme),
 			...partsOf(theme),
 		}),
-		rule(`:root[${THEME}] [data-kurowire-look] [data-kurowire-large],\n${everywhere} [data-coding-session]`, {
+		rule(`${root} [data-kurowire-look] [data-kurowire-large],\n${everywhere} [data-coding-session]`, {
 			"--semantic-color-background-canvas": large.ground,
 			"--semantic-color-background-surface": large.paper,
 			"--semantic-color-text-primary": large.strong,
@@ -202,4 +207,16 @@ export function sheetOf(theme: Theme): string {
 		// A session shows what is behind it, which is another ground than what it lays over its own edges.
 		rule(`${everywhere} [data-coding-session]`, { background: "var(--semantic-color-background-canvas)" }),
 	].join("\n");
+}
+
+/** A theme as a stylesheet. One that has a day too is as light or dark as Pi is, without a script. */
+export function sheetOf(theme: Theme): string {
+	const root = `:root[${THEME}]`;
+	return theme.day === undefined
+		? rulesOf(theme, root)
+		: [
+				rulesOf(theme.day, root),
+				rulesOf(theme, `${root}[${DARK}="dark"]`),
+				`@media (prefers-color-scheme: dark) {\n${rulesOf(theme, `${root}:not([${DARK}])`)}\n}`,
+			].join("\n");
 }

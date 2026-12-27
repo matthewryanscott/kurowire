@@ -421,7 +421,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.see(`document.querySelector('${card("Ann")}')?.dataset.tone === "working"`);
 			await due(0);
 			await h.says(dialog("daemons"), "skipped, it was busy");
-			await h.click(text(`${dialog("daemons")} button`, "Run now"));
+			await h.click(`${dialog("daemons")} [aria-label^="Run now"]`);
 			await w.settled("daemons", ([one]) => one?.outcome === "sent");
 			await h.gone(text(`${dialog("daemons")} small`, "skipped"));
 		});
@@ -904,7 +904,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("k", { meta: true });
 			await h.there("[data-command-menu] input");
 			await h.write("Daemons");
-			await h.there(row.replace("Freeze or unfreeze", "Kurowire: Daemons"));
+			await h.there(row.replace("Freeze or unfreeze", "Daemons of the grid"));
 			await h.key("Enter");
 			await h.there(dialog("daemons"));
 			await h.key("Escape");

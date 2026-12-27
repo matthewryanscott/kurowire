@@ -9,7 +9,9 @@ import type { Colour, Theme } from "../themes/theme.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 
-const ALL: readonly Theme[] = [...THEMES, ...DRAFTS];
+/** Each theme, and its day where it has one. */
+const EACH = [...THEMES, ...DRAFTS];
+const ALL: readonly Theme[] = EACH.flatMap((theme) => [theme, ...(theme.day === undefined ? [] : [theme.day])]);
 
 /** What Pi itself has a theme keep: the colours of its charts and its mark, and that a round thing is round. */
 const PIS = /-data-viz-|-logo-|-radius-full$/u;
@@ -97,8 +99,12 @@ const stylesheets = async (): Promise<readonly (readonly [string, string])[]> =>
 
 describe("the themes", () => {
 	it("have an id, a name and a line of their own", () => {
-		for (const by of ["id", "name", "hint"] as const) {
-			assert.equal(new Set(ALL.map((theme) => theme[by])).size, ALL.length, by);
+		assert.equal(new Set(ALL.map(({ id }) => id)).size, ALL.length);
+		for (const by of ["name", "hint"] as const) {
+			assert.equal(new Set(EACH.map((theme) => theme[by])).size, EACH.length, by);
+		}
+		for (const { scheme, day } of EACH) {
+			assert.ok(day === undefined || (scheme === "dark" && day.scheme === "light"));
 		}
 		for (const { id } of ALL) {
 			assert.match(id, /^[a-z]+(?:-[a-z]+)*$/u);
@@ -142,7 +148,7 @@ describe("the themes", () => {
 		assert.deepEqual(naming, []);
 	});
 	for (const theme of ALL) {
-		it(`can be read on every ground: ${theme.name}`, () => {
+		it(`can be read on every ground: ${theme.id}`, () => {
 			const weak = [...pairs(theme)]
 				.map(([what, letters, ground]) => [what, contrast(letters, ground)] as const)
 				.filter(([, by]) => by < READABLE)
@@ -151,8 +157,13 @@ describe("the themes", () => {
 		});
 	}
 	it("say all of it under the root's mark, so that nothing is left without it", () => {
-		for (const theme of ALL) {
-			for (const selector of sheetOf(theme).match(/(?<=^|\})[^{}]+(?=\{)/gu) ?? []) {
+		for (const theme of EACH) {
+			for (const selector of sheetOf(theme)
+				.replaceAll(/@media [^{]+\{/gu, "")
+				.match(/(?<=^|\})[^{}]+(?=\{)/gu) ?? []) {
+				if (selector.trim() === "") {
+					continue;
+				}
 				for (const each of selector.split(",")) {
 					assert.match(each.trim(), /^:root\[data-kurowire-theme\]/u);
 				}

@@ -11,6 +11,7 @@ type Plain = Omit<Command, "args">;
 const command = (short: string, title: Key, keys: readonly string[] = [], more: Partial<Plain> = {}): Plain => ({
 	id: kurowirePlugin.id(short),
 	title: messages.message(title),
+	searchTerms: [messages.message("kurowire")],
 	keys,
 	...more,
 });

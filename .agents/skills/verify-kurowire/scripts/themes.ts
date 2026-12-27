@@ -11,7 +11,9 @@ import { DRAFTS } from "../../../../themes/drafts.ts";
 import { THEMES } from "../../../../themes/list.ts";
 
 const [proof = ".", ...asked] = process.argv.slice(2);
-const themes = [...THEMES, ...DRAFTS].filter(({ id }) => asked.length === 0 || asked.includes(id));
+/** One with a day and a night is drawn as each. */
+const each = [...THEMES, ...DRAFTS].flatMap(({ day, ...night }) => (day === undefined ? [night] : [night, day]));
+const themes = each.filter(({ id }) => asked.length === 0 || asked.includes(id));
 
 const SPOKEN = [
 	"The window was held open by a timer that nobody cleared. It is closed now, and a test says so:",

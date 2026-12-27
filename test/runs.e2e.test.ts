@@ -117,7 +117,7 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${row} button[aria-expanded="true"]`);
 		await h.gone(`${row} [data-kurowire-run-output]`);
 		// Asked whether to stop it, one may think again.
-		await h.click(text(`${row} button`, "Stop…"));
+		await h.click(`${row} [aria-label^="Stop"]`);
 		await h.click(text(`${row} button`, "Cancel"));
 		await h.gone(`${row} [data-kurowire-stop-run]`);
 		await h.key("Escape");
@@ -137,9 +137,9 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await h.says(`${dialog("runs")} [data-kurowire-run-output]`, "17 of 29 done");
 		await shot("dialog");
 		const row = '[data-kurowire-run-row="sleep 301"]';
-		await h.click(text(`${row} button`, "Don't count it"));
+		await h.click(`${row} [aria-label^="Don't count it"]`);
 		await h.says("[data-kurowire-behind]", "1 in the background");
-		await h.click(text('[data-kurowire-run-row="release-proof.sh all"] button', "Stop…"));
+		await h.click('[data-kurowire-run-row="release-proof.sh all"] [aria-label^="Stop"]');
 		assert.equal((await runs()).filter(({ state }) => state === "running").length, 2);
 		await shot("stop");
 		await h.click("[data-kurowire-stop-run]");

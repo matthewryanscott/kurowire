@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { sure } from "../sure.ts";
+import { deepField } from "../themes/deep-field.ts";
 import { neon } from "../themes/neon.ts";
 import { sheetOf } from "../themes/sheet.ts";
 import { type Desk, desk } from "./desk.ts";
@@ -51,28 +52,28 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(panel("look"));
 		};
 
-		it("are chosen from a piece of grid in each, shown at once, on the grid alone until one says so", async () => {
+		it("are chosen from a piece of grid in each, shown at once in all of Pi, on the grid alone if one says so", async () => {
 			const calm = await ground();
 			await look();
 			assert.equal(await h.js(`document.querySelector('${tile("pi")} input').checked`), true);
+			// Pi's own look is everywhere: there is nothing to say of where it goes.
+			assert.equal(await h.count("[data-kurowire-theme-where]"), 0);
 			// Each piece is in its own colours, whatever the window around it wears.
-			assert.deepEqual(
-				[await ground(`${tile("pi")} > span`), await ground(`${tile("neon")} > span`)],
-				[calm, GROUND],
-			);
+			const pieces = async () => [await ground(`${tile("pi")} > span`), await ground(`${tile("neon")} > span`)];
+			assert.deepEqual(await pieces(), [calm, GROUND]);
 			await h.click(tile("neon"));
 			await h.there(WORN);
+			await h.there(ALL);
+			assert.deepEqual([await ground(), await ground(panel("look")), await scheme()], [GROUND, GROUND, "dark"]);
+			assert.equal(await h.js(`document.querySelector('meta[name="theme-color"]').content`), GROUND);
+			await h.click(where("grid"));
+			await h.gone(ALL);
 			assert.deepEqual([await ground(), await ground(panel("look"))], [calm, GROUND]);
 			await h.click(where("all"));
 			await h.there(ALL);
-			assert.deepEqual([await ground(), await scheme()], [GROUND, "dark"]);
-			assert.equal(await h.js(`document.querySelector('meta[name="theme-color"]').content`), GROUND);
 			await leave();
 			await look();
-			assert.deepEqual(
-				[await ground(`${tile("pi")} > span`), await ground(`${tile("neon")} > span`)],
-				[calm, GROUND],
-			);
+			assert.deepEqual(await pieces(), [calm, GROUND]);
 			assert.deepEqual([await ground(), await scheme()], [GROUND, "dark"]);
 			await leave();
 		});
@@ -97,21 +98,36 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		});
 		it("take over what was chosen while there was one switch, from the first frame on", async () => {
 			const former = JSON.stringify(sheetOf(neon).replaceAll("data-kurowire-theme", "data-kurowire-neon"));
-			await h.js(`(() => {
-				for (const key of ["theme", "theme-last", "theme-all", "theme-worn"]) localStorage.removeItem("pasevin.kurowire." + key);
-				for (const key of ["neon", "neon-all"]) localStorage.setItem("pasevin.kurowire." + key, "on");
-				localStorage.setItem("pasevin.kurowire.neon-rules", ${former});
-			})()`);
-			await h.page.browser.reload();
-			await h.there("[data-coding-session]");
+			/** As a browser was left by the switch: where neon goes was chosen, or never. */
+			const was = async (chose: "on" | "off" | undefined) => {
+				await h.js(`(() => {
+					for (const key of Object.keys(localStorage)) if (/kurowire\\.theme/u.test(key)) localStorage.removeItem(key);
+					localStorage.setItem("pasevin.kurowire.neon", "on");
+					${chose === undefined ? "" : `localStorage.setItem("pasevin.kurowire.neon-all", "${chose}");`}
+					${chose === "on" ? `localStorage.setItem("pasevin.kurowire.neon-rules", ${former});` : ""}
+				})()`);
+				await h.page.browser.reload();
+				await h.there("[data-coding-session]");
+				await h.there(WORN);
+			};
+			await was("on");
 			assert.deepEqual([await h.js("window.first"), await h.js("window.firstTheme")], [GROUND, "neon"]);
-			await h.there(`${WORN}${ALL.slice("html".length)}`);
+			await h.there(ALL);
 			assert.deepEqual(
 				await h.js(`Object.keys(localStorage).filter((key) => key.startsWith("pasevin.kurowire.neon"))`),
 				[],
 			);
+			await was("off");
+			assert.equal(await h.count(ALL), 0);
+			await was(undefined);
+			await h.there(ALL);
 		});
 		it("leave nothing on the page once they are off, and Pi's own light or dark as Pi has it", async () => {
+			await h.js(`document.documentElement.setAttribute("data-color-scheme", "light")`);
+			assert.equal(await scheme(), "dark");
+			// The next page's head says so before Pi does, and still it is given back.
+			await h.page.browser.reload();
+			await h.there("[data-coding-session]");
 			await h.js(`document.documentElement.setAttribute("data-color-scheme", "light")`);
 			assert.equal(await scheme(), "dark");
 			await h.click(text("nav a", "Kurowire"));
@@ -129,12 +145,44 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone("html[data-kurowire-theme]");
 			await h.gone(ALL);
 			assert.equal(await sheets(), 0);
-			assert.equal(await h.count(`${where("grid")}[data-disabled]`), 1);
 			await leave();
 			await h.page.browser.reload();
 			await h.there("[data-kurowire-stage]");
 			assert.notEqual(await h.js("window.first"), GROUND);
 			assert.deepEqual([await sheets(), await h.js("window.firstTheme")], [0, null]);
+		});
+		it("are light or dark as Pi is where they have a day and a night, or held at one", async () => {
+			const [night, day] = [deepField, sure(deepField.day)].map(({ grounds }) => grounds.ground);
+			const light = (which: string) => `[data-kurowire-theme-light="${which}"]`;
+			await h.js(`document.documentElement.removeAttribute("data-color-scheme")`);
+			await look();
+			await h.click(tile("deep-field"));
+			await h.there(ALL);
+			const bar = () => h.js(`document.querySelector('meta[name="theme-color"]').content`);
+			assert.deepEqual([await ground(), await scheme(), await bar()], [day, null, day]);
+			await h.page.browser.colorScheme("dark");
+			await h.see(`document.querySelector('meta[name="theme-color"]').content === "${night}"`);
+			assert.equal(await ground(), night);
+			// Pi's own setting is over the device's.
+			await h.js(`document.documentElement.setAttribute("data-color-scheme", "light")`);
+			await h.see(`document.querySelector('meta[name="theme-color"]').content === "${day}"`);
+			assert.equal(await ground(), day);
+			await h.click(light("dark"));
+			assert.deepEqual([await ground(), await scheme()], [night, "dark"]);
+			assert.equal(await ground(`${tile("deep-field")} > span`), night);
+			await h.click(light("light"));
+			assert.deepEqual([await ground(), await scheme()], [day, "light"]);
+			await h.click(light("pi"));
+			assert.deepEqual([await ground(), await scheme()], [day, "light"]);
+			await h.page.browser.colorScheme("light");
+			await h.js(`document.documentElement.removeAttribute("data-color-scheme")`);
+			await h.click(tile("neon"));
+			// Neon has no day.
+			await h.gone(light("pi"));
+			await h.click(tile("pi"));
+			await h.gone(ALL);
+			assert.equal(await scheme(), null);
+			await leave();
 		});
 		it("are chosen by the arrows, and named and described to a screen reader", async () => {
 			await look();
@@ -142,10 +190,14 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.key("ArrowRight");
 			await h.there(WORN);
 			assert.equal(await chosen(), "neon");
-			await h.key("ArrowRight");
+			for (const next of ["deep-field", "flight-plan", "pi"]) {
+				await h.key("ArrowRight");
+				assert.equal(await chosen(), next);
+			}
 			await h.gone(WORN);
-			assert.equal(await chosen(), "pi");
-			await h.key("ArrowLeft");
+			for (const _ of ["flight-plan", "deep-field", "neon"]) {
+				await h.key("ArrowLeft");
+			}
 			await h.there(WORN);
 			assert.equal(await h.js("document.activeElement.type"), "radio");
 			assert.equal(await h.js("document.activeElement.getAttribute('aria-label')"), `${neon.name}. ${neon.hint}`);
@@ -164,8 +216,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there(panel("look"));
 			await leave();
 			await h.gridKey("k", { meta: true });
-			await h.write("Kurowire: Theme");
-			const row = `js:[...document.querySelectorAll('[data-command-menu] [role="option"]')].find((each) => each.textContent.includes("Theme…"))`;
+			await h.write("Kurowire theme");
+			const row = `js:[...document.querySelectorAll('[data-command-menu] [role="option"]')].find((each) => each.textContent.includes("Kurowire theme…"))`;
 			await h.click(row);
 			await h.there(panel("look"));
 			await leave();
@@ -175,7 +227,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await look();
 			const boxes = await h.js<readonly { x: number; y: number; w: number; right: number }[]>(`(() => {
 				const all = document.querySelector('${tile("pi")}').parentElement;
-				const more = Array.from({ length: 10 }, () => all.lastElementChild.cloneNode(true));
+				const more = Array.from({ length: 8 }, () => all.lastElementChild.cloneNode(true));
 				all.append(...more);
 				const found = [...all.children].map((each) => each.getBoundingClientRect());
 				for (const each of more) each.remove();

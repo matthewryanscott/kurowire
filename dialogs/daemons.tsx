@@ -8,6 +8,7 @@ import { Does } from "../action-icons.tsx";
 import { cameOf, DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { Sign } from "../parts/sign.tsx";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
 import { DeleteDaemon } from "./delete.tsx";
 import styles from "./dialogs.module.css";
@@ -90,12 +91,10 @@ function Row({
 					{CAME[cameOf(daemon)]}
 				</small>
 			</div>
-			<button className={shared.textButton} onClick={() => void send()} type="button">
-				<Does.Run /> Run now
-			</button>
-			<button className={`${shared.textButton} ${shared.ends}`} onClick={onDelete} type="button">
-				<Does.Delete /> Delete…
-			</button>
+			<span>
+				<Sign Icon={Does.Run} label="Run now" of={name} onClick={() => void send()} />
+				<Sign ends={true} Icon={Does.Delete} label="Delete…" of={name} onClick={onDelete} />
+			</span>
 			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>
 				<Switch.Thumb />
 			</Switch.Root>

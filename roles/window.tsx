@@ -125,9 +125,7 @@ export function RolesPanel({
 					</div>
 					<RoleList
 						above={
-							isReady && !hasOwn && begun.length === 0 && query === "" ? (
-								<NoOwn onMake={may.length === 0 ? undefined : make} />
-							) : null
+							isReady && !hasOwn && begun.length === 0 && query === "" ? <NoOwn may={may.length > 0} /> : null
 						}
 						active={open}
 						begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
@@ -233,17 +231,14 @@ function useFold(all: readonly SeenRole[], query: string, start: Start | undefin
 	};
 }
 
-/** Stands where one's own roles come. */
-const NoOwn = ({ onMake }: { readonly onMake: (() => void) | undefined }) =>
-	onMake === undefined ? (
-		<p className={styles.none}>Nobody made a role here yet.</p>
-	) : (
+/** Stands where one's own roles come, below the way to make one. */
+const NoOwn = ({ may }: { readonly may: boolean }) =>
+	may ? (
 		<p className={styles.none} data-kurowire-no-own="roles">
 			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.
-			<button className={`${shared.textButton} ${styles.first}`} onClick={onMake} type="button">
-				<Does.Make /> Make your first role
-			</button>
 		</p>
+	) : (
+		<p className={styles.none}>Nobody made a role here yet.</p>
 	);
 
 /** Beside a list with nothing in it. */

@@ -24,6 +24,8 @@ export interface Theme {
 	/** What it is like, in one line. */
 	readonly hint: string;
 	readonly scheme: "dark" | "light";
+	/** The same theme by day, where this is it by night: it is light or dark as Pi is then, unless a person holds it at one. */
+	readonly day?: Theme;
 	readonly grounds: {
 		/** The grid, and what is read. */
 		readonly ground: Colour;

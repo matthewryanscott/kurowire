@@ -142,12 +142,7 @@ function Own({ saved, words, onWords }: Writes & { readonly saved: string }) {
 						{isMine ? "Saved. Agents read it from their next step." : null}
 					</output>
 					{isMine ? (
-						<Button
-							data-kurowire-undo-words=""
-							iconStart={<Does.Undo />}
-							hierarchy="secondary"
-							onClick={() => void save(last.before)}
-						>
+						<Button data-kurowire-undo-words="" hierarchy="secondary" onClick={() => void save(last.before)}>
 							Undo
 						</Button>
 					) : null}

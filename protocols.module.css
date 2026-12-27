@@ -74,15 +74,40 @@
 	gap: 14px;
 	margin-block-end: 14px;
 }
-/* Under a word on what a press does. */
-p + .gallery {
-	margin-block-start: 14px;
+/* Under what folds them. */
+button + .gallery {
+	margin-block-start: 8px;
 }
+/* In line with its name, which ends before them; clearer as the card is pointed at. */
 .ways {
+	position: absolute;
+	inset-block-start: 139px;
+	inset-inline-end: 8px;
 	display: flex;
-	gap: 14px;
+	translate: 0 -50%;
+	transition: opacity 140ms;
+}
+.plan:has(> .ways) strong {
+	padding-inline-end: 56px;
+}
+.plan:has(> .ways > :nth-child(3)) strong {
+	padding-inline-end: 84px;
+}
+@media (pointer: coarse) {
+	.plan:has(> .ways) strong {
+		padding-inline-end: 84px;
+	}
+	.plan:has(> .ways > :nth-child(3)) strong {
+		padding-inline-end: 128px;
+	}
+}
+@media (hover: hover) {
+	.plan:not(:hover, :focus-within) > .ways {
+		opacity: 0.6;
+	}
 }
 .plan {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;

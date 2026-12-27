@@ -1,0 +1,25 @@
+.sign {
+	inline-size: 28px;
+	block-size: 28px;
+	color: var(--semantic-color-icon-secondary);
+}
+.sign::before {
+	inline-size: 100%;
+	block-size: 100%;
+}
+.sign > svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+.sign:is(:hover, :focus-visible) {
+	color: var(--semantic-color-icon-primary);
+}
+.sign[data-ends]:is(:hover, :focus-visible) {
+	color: var(--semantic-color-icon-negative);
+}
+@media (pointer: coarse) {
+	.sign {
+		inline-size: 44px;
+		block-size: 44px;
+	}
+}

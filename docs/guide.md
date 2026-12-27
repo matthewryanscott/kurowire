@@ -92,7 +92,7 @@ The gear at the top right, or **⋯ → Settings…**, opens all of them in one 
 | **Roles** | [Every role](#roles), to make, edit, copy, move and delete | This project, or every project. Each role says which |
 | **Protocols** | The saved crews, to put on the grid or to delete | Every project |
 | **System prompt** | Kurowire's text to read, and yours to write | Every agent on this grid |
-| **Look** | [The theme](#themes), on the grid or in all of Pi, and every agent collapsed | Only you, on this device |
+| **Look** | [The theme](#themes), in all of Pi or only on the grid, and every agent collapsed | Only you, on this device |
 
 What you wrote and didn't save is still there when you come back from another section, and closing the window asks before it is
 lost. Who may only look at the grid can read all of it and change only the look.
@@ -398,14 +398,17 @@ Pi, and opens its session there.
 
 ## Themes
 
-**Settings → Look** shows each theme on a small piece of grid. The one you pick is on at once.
+**Settings → Look** shows each theme on a small piece of grid. The one you pick is on at once, in all of Pi: the grid, the
+sidebar, the inbox, Pi's own settings, sessions and notes on pages of their own. **Only the grid** keeps it to the grid and its
+dialogs.
 
-- **Pi's own** is the one you start with: the grid is light or dark as Pi is.
+- **Pi's own** is the one you start with.
 - **Neon** is a dark grid with sharp edges and uplinks that glow.
+- **Deep Field** is quiet greys and one violet blue. It is light or dark as Pi is, unless you hold it at one.
+- **Flight Plan** is a chart on warm paper, with work drawn in magenta.
 
-**Where it goes** says whether a theme is on the grid and its dialogs, or in all of Pi: the sidebar, the inbox, Pi's own settings,
-sessions and notes on pages of their own. While it is in all of Pi, Pi is as light or dark as the theme, whatever its own setting
-says, and has that back afterwards. The bar of Pi's Mac app keeps its colour.
+While Neon or Flight Plan is in all of Pi, Pi is as dark or light as the theme, whatever its own setting says, and has that back
+afterwards. The bar of Pi's Mac app keeps its colour.
 
 **⇧N** goes between Pi's own look and the theme you had last. **⋯ → Theme…** and Pi's command menu open the choice. All of it is
 yours alone, on this device.
@@ -491,7 +494,9 @@ A file is about one thing, and says in its first lines which.
   has what moves without rendering.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
   its value where there is no theme. No part names a theme.
-- **Icons**: `action-icons.tsx` says which one stands for what one does. Those that Pi hasn't are drawn in `icons.tsx`.
+- **Icons**: `action-icons.tsx` says which one stands for what one does. Those that Pi hasn't are drawn in `icons.tsx`. Where one stands
+  alone, in rows and for signs everybody knows, it is a `Sign` (`parts/sign.tsx`): its name comes as it is pointed at. What is the
+  main thing to do, and what a question asks, keeps its words.
 - **Themes**: `themes/`, a file for each. `theme.ts` says what one is made of, `sheet.ts` makes a stylesheet of it, and `look.ts`
   has the page wear it. [To add one](../CONTRIBUTING.md#a-theme)
 - **Beside the plugin**: `test/`, `.agents/skills/verify-kurowire/` to drive the real page, and `site/` for the website

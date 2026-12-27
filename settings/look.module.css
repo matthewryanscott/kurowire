@@ -1,12 +1,9 @@
 /* The themes to choose from, each shown on a piece of grid. */
-
-.said kbd {
-	margin: 0;
-}
 .themes {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(180px, 42%), 1fr));
 	gap: 16px 14px;
+	margin-block-start: 4px;
 }
 .tile {
 	position: relative;
@@ -24,20 +21,10 @@
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 600;
 }
-.tile > small,
-.where small {
-	color: var(--quiet);
-	font: var(--semantic-typography-ui-tertiary);
-}
-.where {
+.ways {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 10px 16px;
-}
-.where small {
-	display: block;
+	gap: 10px 20px;
 }
 
 /* Its colours are the theme's own, named again here as they are on the grid. What rings it is of the window around it. */

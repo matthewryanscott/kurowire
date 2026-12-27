@@ -5,6 +5,7 @@ import { Button, IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { Does } from "./action-icons.tsx";
+import { Hint } from "./controls/hint.tsx";
 import { keyOf } from "./kept-key.ts";
 import { useKurowire } from "./kurowire.ts";
 import { Keys } from "./menus.tsx";
@@ -35,13 +36,15 @@ export function Rail({ over }: { readonly over: string | undefined }) {
 						Sectors<small>git worktrees</small>
 					</h2>
 				)}
-				<IconButton
-					aria-expanded={!folded}
-					aria-label={folded ? "Show the sectors" : "Fold the sectors"}
-					onClick={onFold}
-				>
-					<DockToRightIcon />
-				</IconButton>
+				<Hint label={folded ? "Show the sectors" : "Fold the sectors"} soon={true}>
+					<IconButton
+						aria-expanded={!folded}
+						aria-label={folded ? "Show the sectors" : "Fold the sectors"}
+						onClick={onFold}
+					>
+						<DockToRightIcon />
+					</IconButton>
+				</Hint>
 			</header>
 			<ul className={styles.sectors}>
 				{data.sectors.map((sector) => (
@@ -57,9 +60,11 @@ function NewSector({ folded }: { readonly folded: boolean }) {
 	const { acts } = useKurowire();
 	const onClick = () => acts.open({ kind: "sector" });
 	return folded ? (
-		<IconButton aria-label="New sector" className={styles.newSector} onClick={onClick}>
-			<AddIcon />
-		</IconButton>
+		<Hint label="New sector…" of="openSector" soon={true}>
+			<IconButton aria-label="New sector" className={styles.newSector} onClick={onClick}>
+				<AddIcon />
+			</IconButton>
+		</Hint>
 	) : (
 		<Button
 			className={styles.newSector}

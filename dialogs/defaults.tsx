@@ -47,12 +47,7 @@ export function Defaults({
 					Defaults <small>{count}</small>
 				</button>
 			)}
-			{count > 0 && isOpen ? (
-				<>
-					<p>Small examples to start from. Change them, or delete them.</p>
-					{children}
-				</>
-			) : null}
+			{count > 0 && isOpen ? children : null}
 			{all !== undefined && (count === 0 || isOpen) ? <Ways {...given} all={all} /> : null}
 		</fieldset>
 	);
@@ -78,7 +73,7 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 					onClick={() => setAsking(true)}
 					type="button"
 				>
-					<Does.Delete /> Delete all defaults…
+					Delete all defaults…
 				</button>
 			)}
 			{away ? (
@@ -89,7 +84,7 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 					onClick={() => void run((ctx) => all.bringBack(ctx))}
 					type="button"
 				>
-					<Does.Restore /> Bring the defaults back
+					Bring the defaults back
 				</button>
 			) : null}
 			{isAsking ? (

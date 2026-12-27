@@ -5,9 +5,8 @@ import { useAllCollapsed } from "../collapsed.ts";
 import dialogs from "../dialogs/dialogs.module.css";
 import { Choice, Toggle } from "../dialogs/frame.tsx";
 import { Kuro } from "../kuro.tsx";
-import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
-import { setAll, setTheme, useLook, wornBy } from "../look.ts";
+import { setAll, setLight, setTheme, useLook, wornBy } from "../look.ts";
 import { Keys } from "../menus.tsx";
 import { THEMES } from "../themes/list.ts";
 import type { Theme } from "../themes/theme.ts";
@@ -20,10 +19,9 @@ export function LookSection() {
 		<div>
 			<Themes />
 			<section className={dialogs.settings}>
-				<h3>Cards</h3>
 				<Toggle
 					checked={collapsed}
-					hint="Cards say how their agents do instead of showing the conversation. Any card still opens by itself (C)."
+					hint="Cards say how their agents do, without the conversation. Each still opens by itself."
 					label="Collapse every agent"
 					name="collapsed"
 					onChange={acts.collapseAll}
@@ -34,40 +32,45 @@ export function LookSection() {
 }
 
 function Themes() {
-	const { theme, isAll } = useLook();
+	const { theme, isAll, light } = useLook();
 	return (
 		<section className={dialogs.settings}>
-			<h3>Theme</h3>
-			<p className={`${shared.muted} ${styles.said}`}>
-				<Keys of="lastTheme" /> on a grid goes between Pi's own look and the theme you had last.
-			</p>
+			<h3>
+				Theme <Keys of="lastTheme" />
+			</h3>
 			<div aria-label="Theme" className={styles.themes} role="radiogroup">
 				<Tile hint="Light or dark, as Pi is." isOn={theme === undefined} name="Pi's own" theme={undefined} />
 				{THEMES.map((each) => (
 					<Tile hint={each.hint} isOn={each === theme} key={each.id} name={each.name} theme={each} />
 				))}
 			</div>
-			<div className={styles.where}>
-				<span>
-					Where it goes
-					<small>
-						{theme === undefined
-							? "Pi's own look is everywhere. A theme can be on the grid alone."
-							: "All of Pi is its sidebar, inbox, sessions and settings too."}
-					</small>
-				</span>
-				<Choice
-					disabled={theme === undefined}
-					handle="theme-where"
-					label="Where the theme goes"
-					of={[
-						["grid", "On the grid"],
-						["all", "In all of Pi"],
-					]}
-					onPick={(where) => setAll(where === "all")}
-					value={theme === undefined || isAll ? "all" : "grid"}
-				/>
-			</div>
+			{theme === undefined ? null : (
+				<div className={styles.ways}>
+					<Choice
+						handle="theme-where"
+						label="Where the theme goes"
+						of={[
+							["all", "All of Pi"],
+							["grid", "Only the grid"],
+						]}
+						onPick={(where) => setAll(where === "all")}
+						value={isAll ? "all" : "grid"}
+					/>
+					{theme.day === undefined ? null : (
+						<Choice
+							handle="theme-light"
+							label="Whether the theme is light or dark"
+							of={[
+								["pi", "As Pi is"],
+								["light", "Light"],
+								["dark", "Dark"],
+							]}
+							onPick={setLight}
+							value={light}
+						/>
+					)}
+				</div>
+			)}
 		</section>
 	);
 }
@@ -86,7 +89,7 @@ function Tile({
 	readonly isOn: boolean;
 }) {
 	return (
-		<label className={styles.tile} data-kurowire-theme-choice={theme?.id ?? "pi"}>
+		<label className={styles.tile} data-kurowire-theme-choice={theme?.id ?? "pi"} title={hint}>
 			<input
 				aria-label={`${name}. ${hint}`}
 				checked={isOn}
@@ -96,7 +99,6 @@ function Tile({
 			/>
 			<Piece theme={theme} />
 			<strong>{name}</strong>
-			<small>{hint}</small>
 		</label>
 	);
 }

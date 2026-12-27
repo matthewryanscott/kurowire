@@ -4,10 +4,10 @@ import { type Theme, UI } from "./theme.ts";
 
 const dots = (colour: string) => `radial-gradient(${colour} 1px, transparent 1px)`;
 
-export const deepField: Theme = {
+const night: Theme = {
 	id: "deep-field",
 	name: "Deep Field",
-	hint: "Quiet greys, fine edges, one light in the dark.",
+	hint: "Quiet greys, fine edges, one violet blue. Light or dark, as Pi is.",
 	scheme: "dark",
 	grounds: {
 		ground: "#0e0f12",
@@ -78,11 +78,9 @@ export const deepField: Theme = {
 	},
 };
 
-export const deepFieldDay: Theme = {
-	...deepField,
+const day: Theme = {
+	...night,
 	id: "deep-field-day",
-	name: "Deep Field, day",
-	hint: "The same quiet greys, with the lights on.",
 	scheme: "light",
 	grounds: {
 		ground: "#f6f6f8",
@@ -136,9 +134,11 @@ export const deepFieldDay: Theme = {
 	large: { ground: "#fbfbfc", paper: "#ffffff", strong: "#2b2d34", quiet: "#5f626d", code: "#33353d" },
 	grid: dots("rgb(30 32 45 / 13%)"),
 	light: {
-		...deepField.light,
+		...night.light,
 		lift: "0 1px 1px rgb(24 25 35 / 4%), 0 2px 6px rgb(24 25 35 / 5%)",
 		liftHigh: "0 1px 2px rgb(24 25 35 / 6%), 0 8px 28px rgb(24 25 35 / 13%)",
 	},
-	words: { ...deepField.words, heading: { ...deepField.words.heading, colour: "#5f626d" } },
+	words: { ...night.words, heading: { ...night.words.heading, colour: "#5f626d" } },
 };
+
+export const deepField: Theme = { ...night, day };

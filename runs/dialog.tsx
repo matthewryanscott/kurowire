@@ -9,6 +9,7 @@ import dialogs from "../dialogs/dialogs.module.css";
 import { Frame, Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { Sign } from "../parts/sign.tsx";
 import { nameIn, type RunBook } from "./book.ts";
 import { RunSign, RunTime } from "./line.tsx";
 import styles from "./runs.module.css";
@@ -108,21 +109,15 @@ function Row({ run }: { readonly run: Run }) {
 				<span className={styles.whose}>of {agent}</span>
 				{mayEdit && goesOn ? (
 					<span className={styles.does}>
-						<button
-							className={shared.textButton}
+						<Sign
+							Icon={hidden ? Does.Count : Does.DontCount}
+							label={hidden ? "Count it again" : "Don't count it"}
+							of={name}
 							onClick={() =>
 								void call((edit, ctx) => edit.hideRun({ id, hidden: !hidden }, ctx), { stay: true })
 							}
-							title="Something that is there to stay, a server for one, needn't be counted"
-							type="button"
-						>
-							{hidden ? <Does.Count /> : <Does.DontCount />}
-							{hidden ? "Count it again" : "Don't count it"}
-						</button>
-						<button className={`${shared.textButton} ${shared.ends}`} onClick={() => setAsks(true)} type="button">
-							<Does.Stop />
-							Stop…
-						</button>
+						/>
+						<Sign ends={true} Icon={Does.Stop} label="Stop…" of={name} onClick={() => setAsks(true)} />
 					</span>
 				) : null}
 			</div>

@@ -234,7 +234,6 @@ function Uncommitted({
 			<Input aria-label="Commit message" onValueChange={setMessage} placeholder="What changed" value={message} />
 			<Button
 				data-kurowire-commit=""
-				iconStart={<Does.Commit />}
 				disabled={!isFresh || message.trim() === ""}
 				hierarchy="secondary"
 				onClick={() => onCommit(message.trim())}

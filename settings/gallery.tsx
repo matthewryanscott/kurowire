@@ -11,6 +11,7 @@ import { DeleteSaved } from "../dialogs/delete.tsx";
 import type { Context } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { isBuiltIn, ownFirst } from "../library.ts";
+import { Sign } from "../parts/sign.tsx";
 import styles from "../protocols.module.css";
 import type { Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
@@ -60,8 +61,7 @@ export function Gallery({ library, ...plans }: Given) {
 		<>
 			{own.length === 0 ? (
 				<p className={shared.muted} data-kurowire-no-own="protocols">
-					No protocol of your own yet. Arrange a crew on a grid, then press “Save this sector as one…” in its
-					settings.
+					No protocol of your own yet. Arrange a crew on a grid, and save it.
 				</p>
 			) : (
 				<Plans {...plans} onDo={onDo} plans={own} />
@@ -202,16 +202,15 @@ function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: 
 	return (
 		<div className={styles.ways}>
 			{ways.map(([what, words, Icon]) => (
-				<button
-					className={what === "delete" ? `${shared.textButton} ${shared.ends}` : shared.textButton}
+				<Sign
 					data-kurowire-protocol-way={what}
+					ends={what === "delete"}
+					Icon={Icon}
 					key={what}
+					label={words}
+					of={plan.name}
 					onClick={() => onDo({ plan, what })}
-					type="button"
-				>
-					<Icon />
-					{words}
-				</button>
+				/>
 			))}
 		</div>
 	);

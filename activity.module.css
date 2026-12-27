@@ -62,11 +62,20 @@
 	text-align: start;
 }
 .taskLine {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 28px;
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
 }
-.taskLine > span:last-child {
-	float: inline-end;
+.taskLine > span:first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+/* Its icon ends where the card's words do. */
+.taskLine > button {
+	margin-inline: -4px -6px;
 }
 .taskBody {
 	max-block-size: 260px;

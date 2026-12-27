@@ -127,6 +127,7 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 .head > button:first-of-type {
+	align-self: center;
 	font: inherit;
 	font-weight: 600;
 }
@@ -138,7 +139,7 @@
 }
 .does {
 	display: flex;
-	gap: 12px;
+	gap: 6px;
 	margin-inline-start: auto;
 }
 .command,

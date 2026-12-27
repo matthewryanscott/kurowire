@@ -281,20 +281,17 @@ export function Choice<T extends string>({
 	of,
 	value,
 	onPick,
-	disabled = false,
 	handle = "choice",
 }: {
 	readonly label: string;
 	readonly of: readonly (readonly [value: T, words: string])[];
 	readonly value: T;
 	readonly onPick: (value: T) => void;
-	readonly disabled?: boolean;
 	readonly handle?: string;
 }) {
 	return (
 		<SegmentedControl.Root
 			aria-label={label}
-			disabled={disabled}
 			onValueChange={([next]) => {
 				const picked = of.find(([each]) => each === next);
 				if (picked !== undefined) {

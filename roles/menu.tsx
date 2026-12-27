@@ -182,7 +182,6 @@ export function Foot({
 				tabIndex={tabIndex}
 				type="button"
 			>
-				<Does.Roles />
 				Manage roles…
 			</button>
 		</div>

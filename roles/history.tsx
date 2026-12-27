@@ -2,7 +2,6 @@
 // deleted it while one writes in it.
 
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { Does } from "../action-icons.tsx";
 import { changeOf } from "../defaults.ts";
 import shared from "../kurowire.module.css";
 import type { Draft } from "./drafts.ts";
@@ -96,12 +95,12 @@ function Last({
 			</span>
 			{before === null || isWritten ? null : (
 				<button className={shared.textButton} data-kurowire-role-before="" onClick={showBefore} type="button">
-					<Does.Undo /> Show what it was before
+					Show what it was before
 				</button>
 			)}
 			{original === undefined || isWritten ? null : (
 				<button className={shared.textButton} data-kurowire-role-original="" onClick={setBack} type="button">
-					<Does.SetBack /> Set back to Kurowire's text
+					Set back to Kurowire's text
 				</button>
 			)}
 		</p>

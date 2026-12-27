@@ -19,7 +19,7 @@ The grid looks as Pi does, light or dark, or wears a theme. Every agent has a fa
 
 - Settings, "Look". "Theme…" in the dock's ⋯ and in Pi's command menu (`theme`) opens it. It is this browser's own.
 - `neon` (Shift+N), named so before there were others: Pi's own look, and back to the theme there was.
-- "Where it goes" in Settings, "Look", once a theme is on.
+- "All of Pi" or "Only the grid" in Settings, "Look", once a theme is on; "As Pi is", "Light" or "Dark" for one that has both.
 - Pi's own appearance for light and dark.
 - A project shared with somebody as a viewer.
 - Kuro is on every card, in a cell's rows, in `find` (`/`) and on an empty grid.
@@ -34,8 +34,9 @@ Preconditions:
 - **Kuro on an empty grid.** Run `verify prove "waits on an empty grid: it looks at the pointer and at what one writes, and sleeps when left alone"`. Its eyes go where they should.
 - **The ring.** Run `verify prove "has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble"`. Its size has no fraction: WebKit turns another around a point beside its middle.
 - **Whose model.** Run `verify prove "has the mark of who makes its model beside the name, near and far, and none where nobody knows"`. Run `verify prove "know who makes a model by its id, whatever it comes through"`. The mark is there from afar and in a cell.
-- **A theme.** Run `verify prove "are chosen from a piece of grid in each, shown at once, on the grid alone until one says so"`. Run `verify prove "wears the neon theme when asked, and takes it off"`. The page's colours change, and back.
+- **A theme.** Run `verify prove "are chosen from a piece of grid in each, shown at once in all of Pi, on the grid alone if one says so"`. Run `verify prove "wears the neon theme when asked, and takes it off"`. The page's colours change, and back.
 - **How one chooses.** Run `verify prove "are chosen by the arrows, and named and described to a screen reader"`. Run `verify prove "are opened from the dock's menu and from Pi's command menu"`. Run `verify prove "have room for a dozen, side by side in even rows"`. One of them is on, and has the focus.
+- **By day and by night.** Run `verify prove "are light or dark as Pi is where they have a day and a night, or held at one"`. It follows Pi, and Pi's own setting is over the device's.
 - **In all of Pi.** Run `verify prove "are there from a page's first frame, on one without a grid too, a session on softer ground"`. Run `verify prove "leave nothing on the page once they are off, and Pi's own light or dark as Pi has it"`. The page's root has the colours, and none of it once it is off.
 - **What was chosen before there were themes.** Run `verify prove "take over what was chosen while there was one switch, from the first frame on"`. Neon is on where it was.
 - **Each theme.** Run `verify prove "fill every colour, corner and shadow Pi has"`. Run `verify prove "give what the parts read and nothing else, and no part names one"`. Run `verify prove "say all of it under the root's mark, so that nothing is left without it"`. Run `verify prove "have an id, a name and a line of their own"`. `test/themes.test.ts` also says of each theme which letters can't be read on which ground.

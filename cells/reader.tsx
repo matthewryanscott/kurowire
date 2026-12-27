@@ -5,6 +5,7 @@ import { CloseIcon, OpenInFullIcon } from "@earendil-works/pi-roam/v1/web";
 import { memo, useEffect } from "react";
 import cards from "../cards/cards.module.css";
 import { Conversation } from "../cards/conversation.tsx";
+import { Hint } from "../controls/hint.tsx";
 import { RoleTag } from "../glance/face.tsx";
 import { Job } from "../glance/job.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
@@ -41,21 +42,20 @@ export const Reader = memo(function ReaderView({
 				<strong>{agent.name}</strong>
 				<RoleTag agent={agent} />
 				<i />
-				<IconButton
-					aria-label={`Open ${agent.name} large`}
-					onClick={() => acts.focus(agent.id)}
-					title="Open large (F)"
-				>
-					<OpenInFullIcon />
-				</IconButton>
-				<IconButton
-					aria-label={`Close ${agent.name}'s conversation`}
-					data-kurowire-reader-close=""
-					onClick={() => acts.read(cell, undefined)}
-					title="Close"
-				>
-					<CloseIcon />
-				</IconButton>
+				<Hint label="Open large" of="focus" soon={true}>
+					<IconButton aria-label={`Open ${agent.name} large`} onClick={() => acts.focus(agent.id)}>
+						<OpenInFullIcon />
+					</IconButton>
+				</Hint>
+				<Hint label="Close" soon={true}>
+					<IconButton
+						aria-label={`Close ${agent.name}'s conversation`}
+						data-kurowire-reader-close=""
+						onClick={() => acts.read(cell, undefined)}
+					>
+						<CloseIcon />
+					</IconButton>
+				</Hint>
 			</header>
 			{shows === "shown" || isFar ? null : (
 				<div className={styles.coming}>

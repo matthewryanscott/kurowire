@@ -174,9 +174,12 @@
 .textButton:hover {
 	text-decoration: underline;
 }
-/* What ends something for good. */
-.ends,
-.ends svg {
+/* What ends something for good: red as one is about to press it, so that a list isn't full of red. */
+.ends {
+	color: inherit;
+}
+.ends:is(:hover, :focus-visible, [data-highlighted]),
+.ends:is(:hover, :focus-visible, [data-highlighted]) svg {
 	color: var(--semantic-color-text-negative);
 }
 
