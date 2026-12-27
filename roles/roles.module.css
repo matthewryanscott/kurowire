@@ -9,7 +9,7 @@
 	align-items: center;
 	gap: 4px;
 	padding: 0 7px;
-	border-radius: 5px;
+	border-radius: var(--kurowire-round-part, 5px);
 	background: color-mix(in srgb, var(--quiet) 14%, transparent);
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
@@ -66,7 +66,7 @@
 	flex-direction: column;
 	gap: 1px;
 	padding: 6px 10px 7px;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	cursor: pointer;
 }
 .row:hover {
@@ -195,7 +195,7 @@
 	display: flex;
 	flex-direction: column;
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--ground);
 	box-shadow:
 		0 2px 4px rgb(0 0 0 / 10%),
@@ -249,7 +249,7 @@
 	margin-inline: -6px;
 	padding: 6px 10px 7px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -373,8 +373,4 @@
 		block-size: auto;
 		max-block-size: 220px;
 	}
-}
-
-:root[data-kurowire-neon] :is(.popup, .row, .words, .box, .tag, .operator, .changed) {
-	border-radius: 2px;
 }

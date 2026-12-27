@@ -1,17 +1,30 @@
-// The page's look on this device: Pi's own theme, or the neon one, on the grid alone or in all of Pi. The page's root
-// carries it, so the menus and dialogs, which are drawn outside the grid, wear it too.
+// The page's look on this device: Pi's own, or a theme, on the grid alone or in all of Pi. The page's root carries it, so
+// the menus and dialogs, which are drawn outside the grid, wear it too.
 
+import "./kept.ts";
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import { ALL, DARK, KEYS, NEON } from "./look-head.ts";
+import { DARK, FORMER, KEYS, type Worn } from "./look-head.ts";
+import { THEMES } from "./themes/list.ts";
+import { ALL, partsOf, sheetOf, THEME, tokensOf } from "./themes/sheet.ts";
+import type { Theme } from "./themes/theme.ts";
+
+interface Look {
+	/** `undefined`: Pi's own. */
+	readonly theme: Theme | undefined;
+	/** The theme one had last, or the first there is: what the keys go back to. */
+	readonly last: Theme | undefined;
+	/** Whether a theme is for all of Pi. */
+	readonly isAll: boolean;
+}
 
 const listeners = new Set<() => void>();
 const root = document.documentElement;
 
-const read = (key: string): boolean => {
+const read = (key: string): string | null => {
 	try {
-		return localStorage.getItem(key) === "on";
+		return localStorage.getItem(key);
 	} catch {
-		return false;
+		return null;
 	}
 };
 const keep = (key: string, value: string): void => {
@@ -21,119 +34,174 @@ const keep = (key: string, value: string): void => {
 		// It holds until the page is loaded again.
 	}
 };
-let neon = read(KEYS.neon);
-let all = read(KEYS.all);
+const forget = (key: string): void => {
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// It wasn't kept either.
+	}
+};
 
-/** The rules that colour all of Pi, from the neon stylesheet, among `sheets`. */
-const rulesIn = (sheets: Iterable<CSSStyleSheet>): readonly CSSRule[] =>
-	[...sheets].flatMap((sheet) => [...sheet.cssRules].filter(({ cssText }) => cssText.includes(ALL)));
+/** What the switch of one theme kept becomes what the themes keep. */
+function takeOver(): void {
+	const was = read(FORMER.on);
+	if (was !== null && read(KEYS.theme) === null) {
+		keep(KEYS.theme, was === "on" ? FORMER.id : "");
+		keep(KEYS.last, FORMER.id);
+		keep(KEYS.all, read(FORMER.all) ?? "off");
+	}
+	for (const key of [FORMER.on, FORMER.all, FORMER.rules]) {
+		forget(key);
+	}
+}
+takeOver();
 
-/** Keeps those rules for the next page, which wears them before its stylesheets are there (`look-head.ts`). */
-function keepRules(): void {
-	const rules = rulesIn(document.styleSheets);
-	if (rules.length === 0) {
+const themeOf = (its: string | null) => THEMES.find(({ id }) => id === its);
+let look: Look = {
+	theme: themeOf(read(KEYS.theme)),
+	last: themeOf(read(KEYS.last)) ?? THEMES[0],
+	isAll: read(KEYS.all) === "on",
+};
+
+const isOurs = (sheet: CSSStyleSheet) => [...sheet.cssRules].some(({ cssText }) => cssText.includes(THEME));
+/** Has the page wear `theme` alone, whatever its head or an earlier Kurowire put on; the next page's head has it too. */
+function putOn(theme: Theme | undefined): void {
+	const others = document.adoptedStyleSheets.filter((each) => !isOurs(each));
+	if (theme === undefined) {
+		document.adoptedStyleSheets = others;
+		root.removeAttribute(THEME);
 		return;
 	}
-	keep(KEYS.rules, rules.map(({ cssText }) => cssText).join("\n"));
-	// The stylesheet itself is here now.
-	document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => rulesIn([sheet]).length === 0);
+	const sheet = new CSSStyleSheet();
+	const text = sheetOf(theme);
+	sheet.replaceSync(text);
+	document.adoptedStyleSheets = [...others, sheet];
+	root.setAttribute(THEME, theme.id);
+	keep(KEYS.worn, JSON.stringify({ id: theme.id, scheme: theme.scheme, sheet: text } satisfies Worn));
 }
 
 /**
- * Pi draws some things by its scheme and not by the colours: a terminal, the sign of one at work. Neon is a dark one, so
- * Pi is told that it is dark meanwhile. `piHas`: what Pi says itself, given back afterwards.
+ * Pi draws some things by its scheme and not by the colours: a terminal, the sign of one at work. So Pi is told the
+ * theme's scheme meanwhile. `piHas`: what Pi says itself, given back afterwards.
  */
 let piHas: string | null = null;
-const holding = new MutationObserver(() => hold());
-function hold(): void {
+let held: Theme["scheme"] | undefined;
+const setScheme = (scheme: string | null) =>
+	scheme === null ? root.removeAttribute(DARK) : root.setAttribute(DARK, scheme);
+const holding = new MutationObserver(() => {
 	const now = root.getAttribute(DARK);
-	if (now !== "dark") {
+	if (held !== undefined && now !== held) {
 		piHas = now;
-		root.setAttribute(DARK, "dark");
+		setScheme(held);
 	}
 	// What was written just now is its own.
 	holding.takeRecords();
-}
-let isHeld = false;
-function tellPi(isDark: boolean): void {
-	if (isDark && !isHeld) {
+});
+function tellPi(scheme: Theme["scheme"] | undefined): void {
+	if (held === undefined && scheme !== undefined) {
 		piHas = root.getAttribute(DARK);
-		// Written though it says so already: a terminal looks at the colours anew then.
-		root.setAttribute(DARK, "dark");
 		holding.observe(root, { attributeFilter: [DARK] });
-	} else if (isHeld && !isDark) {
-		holding.disconnect();
-		if (piHas === null) {
-			root.removeAttribute(DARK);
-		} else {
-			root.setAttribute(DARK, piHas);
-		}
 	}
-	isHeld = isDark;
+	if (scheme !== undefined) {
+		// Written though it says so already: a terminal looks at the colours anew then.
+		setScheme(scheme);
+		holding.takeRecords();
+	} else if (held !== undefined) {
+		holding.disconnect();
+		setScheme(piHas);
+	}
+	held = scheme;
 }
 
 /** The browser's bar in the colour of the page, before Pi's own. */
-function colourBar(isOn: boolean): void {
+function colourBar(theme: Theme | undefined): void {
 	document.head.querySelector("meta[data-kurowire-bar]")?.remove();
-	if (isOn) {
+	if (theme !== undefined) {
 		const bar = document.createElement("meta");
 		bar.name = "theme-color";
-		bar.content = getComputedStyle(root).getPropertyValue("--semantic-color-background-canvas").trim();
+		bar.content = theme.grounds.ground;
 		bar.dataset.kurowireBar = "";
 		document.head.prepend(bar);
 	}
 }
 
-function show(): void {
-	root.toggleAttribute(NEON, neon);
-	root.toggleAttribute(ALL, neon && all);
-	tellPi(neon && all);
-	colourBar(neon && all);
+function show({ theme, isAll }: Look): void {
+	const everywhere = isAll ? theme : undefined;
+	putOn(theme);
+	// `questions/` doesn't read the theme's variables yet.
+	root.toggleAttribute(FORMER.mark, theme?.id === FORMER.id);
+	root.toggleAttribute(ALL, everywhere !== undefined);
+	tellPi(everywhere?.scheme);
+	colourBar(everywhere);
 }
-function changed(): void {
-	show();
+function change(next: Partial<Look>): void {
+	look = { ...look, ...next };
+	show(look);
 	for (const listener of [...listeners]) {
 		listener();
 	}
 }
 
-export function setNeon(on: boolean): void {
-	neon = on;
-	keep(KEYS.neon, on ? "on" : "off");
-	changed();
+/** Puts on a theme, or takes it off for Pi's own look. */
+export function setTheme(theme: Theme | undefined): void {
+	keep(KEYS.theme, theme?.id ?? "");
+	if (theme === undefined) {
+		forget(KEYS.worn);
+	} else {
+		keep(KEYS.last, theme.id);
+	}
+	change(theme === undefined ? { theme } : { theme, last: theme });
 }
-export function setNeonAll(on: boolean): void {
-	all = on;
-	keep(KEYS.all, on ? "on" : "off");
-	keepRules();
-	changed();
+/** From Pi's own look to the theme one had last, and back. */
+export const flipTheme = (): void => setTheme(look.theme === undefined ? look.last : undefined);
+export function setAll(isAll: boolean): void {
+	keep(KEYS.all, isAll ? "on" : "off");
+	change({ isAll });
 }
 
-/** Has every page of Pi wear neon where the person wants that, a grid open or not. It takes it off again as Kurowire goes. */
-export function NeonHold(): null {
-	useLayoutEffect(wear, []);
+/** Has every page wear the theme, a grid open or not. It takes it off again as Kurowire goes. */
+export function LookHold(): null {
+	useLayoutEffect(() => {
+		show(look);
+		return () => show({ ...look, theme: undefined });
+	}, []);
 	return null;
-}
-function wear(): () => void {
-	if (neon && all) {
-		show();
-		keepRules();
-	}
-	return () => {
-		tellPi(false);
-		colourBar(false);
-		root.removeAttribute(NEON);
-		root.removeAttribute(ALL);
-	};
 }
 
 const subscribe = (listener: () => void) => {
-	if (listeners.size === 0) {
-		show();
-	}
 	listeners.add(listener);
 	return () => listeners.delete(listener);
 };
+export const useLook = (): Look => useSyncExternalStore(subscribe, () => look);
 
-export const useNeon = (): boolean => useSyncExternalStore(subscribe, () => neon);
-export const useNeonAll = (): boolean => useSyncExternalStore(subscribe, () => all);
+/** What a piece of the page needs to look as in `theme`, whatever it stands in: its variables. */
+export function wornBy(theme: Theme | undefined): Readonly<Record<string, string>> {
+	if (theme !== undefined) {
+		return { colorScheme: theme.scheme, ...tokensOf(theme), ...partsOf(theme) };
+	}
+	const [any] = THEMES;
+	if (any === undefined) {
+		return {};
+	}
+	const none = Object.fromEntries(Object.keys(partsOf(any)).map((name) => [name, "initial"]));
+	return { ...none, ...piOwn(Object.keys(tokensOf(any))) };
+}
+
+/** Pi's own values for `names`, as the root has them without a theme. */
+function piOwn(names: readonly string[]): Readonly<Record<string, string>> {
+	const { theme, isAll } = look;
+	const covers = theme !== undefined && isAll;
+	if (covers) {
+		root.removeAttribute(ALL);
+		setScheme(piHas);
+	}
+	const has = getComputedStyle(root);
+	const own = Object.fromEntries(names.map((name) => [name, has.getPropertyValue(name).trim()]));
+	const worn = { ...own, colorScheme: has.colorScheme };
+	if (covers) {
+		root.toggleAttribute(ALL, true);
+		setScheme(theme.scheme);
+		holding.takeRecords();
+	}
+	return worn;
+}

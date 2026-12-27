@@ -29,7 +29,7 @@
 	gap: 8px;
 	padding: 8px 10px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -89,8 +89,4 @@
 		align-self: auto;
 		overflow-x: auto;
 	}
-}
-
-:root[data-kurowire-neon] .sections > button {
-	border-radius: 2px;
 }

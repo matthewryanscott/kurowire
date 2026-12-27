@@ -218,6 +218,11 @@
 			"linter": { "rules": { "style": { "noDefaultExport": "off" } } }
 		},
 		{
+			// A theme is a list of colours and sizes, each under its name.
+			"includes": ["themes/**"],
+			"linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+		},
+		{
 			// Where, how large, what colour and how much of it: what is drawn takes more words.
 			"includes": ["site/**"],
 			"linter": {

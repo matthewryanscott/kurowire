@@ -43,7 +43,7 @@
 	overflow: hidden;
 	padding: 2px 9px 2px 5px;
 	border: 1px solid color-mix(in srgb, var(--note) 34%, var(--line));
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--note-paper);
 	color: var(--semantic-color-text-primary);
 	cursor: pointer;
@@ -68,7 +68,7 @@
 	flex: none;
 	padding: 2px 4px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--kurowire-round-part, 6px);
 	background: none;
 	color: var(--quiet);
 	cursor: pointer;
@@ -89,7 +89,4 @@
 	[data-kurowire-cell]:not(:hover, :focus-within) .tools {
 		opacity: 0.55;
 	}
-}
-:root[data-kurowire-neon] .note {
-	border-radius: 4px;
 }

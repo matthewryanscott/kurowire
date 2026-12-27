@@ -1,0 +1,77 @@
+// A dark grid, sharp edges, and uplinks that glow while work goes over them.
+
+import { CODE, lines, type Theme } from "./theme.ts";
+
+export const neon: Theme = {
+	id: "neon",
+	name: "Neon",
+	hint: "A dark grid, sharp edges, uplinks that glow.",
+	scheme: "dark",
+	grounds: {
+		ground: "#0e141d",
+		paper: "#141c28",
+		side: "#111924",
+		skeleton: "#1e2a3a",
+		soft: ["#1b2635", "#212f40", "#28394d"],
+		inverse: ["#dcecf7", "#ffffff", "#b9cddc"],
+	},
+	letters: { strong: "#dcecf7", quiet: "#90a5ba", onFill: "#031218", onSoft: "#b7c9d9", onInverse: "#05070b" },
+	lines: { strong: "#4e647c", quiet: "#28384c", card: "#1b2838", wire: "#38536d", bar: "#214051" },
+	accent: {
+		letters: "#35dcff",
+		fill: ["#35dcff", "#7be9ff", "#1fb9da"],
+		soft: ["#113544", "#154153", "#1a4d62"],
+		onSoft: "#7be9ff",
+	},
+	bad: {
+		letters: "#ff6680",
+		fill: ["#ff4365", "#ff7189", "#e63a5c"],
+		soft: ["#3b1825", "#4a1d2d", "#5a2337"],
+		onSoft: "#ff8fa2",
+	},
+	good: {
+		letters: "#37f5a0",
+		fill: ["#37f5a0", "#7af9c1", "#22c97f"],
+		soft: ["#11372a", "#154434", "#1a523f"],
+		onSoft: "#37f5a0",
+	},
+	warn: {
+		letters: "#ffb62e",
+		fill: ["#ffb62e", "#ffcb6b", "#db9617"],
+		soft: ["#3b2c13", "#483617", "#57411c"],
+		onSoft: "#ffb62e",
+	},
+	switch: { track: "#2c3d50", knob: "#05070b" },
+	hues: ["#58b7ff", "#ff5f7e", "#3df2a2", "#b18cff", "#2ae8dc", "#ffbf47"],
+	operator: "#ff4fd2",
+	code: {
+		text: "#c4d8e8",
+		comment: "#6f869c",
+		function: "#ffc65c",
+		keyword: "#35dcff",
+		number: "#37f5a0",
+		punctuation: "#7f95aa",
+		string: "#ff8fa2",
+		type: "#b79bff",
+		variable: "#9fd2ff",
+	},
+	kuro: { face: "#40566d", eyes: "#35dcff" },
+	large: { ground: "#121923", paper: "#18212e", strong: "#bccad7", quiet: "#8b9fb3", code: "#b3c6d6" },
+	corners: { cell: "5px", card: "3px", part: "2px", pi: ["1px", "2px", "3px"] },
+	grid: lines("rgb(120 180 215 / 7%)", "rgb(140 205 240 / 20%)"),
+	sights: "#3a516a",
+	light: {
+		glow: "20%",
+		breath: "3.4s",
+		lift: "0 0 0 1px rgb(0 0 0 / 60%), 0 10px 30px rgb(0 0 0 / 55%)",
+		liftHigh: "0 0 34px rgb(53 220 255 / 22%), 0 20px 60px rgb(0 0 0 / 70%)",
+	},
+	uplink: { glows: true, pace: "900ms steps(18)", wide: [3, 7], fills: true },
+	tint: { edge: "75%", cell: "12%", operator: "14%" },
+	words: {
+		spacing: "normal",
+		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#35dcff", spacing: "0.16em", case: "uppercase" },
+		uplink: `400 13px/1.4 ${CODE}`,
+		foot: `400 12px/1.4 ${CODE}`,
+	},
+};

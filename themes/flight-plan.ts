@@ -1,0 +1,77 @@
+// A chart on warm paper: ruled in blue ink, square, with the course drawn in magenta where work goes.
+
+import { CODE, lines, type Theme } from "./theme.ts";
+
+export const flightPlan: Theme = {
+	id: "flight-plan",
+	name: "Flight Plan",
+	hint: "Ink on chart paper, the course in magenta.",
+	scheme: "light",
+	grounds: {
+		ground: "#f2ecdc",
+		paper: "#fcf9f0",
+		side: "#ebe4d1",
+		skeleton: "#e0d8c2",
+		soft: ["#ece5d3", "#e4dcc6", "#dad1b8"],
+		inverse: ["#1d2b4d", "#2b3c66", "#121c36"],
+	},
+	letters: { strong: "#1a2747", quiet: "#4f5a78", onFill: "#fffdf6", onSoft: "#33405f", onInverse: "#fcf9f0" },
+	lines: { strong: "#8089a2", quiet: "#d3ccb9", card: "#a9b0c0", wire: "#8a94ae", bar: "#8a94ae" },
+	accent: {
+		letters: "#a3156f",
+		fill: ["#ad1a78", "#971165", "#7f0c54"],
+		soft: ["#f6e0ea", "#f0d1e0", "#e8bfd4"],
+		onSoft: "#860d59",
+	},
+	bad: {
+		letters: "#a8270f",
+		fill: ["#b22e14", "#9a230c", "#821b07"],
+		soft: ["#f8e0d6", "#f3d1c3", "#ecbfad"],
+		onSoft: "#8a1d08",
+	},
+	good: {
+		letters: "#1f6640",
+		fill: ["#28704a", "#1f603d", "#174f31"],
+		soft: ["#dfebd8", "#d1e2c9", "#c0d7b8"],
+		onSoft: "#175232",
+	},
+	warn: {
+		letters: "#7d5200",
+		fill: ["#8a5b00", "#774e00", "#644100"],
+		soft: ["#f6e6bd", "#f0dba5", "#e7cd8b"],
+		onSoft: "#634000",
+	},
+	switch: { track: "#79829b", knob: "#fcf9f0" },
+	hues: ["#1f55a5", "#a8321f", "#28693f", "#6b3fa0", "#0f666e", "#7d5200"],
+	operator: "#1b52a8",
+	code: {
+		text: "#26345a",
+		comment: "#5b6580",
+		function: "#7d5200",
+		keyword: "#a3156f",
+		number: "#1f6640",
+		punctuation: "#58627d",
+		string: "#a8270f",
+		type: "#6b3fa0",
+		variable: "#1f55a5",
+	},
+	kuro: { face: "#1d2b4d", eyes: "#ff9ed2" },
+	large: { ground: "#f8f4e8", paper: "#fdfbf4", strong: "#27345a", quiet: "#4f5a78", code: "#2d3b63" },
+	corners: { cell: "2px", card: "0px", part: "0px", pi: ["0px", "0px", "1px"] },
+	grid: lines("rgb(45 85 155 / 11%)", "rgb(45 85 155 / 45%)"),
+	sights: "#1a2747",
+	light: {
+		glow: "0%",
+		breath: "0s",
+		lift: "3px 3px 0 rgb(26 39 71 / 9%)",
+		liftHigh: "6px 6px 0 rgb(26 39 71 / 14%)",
+	},
+	uplink: { glows: false, pace: "1.5s steps(30)", wide: [2.5, 5], fills: true },
+	tint: { edge: "70%", cell: "8%", operator: "6%" },
+	words: {
+		spacing: "normal",
+		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#1f55a5", spacing: "0.12em", case: "uppercase" },
+		uplink: `400 12px/1.4 ${CODE}`,
+		foot: `400 12px/1.4 ${CODE}`,
+	},
+};

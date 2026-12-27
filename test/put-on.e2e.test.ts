@@ -23,11 +23,13 @@ import { BROWSER_SKIP, person, targetPath } from "@earendil-works/pi-roam/v1/tes
 import { GridKind } from "../contract.ts";
 import { CORE } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { neon } from "../themes/neon.ts";
 import { type Desk, desk } from "./desk.ts";
 import { card, dialog, field, found, item, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, gridAs, machineCopy, type World } from "./kit.ts";
 import { OtherMachine } from "./machine/contract.ts";
+import { wears } from "./wearing.ts";
 
 const PUT_ON = dialog("put-on");
 const CHANGES = "[data-kurowire-changes]";
@@ -264,10 +266,10 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.says(CHANGES, "It is private, so nobody gets access to it because they have access to Shop");
 			await nap(200);
 			await h.shot("put-on-dark");
-			await h.js(`document.documentElement.toggleAttribute("data-kurowire-neon", true)`);
+			await h.js(wears(neon));
 			await nap(200);
 			await h.shot("put-on-neon");
-			await h.js(`document.documentElement.toggleAttribute("data-kurowire-neon", false)`);
+			await h.js(wears(undefined));
 			await h.page.browser.colorScheme("light");
 			await h.key("Escape");
 			await h.gone(PUT_ON);

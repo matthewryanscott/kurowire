@@ -56,7 +56,7 @@
 	inline-size: min(640px, 100%);
 	box-sizing: border-box;
 	border: 1px solid var(--line);
-	border-radius: 13px;
+	border-radius: var(--kurowire-round-card, 13px);
 	background: var(--paper);
 	box-shadow: var(--lift);
 	text-align: start;
@@ -120,10 +120,4 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px 20px;
-}
-
-:root[data-kurowire-neon] {
-	.goal {
-		border-radius: 2px;
-	}
 }

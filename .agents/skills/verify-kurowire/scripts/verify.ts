@@ -11,7 +11,7 @@ import { features, tests } from "./map.ts";
 import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
-const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit
+const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit | themes [id…]
        storm [rounds] [seed] | upgrade [commit…] | launch [phone] [dark] [viewer]
        do <step> [words…] | stop | clean`;
 
@@ -59,9 +59,9 @@ function prove(names: readonly string[], pi: string | undefined): boolean {
 	return suites(asked(names), proof, { pi });
 }
 
-/** Does the main things in WebKit; whether all of them went well. */
-function webkit(proof: string): boolean {
-	const { status } = spawnSync(process.execPath, [...NODE, join(SKILL, "scripts/webkit.ts"), proof], {
+/** Runs a script that takes pictures of the page, into `proof`; whether all went well. */
+function pictures(script: "webkit" | "themes", proof: string, words: readonly string[] = []): boolean {
+	const { status } = spawnSync(process.execPath, [...NODE, join(SKILL, `scripts/${script}.ts`), proof, ...words], {
 		cwd: REPO,
 		stdio: ["ignore", "inherit", "ignore"],
 		env: environment({ PI_ROAM_BROWSER_TESTS: "1" }),
@@ -109,7 +109,8 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	features: list,
 	prove: (words, pi) => ends(prove(words, pi)),
 	coverage: (_, pi) => ends(coverage(proofOf("coverage", pi), pi)),
-	webkit: (_, pi) => ends(webkit(proofOf("webkit", pi))),
+	webkit: (_, pi) => ends(pictures("webkit", proofOf("webkit", pi))),
+	themes: (words, pi) => ends(pictures("themes", proofOf("themes", pi), words)),
 	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
 	launch,

@@ -1,0 +1,142 @@
+/* The themes to choose from, each shown on a piece of grid. */
+
+.said kbd {
+	margin: 0;
+}
+.themes {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(180px, 42%), 1fr));
+	gap: 16px 14px;
+}
+.tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	cursor: pointer;
+}
+.tile > input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+.tile > strong {
+	margin-block-start: 10px;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+.tile > small,
+.where small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.where {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+}
+.where small {
+	display: block;
+}
+
+/* Its colours are the theme's own, named again here as they are on the grid. What rings it is of the window around it. */
+.piece {
+	position: relative;
+	overflow: hidden;
+	aspect-ratio: 200 / 116;
+	border-radius: var(--kurowire-round-part, 10px);
+	background-color: var(--semantic-color-background-canvas);
+	background-image: var(
+		--kurowire-grid,
+		radial-gradient(color-mix(in srgb, var(--semantic-color-text-secondary) 26%, transparent) 1px, transparent 1px)
+	);
+	background-size: 18px 18px;
+	box-shadow: 0 0 0 1px var(--ring, var(--line));
+	font-size: 9px;
+	transition: box-shadow 130ms;
+}
+.tile:hover > .piece {
+	--ring: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+.tile > input:checked + .piece {
+	box-shadow: 0 0 0 2px var(--accent);
+}
+.tile > input:focus-visible + .piece {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+}
+.piece > svg {
+	position: absolute;
+	inset: 0;
+	fill: none;
+	stroke-linecap: round;
+}
+.piece path {
+	stroke: var(--kurowire-wire, color-mix(in srgb, var(--semantic-color-text-secondary) 62%, transparent));
+	stroke-width: 2;
+}
+.piece path + path {
+	stroke: var(--semantic-color-text-information);
+	stroke-dasharray: 7 9;
+	animation: goes 1.4s steps(28) infinite;
+}
+@keyframes goes {
+	to {
+		stroke-dashoffset: -32;
+	}
+}
+.card {
+	--shine: transparent;
+	--tint: var(--semantic-color-background-surface);
+	--rim: var(--kurowire-line, var(--semantic-color-border-secondary));
+
+	position: absolute;
+	inset-block-start: 18%;
+	inset-inline-start: 8%;
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 5px 6px;
+	box-sizing: border-box;
+	inline-size: 35%;
+	padding: 6px 7px 8px;
+	border: 1px solid var(--rim);
+	border-radius: min(var(--kurowire-round-card, 9px), 9px);
+	background: var(--tint);
+	box-shadow:
+		var(--kurowire-lift, 0 1px 2px rgb(0 0 0 / 8%), 0 4px 10px rgb(0 0 0 / 8%)),
+		0 0 16px color-mix(in srgb, var(--shine) var(--kurowire-glow, 0%), transparent);
+}
+.card + .card {
+	inset: auto 8% 13% auto;
+}
+.card[data-operator] {
+	--shine: var(--operates);
+	--operates: var(--kurowire-operator, var(--semantic-color-text-message-sender-5));
+	--tint: color-mix(
+		in srgb,
+		var(--operates) var(--kurowire-operator-tint, 11%),
+		var(--semantic-color-background-surface)
+	);
+	--rim: color-mix(in srgb, var(--operates) 45%, var(--semantic-color-border-secondary));
+}
+/* A name, and two lines of what it says. */
+.card > :is(b, i) {
+	block-size: 4px;
+	border-radius: 2px;
+	background: var(--semantic-color-text-primary);
+}
+.card > b {
+	inline-size: 70%;
+	opacity: 0.85;
+}
+.card > i {
+	grid-column: 1 / -1;
+	block-size: 3px;
+	background: var(--semantic-color-text-secondary);
+	opacity: 0.55;
+}
+.card > i:last-child {
+	inline-size: 62%;
+}

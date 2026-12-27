@@ -271,7 +271,7 @@ await step("zooms and goes far", async () => {
 		await press("-");
 	}
 });
-const isNeon = () => page.evaluate(() => document.documentElement.hasAttribute("data-kurowire-neon"));
+const isNeon = () => page.evaluate(() => document.documentElement.dataset.kurowireTheme === "neon");
 await step("wears neon", async () => {
 	await press("Shift+!");
 	await press("Shift+N");

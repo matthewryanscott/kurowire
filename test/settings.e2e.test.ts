@@ -276,7 +276,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 				await h.page.browser.colorScheme(theme === "light" ? "light" : "dark");
 				if (theme === "neon") {
 					await h.click(section("look"));
-					await h.click('[data-kurowire-toggle="neon"]');
+					await h.click('[data-kurowire-theme-choice="neon"]');
 				}
 				for (const name of NAMES) {
 					await h.click(section(name));
@@ -285,7 +285,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 					await h.shot(`settings-${theme}-${name}`);
 				}
 			}
-			await h.click('[data-kurowire-toggle="neon"]');
+			await h.click(section("look"));
+			await h.click('[data-kurowire-theme-choice="pi"]');
 			await h.page.browser.colorScheme("light");
 		});
 		it("wrote no error to the page", () => noErrors(h));
@@ -342,9 +343,9 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there('[data-kurowire-protocol="Build and review"]');
 			assert.equal(await h.count(`${panel("protocols")} button:not([data-kurowire-done], [aria-expanded])`), 0);
 			await h.click(section("look"));
-			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
-			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);
-			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
+			await h.click(`${panel("look")} [data-kurowire-theme-choice="neon"]`);
+			await h.there('html[data-kurowire-theme="neon"]');
+			await h.click(`${panel("look")} [data-kurowire-theme-choice="pi"]`);
 			await h.click(DONE);
 			await h.gone(WINDOW);
 		});

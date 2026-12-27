@@ -92,7 +92,7 @@ The gear at the top right, or **⋯ → Settings…**, opens all of them in one 
 | **Roles** | [Every role](#roles), to make, edit, copy, move and delete | This project, or every project. Each role says which |
 | **Protocols** | The saved crews, to put on the grid or to delete | Every project |
 | **System prompt** | Kurowire's text to read, and yours to write | Every agent on this grid |
-| **Look** | The neon theme, on the grid or in all of Pi, and every agent collapsed | Only you, on this device |
+| **Look** | [The theme](#themes), on the grid or in all of Pi, and every agent collapsed | Only you, on this device |
 
 What you wrote and didn't save is still there when you come back from another section, and closing the window asks before it is
 lost. Who may only look at the grid can read all of it and change only the look.
@@ -107,7 +107,7 @@ lost. Who may only look at the grid can read all of it and change only the look.
 - **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as
   they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
   are in.
-- **Read an uplink:** a line that moves is work under way (in neon it pulses too), from who gave it to who does it. Click
+- **Read an uplink:** a line that moves is work under way (in some themes it pulses too), from who gave it to who does it. Click
   any uplink for what went over it, or to cut it. Those to other sectors stand below the card, by name: press one to go
   there, or **+3** to see the rest.
 - **What asks first:** a press that takes anything off the grid, ends work under way, or reaches other projects. The question
@@ -148,7 +148,7 @@ lost. Who may only look at the grid can read all of it and change only the look.
 | ⇧T, ⇧1, ⇧2, 0 | Tidy up; fit the sector; fit the selection; 100% |
 | ⇧B | Back to where you looked before an operator moved your view |
 | C, ⇧C | Collapse or open what is selected, or every agent |
-| ⇧N | Neon theme on or off |
+| ⇧N | Between Pi's own look and the theme you had last |
 | ⌘Z, ⇧⌘Z | Undo, redo |
 
 Every key can be changed in Pi's own settings, and every command is in ⌘K under "Kurowire".
@@ -361,14 +361,19 @@ grids and to sessions on no grid. A folded grid shows how many agents are on it,
 answered something you haven't seen. The rows are Pi's own, menu and all; a pinned agent moves to Pinned, as anywhere in
 Pi, and opens its session there.
 
-## The neon theme
+## Themes
 
-Off by default: the grid follows Pi's own light or dark theme. **⇧N**, or **⋯ → Neon theme on**, gives it a dark grid
-with uplinks that glow. It is yours alone, on this device, and covers the grid and its dialogs.
+**Settings → Look** shows each theme on a small piece of grid. The one you pick is on at once.
 
-**Settings → Look → Neon for all of Pi** has the rest of Pi wear it too: the sidebar, the inbox, Pi's own settings, sessions and
-notes on pages of their own. It is off from the start and goes on and off with the neon theme. While it is on, Pi is dark whatever
-its own setting says, and has that back afterwards. The bar of Pi's Mac app keeps its colour.
+- **Pi's own** is the one you start with: the grid is light or dark as Pi is.
+- **Neon** is a dark grid with sharp edges and uplinks that glow.
+
+**Where it goes** says whether a theme is on the grid and its dialogs, or in all of Pi: the sidebar, the inbox, Pi's own settings,
+sessions and notes on pages of their own. While it is in all of Pi, Pi is as light or dark as the theme, whatever its own setting
+says, and has that back afterwards. The bar of Pi's Mac app keeps its colour.
+
+**⇧N** goes between Pi's own look and the theme you had last. **⋯ → Theme…** and Pi's command menu open the choice. All of it is
+yours alone, on this device.
 
 ## Sectors and git worktrees
 
@@ -446,8 +451,10 @@ A file is about one thing, and says in its first lines which.
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
 - **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
   has what moves without rendering.
-- **Its look**: a stylesheet beside each part, with that part's neon theme at its end. The theme's colours are in
-  `neon.module.css`.
+- **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
+  its value where there is no theme. No part names a theme.
+- **Themes**: `themes/`, a file for each. `theme.ts` says what one is made of, `sheet.ts` makes a stylesheet of it, and `look.ts`
+  has the page wear it. [To add one](../CONTRIBUTING.md#a-theme)
 - **Beside the plugin**: `test/`, `.agents/skills/verify-kurowire/` to drive the real page, and `site/` for the website
   (`fly deploy` in that folder).
 

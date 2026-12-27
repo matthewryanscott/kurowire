@@ -9,7 +9,7 @@
 	inline-size: 248px;
 	padding: 12px 10px;
 	border-inline-end: 1px solid var(--line);
-	background: var(--paper);
+	background: var(--kurowire-side, var(--paper));
 	transition: inline-size 180ms var(--ease);
 }
 .rail[data-folded] {
@@ -24,8 +24,10 @@
 	padding-inline: 6px 2px;
 }
 .railHead h2 {
-	color: var(--quiet);
-	font: var(--semantic-typography-ui-label);
+	color: var(--kurowire-heading-colour, var(--quiet));
+	font: var(--kurowire-heading, var(--semantic-typography-ui-label));
+	letter-spacing: var(--kurowire-heading-spacing, normal);
+	text-transform: var(--kurowire-heading-case, none);
 }
 .railHead small {
 	margin-inline-start: 6px;
@@ -46,7 +48,7 @@
 
 .sector {
 	position: relative;
-	border-radius: 10px;
+	border-radius: var(--kurowire-round-part, 10px);
 	transition: background 120ms;
 }
 .sector[data-shown] {
@@ -214,7 +216,7 @@
 	inset-block-end: -3px;
 	block-size: 2px;
 	overflow: hidden;
-	border-radius: 9px;
+	border-radius: var(--kurowire-round-part, 9px);
 	background: color-mix(in srgb, var(--hue) 20%, transparent);
 }
 .share {
@@ -232,7 +234,7 @@
 	gap: 8px;
 	min-block-size: 16px;
 	color: var(--quiet);
-	font: var(--semantic-typography-ui-tertiary);
+	font: var(--kurowire-foot-words, var(--semantic-typography-ui-tertiary));
 }
 /* They go on in a second line before what git says is cut. */
 .dots {
@@ -281,7 +283,7 @@
 	box-sizing: border-box;
 	padding: 2px 6px;
 	border: 1px solid var(--accent);
-	border-radius: 6px;
+	border-radius: var(--kurowire-round-part, 6px);
 	background: var(--ground);
 	color: inherit;
 	font: inherit;
@@ -290,26 +292,4 @@
 
 .newSector {
 	align-self: flex-start;
-}
-
-:root[data-kurowire-neon] {
-	.rail {
-		background: #111924;
-	}
-	.railHead h2 {
-		color: var(--accent);
-		font-family: var(--semantic-font-family-code);
-		font-size: 12px;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-	}
-	.sector {
-		border-radius: 2px;
-	}
-	.sector[data-shown] {
-		background: color-mix(in srgb, var(--hue) 14%, transparent);
-	}
-	.sectorFoot {
-		font-family: var(--semantic-font-family-code);
-	}
 }

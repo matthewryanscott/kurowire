@@ -10,8 +10,8 @@
 	align-items: center;
 	gap: 4px;
 	padding: 5px;
-	border: 1px solid var(--line);
-	border-radius: 13px;
+	border: 1px solid var(--kurowire-bar-line, var(--line));
+	border-radius: var(--kurowire-round-card, 13px);
 	background: color-mix(in srgb, var(--paper) 94%, transparent);
 	backdrop-filter: blur(14px);
 	box-shadow: var(--lift);
@@ -102,7 +102,7 @@
 	min-inline-size: 28px;
 	padding: 4px 6px;
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--kurowire-round-part, 7px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -118,7 +118,7 @@
 	background: var(--semantic-color-background-fill-ghost-neutral-hover);
 }
 .map {
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: color-mix(in srgb, var(--quiet) 7%, transparent);
 	cursor: crosshair;
 	touch-action: none;
@@ -197,18 +197,4 @@
 	gap: 4px;
 	padding-inline-start: 18px;
 	list-style: disc;
-}
-
-:root[data-kurowire-neon] {
-	:is(.dock, .top, .zoom, .sectorBar) {
-		border-radius: 3px;
-		border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
-		background: rgb(20 28 40 / 90%);
-	}
-	:is(.zoomStep, .percent, .tool) {
-		border-radius: 2px;
-	}
-	.map {
-		border-radius: 1px;
-	}
 }

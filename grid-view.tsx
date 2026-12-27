@@ -1,7 +1,6 @@
 // The grid: the sectors at its side, the shown sector's cards on an endless stage, the controls floating over it. What it
 // is made of is in `grid/`: what is there (`scene.ts`), what the pointer and the keys do with it, and what is drawn.
 
-import "./neon.module.css";
 import { Tooltip } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";

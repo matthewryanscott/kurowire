@@ -30,7 +30,7 @@
 	gap: 5px;
 	padding: 4px 9px;
 	border: 1px dashed color-mix(in srgb, var(--quiet) 60%, transparent);
-	border-radius: 99px;
+	border-radius: var(--kurowire-round-part, 99px);
 	background: var(--paper);
 	color: inherit;
 	cursor: pointer;
@@ -73,10 +73,4 @@
 }
 .stub[data-folded][data-open] {
 	border-color: var(--accent);
-}
-
-:root[data-kurowire-neon] {
-	.stub {
-		border-radius: 2px;
-	}
 }

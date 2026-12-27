@@ -3,7 +3,6 @@
 import { Button, IconButton, Menu } from "@earendil-works/elanor-react";
 import {
 	AddIcon,
-	AutoAwesomeIcon,
 	DescriptionIcon,
 	LayersIcon,
 	LinkIcon,
@@ -15,10 +14,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { useAllCollapsed } from "../collapsed.ts";
-import { CollapseIcon, ExpandIcon } from "../icons.tsx";
+import { CollapseIcon, ExpandIcon, ThemeIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type Tool, useKurowire } from "../kurowire.ts";
-import { setNeon, useNeon } from "../look.ts";
 import { KeyItem } from "../menus.tsx";
 import type { RolesHeld } from "../roles/held.ts";
 import { RoleMenu } from "../roles/menu.tsx";
@@ -168,7 +166,6 @@ function Adding({ canLink, onLink }: { readonly canLink: boolean; readonly onLin
 /** What is needed now and then. */
 function MoreMenu({ daemons }: { readonly daemons: number }) {
 	const { acts } = useKurowire();
-	const neon = useNeon();
 	const collapsed = useAllCollapsed();
 	return (
 		<Menu.Root>
@@ -211,15 +208,13 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 						>
 							{collapsed ? "Open every agent" : "Collapse every agent"}
 						</KeyItem>
-						<KeyItem
-							data-kurowire-neon-toggle=""
-							icon={<AutoAwesomeIcon />}
-							keys="neon"
-							menu={Menu}
-							onClick={() => setNeon(!neon)}
+						<Menu.Item
+							data-kurowire-open-themes=""
+							icon={<ThemeIcon />}
+							onClick={() => acts.open({ kind: "settings", at: "look" })}
 						>
-							{neon ? "Neon theme off" : "Neon theme on"}
-						</KeyItem>
+							Theme…
+						</Menu.Item>
 						<Menu.Item icon={<SettingsIcon />} onClick={() => acts.open({ kind: "settings" })}>
 							Settings…
 						</Menu.Item>

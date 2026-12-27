@@ -13,7 +13,7 @@
 	position: relative;
 	padding: 12px 14px 12px 40px;
 	border: 1px solid var(--line);
-	border-radius: 10px;
+	border-radius: var(--kurowire-round-part, 10px);
 	background: var(--paper);
 	counter-increment: part;
 }
@@ -64,7 +64,7 @@
 	margin-block-start: 8px;
 	padding: 12px 14px;
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--ground);
 	overflow-y: auto;
 	font: var(--semantic-typography-ui-tertiary);

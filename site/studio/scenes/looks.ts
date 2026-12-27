@@ -8,7 +8,7 @@ export const LOOKS: Readonly<Record<string, Act>> = {
 	async neon(stage) {
 		const { film, w, page } = stage;
 		await loginCrew(stage);
-		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.neon", "off")`);
+		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.theme", "")`);
 		await look(stage, -20, -80, 0.78);
 		const operator = await idOf(w, "Nova");
 		await w.scripted(await idOf(w, "Iris"), [sh("npm test -- replay:22"), "Done."]);
@@ -19,9 +19,7 @@ export const LOOKS: Readonly<Record<string, Act>> = {
 		await film.still("still-light");
 		await film.record("neon", async () => {
 			await later(900);
-			await film.click("[data-kurowire-more]", 700);
-			await later(450);
-			await film.click("[data-kurowire-neon-toggle]", 500);
+			await key(stage, "N", "KeyN", 8);
 			await film.move({ x: 420, y: 700 }, 700);
 			await film.hideCursor();
 			await later(2600);

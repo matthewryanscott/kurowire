@@ -53,6 +53,7 @@ export const messages = kurowirePlugin.messages({
 		collapseAll: "Kurowire: Collapse or open every agent",
 		freeze: "Kurowire: Freeze or unfreeze the grid",
 		findAgent: "Kurowire: Find an agent…",
-		neon: "Kurowire: Neon theme on or off",
+		theme: "Kurowire: Theme…",
+		lastTheme: "Kurowire: Switch between Pi's own look and your theme",
 	},
 });

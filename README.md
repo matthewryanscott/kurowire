@@ -112,7 +112,7 @@ Eight **protocols** come with Kurowire as ideas. Start from one, change what you
 | Research desk | Three agents dig into a question and compare notes. One writes it up. | Operator, cell |
 | Parallel sectors | Several features at the same time, each on its own branch. | Operator, git worktrees |
 
-A **daemon** sends an agent a prompt on a schedule. <kbd>⇧N</kbd> turns the neon theme on and off.
+A **daemon** sends an agent a prompt on a schedule. The grid looks as Pi does, or wears a [theme](docs/guide.md#themes): <kbd>⇧N</kbd>.
 
 <p align="center">
   <img src=".github/media/light.webp" width="49%" alt="The grid in the light theme.">

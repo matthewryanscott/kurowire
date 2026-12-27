@@ -7,7 +7,7 @@ All of Kurowire's settings are in one window: this grid, roles, protocols, the s
 - `settings-sections` a list of them on the left, above on a phone and in a low or narrow window.
 - `settings-grid` guardrails, limits, frozen, and the way to delete the grid.
 - `settings-prompt` Kurowire's own text to read, and a text of one's own for every agent on the grid.
-- `settings-look` neon, on the grid or in all of Pi, and collapsed, on this device.
+- `settings-look` the theme, on the grid or in all of Pi, and collapsed, on this device.
 - `settings-unsaved` what is written stays from section to section, and isn't lost without a question.
 - `settings-viewer` all of it to read for who may only look.
 

@@ -10,7 +10,7 @@ import { serveEngine } from "./engine.ts";
 import { serveFirstRoles } from "./first-roles.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
-import { NEON_HEAD_SCRIPT } from "./look-head.ts";
+import { LOOK_HEAD_SCRIPT } from "./look-head.ts";
 import { serveOwnWords } from "./own-words.ts";
 import { serveAsking } from "./questions/asking.ts";
 import { QuestionsRequest } from "./questions/kept.ts";
@@ -26,7 +26,7 @@ import { serveWhereabouts } from "./server/whereabouts.ts";
 import { serveStore } from "./store.ts";
 
 export default defineFacet((host, self) => {
-	self.contribute(PageHeadScripts, { source: NEON_HEAD_SCRIPT, when: "always" });
+	self.contribute(PageHeadScripts, { source: LOOK_HEAD_SCRIPT, when: "always" });
 	serveRequestTypes(self, [QuestionsRequest]);
 	serveStore(host);
 	serveAsked(host);
