@@ -7,6 +7,7 @@ An agent asks the person for a decision that is theirs, as a request of Pi's: Pi
 - `ask-tool` `ask_person`: what it refuses, and that Pi asks too.
 - `ask-shown` "Needs you" on the card, at the top, in the sector list and in Pi's sidebar.
 - `ask-answer` pick one or several, one's own words, "All as suggested", "Skip", some now and the rest later.
+- `ask-scroll` it scrolls with the conversation, opens at its beginning, and pulls nobody back.
 - `ask-keys` all of it by the keys.
 - `ask-draft` what is filled in stays, through a reload and in another window.
 - `ask-where` on the card, in the agent opened large, in a cell, in its session, on a phone, in Pi's Inbox.
@@ -15,8 +16,8 @@ An agent asks the person for a decision that is theirs, as a request of Pi's: Pi
 
 ## How to get to it (user POV)
 
-- Over the message field of the agent that asks. "3 for you" at the top, or `nextWaiting` (`.`), goes to the next one with the keys on its first question.
-- Opened large, or in its session: in the conversation, where it asked. The same in Pi's Inbox.
+- At the end of the conversation with the agent that asks, where it scrolls as the last message; "1 question ↓" leads there. "3 for you" at the top, or `nextWaiting` (`.`), goes to the next one with the keys on its first question.
+- The same opened large and in its session. In Pi's Inbox it stands by itself.
 - Agents: `ask_person`.
 
 ## Driving it with verify
@@ -27,6 +28,7 @@ Preconditions:
 
 - **It waits for you.** Run `verify prove "show at once that one waits: its card, the count at the top, its sector and Pi's sidebar"`. Run `verify prove "waits for the person, on the grid and in Pi's Inbox, and its answer sets the agent to work"`. Amber and wide eyes, until it is answered.
 - **Answer it.** Run `verify prove "are answered by a press, some of them now, and keep the rest"`. Run `verify prove "take one's own words, and nothing where there is nothing said"`. Run `verify prove "stays open where only some of it is answered, until the rest is"`. The agent's conversation has each question with its answer, and what is open still.
+- **Scroll.** Run `verify prove "open at their beginning, with Send in reach and the message box below"`. Run `verify prove "scroll with the conversation, the pointer over them, and stay where one scrolled"`. Run `verify prove "come into sight as the keys go to them, and what follows the answer is followed"`. `verify webkit` does the same in the engine of Pi's Mac app, on a zoomed card too.
 - **By the keys.** Run `verify prove "are answered by the keys alone: to it with a full stop, numbers, Enter, letters, and sent"`. Run `verify prove "begin one's own words with a letter, and give the keys back with Escape"`. Nothing on the grid happens at those keys.
 - **What the agent reads.** Run `verify prove "is told with each question, so it means the same on its own, and says what is open still"`. Run `verify prove "answers all of it where it is said to all of it alone, else what was picked or written"`.
 - **Skip.** Run `verify prove "is skipped, here or in Pi's Inbox, and the agent is told that this is neither a yes nor a no"`.
@@ -38,6 +40,8 @@ Preconditions:
 
 ## Gotchas
 
-- `h.click` presses what is in view: a question further down in the form is brought there first (`h.reach`).
+- `h.click` presses what is in view: a question further down is scrolled to first (`presses` in the test).
+- For its first second the form sees to its place itself, unless one scrolls by the wheel, a finger or a key.
+- Pi's list stands on its head in WebKit without scroll anchoring, and WebKit places what sticks wrongly on a zoomed card: look there after a change of `questions/place.ts`.
 - A question an agent goes on without (`meanwhile`) is a line, not a form, and nobody "needs you".
 - Pi takes a request for closed once its session is archived. The question is on the card still when the agent is brought back.

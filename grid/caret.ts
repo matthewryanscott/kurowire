@@ -4,6 +4,7 @@
 
 import { type PointerEvent, useEffect } from "react";
 import type { Point } from "../geometry.ts";
+import { bringIntoSight } from "../questions/place.ts";
 import { writeIn, writes } from "../writing.ts";
 import type { Scene } from "./scene.ts";
 
@@ -66,6 +67,7 @@ export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, 
 		if (first?.checkVisibility() === true) {
 			intent.current = { at: performance.now(), card: id, stays: true };
 			first.focus({ preventScroll: true });
+			bringIntoSight(first);
 		}
 		if ((first !== null && document.activeElement === first) || performance.now() > mine.until) {
 			awaited = undefined;

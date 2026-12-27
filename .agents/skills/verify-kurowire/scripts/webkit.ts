@@ -196,6 +196,70 @@ await step("opens the grid's settings by the gear", async () => {
 });
 await press("Escape");
 await page.locator('[data-kurowire-dialog="settings"]').waitFor({ state: "detached" });
+const [WORKED, MEANWHILE] = [/Line 39/u, /Meanwhile/u];
+await step("answers what an agent asks, at the end of what scrolls", async () => {
+	const matter = {
+		about: "Colours",
+		questions: ["Walls", "Doors", "Floor", "Roof", "Stairs"].map((name) => ({
+			question: `${name}: which colour?`,
+			because: "It can be painted over.",
+			choices: ["Red", "Blue"],
+			suggested: ["Blue"],
+		})),
+	};
+	const long = Array.from({ length: 40 }, (_, n) => `Line ${n}.`).join("\n\n");
+	const gil = await w.add("Gil", [long, call("ask_person", matter), "Asked.", "Meanwhile.", "Blue it is."], {
+		x: 0,
+		y: 640,
+	});
+	await w.tell(gil, "Work");
+	await w.heard(gil, WORKED);
+	await w.tell(gil, "Go");
+	await press(".");
+	const form = page.locator(`${card("Gil")} [data-kurowire-questions]`);
+	await form.locator("input:focus").waitFor();
+	const scroller = page.locator(`${card("Gil")} [data-transcript-scroller]`);
+	const topOf = async (what: ReturnType<typeof page.locator>) =>
+		sure(await what.boundingBox()).y - sure(await scroller.boundingBox()).y;
+	const dock = page.locator(`${card("Gil")} [data-kurowire-dock]`);
+	await until(
+		() => topOf(dock),
+		(top) => top > 0 && top < 80,
+	);
+	await page.keyboard.press("2");
+	await calm();
+	// On a zoomed card too, its buttons are at the lower edge of what scrolls.
+	for (const zoom of ["-", "-", "0"]) {
+		await press(zoom);
+		await calm();
+		const [foot, all] = [sure(await form.locator("footer").boundingBox()), sure(await scroller.boundingBox())];
+		assert.ok(Math.abs(foot.y + foot.height - all.y - all.height) < 3, `${zoom}: ${JSON.stringify([foot, all])}`);
+	}
+	picturing = true;
+	await page.screenshot({ path: join(proof, "a-question.png") });
+	await drawn();
+	picturing = false;
+	await form.locator("p").first().hover();
+	await page.mouse.wheel(0, -700);
+	const pill = page.locator(`${card("Gil")} [data-kurowire-to-question]`);
+	await pill.waitFor();
+	await calm();
+	const before = await topOf(dock);
+	await w.tell(gil, "How is it?");
+	await w.heard(gil, MEANWHILE);
+	await nap(1000);
+	// What came stands before the form: it is further down by that, and what one reads stays.
+	assert.ok((await topOf(dock)) >= before, `it went from ${before} to ${await topOf(dock)}`);
+	assert.ok(await pill.isVisible());
+	await pill.click();
+	await pill.waitFor({ state: "detached" });
+	await form.locator("[data-kurowire-suggested]").click();
+	await form.locator("[data-kurowire-send]").click();
+	await page.locator(card("Gil")).getByText("Blue it is.").waitFor();
+	await w.as(({ edit }, ctx) => edit.remove({ ids: [gil], archive: true }, ctx));
+	await page.locator(card("Gil")).waitFor({ state: "detached" });
+	await press("Shift+!");
+});
 await step("reads one of a cell beside the others", async () => {
 	await page
 		.locator(`${member("Bob")} button`)

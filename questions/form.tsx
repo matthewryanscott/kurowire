@@ -7,8 +7,10 @@ import { Button } from "@earendil-works/elanor-react";
 import { EditIcon, ErrorLine, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
 import { type FocusEvent, type KeyboardEvent, useId, useRef, useState } from "react";
+import { SuggestedIcon } from "../icons.tsx";
 import { useReply } from "./held.ts";
 import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
+import { bringIntoSight } from "./place.ts";
 import styles from "./questions.module.css";
 
 const NOTHING: Said = { picks: [], words: "" };
@@ -20,6 +22,7 @@ export function MatterForm({
 	may,
 	others,
 	isNamed = false,
+	onSent,
 }: {
 	readonly asked: Asked;
 	/** The questions, as Pi has them. */
@@ -30,6 +33,7 @@ export function MatterForm({
 	readonly others: readonly string[];
 	/** Whether a question that is alone stands over it already. */
 	readonly isNamed?: boolean;
+	readonly onSent: () => void;
 }) {
 	const { left } = asked;
 	const { questions } = matter;
@@ -47,7 +51,12 @@ export function MatterForm({
 			setIsEmpty(true);
 			focusOn(form.current, open[0]?.at);
 		} else {
-			await send(reply);
+			await sends(reply);
+		}
+	};
+	const sends = async (what: Reply | null) => {
+		if (await send(what)) {
+			onSent();
 		}
 	};
 	const onSay = (at: number, said: Said) => {
@@ -107,7 +116,7 @@ export function MatterForm({
 					all={open.length}
 					answered={answered}
 					isEmpty={isEmpty}
-					onSkip={() => void send(null)}
+					onSkip={() => void sends(null)}
 					onSuggested={
 						open.length > 1 && open.some(hasSuggestion)
 							? () => write(withSuggested(matter, reply, left))
@@ -162,6 +171,7 @@ function Foot({
 					data-kurowire-suggested=""
 					disabled={pending}
 					hierarchy="tertiary"
+					iconStart={<SuggestedIcon />}
 					onClick={onSuggested}
 					type="button"
 				>
@@ -189,7 +199,11 @@ function withSuggested({ questions }: Matter, reply: Reply, left: readonly numbe
 /** Puts the keys on question `at`; `undefined`: on the button that sends. */
 function focusOn(form: HTMLFormElement | null, at: number | undefined): void {
 	const where = at === undefined ? "[data-kurowire-send]" : `[data-question="${at}"] :is(input, textarea)`;
-	form?.querySelector<HTMLElement>(where)?.focus();
+	const field = form?.querySelector<HTMLElement>(where);
+	field?.focus({ preventScroll: true });
+	if (field) {
+		bringIntoSight(field);
+	}
 }
 
 function onKey(event: KeyboardEvent, onSend: () => void): void {
@@ -300,6 +314,10 @@ function Question({
 		if (choice !== undefined) {
 			event.preventDefault();
 			pick(choice);
+			// The arrows go on from there.
+			event.currentTarget
+				.querySelectorAll<HTMLElement>("input")
+				[Number(event.key) - 1]?.focus({ preventScroll: true });
 		} else if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
 			event.preventDefault();
 			onNext();
@@ -317,6 +335,7 @@ function Question({
 					<span>{question}</span>
 				</p>
 				{because === undefined || because === "" ? null : <p className={styles.because}>{because}</p>}
+				{several ? <p className={styles.because}>Pick as many as you like.</p> : null}
 				<div className={styles.choices}>
 					{choices?.map((choice, n) => (
 						<label className={styles.choice} data-kurowire-choice={choice} key={choice}>
@@ -333,7 +352,12 @@ function Question({
 								{n + 1}
 							</span>
 							<span>{choice}</span>
-							{suggested.includes(choice) ? <small>suggested</small> : null}
+							{suggested.includes(choice) ? (
+								<span className={styles.hint} data-kurowire-hint="" title="Suggested">
+									<SuggestedIcon />
+									<span className={styles.unseen}>, suggested</span>
+								</span>
+							) : null}
 						</label>
 					))}
 					{writing || !many || choices === undefined || said.words !== "" ? (
@@ -365,6 +389,10 @@ function Question({
 		</li>
 	);
 }
+
+/** Whether the browser itself makes a field as tall as its words, and what its edges add to them. */
+const GROWS = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+const EDGES = 2;
 
 /** A field for one's own words: Enter goes on, with Shift it begins a new line. */
 function Words({
@@ -406,6 +434,11 @@ function Words({
 			}}
 			placeholder={placeholder}
 			ref={(field) => {
+				if (field !== null && !GROWS) {
+					// As tall as what is in it: only the conversation scrolls.
+					field.style.blockSize = "auto";
+					field.style.blockSize = `${field.scrollHeight + EDGES}px`;
+				}
 				if (focus && field !== null && document.activeElement !== field) {
 					field.focus({ preventScroll: true });
 				}

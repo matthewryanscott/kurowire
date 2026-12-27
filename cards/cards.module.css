@@ -241,16 +241,10 @@
 /* ---- A conversation ---- */
 
 .talk {
-	/* The questions over its message field leave room for what was said before them. */
-	container-type: size;
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	min-block-size: 0;
-}
-/* Pi's own card of a question: it is asked over the message field here. */
-.talk [data-reveal-border]:has(> [data-kurowire-docked]) {
-	display: none;
 }
 .placeholder {
 	flex: 1;
