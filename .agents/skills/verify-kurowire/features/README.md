@@ -55,3 +55,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Operators arrange the grid](./arranging.md) covers where things stand, moving them, the person's view and undo.
 - [Grids in Pi's sidebar](./sidebar.md) covers grids as folders in Pi's sidebar, on a phone too.
 - [Themes, faces, and who may only look](./looks.md) covers neon, Kuro, roles, viewers and two grids.
+- [The website's visits](./site.md) covers what the site counts, and that no visit is lost.

@@ -109,7 +109,7 @@ export function dot(x: number, y: number, radius: number, colour: string): void 
 	pen.fill();
 	if (radius * on.k > 3) {
 		circle(pen, on.x, on.y, radius * on.k * 0.44);
-		pen.fillStyle = "#05070b";
+		pen.fillStyle = "#0e141d";
 		pen.fill();
 	}
 }

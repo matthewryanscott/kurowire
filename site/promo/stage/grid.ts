@@ -31,6 +31,22 @@ function drawLine(a: Point, b: Point, alpha: number): void {
 /** The lines of the large squares are stronger. */
 const strengthOf = (at: number) => (at % 200 === 0 ? 0.15 : 0.062);
 
+/** A dot where two of the stronger lines cross. */
+function drawCrossings(at: { left: number; right: number; top: number; bottom: number }, much: number): void {
+	pen.fillStyle = COLOUR;
+	for (let x = Math.ceil(at.left / 200) * 200; x < at.right; x += 200) {
+		for (let y = Math.ceil(at.top / 200) * 200; y < at.bottom; y += 200) {
+			const dot = seen(x, y, -9);
+			if (dot.k > 0) {
+				pen.globalAlpha = 0.3 * much * clamp(air(dot.k) * 1.1);
+				pen.beginPath();
+				pen.arc(dot.x, dot.y, Math.max(0.8, 2.2 * dot.k), 0, 2 * Math.PI);
+				pen.fill();
+			}
+		}
+	}
+}
+
 /** The grid around what the camera looks at, `much` of it; and a mark for each day but those from `bare[0]` to `bare[1]`. */
 export function drawGrid(view: Camera, much: number, bare: Pair): void {
 	const { x, y, s } = view;
@@ -51,6 +67,7 @@ export function drawGrid(view: Camera, much: number, bare: Pair): void {
 	for (let at = top; at < bottom; at += gap) {
 		drawLine({ x: left, y: at }, { x: right, y: at }, strengthOf(at) * much);
 	}
+	drawCrossings({ left, right, top, bottom }, much);
 	// Along the way: a mark a day, a longer one a week.
 	for (let day = Math.max(5, Math.floor((x - reach) / 100)); day < Math.min(232, (x + reach) / 100); day++) {
 		const at = day * 100;

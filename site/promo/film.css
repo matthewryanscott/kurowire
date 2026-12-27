@@ -21,14 +21,14 @@
 :root {
 	--red: #ff3a1d;
 	--ink: #0a0a0c;
-	--void: #05070b;
+	--void: #0e141d;
 	--cyan: #35dcff;
 	--magenta: #ff4fd2;
 	--violet: #b18cff;
 	--green: #37f5a0;
 	--amber: #ffbf47;
 	--text: #dcecf7;
-	--dim: #8298ad;
+	--dim: #90a5ba;
 }
 * {
 	box-sizing: border-box;
