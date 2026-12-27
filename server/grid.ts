@@ -3,6 +3,7 @@
 import { epochNow } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { GridKind } from "../contract.ts";
+import { DeletedNotes } from "../deleted-notes.ts";
 import { dropCards } from "../dismissed.ts";
 import { recall, settleEach } from "../ops/settling.ts";
 import { OwnWordsStore } from "../own-words.ts";
@@ -34,6 +35,7 @@ export function serveGrid(host: PluginHost): void {
 				await recall(row, agents, row.board.sectors, ctx).catch(() => undefined);
 			}
 			await store.drop({ grid: thing }, ctx);
+			await (await ctx.get(DeletedNotes, {})).drop({ grid: thing }, ctx);
 			await dropCards(thing, ctx);
 			await (await ctx.get(OwnWordsStore, {})).write({ grid: thing, text: "" }, ctx);
 			await settleEach(

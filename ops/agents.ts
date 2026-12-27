@@ -32,6 +32,7 @@ import { type Agent, type Cell, CORE, type Link, type Pin, type Sector, type Spo
 import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
 import { problemOf, worded } from "../words.ts";
+import { goneOf } from "./note-ends.ts";
 import { checkFolder, expect, type Left, recall, settle, settleEach, stateOf } from "./settling.ts";
 import { type Actor, actorKind, readySector, type Site } from "./site.ts";
 import { endTasksOf } from "./turns.ts";
@@ -425,9 +426,11 @@ export async function putBack(site: Site, actor: Actor, removed: Removed): Promi
 			those.filter((id) => awayOnes.has(id)),
 			(id) => setAway(place, id, true, root).catch(() => undefined),
 		);
+	const gone = await goneOf(removed.pins, root);
+	const pins = removed.pins.filter((pin) => !gone.includes(pin));
 	const ids = back.map(({ id }) => id);
 	try {
-		await putOn(site, actor, ids, (now) => restored(now, { ...removed, agents: back }));
+		await putOn(site, actor, ids, (now) => restored(now, { ...removed, pins, agents: back }));
 	} catch (error) {
 		await putAway(ids);
 		throw error;
@@ -439,8 +442,11 @@ export async function putBack(site: Site, actor: Actor, removed: Removed): Promi
 	for (const { id, error } of unsettled) {
 		refuse(sure(back.find((agent) => agent.id === id)), error);
 	}
-	const { pins, cells = [] } = removed;
-	if (refused.length > 0 && refused.length === wanted.length && pins.length + cells.length === 0) {
+	for (const { name } of gone) {
+		refused.push({ name, why: "It was deleted" });
+	}
+	const { cells = [] } = removed;
+	if (refused.length > 0 && refused.length === wanted.length + gone.length && pins.length + cells.length === 0) {
 		throw invalid("args", `kurowire: ${[...new Set(refused.map(({ why }) => why))].join(". ")}`);
 	}
 	return refused;

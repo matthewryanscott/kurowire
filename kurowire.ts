@@ -89,6 +89,8 @@ export type Dialog =
 	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
 	/** `yes` does it. */
 	| (Question & { readonly yes: () => void })
+	/** Notes, with what they show. */
+	| { readonly kind: "deleteNotes"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	/** `at`: the section it opens at. `newRole`: at a new role of that name. */

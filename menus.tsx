@@ -31,6 +31,7 @@ import { useKurowire } from "./kurowire.ts";
 import { ScopeItems } from "./scope.tsx";
 import type { Agent, Cell, Link, Pin } from "./shapes.ts";
 import { isAtWork, movedAtWork } from "./stake.ts";
+import { counted, wordFor } from "./words.ts";
 
 /** Elanor's menu or its context menu: both have these parts. */
 export type Parts = Pick<typeof Menu | typeof ContextMenu, "Item" | "Separator" | "Group" | "GroupLabel">;
@@ -171,8 +172,10 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 }
 
 export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
-	const { acts, workspace } = useKurowire();
+	const { acts, data, selected, workspace } = useKurowire();
 	const links = useLinks();
+	// On one of several that are selected, they are all meant.
+	const those = selected.has(pin.id) ? data.pins.filter(({ id }) => selected.has(id)) : [pin];
 	return (
 		<>
 			<KeyItem menu={M} keys="focus" icon={<OpenInFullIcon />} onClick={() => acts.focus(pin.id)}>
@@ -188,6 +191,14 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			<KeyItem menu={M} keys="remove" icon={<CloseIcon />} onClick={() => acts.remove([pin.id])}>
 				Take off the grid…
 			</KeyItem>
+			<M.Item
+				className={styles.ends}
+				data-kurowire-delete-note=""
+				icon={<DeleteIcon />}
+				onClick={() => acts.open({ kind: "deleteNotes", ids: those.map(({ id }) => id) })}
+			>
+				Delete {those.length === 1 ? wordFor(those) : counted(those.length, wordFor(those))}…
+			</M.Item>
 		</>
 	);
 }

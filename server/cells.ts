@@ -7,6 +7,7 @@ import { noteSize } from "../board/note-size.ts";
 import { freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, sectorOf } from "../board.ts";
 import { newId } from "../deliver.ts";
+import { deleteNotes, endsOf } from "../ops/note-ends.ts";
 import { addNote, setScope } from "../ops/notes.ts";
 import { actorKind } from "../ops/site.ts";
 import { CORE, type Pin } from "../shapes.ts";
@@ -14,7 +15,7 @@ import { edit } from "../store.ts";
 import { sure } from "../sure.ts";
 import { type Calls, type Members, placeOf, spotOf } from "./calls.ts";
 
-export const cellCalls = ({ grid, asked, changed }: Calls) =>
+export const cellCalls = ({ grid, asked, changed, looks }: Calls) =>
 	({
 		makeCell: ({ name, hue, members, goal, spawner, notes, sector, ...at }, ctx) =>
 			asked(ctx, async ({ root }, actor) => {
@@ -71,6 +72,8 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 				});
 				return { id, thing };
 			}),
+		noteEnds: ({ ids }, ctx) => looks(ctx, (site, actor) => endsOf(site, actor, ids)),
+		deleteNotes: (args, ctx) => asked(ctx, (site, actor) => deleteNotes(site, actor, args)),
 		setScope: ({ id, scope, leave }, ctx) =>
 			asked(ctx, async (site, actor) => ({
 				others: await setScope(site, actor, { id, scope, leave: leave ?? false }, ctx),

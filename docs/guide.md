@@ -338,6 +338,10 @@ tools, all at the same time. The tag beside its name says which agents are told 
 - **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
   so it is yours to change. **Settings → This grid → Agents may edit global notes** lets the agents of that one grid do it
   too. Everybody else's edits are refused, those of sessions on no grid as well.
+- **Delete it:** right-click the note, **Delete note…**. Its document goes too, for everyone and from every grid, and Pi can't bring
+  it back. It asks first and says where else the note is shown. **Take off the grid…** only removes the card. You can delete what
+  Pi lets you delete where it lives. An operator can do it if you ask, on its own grid; a global note only where you allow
+  agents to edit those. The activity, under **Everything**, says who deleted what.
 - An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
 An agent is told a note's name, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**

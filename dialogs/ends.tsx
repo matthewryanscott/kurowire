@@ -68,12 +68,12 @@ function Tasks({ had, gave }: { readonly had: readonly Task[]; readonly gave: re
 }
 
 /**
- * What the server says to `ask` of `agents`, asked again as `more` changes; `undefined` until it has said so. `ask` stays
+ * What the server says to `ask` of `agents`, or of other cards, asked again as `more` changes; `undefined` until it has said so. `ask` stays
  * the same one.
  */
-function useAsked<T>(
-	agents: readonly Agent[],
-	ask: (edit: Edit, ids: SessionId[], ctx: Context) => Promise<readonly T[]>,
+export function useAsked<T, Id extends string = string>(
+	agents: readonly { readonly id: Id }[],
+	ask: (edit: Edit, ids: Id[], ctx: Context) => Promise<readonly T[]>,
 	more = "",
 ): readonly T[] | undefined {
 	const { acts } = useKurowire();
@@ -89,7 +89,7 @@ function useAsked<T>(
 			let said: readonly T[] = [];
 			// Refused, that was said, and nothing more is known.
 			await acts.run(async (edit, ctx) => {
-				said = await ask(edit, asked.split(" ") as SessionId[], ctx);
+				said = await ask(edit, asked.split(" ") as Id[], ctx);
 			});
 			if (!isOver) {
 				setTold({ of: asked, said });
@@ -111,7 +111,7 @@ const foldersAfter = (edit: Edit, ids: SessionId[], ctx: Context) => edit.folder
 
 type After = Readonly<Awaited<ReturnType<Edit["foldersAfter"]>>>;
 /** Who of `agents` works in another folder once they are off the grid; `undefined` until the server has said so. */
-export const useFoldersAfter = (agents: readonly Agent[]) => useAsked<After[number]>(agents, foldersAfter);
+export const useFoldersAfter = (agents: readonly Agent[]) => useAsked<After[number], SessionId>(agents, foldersAfter);
 
 /** What ends as `agents`, all at work, are stopped. */
 export function StopEnds({ agents }: { readonly agents: readonly Agent[] }) {

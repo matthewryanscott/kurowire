@@ -5,6 +5,7 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { PageHeadScripts, serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
 import { serveDefaultStore } from "./default-store.ts";
+import { serveDeletedNotes } from "./deleted-notes.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFirstRoles } from "./first-roles.ts";
@@ -32,6 +33,7 @@ export default defineFacet((host, self) => {
 	serveAsked(host);
 	serveAsking(host);
 	serveDismissed(host);
+	serveDeletedNotes(host);
 	serveGuests(host);
 	serveOwnWords(host);
 	serveEngine(host);

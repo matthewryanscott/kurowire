@@ -7,6 +7,7 @@ import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
+import { DeleteNotesDialog } from "./dialogs/delete-notes.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
@@ -62,6 +63,8 @@ export function Dialogs({
 			return <MoveDialog {...dialog} onClose={onClose} />;
 		case "back":
 			return <BackDialog {...dialog} onClose={onClose} />;
+		case "deleteNotes":
+			return <DeleteNotesDialog ids={dialog.ids} onClose={onClose} />;
 		case "saveProtocol":
 			return <SaveProtocolDialog onClose={onClose} protocols={library.protocols} />;
 		case "daemons":

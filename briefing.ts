@@ -223,7 +223,7 @@ function scriptsText({ spawn }: Pick<Desk["may"], "spawn">, space: string): stri
 		["Cells", "make_cell, change_cell, dissolve_cell."],
 		[
 			"Notes",
-			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note).",
+			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note). If the person asks for it, delete one with its document (delete_note).",
 		],
 		["Sectors", "name one anew, commit what is left in it, close it (change_sector, commit, close_sector)."],
 		[
