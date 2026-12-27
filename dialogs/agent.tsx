@@ -5,12 +5,12 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useState } from "react";
-import { calledFor } from "../board/names.ts";
+import { calledFor, clashOf, takenOn } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
 import { isBuiltIn } from "../library.ts";
 import type { Agent, Role } from "../shapes.ts";
-import { newKey } from "../words.ts";
+import { capital, newKey } from "../words.ts";
 import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Form, Frame, Submit, sendOnEnter, useCalls } from "./frame.tsx";
@@ -57,14 +57,15 @@ function Edit({ agent, onClose, roles, saveRole }: Given & { readonly agent: Age
 	const { name, role, brief, operator } = agent;
 	const { draft, said, change, pick } = useDraft({ name, role, brief, operator }, true, []);
 	const cell = data.cells.find(({ id }) => id === agent.cell);
+	const clash = clashOf(data, said.name, agent.id);
 	const save = () => run((edit, ctx) => edit.updateAgent({ id: agent.id, ...said }, ctx));
 	return (
 		<Frame name="agent" onClose={onClose} title={`Edit ${name}`}>
-			<Form onSend={() => void save()} ready={said.name !== ""}>
+			<Form onSend={() => void save()} ready={said.name !== "" && clash === undefined}>
 				<Fields cell={cell} draft={draft} onChange={change} onPick={pick} roles={roles} />
 				<SaveAsRole draft={said} roles={roles} save={saveRole} />
-				<Actions error={error} onClose={onClose}>
-					<Submit disabled={said.name === ""} pending={pending}>
+				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
+					<Submit disabled={said.name === "" || clash !== undefined} pending={pending}>
 						Save
 					</Submit>
 				</Actions>
@@ -90,7 +91,7 @@ function Spawn({
 	const { pending, error, run } = useCalls(onClose);
 	const cell = data.cells.find(({ id }) => id === dialog.cell);
 	const sector = cell?.sector ?? shown;
-	const taken = data.agents.map(({ name }) => name);
+	const taken = takenOn(data);
 	const start = firstRole(dialog, offeredIn(cell, roles), data.agents.length === 0);
 	const { draft, said, change, pick } = useDraft(
 		{
@@ -102,6 +103,7 @@ function Spawn({
 		false,
 		taken,
 	);
+	const clash = clashOf(data, said.name);
 	const [first, setFirst] = useState("");
 	const [model, setModel] = useState<ModelChoice | null>(null);
 	const models = useSessionModels(workspace, "new");
@@ -130,7 +132,7 @@ function Spawn({
 	};
 	return (
 		<Frame name="agent" onClose={onClose} title={`Spawn an agent${cell === undefined ? "" : ` in ${cell.name}`}`}>
-			<Form onSend={() => void spawn()} ready={said.name !== ""}>
+			<Form onSend={() => void spawn()} ready={said.name !== "" && clash === undefined}>
 				<Fields cell={cell} draft={draft} onChange={change} onPick={pick} roles={roles} />
 				<Field.Root>
 					<Field.Label>First message (optional)</Field.Label>
@@ -154,8 +156,8 @@ function Spawn({
 					<span className={shared.muted}>{model === null ? "The project's own" : ""}</span>
 				</div>
 				<SaveAsRole draft={said} roles={roles} save={saveRole} />
-				<Actions error={error} onClose={onClose}>
-					<Submit disabled={said.name === ""} pending={pending}>
+				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
+					<Submit disabled={said.name === "" || clash !== undefined} pending={pending}>
 						Spawn agent
 					</Submit>
 				</Actions>

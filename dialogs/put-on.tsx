@@ -13,7 +13,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
-import { folded, freeName } from "../board/names.ts";
+import { clashOf, freeName, takenOn } from "../board/names.ts";
 import { GridKind } from "../contract.ts";
 import { folders } from "../folders.ts";
 import type { Point } from "../geometry.ts";
@@ -23,7 +23,7 @@ import type { Edit } from "../kurowire.ts";
 import { puttingOn } from "../putting-on.ts";
 import { CORE, NAME_MAX, type Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
-import { onGridWords, shortened, worded } from "../words.ts";
+import { capital, onGridWords, shortened, worded } from "../words.ts";
 import { Actions, Form, Frame, Submit } from "./frame.tsx";
 import { useOnGrid } from "./on-grid.ts";
 import { isSaid, type Move, useMove, useNewFolder, WhatChanges } from "./what-changes.tsx";
@@ -126,7 +126,7 @@ function Choose(given: Given) {
 	return <PutOnForm {...given} choice={choice} onMade={setPicked} which={which} />;
 }
 
-const GRID = ["agents", "sectors"] as const;
+const GRID = ["agents", "cells", "sectors"] as const;
 /** A name that is taken gets a number behind it. */
 const NUMBERED = 4;
 /** What a grid made here is called. */
@@ -140,6 +140,7 @@ function useGrid({ workspace, thing }: Which) {
 		isKnown: thing === undefined || grid !== undefined,
 		mayChange: grid === undefined || grid.can.edit !== undefined,
 		agents: grid?.data.agents ?? [],
+		cells: grid?.data.cells ?? [],
 		sectors: grid?.data.sectors ?? [],
 	};
 }
@@ -217,10 +218,7 @@ function PutOnForm({
 	const links = useLinks();
 	const grid = useGrid(which);
 	const { into, sector, setSector } = useSector(which, grid.sectors, onto?.sector);
-	const { draft, said, change, renames, note } = useWho(
-		known.name,
-		grid.agents.map(({ name }) => name),
-	);
+	const { draft, said, change, renames, note } = useWho(known.name, takenOn(grid));
 	const move = useMove(session, known.above, which);
 	const folder = useNewFolder(session, which.workspace, sector);
 	const { pending, error, send } = usePutOn(session, which, move);
@@ -276,16 +274,15 @@ function PutOnForm({
 }
 
 /** Why session `session` can't be put on `grid` as `name`; `undefined`: it can. */
-function problemWith({ mayChange, agents }: ReturnType<typeof useGrid>, session: SessionId, name: string) {
-	if (!mayChange) {
+function problemWith(grid: ReturnType<typeof useGrid>, session: SessionId, name: string) {
+	if (!grid.mayChange) {
 		return NOT_YOURS;
 	}
-	if (agents.some(({ id }) => id === session)) {
+	if (grid.agents.some(({ id }) => id === session)) {
 		return "It is on this grid already";
 	}
-	return agents.some((agent) => folded(agent.name) === folded(name))
-		? `There is an agent named ${name} on this grid already`
-		: undefined;
+	const clash = clashOf(grid, name);
+	return clash && capital(clash);
 }
 const NOT_YOURS = "You can look at this grid, not change it";
 

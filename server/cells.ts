@@ -2,6 +2,7 @@
 
 import { invalid, type SessionId } from "@earendil-works/pi-roam/v1";
 import { ledBy, withCell, withoutCells } from "../board/changes.ts";
+import { checkName, freeCell } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, sectorOf } from "../board.ts";
@@ -21,7 +22,6 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 				const id = `cell-${newId()}`;
 				const cell = {
 					id,
-					name,
 					hue: hue ?? "violet",
 					goal: goal?.trim() ?? "",
 					// Who makes it leads it: they reach each other both ways.
@@ -33,7 +33,13 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 				const otherwise = sector ?? operator?.sector ?? CORE;
 				await edit(
 					grid,
-					(board) => withCell(board, { ...cell, sector: sectorFor(board, members, otherwise) }, actorKind(actor)),
+					(board) => {
+						if (name !== undefined) {
+							checkName(board, name);
+						}
+						const as = { name: name ?? freeCell(board), sector: sectorFor(board, members, otherwise) };
+						return withCell(board, { ...cell, ...as }, actorKind(actor));
+					},
 					root,
 				);
 				return { id };
@@ -41,6 +47,9 @@ export const cellCalls = ({ grid, asked, changed }: Calls) =>
 		updateCell: ({ id, spawner, ...change }, ctx) =>
 			changed(ctx, (board, by) => {
 				checkCell(board, id);
+				if (change.name !== undefined) {
+					checkName(board, change.name, id);
+				}
 				const cells = board.cells.map((cell) => (cell.id === id ? { ...cell, ...change } : cell));
 				const now = { ...board, cells };
 				return spawner === undefined ? now : ledBy(now, id, spawner, by);

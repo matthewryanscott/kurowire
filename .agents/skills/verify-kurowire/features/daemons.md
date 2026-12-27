@@ -25,6 +25,7 @@ Preconditions:
 - **Days and times.** Run `verify prove "sends on the days one picks, to whom one picks, at a time of one's own"`. Run `verify prove "adds another, for once, which goes and is over"`. Run `verify prove "is so many minutes on, once, or the next of its days"`. The row says when in words.
 - **In words.** Run `verify prove "says a daemon's rule in few words"`. As the list of them says it.
 - **By the clock.** Run `verify prove "sends by a daemon, asked for now or by the clock"`. The agent is told the prompt, without anybody there.
+- **Left out.** Run `verify prove "says why a daemon's turn was left out: it was missed, or its agent was busy"`. The list says which of the two; nothing is sent.
 - **Nobody to send to.** Run `verify prove "says that a daemon needs an agent first"`. No form.
 
 ## Gotchas

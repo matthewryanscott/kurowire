@@ -733,6 +733,33 @@ describe("a person", () => {
 		);
 	});
 
+	it("gives a cell nobody named, or whose name is taken by now, a free one, and never fails for that", async () => {
+		const ann = await w.add("Ann", ["ok"]);
+		await w.add("Cell 1", ["ok"]);
+		const names = async () => (await w.settled("cells")).map(({ name }) => name);
+		await w.as(({ edit }, ctx) => edit.makeCell({ members: [ann] }, ctx));
+		assert.deepEqual(await names(), ["Cell 2"]);
+		await assert.rejects(
+			w.as(({ edit }, ctx) => edit.makeCell({ name: "ann", members: [] }, ctx)),
+			/there is an agent named ann .* such as ann 2/u,
+		);
+		// Taken off, and its name taken meanwhile.
+		const [cell] = await w.settled("cells");
+		const back = { cell: sure(cell), members: [ann] };
+		await w.as(async ({ edit }, ctx) => {
+			await edit.dissolveCell({ id: sure(cell).id }, ctx);
+			await edit.makeCell({ name: "Cell 2", members: [] }, ctx);
+			await edit.putBack({ agents: [], pins: [], links: [], cells: [back] }, ctx);
+		});
+		assert.deepEqual(await names(), ["Cell 2", "Cell 2 2"]);
+		const plan = PROTOCOLS.find(({ cells }) => cells.length > 0);
+		for (let time = 0; time < 2; time++) {
+			await w.as(({ edit }, ctx) => edit.applyProtocol({ protocol: sure(plan).id }, ctx));
+		}
+		const all = [...(await names()), ...(await w.agents()).map(({ name }) => name)];
+		assert.equal(new Set(all).size, all.length, all.join(", "));
+	});
+
 	it("puts a session that is there already on the grid, and takes it off as it was", async () => {
 		const ann = await w.add("Ann", ["ok"]);
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: false }, ctx));

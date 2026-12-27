@@ -4,7 +4,7 @@ import { Button, Input, Switch, TextArea } from "@earendil-works/elanor-react";
 import type { EpochMs, SessionId } from "@earendil-works/pi-roam/v1";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
-import { DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
+import { cameOf, DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
@@ -58,7 +58,11 @@ function List() {
 	);
 }
 
-const CAME: Partial<Record<Daemon["outcome"], string>> = { failed: " failed", skipped: " skipped, it was busy" };
+const CAME: Partial<Record<ReturnType<typeof cameOf>, string>> = {
+	failed: " failed",
+	skipped: " skipped, it was busy",
+	missed: " missed, Pi was off or the grid frozen",
+};
 
 function Row({
 	daemon,
@@ -70,7 +74,7 @@ function Row({
 	readonly onDelete: () => void;
 }) {
 	const { data } = useKurowire();
-	const { id, name, prompt, to, rule, skipBusy, on, last, outcome } = daemon;
+	const { id, name, prompt, to, rule, skipBusy, on, last } = daemon;
 	const agent = data.agents.find((each) => each.id === to);
 	const change = (next: boolean) =>
 		run((edit, ctx) => edit.putDaemon({ id, name, prompt, to, rule, skipBusy, on: next }, ctx), { stay: true });
@@ -82,7 +86,7 @@ function Row({
 				<small>
 					{[agent?.name ?? "?", ruleWords(rule), ...(last === null ? [] : ["last"])].join(" · ")}{" "}
 					{last === null ? null : <TimeAgo at={last} />}
-					{CAME[outcome]}
+					{CAME[cameOf(daemon)]}
 				</small>
 			</div>
 			<button className={shared.textButton} onClick={() => void send()} type="button">
