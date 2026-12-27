@@ -35,6 +35,8 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
 - `server/roles.ts me.value.host, bringOldRoles, ctx).catch()`: roles of before 0.16 that can't be brought over; it is reported, and the next start tries again.
 - `questions/held.ts ep({ id, reply: now.reply }, ctx)).catch()`: what one filled in can't be kept; it is on the page still, and is kept with the next letter.
+- `runs/book.ts lookAtRuns({}, BACKGROUND_CONTEXT).catch()`: a look at what runs fails; what was seen last stays, and the next look tries again. It happens to run where a page loses its server just then.
+- `runs/watching.ts OptionalCallExpression`: Pi can't list its terminals; what runs outside of them is still seen. By chance too.
 - `runs/book.ts OptionalCallExpression`: what a run wrote can't be read just then; what was read last stays.
 
 ## Never run by how they are made
