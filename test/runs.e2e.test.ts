@@ -125,6 +125,22 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await h.says(line("Ann"), "stopped");
 	});
 
+	it("says what an agent at work does this minute, and how long once that is long", async () => {
+		const eve = await w.add("Eve", [call("bash", { command: "sleep 45" }), "Slept."], { x: 700, y: 700 });
+		await w.tell(eve, "Sleep");
+		await h.fit();
+		await h.click(`${card("Eve")} [data-kurowire-collapse]`);
+		const step = `${collapsed("Eve")} [data-kurowire-step]`;
+		await h.says(step, "$ sleep 45");
+		assert.equal(await h.words(`${step} [data-kurowire-step-time]`), "");
+		// Two minutes later.
+		await h.js("(() => { const now = Date.now; Date.now = () => now() + 120_000; })()");
+		await h.says(`${step} [data-kurowire-step-time]`, "2m");
+		await shot("step");
+		await w.as(({ edit }, ctx) => edit.stop({ ids: [eve] }, ctx));
+		await h.gone(step);
+	});
+
 	it("says as an agent is removed what of it goes on, and ends that too if one wants", async () => {
 		const dee = await w.add("Dee", [call("bash", { command: "nohup sleep 302 >/dev/null 2>&1 &" }), "Running."], {
 			x: 0,

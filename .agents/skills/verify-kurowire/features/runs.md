@@ -33,7 +33,7 @@ Preconditions:
 - **Its agent.** Run `verify prove "has a better name from its agent, who is told when it ends"`. The words come to its conversation.
 - **Who may know.** Run `verify prove "says no more than that something runs to whom Pi doesn't show the agent"`. No name, no command, no output.
 - **The rules alone.** Run `verify prove "is its script or its program, never its whole line"`. Run `verify prove "leaves out what Kurowire put before it"`. Run `verify prove "tells what goes on alone from a command its agent is at"`. Run `verify prove "doesn't take a number that is another's by now for the agent's"`. Run `verify prove "knows what left its group by its environment, and what runs in a terminal"`. Run `verify prove "reads how long, and lines as a terminal shows them"`. Each by itself, on made up answers of `ps`.
-- **This minute.** Run `verify prove "has not ended while it runs, and says what runs now"`. The step's time is that of the answer that called it.
+- **This minute.** Run `verify prove "has not ended while it runs, and says what runs now"`. The step's time is that of the answer that called it. Run `verify prove "says what an agent at work does this minute, and how long once that is long"`. Nothing in the first minute, a clock after it.
 
 ## Gotchas
 
