@@ -1,4 +1,5 @@
-// Asks before something is done that no undo brings back in full: what it does, in plain words, and the way out. It
+// Asks before something leaves the grid, or is done that no undo brings back in full: what it does, in plain words, and
+// the way out. It
 // opens with the keys on Cancel. What it asks may be settled meanwhile, by somebody else or by itself: then it says so, and
 // there is only the way out.
 
@@ -45,7 +46,13 @@ export function Ask({
 			<div className={styles.form}>
 				<div className={styles.explained}>{children}</div>
 				<Actions error={error} holds={true} onClose={onClose}>
-					<Submit disabled={looking} onClick={onYes} pending={pending} {...(ends ? { semantic: "negative" } : {})}>
+					<Submit
+						disabled={looking}
+						// The second press of a double click was meant for what opened this.
+						onClick={({ detail }) => (detail > 1 ? undefined : onYes())}
+						pending={pending}
+						{...(ends ? { semantic: "negative" } : {})}
+					>
 						{yes}
 					</Submit>
 				</Actions>

@@ -440,6 +440,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const [was] = await w.settled("cells", (cells) => cells.length === 1);
 			await h.menuOn(`${CELL} header button`);
 			await h.choose("Dissolve it");
+			await h.agree("dissolve");
 			await w.settled("cells", (cells) => cells.length === 0);
 			for (const name of ["Bob", "Dee"]) {
 				await h.there(card(name));
@@ -454,6 +455,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.click(`${CELL} header`);
 			await h.key("Backspace");
+			await h.agree("remove");
 			await w.settled("cells", (cells) => cells.length === 0);
 			await w.settled("agents", (agents) => agents.length === 2);
 			await h.gridKey("z", { meta: true });
@@ -523,6 +525,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		it("takes an agent off, and puts its session back on from what is here", async () => {
 			await h.click(`${card("Dee")} [data-kurowire-menu]`);
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await h.gone(card("Dee"));
 			await h.click("[data-kurowire-more]");
 			await h.choose("Add something already here");
@@ -1601,6 +1604,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(CELL);
 			await h.choose("Dissolve it");
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			await h.gridKey("z", { meta: true });
 			await w.settled("cells", (all) => all.length === 1);

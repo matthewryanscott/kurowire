@@ -1,5 +1,5 @@
-// Cards taken off the grid, and agents moved to another sector. Where that would end or change a run under way, which no
-// undo brings back in full, it asks first.
+// Cards taken off the grid, which always asks first, and agents moved to another sector, which does where that would
+// change a run under way.
 
 import {
 	BACKGROUND_CONTEXT,
@@ -12,10 +12,10 @@ import {
 import type { Acts, Data, Edit, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { CORE, type Protocol } from "../shapes.ts";
-import { agentsIn, endsWith, movedAtWork } from "../stake.ts";
+import { agentsIn, movedAtWork } from "../stake.ts";
 import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
-import { listed } from "../words.ts";
+import { counted, listed } from "../words.ts";
 import { NONE, type Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 import type { View } from "./view.ts";
@@ -25,13 +25,15 @@ export function leavingStepsOf(
 	{ show }: View,
 	{ call, step, whenSure }: Steps,
 ) {
-	const there = () => ({ data: now().data, statuses });
+	/** Whether cards `ids` may go; nothing, once none of them is there. */
+	const asksOff = (ids: readonly string[], archive: boolean, back?: "Redo"): Question | undefined =>
+		removal(now().data, ids).gone.length === 0
+			? undefined
+			: { kind: "remove", ids, archive, ...(back === undefined ? {} : { back }) };
 	/** The step that takes the cards `ids` off the grid, as they are now, and what it is on. */
 	const removing = (ids: readonly string[], archive: boolean) => {
-		const { gone, name, back } = removal(now().data, ids);
+		const { gone, name, back, notesOnly } = removal(now().data, ids);
 		let works: Works = [];
-		const asks = (): Question | undefined =>
-			endsWith(there(), gone, archive) ? { kind: "remove", ids: gone, archive } : undefined;
 		/** Back in its sector's folder, one that works by now would change it in the middle of that. */
 		const asksBack = async (): Promise<Question | undefined> => {
 			const working = await atWork(
@@ -44,6 +46,7 @@ export function leavingStepsOf(
 		return {
 			gone,
 			name,
+			isKept: notesOnly || !archive,
 			works: () => works,
 			/** What its undo and what it does are to a step. */
 			on: () => [...gone, ...back.links.map(({ a, b }) => pairOf(a, b))],
@@ -64,29 +67,33 @@ export function leavingStepsOf(
 				});
 				return done && refused.length > 0 ? refusedWords(refused) : done;
 			},
-			asks,
+			asks: () => asksOff(gone, archive),
 			asksBack: archive ? undefined : asksBack,
 		};
 	};
 
 	/** Takes agents, cells and notes off the grid; `archive`: the agents' sessions are put away too. */
 	const remove = (ids: readonly string[], archive = true): void => {
-		whenSure(endsWith(there(), ids, archive) ? { kind: "remove", ids, archive } : undefined, async () => {
+		const question = asksOff(ids, archive);
+		if (question === undefined) {
+			return;
+		}
+		whenSure(question, async () => {
 			// As they are now: somebody may have joined a cell of them while it was asked.
-			const { gone, name, works, on, needs, takeOff, putBack, asks, asksBack } = removing(ids, archive);
+			const { gone, name, isKept, works, on, needs, takeOff, putBack, asks, asksBack } = removing(ids, archive);
 			if (gone.length === 0) {
 				return;
 			}
 			const done = await step(
 				{
-					label: `Remove ${name}`,
+					label: isKept ? `Take ${name} off` : `Remove ${name}`,
 					on,
 					needs,
 					redo: takeOff,
 					undo: putBack,
 					asks: { redo: asks, ...(asksBack === undefined ? {} : { undo: asksBack }) },
 				},
-				() => (archive ? `${name} removed` : `${name} taken off the grid${folderWords(works())}`),
+				() => (isKept ? `${name} taken off the grid${folderWords(works())}` : `${name} removed`),
 			);
 			if (done) {
 				setSelected(NONE);
@@ -112,9 +119,7 @@ export function leavingStepsOf(
 					return taken.takeOff();
 				},
 				redo: () => sure(taken).putBack(),
-				asks: {
-					undo: () => (endsWith(there(), ids(), true) ? { kind: "remove", ids: ids(), archive: true } : undefined),
-				},
+				asks: { undo: () => asksOff(ids(), true, "Redo") },
 			},
 			() => `${plan.name} is on the grid`,
 			() =>
@@ -131,7 +136,9 @@ export function leavingStepsOf(
 		const from = data.agents.find((agent) => agent.id === ids[0])?.sector ?? CORE;
 		const put = (edit: Edit, ctx: Context, sector: string) => edit.moveAgents({ ids: [...ids], sector }, ctx);
 		const asks = (sector: string) => (): Question | undefined =>
-			movedAtWork(there(), ids, sector).length > 0 ? { kind: "move", ids, to: sector } : undefined;
+			movedAtWork({ data: now().data, statuses }, ids, sector).length > 0
+				? { kind: "move", ids, to: sector }
+				: undefined;
 		const cells = data.agents.flatMap(({ id, cell }) => (cell !== null && ids.includes(id) ? [cell] : []));
 		whenSure(asks(to)(), async () => {
 			const done = await step({
@@ -212,9 +219,14 @@ export function removal(data: Data, ids: readonly string[]) {
 	const gonePins = pins.filter(goes);
 	const gone = [...goneAgents, ...gonePins, ...goneCells].map(({ id }): string => id);
 	const cards = [...goneCells, ...goneAgents.filter((agent) => !inCell(agent)), ...gonePins];
+	const [only] = cards;
 	return {
 		gone,
-		name: cards.length === 1 ? sure(cards[0]).name : `${cards.length} cards`,
+		name:
+			only === undefined || cards.length > 1 ? manyOf(goneAgents, gonePins, goneCells) : aloneOf(only, goneAgents),
+		cards: cards.length,
+		/** Whether only notes go: they have no session that would be put away. */
+		notesOnly: gonePins.length === gone.length,
 		back: {
 			agents: goneAgents,
 			pins: gonePins,
@@ -223,3 +235,22 @@ export function removal(data: Data, ids: readonly string[]) {
 		},
 	};
 }
+
+/** One card that goes, by its name; a cell goes with who is in it. */
+function aloneOf({ id, name }: { readonly id: string; readonly name: string }, agents: Data["agents"]): string {
+	const inside = agents.filter(({ cell }) => cell === id).length;
+	return inside === 0 ? name : `${name} and its ${inside === 1 ? "agent" : counted(inside, "agent")}`;
+}
+
+/** `5 agents, 2 notes and 1 cell`. */
+function manyOf(agents: Data["agents"], pins: Data["pins"], cells: Data["cells"]): string {
+	const thing = pins.every(isDocument) ? "note" : "thing";
+	const all = [
+		[agents.length, "agent"],
+		[pins.length, thing],
+		[cells.length, "cell"],
+	] as const;
+	return listed(all.flatMap(([count, one]) => (count === 0 ? [] : [counted(count, one)])));
+}
+
+export const isDocument = ({ kind }: Data["pins"][number]): boolean => kind === "pi.markdown-documents.document";

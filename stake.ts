@@ -1,5 +1,5 @@
 // What would end with agents that are stopped, taken off the grid or moved, and that no undo brings back: their runs, the
-// tasks that have no answer yet, their daemons. An action that would end some of it asks first.
+// tasks that have no answer yet, their daemons.
 
 import type { Data } from "./kurowire.ts";
 import type { Agent, Daemon, Task } from "./shapes.ts";
@@ -35,26 +35,6 @@ export function stakeOf({ data, statuses }: There, agents: readonly Agent[]): St
 		gave: open.filter(({ from, to }) => ids.has(from) && !ids.has(to)),
 		daemons: data.daemons.filter(({ to }) => ids.has(to)),
 	};
-}
-
-/** Where `agent` works once it is off the grid, in words, where that is another folder than now. */
-export function folderOff({ homes, sectors }: Data, { id, sector }: Agent): string | undefined {
-	const now = sectors.find((each) => each.id === sector)?.workdir ?? "";
-	const home = homes.find((each) => each.id === id)?.folder;
-	if (home !== undefined) {
-		return home === now ? undefined : home;
-	}
-	return now === "" ? undefined : "the project's folder";
-}
-
-/**
- * Whether taking the cards `ids` off the grid ends something for good. One that keeps its session goes on with its run,
- * but maybe in another folder.
- */
-export function endsWith(there: There, ids: readonly string[], archive: boolean): boolean {
-	const { working, had, gave, daemons } = stakeOf(there, agentsIn(there.data, ids));
-	const touched = archive ? working : working.filter((agent) => folderOff(there.data, agent) !== undefined);
-	return touched.length + had.length + gave.length + daemons.length > 0;
 }
 
 /** Who of `ids` would work in another folder in the middle of a run, moved to sector `to`. */
