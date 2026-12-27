@@ -42,6 +42,7 @@
 
 	# Visits and presses, for an Umami of our own (src/insights.ts). The browser only ever talks to this site. What goes on is
 	# written here, from what is on these lists: no address, cookie or header of a visitor's own making gets through.
+	# It has the time in it: one that arrives late still belongs to its own visit.
 	handle /api/insights {
 		@private `{header.DNT} == "1" || {header.Sec-GPC} == "1"`
 		handle @private {
@@ -75,28 +76,14 @@
 		}
 		handle @countable {
 			request_body {
-				set `\{"type":"event","payload":\{"website":"{$INSIGHTS_SITE}","hostname":"www.kurowire.com","url":"/?{utm_source}{utm_medium}{utm_campaign}"{source}{event}\}\}`
+				set `\{"type":"event","payload":\{"website":"{$INSIGHTS_SITE}","hostname":"www.kurowire.com","timestamp":{time.now.unix},"url":"/?{utm_source}{utm_medium}{utm_campaign}"{source}{event}\}\}`
 			}
-			rewrite * /events?
-			reverse_proxy {$INSIGHTS_URL:http://127.0.0.1:1} {
+			rewrite * /?
+			# collect.ts takes it from here, so a visit isn't lost when Umami can't be reached for a while.
+			reverse_proxy 127.0.0.1:8081 {
 				header_up -*
-				header_up Host {upstream_hostport}
-				header_up Content-Type application/json
 				header_up User-Agent {header.User-Agent}
 				header_up X-Visitor-IP {header.Fly-Client-IP}
-				header_up X-Collector-Key {$INSIGHTS_KEY}
-				transport http {
-					dial_timeout 3s
-					response_header_timeout 4s
-				}
-				# Umami's answer has a token in it that nobody here needs.
-				@counted status 2xx
-				handle_response @counted {
-					respond 204
-				}
-				handle_response {
-					respond 503
-				}
 			}
 		}
 		handle {

@@ -2,7 +2,8 @@
 app = "kurowire"
 primary_region = "iad"
 
-# Which site this is in Umami. Where that is and its key are secrets: INSIGHTS_URL and INSIGHTS_KEY.
+# Which site this is in Umami. Where that is and its key are secrets: INSIGHTS_URL and INSIGHTS_KEY,
+# and INSIGHTS_CA, the certificate of an Umami without a public name.
 [env]
 INSIGHTS_SITE = "ca8eb332-aa39-4cf9-8239-d979e608bcca"
 
