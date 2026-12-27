@@ -4,10 +4,12 @@ import { callerKeyOf, type JsonValue, type ThingId, type Watchable } from "@eare
 import { Gives } from "@earendil-works/pi-roam/v1/server";
 import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
+import { DELETED_SHOWN, DeletedNotes } from "../deleted-notes.ts";
 import { GuestStore } from "../guests.ts";
 import { OwnWordsStore } from "../own-words.ts";
 import { ASKED_MAX, AskedStore } from "../questions/store.ts";
 import { counting } from "../roles/here.ts";
+import type { DeletedNote } from "../seen.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
@@ -67,6 +69,10 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 					left.length === 0 ? [] : [{ id, session, at, waits }],
 				),
 			);
+		},
+		deletedNotes: () => {
+			const rows = self.liveQuery(self.get(DeletedNotes, {}).notes.of, { grid }, { first: DELETED_SHOWN });
+			return self.derive([rows], ([{ rows: found }]): DeletedNote[] => [...found]);
 		},
 		homes: () => {
 			const rows = self.liveQuery(self.get(GuestStore, {}).guests.on, { grid }, { first: HOMES_MAX });

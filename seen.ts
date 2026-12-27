@@ -1,7 +1,7 @@
 // What an operator is shown of its whole grid, by the names agents know. Data only: the contract has it, the tools too.
 
-import { arr, bool, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
-import { OwnPlace } from "./roles/kept.ts";
+import { arr, bool, EpochMs, int, KindName, obj, oneOf, opt, type Static, str } from "@earendil-works/pi-roam/v1";
+import { Changer, OwnPlace } from "./roles/kept.ts";
 import { Brief, DaemonRule, Hue, Name, NoteScope, RolePlace } from "./shapes.ts";
 
 /** A task between any two agents. Times are written as `2026-01-31T09:00:00.000Z`; `""`: not yet. */
@@ -74,3 +74,19 @@ export const RoleChange = obj({
 });
 /** What came of it: `copied`: it was Kurowire's own, and this is another one of its name. */
 export const RoleSaved = obj({ role: str(), from: RolePlace, did: oneOf("made", "changed", "copied") });
+
+/** What goes with a note that is deleted, or why it may not be. */
+export const NoteEnd = obj({
+	id: str(),
+	/** Why whoever asks may not delete it; `""`: they may. */
+	why: str(),
+	isGlobal: bool(),
+	/** The other grids that show it and whoever asks may see, by name, and how many more there are. */
+	alsoOn: arr(str()),
+	others: int({ min: 0 }),
+});
+export type NoteEnd = Static<typeof NoteEnd>;
+
+/** A note that was deleted, as the activity says it. */
+export const DeletedNote = obj({ id: str(), at: EpochMs, name: str(), kind: KindName, by: Changer });
+export type DeletedNote = Static<typeof DeletedNote>;

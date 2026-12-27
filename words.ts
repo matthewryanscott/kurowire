@@ -77,3 +77,14 @@ export function costWords(dollars: number): string {
 const WHOLE = 100;
 /** `share`, 0 to 1, in percent. */
 export const percent = (share: number): number => Math.round(share * WHOLE);
+
+const WORDS: Readonly<Record<string, string>> = {
+	"pi.markdown-documents.document": "note",
+	"pi.canvas.board": "board",
+	"pi.html-widgets.widget": "widget",
+};
+/** What all of `pins` are: notes, boards or widgets; of several kinds, things. */
+export const wordFor = (pins: readonly { readonly kind: string }[]): string => {
+	const words = new Set(pins.map(({ kind }) => WORDS[kind] ?? "thing"));
+	return words.size === 1 ? ([...words][0] ?? "thing") : "thing";
+};

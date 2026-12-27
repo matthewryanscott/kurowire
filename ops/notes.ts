@@ -239,7 +239,7 @@ async function elsewhere(thing: ThingId, place: WorkspaceId, root: Root): Promis
 }
 
 /** Takes note `thing` off grid `grid`, where it can't be opened any more. */
-const takeOff = (grid: ThingId, thing: ThingId, root: Root) =>
+export const takeOff = (grid: ThingId, thing: ThingId, root: Root) =>
 	edit(
 		grid,
 		(now) =>

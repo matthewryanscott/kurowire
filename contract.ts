@@ -32,7 +32,7 @@ import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
-import { Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
+import { DeletedNote, NoteEnd, Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
 	Agent,
 	Arranged,
@@ -127,6 +127,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		ownWords: str(),
 		tasks: arr(Task),
 		traffic: arr(Traffic),
+		/** The notes that were deleted, the last ones first. */
+		deletedNotes: arr(DeletedNote),
 		/** What agents here ask a person and isn't answered: whose, since when. The rest is with the agent (`Asking`). */
 		questions: arr(OpenMatter),
 		/** What operators arranged last: a person can take it back. */
@@ -210,6 +212,16 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				h: opt(Height),
 			}),
 			obj({ id: Id, thing: ThingId }),
+		),
+		/** What goes with notes that are deleted, and which may not be: asked before `deleteNotes`. */
+		noteEnds: method(obj({ ids: arr(str(), { min: 1, max: 1000 }) }), arr(NoteEnd)),
+		/**
+		 * Deletes what notes show, for everyone and for good, and takes it off every grid. `everywhere`: also where more
+		 * than this grid's agents lose it; without that nothing is done then but to say so (`ends`).
+		 */
+		deleteNotes: method(
+			obj({ ids: arr(str(), { min: 1, max: 1000 }), everywhere: bool() }),
+			obj({ deleted: bool(), ends: arr(NoteEnd) }),
 		),
 		/**
 		 * Says who sees a note. Making one global, or no longer, is a person's: its document moves to Pi's Global
@@ -460,6 +472,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"ownWords",
 				"tasks",
 				"traffic",
+				"deletedNotes",
 				"questions",
 				"arranged",
 				"homes",
@@ -508,6 +521,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"dissolveCell",
 				"addNote",
 				"setScope",
+				"noteEnds",
+				"deleteNotes",
 				"openSector",
 				"updateSector",
 				"closeSector",
@@ -538,6 +553,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"dissolveCell",
 				"addNote",
 				"setScope",
+				"noteEnds",
+				"deleteNotes",
 				"openSector",
 				"updateSector",
 				"closeSector",

@@ -167,6 +167,7 @@ export type Part =
 	| "sectors"
 	| "settings"
 	| "tasks"
+	| "deletedNotes"
 	| "traffic";
 type ValueOf<P extends Part> = GridRef["read"][P]["value"];
 
