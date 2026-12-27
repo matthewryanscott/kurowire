@@ -14,17 +14,17 @@ const PAGE = 50;
 
 /** `held`: the grid this session is on. */
 export function goingOn(host: PluginHost, held: () => Held | undefined) {
-	/** Its own conversation: a subagent of its goes on with nothing. */
-	let main = (): string | undefined => undefined;
+	let settings: { readonly value: SessionSettings | null | undefined } | undefined;
 	contribute(host, kurowirePlugin.id("going-on"), (self) => {
-		const settings = self.registry(SessionSettings);
-		main = () => (settings.value?.known === true ? settings.value.main : undefined);
+		settings = self.registry(SessionSettings);
 	});
+	/** Whether conversation `id` is the agent's own: a subagent of its goes on with nothing. */
+	const isMain = (id: unknown) => settings?.value?.known === true && settings.value.main === String(id);
 	return hook(GenerationTask, {
 		beforeRequest: async (_request, api, context) => {
 			const on = held();
 			const at = on === undefined ? null : (deskAt(on)?.me.reported ?? null);
-			if (on === undefined || at === null || String(api.conversationId) !== main()) {
+			if (on === undefined || at === null || !isMain(api.conversationId)) {
 				return;
 			}
 			const first = (await api.snapshot(LiveDoc, api.conversationId, context))?.run?.first;
