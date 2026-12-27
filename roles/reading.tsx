@@ -66,7 +66,7 @@ export function Reading({
 				<span className={styles.apart} />
 				{onClose === undefined ? null : (
 					<Button hierarchy="tertiary" onClick={onClose}>
-						Close
+						Done
 					</Button>
 				)}
 				{gone ? (

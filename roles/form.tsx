@@ -214,7 +214,7 @@ function Buttons({
 			) : null}
 			{onClose === undefined ? null : (
 				<Button data-kurowire-role-close="" hierarchy="tertiary" onClick={onClose}>
-					{isChanged && onUse !== undefined ? "Cancel" : "Close"}
+					{isChanged && onUse !== undefined ? "Cancel" : "Done"}
 				</Button>
 			)}
 			<Button data-kurowire-save-role="" disabled={!canSend} hierarchy="primary" pending={pending} type="submit">
