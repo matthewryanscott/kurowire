@@ -393,6 +393,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		/** Notes that the caller asks a person so many `questions`, by the id of Pi's request that has them. */
 		ask: method(obj({ id: AskedId, at: EpochMs, about: str(), waits: bool(), questions: int({ min: 1 }) })),
+		/** Closes a question of the caller's, by what it is about: the person sees why. */
+		unask: method(obj({ about: str({ min: 1, max: 200 }), because: str({ min: 1, max: 500 }) })),
 		/** Says that the caller has begun something else since it reported at `at`. */
 		goOn: method(obj({ at: EpochMs })),
 		/** What an agent it reaches does now, and its newest answer. */
@@ -480,6 +482,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"assign",
 				"report",
 				"ask",
+				"unask",
 				"goOn",
 				"check",
 				"standing",
@@ -694,6 +697,10 @@ export const Queue = kurowirePlugin.remote("queue", {
 		 * after `note`. Whether it did.
 		 */
 		stop: method(obj({ first: opt(int()), note: str({ min: 1, max: 2000 }) }), bool()),
+		/** The first entry of the run that goes on; `null`: none does. */
+		run: method(obj({}), union([int(), nul()])),
+		/** Takes back request `request` that the agent raised with Pi; Pi lets only its own session do that. */
+		unask: method(obj({ request: AskedId })),
 		/** Which entry what was said under each of `requests` became; those that weren't read are left out. */
 		read: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), entry: int() }))),
 		/**
@@ -715,7 +722,10 @@ export const Queue = kurowirePlugin.remote("queue", {
 			}),
 			oneOf("said", "busy", "stopped", "lost"),
 		),
-		/** How what was said under each of `requests` stands, all at one moment; those never said here are left out. */
+		/**
+		 * How what was said under each of `requests` stands, all at one moment; those never said here are left out. One made by
+		 * `runMark` is the run that began with that entry.
+		 */
 		stands: method(obj({ requests: arr(str()) }), arr(obj({ request: str(), stand: StandNow }))),
 	},
 });

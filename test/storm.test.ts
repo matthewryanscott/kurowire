@@ -31,4 +31,6 @@ describe("tasks by the dozen", () => {
 	it("come back each with its own answer, once, however they pile up and are given on", () => round(1, []));
 	it("do so while one is taken back, one is stopped, the grid is frozen, and others have a word", () =>
 		round(2, ["takeBack", "stop", "freeze", "talk", "message"]));
+	it("do so where some need a word of the person first, and others take their question back", () =>
+		round(3, ["asks", "takeBack", "stop", "talk"]));
 });

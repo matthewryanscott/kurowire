@@ -4,6 +4,7 @@
 //   node --import @earendil-works/pi-roam/v1/testing/register test/upgrade.ts <commit>
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,6 +25,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind, Roles } from "../contract.ts";
 import { PROTOCOLS } from "../library.ts";
+import { Asking } from "../questions/asking-contract.ts";
 import { firstOf, named as meant } from "../roles/here.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
@@ -71,7 +73,10 @@ const ann = await w.add("Ann", [
 	"Second is back.",
 ]);
 const bob = await w.add("Bob", ["Did the first.", call("bash", { command: "sleep 6" }), "Did the second."]);
-const cid = await w.add("Cid", ["ok"], { x: 0, y: 900 });
+/** Whether agents could ask a person then: Cid does, and is answered under this version. */
+const isAsking = existsSync(join(helpers, "questions/store.ts"));
+const asks = call("ask_person", { about: "Old question", questions: [{ question: "Which colour?" }] });
+const cid = await w.add("Cid", isAsking ? [asks, "Asked.", "Noted."] : ["ok"], { x: 0, y: 900 });
 await w.as(async ({ edit }, ctx) => {
 	await edit.link({ a: ann, b: bob }, ctx);
 	await edit.makeCell({ name: "Old cell", members: [cid] }, ctx);
@@ -158,6 +163,10 @@ await before.tell(ann, "One");
 await before.heard(ann, /First is back/u);
 await before.tell(ann, "Two");
 await before.heard(ann, /Asked again/u);
+if (isAsking) {
+	await before.tell(cid, "Ask");
+	await before.heard(cid, /Asked\./u);
+}
 
 // The update: this version stands where that one stood. It is loaded into the Pi that runs, as an update is, and Pi
 // starts again.
@@ -243,6 +252,18 @@ await as(async ({ read }, ctx) => {
 });
 // The task that was under way ends as if nothing had happened, and its answer goes to who asked.
 await talksOn(server, w.owner).heard(ann, /Did the second.*Second is back/su);
+
+// What was asked is open still, and its answer comes to who asked.
+if (isAsking) {
+	const [asked] = await as(({ read }, ctx) =>
+		until(read.questions, (all) => all.length === 1, within("the question", ctx)),
+	);
+	await (await server.client(w.owner, context)).root(async (ctx) => {
+		const reply = { each: [{ picks: [], words: "Blue" }], all: "" };
+		await (await ctx.get(Asking, { session: cid })).answer({ id: sure(asked).id, reply }, ctx);
+	}, context);
+	await talksOn(server, w.owner).heard(cid, /“Blue”.*Noted/su);
+}
 
 // Brought back and used again, Dan can write to other sessions.
 await server.host.root(async (root) => {

@@ -151,6 +151,14 @@ async function wasRefused({ grid, board, task }: OnBoard, wakes: boolean, root: 
 	return false;
 }
 
+/** The id of the task `session` is at in the run that goes on; `null`: that is for none. */
+export async function taskAtHand(session: SessionId, root: Root): Promise<string | null> {
+	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, LIVE_MAX, root);
+	const own = items.filter(({ task }) => task.to === session && isOpen(task));
+	const came = own.length === 0 ? [] : [...(await allCome(own, new Set(), root))];
+	return came.find(([, { kind }]) => kind === "waits")?.[0] ?? null;
+}
+
 interface Ending {
 	readonly state: End;
 	readonly result: string;

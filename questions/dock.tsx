@@ -20,8 +20,8 @@ import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted } from "../words.ts";
 import { MatterForm } from "./form.tsx";
-import { useAsked } from "./held.ts";
-import type { Asked, Matter, QuestionsRequest, Reply } from "./kept.ts";
+import { useAsked, useSeen } from "./held.ts";
+import { type Asked, draftText, type Matter, type QuestionsRequest, type Reply } from "./kept.ts";
 import { type End, followEnd, isAtBottom, showForm, stickFoot, useEnd, wasAtEnd } from "./place.ts";
 import styles from "./questions.module.css";
 
@@ -72,15 +72,12 @@ function Asks({
 	readonly zoom: number;
 }) {
 	const by = useRef<HTMLElement>(null);
-	const { open, drafts, may } = useAsked(id);
-	const end = useEnd(by, open.length > 0);
+	const asked = useAsked(id);
+	const { open } = asked;
+	const isThere = open.length > 0 || endedOf(asked).length > 0;
+	const end = useEnd(by, isThere);
 	const isAway = useAway(end);
 	useEffect(() => (end === undefined ? undefined : stickFoot(end, zoom)), [end, zoom]);
-	const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
-	const turn = (which: string) =>
-		setTurned((was) =>
-			was.has(which) ? new Set([...was].filter((one) => one !== which)) : new Set([...was, which]),
-		);
 	const left = open.reduce((all, one) => all + one.left.length, 0);
 	const count = counted(left, "question");
 	/** What scrolls the form that was just sent. */
@@ -109,37 +106,24 @@ function Asks({
 				onPointerDown={keep}
 				onSubmit={keep}
 			>
-				{open.map((asked) => {
-					// One it can go on without stands there in a line, until it is opened.
-					const isOpen = asked.waits !== turned.has(asked.id);
-					return (
-						<article className={styles.asked} data-open={isOpen ? "" : undefined} key={asked.id}>
-							<Head asked={asked} isOpen={isOpen} onTurn={() => turn(asked.id)} />
-							{isOpen ? (
-								<FromPi
-									asked={asked}
-									kept={drafts.find((draft) => draft.id === asked.id)?.reply}
-									may={may}
-									onSent={() => {
-										sent.current = end?.scroller;
-									}}
-									others={asked.waits ? others : NOBODY}
-								/>
-							) : null}
-						</article>
-					);
-				})}
+				<Matters
+					asked={asked}
+					onSent={() => {
+						sent.current = end?.scroller;
+					}}
+					others={others}
+				/>
 			</section>
 		</TranscriptColumn>
 	);
 	return (
 		<>
 			<i data-kurowire-by="" hidden={true} ref={by} />
-			{end === undefined || open.length === 0 ? null : (
+			{end === undefined || !isThere ? null : (
 				<>
 					{createPortal(form, end.last)}
 					{createPortal(
-						isAway ? (
+						isAway && left > 0 ? (
 							<button
 								className={styles.pill}
 								data-kurowire-to-question=""
@@ -155,6 +139,90 @@ function Asks({
 				</>
 			)}
 		</>
+	);
+}
+
+/** Those that were closed, and nobody saw that yet. */
+const endedOf = ({ closed }: ReturnType<typeof useAsked>) => closed.filter((one) => one.closed?.seen === false);
+
+/** All an agent asks, and what it asked and is over. `takesKeys`: the first question has the keys as it comes. */
+export function Matters({
+	asked: held,
+	others,
+	onSent,
+	takesKeys = false,
+}: {
+	readonly asked: ReturnType<typeof useAsked>;
+	readonly others: readonly string[];
+	readonly onSent?: () => void;
+	readonly takesKeys?: boolean;
+}) {
+	const { open, drafts, may } = held;
+	const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
+	const turn = (which: string) =>
+		setTurned((was) =>
+			was.has(which) ? new Set([...was].filter((one) => one !== which)) : new Set([...was, which]),
+		);
+	const keptOf = ({ id }: Asked) => drafts.find((draft) => draft.id === id)?.reply;
+	return (
+		<>
+			{endedOf(held).map((asked) => (
+				<Ended asked={asked} key={asked.id} kept={keptOf(asked)} may={may} />
+			))}
+			{open.map((asked, n) => {
+				// One it can go on without stands there in a line, until it is opened.
+				const isOpen = (asked.waits || takesKeys) !== turned.has(asked.id);
+				return (
+					<article className={styles.asked} data-open={isOpen ? "" : undefined} key={asked.id}>
+						<Head asked={asked} isOpen={isOpen} onTurn={() => turn(asked.id)} />
+						{isOpen ? (
+							<FromPi
+								asked={asked}
+								kept={keptOf(asked)}
+								may={may}
+								onSent={onSent}
+								others={asked.waits ? others : NOBODY}
+								takesKeys={takesKeys && n === 0}
+							/>
+						) : null}
+					</article>
+				);
+			})}
+		</>
+	);
+}
+
+/** One that ended without an answer: why, and what one had begun to say. */
+function Ended({
+	asked: { id, session, about, closed },
+	kept,
+	may,
+}: {
+	readonly asked: Asked;
+	readonly kept: Reply | undefined;
+	readonly may: boolean;
+}) {
+	const see = useSeen(session);
+	const begun = kept === undefined ? "" : draftText(kept);
+	if (closed === null) {
+		return null;
+	}
+	return (
+		<article className={styles.ended} data-kurowire-ended={about}>
+			<header className={styles.head}>
+				<QuestionIcon />
+				<strong>{about}</strong>
+				<span>{closed.run === null ? "closed" : "taken back"}</span>
+				<TimeAgo at={closed.at} />
+			</header>
+			<p>{closed.because}</p>
+			{begun === "" ? null : <p className={styles.because}>You had begun: {begun}</p>}
+			{may ? (
+				<button data-kurowire-seen="" onClick={() => see(id)} type="button">
+					OK
+				</button>
+			) : null}
+		</article>
 	);
 }
 
@@ -221,7 +289,8 @@ function FromPi({
 	readonly kept: Reply | undefined;
 	readonly may: boolean;
 	readonly others: readonly string[];
-	readonly onSent: () => void;
+	readonly onSent: (() => void) | undefined;
+	readonly takesKeys: boolean;
 }) {
 	const { shown, unavailable } = useRequest(may ? asked.id : undefined);
 	if (shown?.available === true) {
@@ -265,7 +334,9 @@ export function RequestForm({
 		// In a conversation it stands at the end, not where it was asked: its card isn't shown there.
 		return <i data-kurowire-docked="" hidden={true} />;
 	}
-	return status === "open" ? <OneForm id={request} matter={input} session={sessionOf(workspace)} /> : null;
+	return status === "resolved" || status === "declined" ? null : (
+		<OneForm id={request} matter={input} session={sessionOf(workspace)} />
+	);
 }
 
 function OneForm({
@@ -277,17 +348,22 @@ function OneForm({
 	readonly matter: Matter;
 	readonly session: SessionId;
 }) {
-	const { open, drafts, may } = useAsked(session);
+	const { open, closed, drafts, may } = useAsked(session);
 	const asked = open.find((one) => one.id === id);
-	return asked === undefined ? null : (
+	const because = closed.find((one) => one.id === id)?.closed?.because;
+	if (asked === undefined) {
+		return because === undefined ? null : <p>{because}</p>;
+	}
+	return (
 		<MatterForm
 			asked={asked}
 			isNamed={true}
 			matter={matter}
 			kept={drafts.find((draft) => draft.id === id)?.reply}
 			may={may}
-			onSent={() => undefined}
+			onSent={undefined}
 			others={NOBODY}
+			takesKeys={false}
 		/>
 	);
 }

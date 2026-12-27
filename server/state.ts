@@ -6,9 +6,10 @@ import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
 import { GuestStore } from "../guests.ts";
 import { OwnWordsStore } from "../own-words.ts";
+import type { Asked } from "../questions/kept.ts";
 import { ASKED_MAX, AskedStore } from "../questions/store.ts";
 import { counting } from "../roles/here.ts";
-import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
+import { type Desk, OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
 import { Eyes } from "./eyes.ts";
@@ -26,6 +27,10 @@ export const shortTask = (task: Task): Task => ({
 	details: task.details.slice(0, TASK.details),
 	result: task.result.slice(0, TASK.result),
 });
+
+/** What of what an agent asked is open, as it is told. */
+const openOf = (asked: readonly Asked[]): Desk["asks"] =>
+	asked.flatMap(({ about, all, left }) => (left.length === 0 ? [] : [{ about, all, left: left.length }]));
 
 export function gridState({ thing: grid, workspace, caller, self }: Served) {
 	const store = self.get(KurowireStore, {});
@@ -63,8 +68,10 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		questions: () => {
 			const rows = self.liveQuery(self.get(AskedStore, {}).asked.on, { grid, live: true }, { first: ASKED_MAX });
 			return self.derive([rows], ([{ rows: found }]) =>
-				found.flatMap(({ id, session, at, left, waits }) =>
-					left.length === 0 ? [] : [{ id, session, at, waits }],
+				found.flatMap(({ id, session, at, about, left, waits, closed }) =>
+					left.length === 0 && closed?.seen !== false
+						? []
+						: [{ id, session, at, about, waits: waits && closed === null, closed: closed !== null }],
 				),
 			);
 		},
@@ -81,14 +88,31 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 			const roles = self.derive([rolesLive({ self, caller, workspace })], ([{ roles: there }]) =>
 				counting(there).map(({ name, at }) => ({ name, at })),
 			);
+			const asked =
+				caller.kind === "agent"
+					? self.liveQuery(
+							self.get(AskedStore, {}).asked.of,
+							{ session: caller.session, live: true },
+							{ first: ASKED_MAX },
+						)
+					: undefined;
+			const open =
+				asked === undefined ? self.derive([row], () => []) : self.derive([asked], ([{ rows }]) => openOf(rows));
 			return self.derive(
-				[row, globals, known, roles, texts],
-				([{ rows }, { rows: all }, answers, named, { rows: said }]) => {
+				[row, globals, known, roles, texts, open],
+				([{ rows }, { rows: all }, answers, named, { rows: said }, asks]) => {
 					if (rows[0] === undefined || caller.kind !== "agent") {
 						return null;
 					}
 					const desk = deskOf(rows[0].board, caller.session, things(all), answers);
-					return desk && { ...desk, roles: desk.me.operator === true ? named : [], ownWords: said[0]?.text ?? "" };
+					return (
+						desk && {
+							...desk,
+							roles: desk.me.operator === true ? named : [],
+							ownWords: said[0]?.text ?? "",
+							asks,
+						}
+					);
 				},
 			);
 		},

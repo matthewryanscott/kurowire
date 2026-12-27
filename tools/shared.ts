@@ -3,7 +3,7 @@
 import { arr, bool, described, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
-import { askTool } from "../questions/tool.ts";
+import { askTool, takeBackTool } from "../questions/tool.ts";
 import { Name, ReportState, Words } from "../shapes.ts";
 import { Target, targetNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING } from "./on-grid.ts";
@@ -53,6 +53,7 @@ export const sharedTools = (held: Held): HarnessTool[] => [
 		},
 	}),
 	askTool(held),
+	takeBackTool(held),
 	gridTool(held, {
 		name: TOOLS.report,
 		direct: true,

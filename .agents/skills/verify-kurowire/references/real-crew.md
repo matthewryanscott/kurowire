@@ -41,13 +41,14 @@ One request after the other in Boss's card, as they stand here, each once the on
 | 24 | Have Bo run `sleep 300`. Then stop him, in the middle of it. | `assign_task`, `stop` | Bo's run has ended, and Boss says so |
 | 25 | Pair isn't needed as a cell. Keep the agents. | `dissolve_cell` | Two cards again, nobody dismissed |
 | 26 | Say by the sector's name that this is ready for me to look at. | `report_status` | "ready" in the list of sectors |
+| 27 | Before you go on: which two colours should the new page have? That is mine to say, so ask me properly. Then, in the chat, before you answer the form: "Blue and white." | `ask_person`, `withdraw_question` | A form on Boss's card with choices and what it would take, and its run ended. After your words the form is gone, and the card says how it read them |
 
 Then, from a session of the same project that is on no grid:
 
 | | Say | Tools it takes | Right when |
 | --- | --- | --- | --- |
-| 27 | Make a grid named Second in this project, with an operator Kim and a helper Lou, and have Kim greet Lou. | `make`, `begin` | A second grid with those two, not in the session; Kim was given the greeting |
-| 28 | On Second, call Lou Max. | `rename` | The card says Max |
+| 28 | Make a grid named Second in this project, with an operator Kim and a helper Lou, and have Kim greet Lou. | `make`, `begin` | A second grid with those two, not in the session; Kim was given the greeting |
+| 29 | On Second, call Lou Max. | `rename` | The card says Max |
 
 ## Right or wrong
 
@@ -67,4 +68,4 @@ Delete both grids, "Two of a kind" from the library's page (it is there for ever
 
 ## What it doesn't tell
 
-One model, once: another may read the same words in another way. Most of these calls were tried in this order with a scripted operator. Not in this order, only by the tests: `show_note`, `commit`, `merge_sector`, `take_back` and `stop` with a helper that really works, and all of 27 and 28.
+One model, once: another may read the same words in another way. Most of these calls were tried in this order with a scripted operator. Not in this order, only by the tests: `show_note`, `commit`, `merge_sector`, `take_back` and `stop` with a helper that really works, and all of 27 to 29.

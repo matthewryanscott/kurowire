@@ -72,6 +72,7 @@ Not of the grid, but of the agent's session (`questions/asking-contract.ts`), so
 | Action | From | What it does |
 | --- | --- | --- |
 | Send, Skip | The form of a question | At once, as a message one writes. No undo: a correction is another message. `verify prove "are answered by a press, some of them now, and keep the rest"` |
+| OK | A question that was closed | Puts the note away, for everyone who may answer. `verify prove "say why, with what one had begun, until one has seen it"` |
 | Pick, write, "All as suggested" | The same | Fills it in, and keeps that for this person. Nothing is sent |
 
 ## Changes only what one sees

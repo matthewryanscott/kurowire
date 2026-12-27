@@ -15,8 +15,9 @@ import { Asking } from "../questions/asking-contract.ts";
 import { answeredBy, type Matter, type Reply, replyText } from "../questions/kept.ts";
 import { AskedStore } from "../questions/store.ts";
 import { sure } from "../sure.ts";
-import { assign, call, kurowireServer, type World, world } from "./kit.ts";
+import { assign, call, kurowireServer, script, type World, world } from "./kit.ts";
 import "./proof.ts";
+import { STEPS, stepsIn } from "./steps.ts";
 
 let server: Awaited<ReturnType<typeof kurowireServer>>;
 let w: World;
@@ -27,6 +28,7 @@ beforeEach(async () => {
 	w = await world(server.t);
 });
 afterEach(() => w?.close());
+const { runs } = stepsIn(() => w);
 after(() => server?.close());
 
 const COLOUR: Matter = {
@@ -61,10 +63,13 @@ const answers = async (id: SessionId, reply: Reply | null, link = w.link) => {
 	const [asked] = await open(id);
 	await asks(id, (held, ctx) => held.answer({ id: sure(asked).id, reply }, ctx), link);
 };
-const inbox = () =>
+/** What Pi's Inbox has of agent `id`: every test here has the same person. */
+const inbox = (id: SessionId) =>
 	w.link.root(async (ctx) => {
 		const held = await ctx.get(RequestInbox, {});
-		return (await held.actionablePage({ limit: 50 }, ctx)).rows.filter((row) => row.type.includes("kurowire"));
+		return (await held.actionablePage({ limit: 50 }, ctx)).rows.filter(
+			({ workspace }) => (workspace as string) === id,
+		);
 	}, context);
 const over = (title: string) => w.tasks((all) => all.find((each) => each.title === title && each.state !== "open"));
 const stateOf = async (title: string) => (await w.settled("tasks")).find((each) => each.title === title)?.state;
@@ -106,7 +111,7 @@ describe("a question", () => {
 		assert.match(all, /say in `suggested`/u);
 		assert.match(all, /it is no choice of/u);
 		assert.deepEqual(await w.settled("questions"), []);
-		assert.equal((await inbox()).length, 0);
+		assert.equal((await inbox(id)).length, 0);
 	});
 
 	it("waits for the person, on the grid and in Pi's Inbox, and its answer sets the agent to work", async () => {
@@ -116,14 +121,14 @@ describe("a question", () => {
 		const [one] = await w.settled("questions", (all) => all.length === 1);
 		assert.deepEqual([sure(one).session, sure(one).waits], [id, true]);
 		assert.deepEqual(
-			(await inbox()).map(({ request }) => request),
+			(await inbox(id)).map(({ request }) => request),
 			[sure(one).id],
 		);
 		await answers(id, picks("Blue"));
 		assert.match(await w.heard(id, /Blue it is/u), /\[Answer to what you asked: Colour\]\nWhich colour\? Blue\n/u);
 		assert.match(await w.entriesIn(id), new RegExp(`"person":"${w.owner.person}"`, "u"));
 		await w.settled("questions", (all) => all.length === 0);
-		assert.equal((await inbox()).length, 0);
+		assert.equal((await inbox(id)).length, 0);
 	});
 
 	it("stays open where only some of it is answered, until the rest is", async () => {
@@ -132,10 +137,10 @@ describe("a question", () => {
 		await answers(id, picks("Red", null));
 		assert.match(await w.heard(id, /One left/u), /still open: 2\. What is it called\?/u);
 		assert.deepEqual((await open(id))[0]?.left, [1]);
-		assert.equal((await inbox()).length, 1);
+		assert.equal((await inbox(id)).length, 1);
 		await answers(id, { each: [NOTHING, { picks: [], words: "Nemo" }], all: "" });
 		assert.match(await w.heard(id, /All there/u), /What is it called\? “Nemo”/u);
-		assert.equal((await inbox()).length, 0);
+		assert.equal((await inbox(id)).length, 0);
 	});
 
 	it("is skipped, here or in Pi's Inbox, and the agent is told that this is neither a yes nor a no", async () => {
@@ -191,6 +196,67 @@ describe("a question", () => {
 		// What was typed last may come after it.
 		await asks(id, (held, ctx) => held.keep({ id: which, reply: picks("Red", null) }, ctx));
 		assert.deepEqual(await drafts(), []);
+	});
+});
+
+/** What an agent does to take back what it asks about `about`. */
+const takesBack = (about: string, because: string) =>
+	script(
+		`return tools.pasevin__kurowire__grid__withdraw_question(${JSON.stringify({ about, because })}).catch((error) => String(error.message));`,
+	);
+/** What was closed of what agent `id` asked, once something was. */
+const closed = (id: SessionId) =>
+	asks(id, (held, ctx) => until(held.closed, (all) => all.length > 0, within("a closed question", ctx)));
+
+/** Pi takes a closed one out of its Inbox a moment later. */
+const isOutOfInbox = async (id: SessionId) => {
+	for (let tries = 0; tries < 30 && (await inbox(id)).length > 0; tries++) {
+		await nap(100);
+	}
+	assert.equal((await inbox(id)).length, 0);
+};
+
+describe("a question that ends without an answer", () => {
+	it("is taken back by its agent, which is told what is open, and the person sees why", async () => {
+		const id = await w.add("Ann", [
+			ask(COLOUR),
+			"Asked.",
+			takesBack("Colours", "x"),
+			takesBack("colour", "You said it in the chat: blue."),
+			"Taken back.",
+		]);
+		await w.tell(id, "Go");
+		const [asked] = await open(id);
+		await asks(id, (held, ctx) => held.keep({ id: sure(asked).id, reply: picks("Red") }, ctx));
+		// It stays open whatever is written: only the agent can tell what that means.
+		await w.tell(id, "Blue, please");
+		await w.heard(id, /Taken back/u);
+		assert.match(await w.entriesIn(id), /you ask nothing about Colours that is open. Open are: Colour/u);
+		assert.equal((await closed(id))[0]?.closed?.because, "You said it in the chat: blue.");
+		await isOutOfInbox(id);
+		const facts = await w.settled("questions");
+		assert.deepEqual([facts[0]?.waits, facts[0]?.closed], [false, true]);
+		await assert.rejects(
+			asks(id, (held, ctx) => held.answer({ id: sure(asked).id, reply: picks("Red") }, ctx)),
+			/taken back/u,
+		);
+		// Seen, it is put away, with what was begun.
+		await asks(id, (held, ctx) => held.see({ id: sure(asked).id }, ctx));
+		await w.settled("questions", (all) => all.length === 0);
+		assert.deepEqual(await asks(id, (held, ctx) => until(held.drafts, () => true, ctx)), []);
+	});
+
+	it("goes with its agent: dismissed and brought back, it is gone from the card and from Pi's Inbox", async () => {
+		const boss = await w.add("Boss", STEPS, { operator: true });
+		const id = await w.add("Ann", [ask(COLOUR), "Asked."]);
+		await w.tell(id, "Go");
+		await open(id);
+		assert.equal((await inbox(id)).length, 1);
+		await runs(boss, `return grid.dismiss({ agents: ["Ann"] });`);
+		await runs(boss, `return grid.bring_back({ agents: ["Ann"] });`);
+		assert.match((await closed(id))[0]?.closed?.because ?? "", /away meanwhile/u);
+		await isOutOfInbox(id);
+		assert.equal((await w.settled("questions", (all) => all.every((one) => one.closed))).length, 1);
 	});
 });
 
@@ -272,5 +338,47 @@ describe("a task whose taker asks a person", () => {
 		});
 		await over("Paint");
 		assert.equal((await w.spoken(id)).match(/\[Answer to what you asked/gu)?.length, 1);
+	});
+
+	it("ends with what is said as the question is taken back, not with what was said as it was asked", async () => {
+		const { id } = await given(ask(COLOUR), "I asked.", takesBack("Colour", "You wrote it."), "Painted blue.");
+		await w.heard(id, /I asked/u);
+		await w.tell(id, "Blue");
+		assert.equal((await over("Paint"))?.result, "Painted blue.");
+	});
+
+	it("gets words of its own where the question is taken back in the middle of another one", async () => {
+		const { id } = await given(
+			ask(COLOUR),
+			"I asked.",
+			takesBack("Colour", "No longer matters."),
+			"Swept.",
+			"Painted grey.",
+		);
+		await w.heard(id, /I asked/u);
+		const boss = await w.add("Boss", [assign([{ to: "Bob", title: "Sweep", details: "x" }]), "Given."], {
+			operator: true,
+		});
+		await w.tell(boss, "Go");
+		assert.equal((await over("Sweep"))?.result, "Swept.");
+		assert.equal((await over("Paint"))?.result, "Painted grey.");
+		assert.match(await w.spoken(id), /still waits for your answer: \[Task \w+\] Paint/u);
+	});
+
+	it("takes its question along when it is taken back", async () => {
+		const { id } = await given(ask(COLOUR), "Asked.");
+		await w.heard(id, /Asked/u);
+		const [task] = await w.settled("tasks", (all) => all.length > 0);
+		await w.as(({ edit }, ctx) => edit.takeBack({ id: sure(task).id }, ctx));
+		assert.match((await closed(id))[0]?.closed?.because ?? "", /“Paint”\. It was taken back/u);
+		await isOutOfInbox(id);
+	});
+
+	it("takes it along when the agent is stopped as it goes on", async () => {
+		const { id } = await given(ask(COLOUR), sleeps(30), "Never.");
+		await open(id);
+		await w.as(({ edit }, ctx) => edit.stop({ ids: [id] }, ctx));
+		assert.match((await closed(id))[0]?.closed?.because ?? "", /“Paint”\. The agent was stopped/u);
+		await isOutOfInbox(id);
 	});
 });

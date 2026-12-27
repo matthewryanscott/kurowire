@@ -176,6 +176,13 @@ amber, and brings your answer to the agent.
 A question the agent can go on without is one line until you open it. A task stays open while its agent waits for your answer.
 To put something right after you sent it, write to the agent.
 
+If you write to the agent instead of answering, the question stays open until the agent has read that. It then takes the
+question back, or leaves it. **A question that ends without an answer** says why on the card, with what you had begun, until
+you press OK: its agent took it back, its task was stopped or taken back, or its agent was dismissed. It leaves Pi's Inbox
+too.
+
+On a collapsed card, and on one seen from afar, press what the agent asks: the form opens beside the card.
+
 **Kuro** is the face of every agent, and it shows how that one is doing:
 
 <img src="kuro.svg" width="100%" alt="Kuro's seven faces. Eyes open: ready. Looking down: at work. Looking aside: waiting for another agent. Eyes wide and amber: needs you. Smiling, in green: has an answer you haven't seen. Eyes closed: done, or stopped. Crosses in red: failed.">
@@ -419,7 +426,7 @@ An agent on a grid is told at each request who it is, where it works, whom it re
 left to its role and you, also by what you write for all of them in the settings. That comes in pieces, and only one that
 changed is sent again. What each sector last
 reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
-`message_agent`, `ask_person` for a decision that is yours, and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
+`message_agent`, `ask_person` for a decision that is yours (and `withdraw_question` in scripts), and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
 
 - **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things

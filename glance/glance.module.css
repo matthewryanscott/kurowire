@@ -210,6 +210,41 @@
 	line-height: 1.42;
 	overflow-wrap: anywhere;
 }
+button.job {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+	font: inherit;
+	text-align: start;
+}
+/* What the agent asks: in the colour of what waits for the person. */
+.asks {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+	margin-inline-end: 0.4em;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--warn);
+	font: inherit;
+	vertical-align: -0.18em;
+}
+button.asks {
+	margin-inline: 0.6em 0;
+	cursor: pointer;
+}
+.asks > svg {
+	inline-size: 1.2em;
+	block-size: 1.2em;
+}
+@media (hover: hover) {
+	:is(button.job, button.asks):hover {
+		text-decoration: underline;
+	}
+}
 .job[data-none] {
 	color: var(--quiet);
 	opacity: 0.75;

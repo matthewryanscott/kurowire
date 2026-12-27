@@ -12,10 +12,13 @@ export const Asking = kurowirePlugin.remote("asking", {
 	hostAddress: () => Server(),
 	/** Whether this person may answer. */
 	admission: obj({ may: bool() }),
-	state: { open: arr(Asked), drafts: arr(Draft), may: bool() },
+	/** `closed`: those that ended without an answer. */
+	state: { open: arr(Asked), closed: arr(Asked), drafts: arr(Draft), may: bool() },
 	methods: {
 		/** Sends an answer; `reply` `null`: skips what is open. */
 		answer: method(obj({ id: AskedId, reply: union([Reply, nul()]) })),
+		/** Puts away that one was closed: it was seen. */
+		see: method(obj({ id: AskedId })),
 		/** Keeps what one has filled in, for one's other windows and devices. */
 		keep: method(obj({ id: AskedId, reply: Reply })),
 	},

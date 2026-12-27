@@ -53,7 +53,7 @@ export function putCaret({ intent, live }: Pick<Scene, "intent" | "live">, id: s
 	look();
 }
 
-/** Puts the keys on the first question of agent `id` as soon as its card shows it. */
+/** Puts the keys on the first question of agent `id` as soon as its card is there, open or collapsed. */
 export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, id: string): void {
 	const mine = new Awaited();
 	awaited = mine;
@@ -63,6 +63,15 @@ export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, 
 			return;
 		}
 		const card = `[data-kurowire-card="${CSS.escape(id)}"]`;
+		// Collapsed, it has the form beside it, which takes the keys itself.
+		const answer = document.querySelector<HTMLElement>(
+			`${card}[data-collapsed]:not([data-far]) [data-kurowire-answer]`,
+		);
+		if (answer !== null) {
+			awaited = undefined;
+			answer.click();
+			return;
+		}
 		const first = document.querySelector<HTMLElement>(`${card} [data-question] :is(input, textarea)`);
 		if (first?.checkVisibility() === true) {
 			intent.current = { at: performance.now(), card: id, stays: true };

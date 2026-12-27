@@ -1,10 +1,10 @@
 // How an agent asks the person. What it gives is all they see, so what can't be answered as it stands is refused here.
 
-import { epochNow, obj, str } from "@earendil-works/pi-roam/v1";
+import { described, epochNow, obj, str } from "@earendil-works/pi-roam/v1";
 import { raiseAsAgents } from "@earendil-works/pi-roam/v1/worker";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
-import { gridTool, type Held } from "../tools/on-grid.ts";
+import { done, gridTool, type Held, NOTHING, scripted } from "../tools/on-grid.ts";
 import { checkMatter, Matter, QuestionsRequest } from "./kept.ts";
 
 export const askTool = (held: Held): HarnessTool =>
@@ -26,4 +26,22 @@ export const askTool = (held: Held): HarnessTool =>
 			await use.ask({ id: request, at, about, waits: meanwhile === undefined, questions: questions.length }, ctx);
 			return { asked: matter.about };
 		},
+	});
+
+/** In scripts: an agent is told of it while something it asked is open. */
+export const takeBackTool = (held: Held): HarnessTool =>
+	gridTool(held, {
+		...scripted("withdraw_question"),
+		description:
+			"Takes back something you asked the person that is open: they answered it in the conversation, or it no longer matters. " +
+			"They see that you did, and why.",
+		parameters: obj({
+			about: described(str({ min: 1, max: 200 }), "What it is about, as you named it."),
+			because: described(
+				str({ min: 1, max: 500 }),
+				"Why, to the person: how you read what they wrote, or what made it pointless.",
+			),
+		}),
+		answers: NOTHING,
+		run: (args, { use, ctx }) => done(use.unask(args, ctx)),
 	});
