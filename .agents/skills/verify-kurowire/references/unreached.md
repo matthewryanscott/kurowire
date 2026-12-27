@@ -35,9 +35,12 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
 - `server/roles.ts me.value.host, bringOldRoles, ctx).catch()`: roles of before 0.16 that can't be brought over; it is reported, and the next start tries again.
 - `questions/held.ts ep({ id, reply: now.reply }, ctx)).catch()`: what one filled in can't be kept; it is on the page still, and is kept with the next letter.
+- `runs/book.ts OptionalCallExpression`: what a run wrote can't be read just then; what was read last stays.
 
 ## Never run by how they are made
 
+- `runs/marks.ts tell`: stands there until Pi has the plugin's own parts on, before any agent runs a command.
+- `runs/line.tsx onDoubleClick`: the first press opens the window over the line, so the second isn't on it. On a page that is slow to open it, this keeps the card from opening large.
 - `store.ts migrate`: a stored grid is brought to the newest version in one step, which does the work of the versions between (proven by `verify upgrade`).
 - `store.ts board.cells.map()`: the same, inside the step to version 2.
 - `former.ts implement`: a grid of before 0.11 answers nobody. It is only there to be read.

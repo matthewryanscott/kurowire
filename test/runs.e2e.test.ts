@@ -1,7 +1,7 @@
 // What runs without its agent, wherever one looks: on its card open, collapsed and from afar, in a cell, in the list of
 // sectors, at the top right and in Pi's sidebar. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -14,7 +14,7 @@ import { call, type World } from "./kit.ts";
 const SHOTS = process.env.KUROWIRE_RUN_SHOTS;
 const line = (name: string) => `${card(name)} [data-kurowire-run]`;
 const PROOF = "nohup /bin/bash ./release-proof.sh all >proof.log 2>&1 &";
-const SCRIPT = `echo "17 of 29 done"\nsleep 300\n`;
+const SCRIPT = `echo "17 of 29 done"\nuntil [ -e go-on ]; do sleep 0.2; done\necho "18 of 29 done"\nsleep 300\n`;
 
 describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
@@ -32,8 +32,8 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		d = await desk({ dark: process.env.KUROWIRE_DARK === "1" });
 		({ h, w } = d);
 		if (process.env.KUROWIRE_NEON === "1") {
-			await h.js(`localStorage.setItem("pasevin.kurowire.neon", "on"), location.reload()`);
-			await h.there("html[data-kurowire-neon]");
+			await h.js(`localStorage.setItem("pasevin.kurowire.theme", "neon"), location.reload()`);
+			await h.there("html[data-kurowire-theme]");
 		}
 	});
 	after(async () => {
@@ -107,6 +107,30 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await shot("cell-and-sectors");
 	});
 
+	it("opens by a press on its card, folds, and is read again while one looks", async () => {
+		await h.click(line("Ann"));
+		const row = `${dialog("runs")} [data-kurowire-run-row="release-proof.sh all"]`;
+		await h.thereAre(1, `${dialog("runs")} [data-kurowire-run-row]`);
+		await h.says(`${row} [data-kurowire-run-output]`, "17 of 29 done");
+		await writeFile(join(w.folder, "go-on"), "");
+		await h.says(`${row} [data-kurowire-run-output]`, "18 of 29 done");
+		await h.click(`${row} button[aria-expanded="true"]`);
+		await h.gone(`${row} [data-kurowire-run-output]`);
+		// Asked whether to stop it, one may think again.
+		await h.click(text(`${row} button`, "Stop…"));
+		await h.click(text(`${row} button`, "Cancel"));
+		await h.gone(`${row} [data-kurowire-stop-run]`);
+		await h.key("Escape");
+		await h.gone(dialog("runs"));
+	});
+
+	it("stands beside its agent in the grid's folder in the sidebar", async () => {
+		await h.click('[data-kurowire-folder="Kurowire"]');
+		await h.there('[data-kurowire-folder-item] [data-kurowire-behind-mark="1"]');
+		await h.click('[data-kurowire-folder="Kurowire"]');
+		await h.gone("[data-kurowire-folder-item]");
+	});
+
 	it("opens whole by a press, isn't counted once one says so, and stops only after a question", async () => {
 		await h.click("[data-kurowire-behind]");
 		await h.says(dialog("runs"), "release-proof.sh");
@@ -142,20 +166,21 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 	});
 
 	it("says as an agent is removed what of it goes on, and ends that too if one wants", async () => {
-		const dee = await w.add("Dee", [call("bash", { command: "nohup sleep 302 >/dev/null 2>&1 &" }), "Running."], {
-			x: 0,
-			y: 700,
-		});
+		const left = ["302", "303"].map((time) => call("bash", { command: `nohup sleep ${time} >/dev/null 2>&1 &` }));
+		const dee = await w.add("Dee", [...left, "Running."], { x: 0, y: 700 });
 		await w.tell(dee, "Go");
-		await h.there(line("Dee"));
+		await h.says(line("Dee"), "+1");
 		await h.fit();
 		await h.menuOn(head("Dee"));
 		await h.choose("Remove");
-		await h.says(dialog("remove"), "sleep 302 runs in the background, and goes on.");
+		await h.says(dialog("remove"), "run in the background, and go on.");
 		await h.click(`${dialog("remove")} [data-kurowire-toggle="runs"]`);
-		await h.says(dialog("remove"), "ends too");
+		await h.says(dialog("remove"), "end too");
 		await h.agree("remove");
-		await w.settled("runs", (all) => all.some(({ session, state }) => session === dee && state === "stopped"));
+		await w.settled(
+			"runs",
+			(all) => all.filter(({ session, state }) => session === dee && state === "stopped").length === 2,
+		);
 		noErrors(h);
 	});
 });
