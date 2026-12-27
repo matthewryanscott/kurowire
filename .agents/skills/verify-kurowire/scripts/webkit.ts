@@ -189,6 +189,13 @@ await step("wears neon in one opened large, its letters softer", async () => {
 await press("Escape");
 await page.locator(LARGE).waitFor({ state: "detached" });
 await press("Shift+N");
+await step("opens the grid's settings by the gear", async () => {
+	await page.locator("[data-kurowire-settings]").click();
+	await page.locator('[data-kurowire-dialog="settings"]').waitFor();
+	await calm();
+});
+await press("Escape");
+await page.locator('[data-kurowire-dialog="settings"]').waitFor({ state: "detached" });
 await step("reads one of a cell beside the others", async () => {
 	await page
 		.locator(`${member("Bob")} button`)

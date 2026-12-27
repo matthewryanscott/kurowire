@@ -54,8 +54,8 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 
 ## Guardrails
 
-Agents can take work as far as a merged branch or a pull request. What they may do without you is set for each grid, in the
-dock's **…** menu under **Grid settings**:
+Agents can take work as far as a merged branch or a pull request. What they may do without you is set for each grid, in its
+**Grid settings**, the gear at the top right:
 
 | Guardrail | From the start |
 | --- | --- |
@@ -174,7 +174,7 @@ Pi's Archive nothing can be done with a session, so one that is there has it a f
 **Undo** brings back whoever can come. It names those who can't, because they are on another grid by now or in another
 project, and says why.
 
-**Delete a grid** with **⋯ → Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
+**Delete a grid** with **Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
 menu in Pi's sidebar, which asks in Pi's own words. Its agents' sessions, its notes and its sectors' folders and branches stay.
 There is no undo.
 
@@ -235,7 +235,7 @@ tools, all at the same time. The tag beside its name says which agents are told 
 - **Who may choose:** making a note global is for a person who may put things in Pi's Global place. An operator can choose
   between Grid and Linked.
 - **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
-  so it is yours to change. **⋯ → Grid settings → Agents may edit global notes** lets the agents of that one grid do it
+  so it is yours to change. **Grid settings → Agents may edit global notes** lets the agents of that one grid do it
   too. Everybody else's edits are refused, those of sessions on no grid as well.
 - An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
@@ -299,7 +299,7 @@ whom, a sector on which files they work.
 - Closing a sector deletes its folder and branch and archives its agents, who work outside it once you restore them. Work that
   wasn't merged is kept in git under `refs/kurowire/closed/…`; `git branch rescued <that ref>` brings it back.
 - You and operators can give a sector another name. Its branch and folder keep theirs, and Core stays Core.
-- Operators may open and close sectors. Merging is yours, unless you allow it in **⋯ → Grid settings**.
+- Operators may open and close sectors. Merging is yours, unless you allow it in **Grid settings**.
 
 ## Limits
 

@@ -1,8 +1,8 @@
-// Top right: who needs the person, everything stopped or held, the activity.
+// Top right: who needs the person, everything stopped or held, the grid's settings, the activity.
 
 import { Button, IconButton, Popover } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { DockToRightIcon, SearchIcon, StopCircleIcon } from "@earendil-works/pi-roam/v1/web";
+import { DockToRightIcon, SearchIcon, SettingsIcon, StopCircleIcon } from "@earendil-works/pi-roam/v1/web";
 import { StopEnds } from "../dialogs/ends.tsx";
 import shared from "../kurowire.module.css";
 import { type Doing, doing, useKurowire } from "../kurowire.ts";
@@ -50,6 +50,18 @@ export function TopControls({
 					<SearchIcon />
 				</IconButton>
 			</Hint>
+			{mayEdit ? (
+				<Hint label="Grid settings…">
+					<IconButton
+						aria-label="Grid settings"
+						data-kurowire-settings=""
+						density="default"
+						onClick={() => acts.open({ kind: "settings" })}
+					>
+						<SettingsIcon />
+					</IconButton>
+				</Hint>
+			) : null}
 			<Hint label="Activity" of="activity">
 				<IconButton
 					aria-label="Activity"

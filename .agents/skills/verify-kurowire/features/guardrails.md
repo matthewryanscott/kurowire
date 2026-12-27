@@ -15,7 +15,7 @@ What operators may do by themselves is set by the person, and everything can be 
 
 ## How to get to it (user POV)
 
-- Dock ⋯ "Grid settings", "Guardrails" on the start page. Who may only look has neither.
+- The gear at the top right, dock ⋯ "Grid settings", "Guardrails" on the start page. Who may only look has none of them.
 - `freeze` in ⌘K, Grid settings; "Frozen · Unfreeze" at the top.
 - "2 running" at the top right while somebody works: a card with Freeze and the kill switch, which says by name what ends.
 - `freeze` has no key.
