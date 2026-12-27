@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, globSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { COPY, environment, fail, git, installed, NODE, PI, PROOFS, REPO, SKILL, version } from "./bench.ts";
+import { COPY, environment, fail, git, installed, isInUse, NODE, PI, PROOFS, REPO, SKILL, version } from "./bench.ts";
 import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
 import { launch, tell } from "./live.ts";
@@ -12,7 +12,8 @@ import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
 const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit
-       storm [rounds] [seed] | upgrade [commit…] | launch | do <step> [words…] | stop | clean`;
+       storm [rounds] [seed] | upgrade [commit…] | launch [phone] [dark] [viewer]
+       do <step> [words…] | stop | clean`;
 
 /** Ends with what came of it: a pass is 0. */
 const ends = (good: boolean): never => process.exit(good ? 0 : 1);
@@ -85,14 +86,20 @@ function list(): void {
 	}
 }
 
-/** Removes what stopped runs left in the temporary folder, and only that: proofs stay. */
+/** What runs leave in the temporary folder when they are killed: their copy, and what each test made (`test/kit.ts`). */
+const LEFT = `{${COPY},kurowire-{world,plugin,model,machine}-}*`;
+
+/** Removes what stopped runs left in the temporary folder, and only that: proofs stay, and so does what may be in use. */
 function clean(): void {
-	const copies = globSync(`${COPY}*`, { cwd: tmpdir() });
-	for (const copy of copies) {
-		rmSync(join(tmpdir(), copy), { recursive: true, force: true });
+	const left = globSync(LEFT, { cwd: tmpdir() }).map((name) => join(tmpdir(), name));
+	const over = left.filter((folder) => !isInUse(folder));
+	for (const folder of over) {
+		rmSync(folder, { recursive: true, force: true });
 	}
 	const kept = existsSync(PROOFS) ? readdirSync(PROOFS).length : 0;
-	console.log(`${copies.length} copies removed. Proofs, kept: ${PROOFS} (${kept})`);
+	console.log(
+		`${over.length} folders removed, ${left.length - over.length} left alone: they may be in use. Proofs, kept: ${PROOFS} (${kept})`,
+	);
 }
 
 /** What a verb does with the words after it, on the Pi Roam `pi`: the repository's own where that is `undefined`. */

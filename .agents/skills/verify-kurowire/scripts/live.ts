@@ -5,22 +5,17 @@ import { connect } from "node:net";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { setTimeout as pause } from "node:timers/promises";
-import { environment, fail, NODE, PROOFS, REPO, SKILL } from "./bench.ts";
+import { environment, fail, goesOn, NODE, PROOFS, REPO, SKILL } from "./bench.ts";
 
 const LIVE = join(PROOFS, "live");
 
 /** Whether one is open: its process is there, not only what it wrote down. */
 export function isLive(): boolean {
-	try {
-		process.kill(Number(readFileSync(join(LIVE, "pid"), "utf8")), 0);
-		return true;
-	} catch {
-		return false;
-	}
+	return goesOn(join(LIVE, "pid"));
 }
 
-/** Starts one, and comes back once an empty grid is on its page. */
-export async function launch(): Promise<void> {
+/** Starts one, and comes back once an empty grid is on its page; `how`: what is said to `drive.ts`, as `phone`. */
+export async function launch(how: readonly string[]): Promise<void> {
 	if (isLive()) {
 		fail("One is open already: verify stop first");
 	}
@@ -31,7 +26,7 @@ export async function launch(): Promise<void> {
 	const log = join(LIVE, "log.txt");
 	writeFileSync(log, "");
 	const out = openSync(log, "a");
-	const child = spawn(process.execPath, [...NODE, join(SKILL, "scripts/drive.ts"), LIVE], {
+	const child = spawn(process.execPath, [...NODE, join(SKILL, "scripts/drive.ts"), LIVE, ...how], {
 		cwd: REPO,
 		detached: true,
 		stdio: ["ignore", out, out],

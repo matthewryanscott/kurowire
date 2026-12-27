@@ -13,10 +13,11 @@ import { useStill } from "../kurowire.ts";
 import type { Cell, Pin } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import { lasted, SECOND } from "../time.ts";
-import styles from "./cells.module.css";
+import { counted } from "../words.ts";
+import styles from "./foot.module.css";
 
-/** The most notes there is room for. */
-const NOTES = 2;
+/** The most notes there is room for: beside what can be given to the cell, and without that. */
+const NOTES = { beside: 1, alone: 2 };
 
 export function Foot({
 	cell,
@@ -33,6 +34,7 @@ export function Foot({
 }) {
 	const { acts, mayEdit } = useStill();
 	const { cost, began, ended } = useSpent(ids, running);
+	const shown = mayEdit ? NOTES.beside : NOTES.alone;
 	return (
 		<footer className={styles.foot} data-kurowire-cell-foot="" onPointerDown={onGrab}>
 			<span className={styles.spent}>
@@ -42,7 +44,7 @@ export function Foot({
 					{began > 0 && ended > 0 ? lasted(Math.max(SECOND, ended - began)) : null}
 				</span>
 			</span>
-			{notes.slice(0, NOTES).map((pin) => (
+			{notes.slice(0, shown).map((pin) => (
 				<button
 					className={styles.note}
 					data-kurowire-cell-note={pin.name}
@@ -56,9 +58,44 @@ export function Foot({
 					<span>{pin.name}</span>
 				</button>
 			))}
-			{notes.length > NOTES ? <span className={styles.more}>+{notes.length - NOTES}</span> : null}
+			{notes.length > shown ? <MoreNotes cell={cell} notes={notes.slice(shown)} /> : null}
 			{mayEdit ? <Tools cell={cell} ids={ids} notes={notes} /> : null}
 		</footer>
+	);
+}
+
+/** Those of its notes there is no room for: a press goes to one. */
+function MoreNotes({ cell, notes }: { readonly cell: Cell; readonly notes: readonly Pin[] }) {
+	const { acts } = useStill();
+	const words = `${counted(notes.length, "more note")} of ${cell.name}`;
+	return (
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					<button
+						aria-label={words}
+						className={styles.more}
+						data-kurowire-cell-more=""
+						onPointerDown={(event) => event.stopPropagation()}
+						title={words}
+						type="button"
+					>
+						+{notes.length}
+					</button>
+				}
+			/>
+			<Menu.Portal>
+				<Menu.Positioner>
+					<Menu.Popup className={shared.menu} data-kurowire-look="">
+						{notes.map(({ id, name, sector }) => (
+							<Menu.Item icon={<DescriptionIcon />} key={id} onClick={() => acts.show(sector, id)}>
+								{name}
+							</Menu.Item>
+						))}
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
 	);
 }
 

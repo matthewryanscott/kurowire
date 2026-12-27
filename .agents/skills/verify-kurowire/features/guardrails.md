@@ -15,9 +15,10 @@ What operators may do by themselves is set by the person, and everything can be 
 
 ## How to get to it (user POV)
 
-- Dock ⋯ "Grid settings", "Guardrails" on the start page.
+- Dock ⋯ "Grid settings", "Guardrails" on the start page. Who may only look has neither.
 - `freeze` in ⌘K, Grid settings; "Frozen · Unfreeze" at the top.
-- The stop button at the top while somebody works.
+- "2 running" at the top right while somebody works: a card with Freeze and the kill switch, which says by name what ends.
+- `freeze` has no key.
 
 ## Driving it with verify
 
@@ -26,7 +27,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Set.** Run `verify prove "offers protocols, daemons and settings"`. Run `verify prove "keeps the limits one types in"`. They are stored, for every person.
-- **Freeze and stop.** Run `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"`. Run `verify prove "freezes from its settings, and says so on the grid until it is taken back"`. Run `verify prove "is held while the grid is frozen"`. Run `verify prove "has its answer held when the grid is frozen meanwhile, and told once it goes on"`. Run `verify prove "nothing goes out while it is frozen, not a daemon either"`. No session runs; a held task goes on after.
+- **Freeze and stop.** Run `verify prove "freezes the grid and unfreezes it, and the kill switch stops who works"`. Run `verify prove "freezes from its settings, and says so on the grid until it is taken back"`. Run `verify prove "is held while the grid is frozen"`. Run `verify prove "has its answer held when the grid is frozen meanwhile, and told once it goes on"`. Run `verify prove "nothing goes out while it is frozen, not a daemon either"`. What runs goes on to its end, nothing new is given, not by a daemon either; what was held goes out once it is unfrozen. After the kill switch nobody runs.
 - **Nothing leaves without a question.** Run `verify prove "asks of an agent at rest, by its menu, by the keys and as it is done again"`. Run `verify prove "asks of a note, in few words, by its menu, by the key and as it is done again"`. Run `verify prove "asks of a cell, whether its agents go or stay, by its menu, by the keys, and as it is made and unmade"`. Run `verify prove "lets nothing through that is held or pressed twice, nor Enter after it"`. Run `verify prove "says first that many go at once, or all of a sector, and Undo brings back who led whom"`. Nothing on the grid changes before the yes; Undo brings back roles, uplinks, operators and leads, not daemons.
 - **Asks first.** Run `verify prove "says what ends with who is at work, by the menu and by the key"`. Run `verify prove "says which tasks and daemons end with one that is taken off and kept"`. Run `verify prove "stops only once one says so, and says who goes on by what it still waits for"`. Run `verify prove "says so when who was to be stopped is through meanwhile"`. Run `verify prove "says of a cut uplink, which goes at once, and a dissolved cell that they are undone by a press"`. Escape and Enter leave the grid as it was; the button does it. Every action there is, and why it asks or doesn't, is in [actions](../references/actions.md); run `verify prove "name every test, command, tool and change there is"`, which fails with a change that isn't on it.
 - **Undone by its own message.** Run `verify prove "takes back what a message says by its own Undo, which goes once it can't by itself"`. Run `verify prove "keeps an Undo over what is done to others, moved and grouped"`. Run `verify prove "is taken back by itself, whatever was done to others since, and done again"`. Run `verify prove "isn't, once something was done to what it is on or needs, until that is taken back"`. Run `verify prove "that is refused as it is undone or done again stays where it was"`. The agent the message names is back, and nobody else.

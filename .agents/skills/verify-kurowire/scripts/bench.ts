@@ -1,6 +1,17 @@
 // What the runs share: where proofs go, a browser, and a copy of the repository to run its suites in.
 import { execFileSync } from "node:child_process";
-import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import {
+	cpSync,
+	existsSync,
+	globSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +29,25 @@ const PI_ROAM = "@earendil-works/pi-roam";
 export const PI = join("node_modules", PI_ROAM);
 /** What Node gets before the script it runs. */
 export const NODE = ["--disable-warning=ExperimentalWarning", "--import", `${PI_ROAM}/v1/testing/register`] as const;
+
+/** In a copy: the process of the run it is for. */
+const OWNER = ".run";
+/** Whether the process written down in `file` goes on. */
+export function goesOn(file: string): boolean {
+	try {
+		process.kill(Number(readFileSync(file, "utf8")), 0);
+		return true;
+	} catch {
+		return false;
+	}
+}
+/** No run takes as long: what is older belongs to none. */
+const OLD = 6 * 60 * 60_000;
+/** Whether folder `left`, a copy or what a test made, may be of a run that goes on. One that doesn't say whose it is may. */
+export function isInUse(left: string): boolean {
+	const owner = join(left, OWNER);
+	return existsSync(owner) ? goesOn(owner) : Date.now() - statSync(left).mtimeMs < OLD;
+}
 
 /** Says what is wrong, and ends with it. */
 export function fail(words: string): never {
@@ -74,6 +104,7 @@ const LEFT_OUT = /\/(?:node_modules|\.git|site)$/u;
 /** A copy of the repository to run its suites in. */
 export function bench({ pi, counts }: Setup = {}): Bench {
 	const folder = mkdtempSync(join(tmpdir(), COPY));
+	writeFileSync(join(folder, OWNER), String(process.pid));
 	cpSync(REPO, folder, { recursive: true, filter: (path) => !LEFT_OUT.test(path) });
 	const packages = join(folder, "node_modules");
 	if (pi === undefined) {

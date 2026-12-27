@@ -13,11 +13,11 @@ An uplink lets two agents give each other work: tasks go over it and answers com
 
 ## How to get to it (user POV)
 
-- Drag from a dot on a card's edge to another card; `link` (`L`), the dock's chain.
+- Drag from a dot on a card's edge to another card, a cell or a note; over the bare grid it offers a new agent, linked. `link` (`L`), the dock's chain.
 - Below a card: a name goes there, "+3" shows the rest.
 - Press an uplink for its card, right click it for its menu.
-- `activity` (`I`) and the panel at the right.
-- Agents: `assign_task`, `message_agent`, `report_status`, `take_back`.
+- `activity` (`I`) and the panel at the right: "Tasks", with "Take back…", and "Everything".
+- Agents: `add_uplink`, `cut_uplink`, `assign_task`, `message_agent`, `report_status`, `take_back`.
 
 ## Driving it with verify
 
@@ -49,7 +49,7 @@ Preconditions:
 
 ## Gotchas
 
-- An uplink is hit within 8 pixels of its line: take a point of the path (`getPointAtLength`), not the middle of its box.
+- An uplink is hit within 11 pixels of its line at 100%, less from afar: take a point of the path (`getPointAtLength`), not the middle of its box.
 - A taker at work reads that a task was taken back at its next step: a `sleep` in its script ends first.
 - Which words answer a task is what Pi keeps with the task's input, not what stands next in the conversation. A person's stop ends what runs and what the agent wasn't given yet; a task that waits for a helper goes on, unless its answer is there already.
 - An agent is given one task at a time, and an answer it waits for in a run of its own (`ops/turns.ts`): what it reads in one run it answers in one. Messages, a person's words and a subagent's report join the run that goes on.

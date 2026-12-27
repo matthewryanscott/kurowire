@@ -9,7 +9,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 - `tool-grid` `roster`, `check`, `add_uplink`, `cut_uplink`, `add_note`, `change_note`, `show_note`, `take_off_note`, `take_back`.
 - `tool-sector` `open_sector`, `change_sector`, `inspect`, `commit`, `merge_sector`, `close_sector`.
 - `tool-whole` `overview` and `tasks`: all of the grid, not only what is one's own.
-- `tool-under-way` `stop`, whose run an operator may end, and which tasks it takes back.
+- `tool-under-way` `stop`, whose run an operator may end, and what becomes of their tasks.
 - `tool-again` `protocols`, `run_protocol`, `save_protocol`, `start_daemon`, `change_daemon`, `end_daemon`.
 - `tool-surface` `layout`, `place`, `line_up`, `tidy`, `views`, `show`: [Operators arrange the grid](arranging.md).
 - `tool-outside` `make`, `begin`, `rename`.
@@ -18,6 +18,7 @@ Agents work the grid by tools: every agent reaches its own, operators build and 
 
 - Ask an operator on the grid, in its card.
 - Ask any agent of the project to start a grid.
+- Whether they may add agents and merge: Grid settings, [Guardrails](guardrails.md).
 
 ## Driving it with verify
 
@@ -26,7 +27,7 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 - Scripted models call the tools as real ones would; what a real model makes of their descriptions isn't proven here.
 
-- **Who is there.** Run `verify prove "say who is there: roster, check"`. Names, what each does, what it said last.
+- **Who is there.** Run `verify prove "say who is there: roster, check"`. `roster` has names, roles and places; `check` what one does and said last.
 - **All of it.** Run `verify prove "sees the tasks of others: open, waiting and ended, one of them whole, while it is frozen too"`. Run `verify prove "sees every uplink, cell, note and daemon, and names no note it may not open"`. Names for each, and a note it may not open isn't there.
 - **Spawn.** Run `verify prove "spawns with a task whose answer comes back, linked to it"`. Run `verify prove "chooses the model and the effort of who it spawns, and changes them"`. The card runs on that model.
 - **Who sees a note.** Run `verify prove "say who sees a note: add_note, change_note; what is global is the person's"`. Run `verify prove "gives a note another name, takes it off, and shows it again"`. Run `verify prove "shows nothing that isn't in the project, is no note, or that it or its person can't open, and names none anew"`. The scope on the grid, the document's own name, and the refusals' words.
@@ -57,4 +58,6 @@ Preconditions:
 ## Gotchas
 
 - Use one script for each agent: changing a model's script in the middle of a test can skip an answer.
+- `assign_task`, `message_agent`, `report_status`, `spawn_agent` and `open_sector` are called by themselves, `make`, `begin`, `rename` and all others only in a script (Pi's Code Mode). Called by itself, one of those fails without a word of the grid's. `verify do agent` knows which is which.
+- Whether a real model finds them is tried by hand: [A small crew on a real model](../references/real-crew.md).
 - A refusal comes back as `{ refused }`, not as an error.

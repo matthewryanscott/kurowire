@@ -35,5 +35,6 @@ Preconditions:
 
 ## Gotchas
 
+- Who may only look reads that there is nothing yet, and has no field.
 - The start page is one per sector: an empty sector shows it too, with other words.
 - The view follows a growing crew only until the person moves it.

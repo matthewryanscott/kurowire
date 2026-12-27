@@ -182,7 +182,7 @@ There is no undo.
 
 A cell is one card for a group of agents: a row for each, with its face, whose model it is, what it was asked for, how it
 does and for how long. The line through the rows sparks when two of them talk. At the foot: what all of it cost, how long the
-work took, and the notes it reads.
+work took, a note it reads, with the others behind "+2", and three buttons: a new agent, its notes, and a task for it.
 
 - **Make one:** right-click the grid, **New cell…**. Say what it is for, who leads it, which roles to spawn in it and which
   notes it reads, or leave any of that out. Or select agents and press ⌘G; an operator among them leads it.
