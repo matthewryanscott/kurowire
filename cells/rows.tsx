@@ -143,9 +143,11 @@ const Row = memo(function RowView({
 						{job || "No task yet"}
 					</span>
 				</span>
-				{does.tone === "working" ? <StepTime id={id} /> : null}
-				<RunMark id={id} />
-				<JobTime id={id} tone={does.tone} />
+				<span className={styles.times}>
+					{does.tone === "working" ? <StepTime id={id} /> : null}
+					<RunMark id={id} />
+					<JobTime id={id} tone={does.tone} />
+				</span>
 				<StatusPill brief={true} does={does} id={id} now={glimpse.now} />
 			</button>
 			{mayEdit ? (

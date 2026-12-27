@@ -74,9 +74,18 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await h.there(collapsed("Ann"));
 		await h.says(line("Ann"), "release-proof.sh all");
 		await shot("collapsed");
+		await h.fit();
+		await h.click(`${card("Ann")} [data-kurowire-collapse]`);
+		await h.gone(collapsed("Ann"));
 		await h.page.open(addressOf(w));
 		await h.says(line("Ann"), "release-proof.sh all");
-		await h.click(`${card("Ann")} [data-kurowire-collapse]`);
+		for (let step = 0; step < 5; step++) {
+			await h.gridKey("-");
+		}
+		await h.there(`${card("Ann")}[data-far]`);
+		await h.says(line("Ann"), "release-proof.sh all");
+		await shot("far");
+		await h.fit();
 	});
 
 	it("is there in a cell's row", async () => {
@@ -94,7 +103,7 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await h.there(`${member("Bob")} [data-kurowire-run]`);
 		await h.says("[data-kurowire-behind]", "2 in the background");
 		await h.says(sectorRow("Core"), "2 run in the background");
-		await h.gridKey("shift+!");
+		await h.fit();
 		await shot("cell-and-sectors");
 	});
 
@@ -123,7 +132,7 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		});
 		await w.tell(dee, "Go");
 		await h.there(line("Dee"));
-		await h.gridKey("shift+!");
+		await h.fit();
 		await h.menuOn(head("Dee"));
 		await h.choose("Remove");
 		await h.says(dialog("remove"), "sleep 302 runs in the background, and goes on.");
