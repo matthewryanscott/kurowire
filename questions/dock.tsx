@@ -20,7 +20,7 @@ import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted } from "../words.ts";
 import { MatterForm } from "./form.tsx";
-import { useAsked, useSeen } from "./held.ts";
+import { useAsked, useBegun, useSeen } from "./held.ts";
 import { type Asked, draftText, type Matter, type QuestionsRequest, type Reply } from "./kept.ts";
 import { type End, followEnd, isAtBottom, showForm, stickFoot, useEnd, wasAtEnd } from "./place.ts";
 import styles from "./questions.module.css";
@@ -112,6 +112,7 @@ function Asks({
 						sent.current = end?.scroller;
 					}}
 					others={others}
+					session={id}
 				/>
 			</section>
 		</TranscriptColumn>
@@ -148,28 +149,34 @@ const endedOf = ({ closed }: ReturnType<typeof useAsked>) => closed.filter((one)
 /** All an agent asks, and what it asked and is over. `takesKeys`: the first question has the keys as it comes. */
 export function Matters({
 	asked: held,
+	session,
 	others,
 	onSent,
 	takesKeys = false,
 }: {
 	readonly asked: ReturnType<typeof useAsked>;
+	readonly session: SessionId;
 	readonly others: readonly string[];
 	readonly onSent?: () => void;
 	readonly takesKeys?: boolean;
 }) {
-	const { open, drafts, may } = held;
+	const begun = useBegun(session);
 	const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
 	const turn = (which: string) =>
 		setTurned((was) =>
 			was.has(which) ? new Set([...was].filter((one) => one !== which)) : new Set([...was, which]),
 		);
+	if (begun === undefined) {
+		return null;
+	}
+	const { drafts, may } = begun;
 	const keptOf = ({ id }: Asked) => drafts.find((draft) => draft.id === id)?.reply;
 	return (
 		<>
 			{endedOf(held).map((asked) => (
 				<Ended asked={asked} key={asked.id} kept={keptOf(asked)} may={may} />
 			))}
-			{open.map((asked, n) => {
+			{held.open.map((asked, n) => {
 				// One it can go on without stands there in a line, until it is opened.
 				const isOpen = (asked.waits || takesKeys) !== turned.has(asked.id);
 				return (
@@ -348,10 +355,11 @@ function OneForm({
 	readonly matter: Matter;
 	readonly session: SessionId;
 }) {
-	const { open, closed, drafts, may } = useAsked(session);
+	const { open, closed } = useAsked(session);
+	const begun = useBegun(session);
 	const asked = open.find((one) => one.id === id);
 	const because = closed.find((one) => one.id === id)?.closed?.because;
-	if (asked === undefined) {
+	if (asked === undefined || begun === undefined) {
 		return because === undefined ? null : <p>{because}</p>;
 	}
 	return (
@@ -359,8 +367,8 @@ function OneForm({
 			asked={asked}
 			isNamed={true}
 			matter={matter}
-			kept={drafts.find((draft) => draft.id === id)?.reply}
-			may={may}
+			kept={begun.drafts.find((draft) => draft.id === id)?.reply}
+			may={begun.may}
 			onSent={undefined}
 			others={NOBODY}
 			takesKeys={false}

@@ -25,7 +25,9 @@ export function useAsking(id: SessionId): { readonly words: string; readonly wai
 
 const NOBODY: readonly string[] = [];
 
-const Held = ({ id }: { readonly id: SessionId }) => <Matters asked={useAsked(id)} others={NOBODY} takesKeys={true} />;
+const Held = ({ id }: { readonly id: SessionId }) => (
+	<Matters asked={useAsked(id)} session={id} others={NOBODY} takesKeys={true} />
+);
 
 /** Under the form is the card, which is dragged and opened by its presses. */
 const keep = (event: SyntheticEvent) => event.stopPropagation();

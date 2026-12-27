@@ -696,7 +696,7 @@ describe("the guardrails hold", () => {
 		const has = `return Object.keys(tools).filter((name) => name.startsWith("pasevin__kurowire__grid__")).sort();`;
 		assert.deepEqual(
 			(await runs<string[]>(plain, has)).map((name) => name.split("__").at(-1)),
-			["begin", "make", "rename"],
+			["begin", "make", "rename", "withdraw_question"],
 		);
 		// Nor past its tools.
 		await asAgent(plain, async (use, ctx) => {

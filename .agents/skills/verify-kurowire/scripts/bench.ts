@@ -115,6 +115,8 @@ export function bench({ pi, counts }: Setup = {}): Bench {
 	if (counts !== undefined) {
 		count(folder, counts);
 	}
+	// The website isn't the plugin's, but one test is of what counts its visits.
+	cpSync(join(REPO, "site/collect.ts"), join(folder, "site/collect.ts"));
 	return { folder, close: () => rmSync(folder, { recursive: true, force: true }) };
 }
 
