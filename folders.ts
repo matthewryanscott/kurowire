@@ -28,6 +28,8 @@ export interface Facts {
 	readonly listed: ReadonlySet<string>;
 	/** What most needs a look among its agents. */
 	readonly status: Look;
+	/** Who of them has something running in the background, and rests or not. */
+	readonly behind: number;
 }
 
 /** What the sidebar asks a grid for: a card or a cell shown, a sector, or a new agent or note there. */

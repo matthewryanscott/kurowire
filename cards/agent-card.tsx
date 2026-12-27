@@ -16,6 +16,8 @@ import { Step } from "../glance/step.tsx";
 import { useDoing, useFar, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
+import { RunLine } from "../runs/line.tsx";
+import runs from "../runs/runs.module.css";
 import type { Agent } from "../shapes.ts";
 import { useBox } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
@@ -69,9 +71,15 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 				<div className={glances.small}>
 					{job}
 					<Step id={id} tone={tone} />
+					<RunLine id={id} />
 					<Foot id={id} tone={tone} />
 				</div>
 			) : null}
+			{collapsed ? null : (
+				<div className={runs.bar}>
+					<RunLine id={id} />
+				</div>
+			)}
 			{collapsed || shows === "none" ? null : <Conversation id={id} />}
 		</Shell>
 	);

@@ -15,6 +15,7 @@ import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { useFresh } from "../parts/fresh.ts";
 import { twiceIn } from "../press.ts";
+import { RunMark } from "../runs/line.tsx";
 import type { Agent, Cell } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cells.module.css";
@@ -143,6 +144,7 @@ const Row = memo(function RowView({
 					</span>
 				</span>
 				{does.tone === "working" ? <StepTime id={id} /> : null}
+				<RunMark id={id} />
 				<JobTime id={id} tone={does.tone} />
 				<StatusPill brief={true} does={does} id={id} now={glimpse.now} />
 			</button>

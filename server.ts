@@ -17,6 +17,7 @@ import { serveAsking } from "./questions/asking.ts";
 import { QuestionsRequest } from "./questions/kept.ts";
 import { serveAsked } from "./questions/store.ts";
 import { serveRoleStore } from "./role-store.ts";
+import { serveRuns } from "./runs/watching.ts";
 import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
@@ -37,6 +38,7 @@ export default defineFacet((host, self) => {
 	serveGuests(host);
 	serveOwnWords(host);
 	serveEngine(host);
+	serveRuns(host);
 	serveFormer(host);
 	serveLock(host);
 	serveSettling(host);

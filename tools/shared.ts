@@ -4,9 +4,10 @@ import { arr, bool, described, num, obj, opt, str } from "@earendil-works/pi-roa
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import { askTool, takeBackTool } from "../questions/tool.ts";
+import { RunNote } from "../runs/shape.ts";
 import { Name, ReportState, Words } from "../shapes.ts";
 import { Target, targetNamed } from "./names.ts";
-import { done, gridTool, type Held, NOTHING } from "./on-grid.ts";
+import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
 /** What an agent does with those it reaches, and for the person who looks at its sector. */
 export const sharedTools = (held: Held): HarnessTool[] => [
@@ -67,5 +68,15 @@ export const sharedTools = (held: Held): HarnessTool[] => [
 		}),
 		answers: NOTHING,
 		run: (args, { use, ctx }) => done(use.report(args, ctx)),
+	}),
+	gridTool(held, {
+		...scripted("background"),
+		description:
+			"Something you left running (nohup, &) shows on the grid by itself; this says more of it. `name`: what the person " +
+			"reads there; `progress`: 0 to 1; `wake: true`: you are told when it ends; `state`: how it ended, which nobody else " +
+			"can tell. `run`: which one, by its name or a part of its command; left out, the one begun last.",
+		parameters: RunNote,
+		answers: obj({ run: str() }),
+		run: (args, { use, ctx }) => use.noteRun(args, ctx),
 	}),
 ];

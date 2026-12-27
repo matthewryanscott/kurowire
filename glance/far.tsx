@@ -4,6 +4,7 @@
 
 import { memo } from "react";
 import type { Doing } from "../kurowire.ts";
+import { RunLine } from "../runs/line.tsx";
 import type { Agent } from "../shapes.ts";
 import { Face } from "./face.tsx";
 import { Foot } from "./foot.tsx";
@@ -18,6 +19,7 @@ export const Far = memo(function FarView({ agent, does }: { readonly agent: Agen
 			<Face agent={agent} does={does} />
 			<Job agent={agent} working={does.tone === "working"} />
 			<Step id={agent.id} tone={does.tone} />
+			<RunLine id={agent.id} />
 			<Foot id={agent.id} tone={does.tone} />
 		</div>
 	);

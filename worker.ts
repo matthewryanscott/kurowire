@@ -10,6 +10,7 @@ import { GridKind } from "./contract.ts";
 import { goingOn } from "./going-on.ts";
 import { NOTE_LOCK } from "./lock.ts";
 import { serveQueue } from "./queue.ts";
+import { markRuns } from "./runs/marks.ts";
 import type { Desk } from "./shapes.ts";
 import { sure } from "./sure.ts";
 import { deskAt, gridAt, type Held } from "./tools/on-grid.ts";
@@ -31,7 +32,14 @@ function toolsFor(desk: Desk | null): string {
 
 export default defineFacet((host, self) => {
 	let on: Held | undefined;
-	const hooks = [goingOn(host, () => on)];
+	const marks = markRuns(host, {
+		session: () => (on === undefined ? undefined : deskAt(on)?.me.id),
+		// A look now and then finds it too.
+		onLeft: async (ctx) => {
+			await (on === undefined ? undefined : gridAt(on)?.lookAtRuns({}, ctx));
+		},
+	});
+	const hooks = [goingOn(host, () => on), marks];
 	serveQueue(host);
 	tellWoke(host);
 	thingTools(self, GridKind, {

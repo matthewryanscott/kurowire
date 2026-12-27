@@ -9,6 +9,7 @@ import { recall, settleEach } from "../ops/settling.ts";
 import { OwnWordsStore } from "../own-words.ts";
 import { askCalls } from "../questions/calls.ts";
 import type { PluginHost } from "../root.ts";
+import { RunStore } from "../runs/store.ts";
 import { KurowireStore } from "../store.ts";
 import { agentCalls } from "./agents.ts";
 import { arrangingCalls } from "./arranging.ts";
@@ -16,6 +17,7 @@ import { callsOf } from "./calls.ts";
 import { cellCalls } from "./cells.ts";
 import { protocolCalls } from "./protocols.ts";
 import { roleCalls } from "./roles.ts";
+import { runCalls } from "./runs.ts";
 import { sectorCalls } from "./sectors.ts";
 import { gridState } from "./state.ts";
 import { taskCalls } from "./tasks.ts";
@@ -37,6 +39,7 @@ export function serveGrid(host: PluginHost): void {
 			await store.drop({ grid: thing }, ctx);
 			await (await ctx.get(DeletedNotes, {})).drop({ grid: thing }, ctx);
 			await dropCards(thing, ctx);
+			await (await ctx.get(RunStore, {})).drop({ grid: thing }, ctx);
 			await (await ctx.get(OwnWordsStore, {})).write({ grid: thing, text: "" }, ctx);
 			await settleEach(
 				agents.map(({ id }) => id),
@@ -56,6 +59,7 @@ export function serveGrid(host: PluginHost): void {
 				...arrangingCalls(calls),
 				...wholeCalls(calls),
 				...roleCalls(calls),
+				...runCalls(calls),
 			};
 		},
 	});

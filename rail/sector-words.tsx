@@ -1,11 +1,15 @@
 // What the list says of a sector: who in it asks for a look, what goes on there, who is on it and how its branch does.
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Since } from "../clock.tsx";
 import glances from "../glance/glance.module.css";
 import shared from "../kurowire.module.css";
 import { doing, taskOf, useKurowire } from "../kurowire.ts";
 import { StatusDot } from "../parts/status-dot.tsx";
+import { isRunning, nameIn, sectorOfRun } from "../runs/book.ts";
+import { RunSign } from "../runs/line.tsx";
 import type { GitState, Report, Sector } from "../shapes.ts";
+import { listenTo } from "../stores/signal.ts";
 import { counted, percent } from "../words.ts";
 import styles from "./rail.module.css";
 import { type Doer, type Story, storyOf } from "./story.ts";
@@ -16,10 +20,11 @@ function useStory({ id: sector, report }: Sector): {
 	readonly story: Story;
 	readonly known: boolean;
 } {
-	const { data, statuses } = useKurowire();
+	const { data, statuses, book } = useKurowire();
+	const subscribe = useMemo(() => listenTo([statuses, book]), [statuses, book]);
 	// As one text, which is the same while nothing of it changed.
 	const said = useSyncExternalStore(
-		statuses.subscribe,
+		subscribe,
 		useCallback(() => {
 			const doers = data.agents
 				.filter((agent) => agent.sector === sector)
@@ -29,8 +34,11 @@ function useStory({ id: sector, report }: Sector): {
 					return { id, name, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
 				});
 			const known = doers.every(({ id }) => statuses.knows(id));
-			return JSON.stringify({ doers, known, story: storyOf(report, doers, data.tasks) });
-		}, [data, statuses, sector, report]),
+			const runs = data.runs
+				.filter((run) => isRunning(run) && sectorOfRun(data, run) === sector)
+				.map(({ id, at }) => ({ name: nameIn(book, id), at }));
+			return JSON.stringify({ doers, known, story: storyOf(report, doers, data.tasks, runs) });
+		}, [data, statuses, book, sector, report]),
 	);
 	return useMemo(() => JSON.parse(said) as ReturnType<typeof useStory>, [said]);
 }
@@ -57,7 +65,7 @@ const Ring = () => <span aria-hidden="true" className={`${glances.spinner} ${sty
 /** In a folded list: whether anybody there works, and whether something asks for a look. */
 export function SectorMarks({ sector }: { readonly sector: Sector }) {
 	const { doers, known, story } = useStory(sector);
-	const { needs, fresh, stands, now, working, waiting } = useLingering(story, doers);
+	const { needs, fresh, stands, now, working, waiting, behind } = useLingering(story, doers);
 	const state = stands && known ? sector.report?.state : undefined;
 	const blocked = state === "blocked" ? `Blocked: ${sector.report?.text}` : "";
 	const [tone] = [
@@ -69,6 +77,7 @@ export function SectorMarks({ sector }: { readonly sector: Sector }) {
 		<span className={styles.marks} title={[blocked, now].filter((words) => words !== "").join(" · ")}>
 			{tone === undefined ? null : <StatusDot tone={tone} />}
 			{working ? <Ring /> : null}
+			{!working && behind > 0 ? <RunSign state="running" /> : null}
 		</span>
 	);
 }
@@ -129,13 +138,13 @@ function Goings({
 		return <span className={styles.report}>{state === "preparing" ? "Preparing its folder…" : "Closing…"}</span>;
 	}
 	if (report === null) {
-		return doers.length === 0 ? null : <Now story={shown} />;
+		return doers.length === 0 && shown.behind === 0 ? null : <Now story={shown} />;
 	}
 	if (!known) {
 		return <span className={styles.goings} />;
 	}
-	const { working, needs, stands } = shown;
-	const alone = stands && report.state !== "working" && !working && needs === 0;
+	const { working, needs, stands, behind } = shown;
+	const alone = stands && report.state !== "working" && !working && needs === 0 && behind === 0;
 	if (alone) {
 		return (
 			<span className={styles.goings}>
@@ -155,10 +164,12 @@ function Goings({
 }
 
 /** What goes on there now. */
-const Now = ({ story: { now, working, needs } }: { readonly story: Story }) => (
+const Now = ({ story: { now, working, needs, behind } }: { readonly story: Story }) => (
 	<span className={styles.now} data-kurowire-now="" data-needs={needs > 0 ? "" : undefined} title={now}>
 		{working ? <Ring /> : null}
+		{!working && behind > 0 ? <RunSign state="running" /> : null}
 		<span className={styles.goes}>{now}</span>
+		{behind > 0 ? <Since className={styles.since} since={behind} /> : null}
 	</span>
 );
 
