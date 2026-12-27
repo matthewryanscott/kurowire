@@ -12,6 +12,7 @@ import {
 	thingPage,
 } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { COMMANDS } from "./commands.ts";
 import { GridKind, GridView, LibraryKind, LibraryView } from "./contract.ts";
 import { PutOnAsked } from "./dialogs/put-on.tsx";
@@ -19,7 +20,8 @@ import { GRID_READ, GridScreen } from "./grid-view.tsx";
 import { QuestionIcon } from "./icons.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
 import { messages } from "./messages.ts";
-import { RequestForm, RequestName } from "./questions/dock.tsx";
+import { kurowirePlugin } from "./plugin.ts";
+import { AtEnd, RequestForm, RequestName } from "./questions/dock.tsx";
 import { QuestionsRequest } from "./questions/kept.ts";
 import { RAIL_ACTIONS, RAIL_ROWS, RAIL_SECTIONS } from "./sidebar.tsx";
 
@@ -53,6 +55,7 @@ export default defineFacet((_host, self) => {
 		],
 	});
 	requestForm(self, QuestionsRequest, RequestForm, { icon: QuestionIcon, description: RequestName, keepDraft: true });
+	composerPart(self, { slot: "below", part: kurowirePlugin.id("questions"), component: AtEnd });
 	for (const each of Object.values(COMMANDS)) {
 		command(self, each);
 	}
