@@ -309,8 +309,11 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			const menu = item("Add something already here");
 			await h.click("[data-kurowire-more]");
 			await h.there(menu);
+			const composer = `${card("Solo")} [data-composer-field] [contenteditable]`;
+			await h.there(composer);
+			// By then the press that opened the menu is over, and no composer is meant by it.
 			await nap(700);
-			await h.js(`document.querySelector('${card("Solo")} [data-composer-field] [contenteditable]').focus()`);
+			await h.js(`document.querySelector('${composer}').focus()`);
 			await nap(300);
 			assert.ok(await h.has(menu));
 			assert.ok(await h.js(`document.activeElement.closest('[role="menu"]') !== null`));
