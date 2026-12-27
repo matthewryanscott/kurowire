@@ -2,7 +2,7 @@
 
 Every way the page changes something, and whether it asks first. What agents do with their tools isn't meant.
 
-`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
+`verify doctor` and `npm test` hold this list to the plugin as far as its text says it: in the page's files (`.tsx` and `grid/`) each call of a method that people may call on the grid or the library, as `edit.stop(`, `edit?.stop(` or `edit["stop"](`, whatever stands before the dot, is on it as often as it is there (`×2`: twice). It fails for one more or one less, and where methods are taken out of `edit` by their names. It doesn't see a method taken out of `edit` where a function names what it is given (`({ stop }) => stop(…)`), one handed on without a call, one called by a name put together as it runs, a helper elsewhere that does the call, or another button that calls what is listed already (`acts.remove`). Whether an action asks isn't checked here but by the test named beside it.
 
 ## The line
 

@@ -25,7 +25,8 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 
 - One thing changed: `prove` its feature, then `prove all`.
 - How tasks or answers go round changed (`ops/turns.ts`, `queue.ts`, `stands.ts`, `deliver.ts`, `board/answers.ts`): `storm` too, 20 rounds or more, half a minute each.
-- What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`): `upgrade` too.
+- What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`, `board/versions.ts`): `upgrade` too.
+- What agents are told changed (`briefing.ts`, a tool's words in `tools/`): a crew on a real model too, see "What this can't prove".
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
 - Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.
 
@@ -39,7 +40,7 @@ To drive by hand, for something no test covers:
 
 ```sh
 $V launch                      # answers once an empty grid is on the page
-$V do agent Ann '["First answer.","Second."]'     # seed: an agent, its model's answers in order
+$V do agent Ann '["First answer.","Second."]'     # seed: an agent, what its model says, one at each request
 $V do click write:Ann          # press in Ann's message box
 $V do type "Hello"
 $V do key Enter
@@ -50,7 +51,16 @@ $V do errors                   # [] when the page wrote none
 $V stop
 ```
 
-One at a time; it ends itself after half an hour of silence.
+One at a time; it ends itself after half an hour of silence. `launch phone`, `launch dark` and `launch viewer` (somebody who may only look) open it that way, together too.
+
+Two more seeds: `$V do session Solo` makes a session that is on no grid. An agent's answer may be a tool it calls, by its name, and is followed by one for what comes back; one of the grid's own is called in a script, as a real model does:
+
+```sh
+$V do agent Boss '[{"place":{"items":[{"name":"Ann","at":{"beside":"Bob","side":"left"}}]}},"Moved."]' '{"operator":true}'
+$V do agent Cy '[{"bash":{"command":"sleep 20"}},"Done."]' '{"y":700}'    # at work for a while; what else its card has, as JSON
+```
+
+An agent that the page or another agent spawns has no answers there: it fails with `no_model`, which is no fault of the plugin's.
 
 ## Doctor
 
@@ -64,6 +74,8 @@ One at a time; it ends itself after half an hour of silence.
 - `type <words>`, `fill <field> <words>`, `key <key>` where the focus is, `gridkey <key>` on the grid. Keys: `Enter`, `Escape`, `mod+z`, `shift+!`
 - `there`, `gone`, `read`, `errors`, `shot`, `eval <javascript>`
 - `state [agents|cells|links|sectors|tasks|pins|settings|daemons]`, `folder` (the project's, to look in with git)
+
+A step that says "it isn't there" did nothing, and won't later. From afar a card's head can't be pressed: `gridkey 0`, or `click card:Ann`.
 
 Targets: `card:Ann`, `head:Ann`, `write:Ann`, `item:Merge` (a menu's), `button:Done`, `dialog:agent`, `submit:agent`, `120,340`, or a selector. Good handles: `[data-kurowire-field="name"]`, `[data-kurowire-cell]`, `[data-kurowire-member="Bob"]`, `[data-kurowire-show-sector="Core"]`, `[data-kurowire-more]`, `[data-kurowire-toast]`.
 
@@ -81,7 +93,7 @@ What counts as proof:
 
 ## Cleanup
 
-Each run removes its own copies and processes. `verify stop` ends the one driven by hand. After a run that was killed, `verify clean` removes its copies from the temporary folder. Proofs stay; delete old ones by hand. Never kill by name: the Pi you work in may run on this machine.
+Each run removes its own copies and processes. `verify stop` ends the one driven by hand. After a run that was killed, `verify clean` removes what it left in the temporary folder. A copy whose run goes on stays, whoever's it is; what doesn't say whose it is stays for six hours. Proofs stay; delete old ones by hand. Never kill by name: the Pi you work in may run on this machine.
 
 ## What coverage says
 
@@ -89,7 +101,7 @@ Each run removes its own copies and processes. `verify stop` ends the one driven
 
 ## What this can't prove
 
-- **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, run a small crew in a real Pi on a cheap model.
+- **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, and after it, run a small crew in a real Pi on a cheap model: `references/real-crew.md` has what to ask it, so that each tool is needed once, and what tells right from wrong.
 - **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things; it is no full run.
 - **Taste, sound and speed on a slow machine.** Look, listen, and `node --import @earendil-works/pi-roam/v1/testing/register test/perf.ts` for the numbers.
 - **Windows, and projects on another machine.** Sectors say they need macOS or Linux. The second machine of the tests is this one under another name; one over SSH was never driven.

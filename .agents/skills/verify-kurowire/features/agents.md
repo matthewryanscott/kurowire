@@ -5,7 +5,7 @@ An agent is a Pi session on a card: spawned, named, given a role, brief, model a
 ## Sub-features
 
 - `agent-spawn` by the dock, a double click, the menus, `A`.
-- `agent-edit` name, role, brief, model, effort.
+- `agent-edit` name, role, brief, an operator or none; model and effort on its card.
 - `agent-write` writing to one or several.
 - `agent-remove` off the grid, its session kept or archived; undo.
 - `agent-place` move, snap, resize, nudge.
@@ -14,7 +14,7 @@ An agent is a Pi session on a card: spawned, named, given a role, brief, model a
 ## How to get to it (user POV)
 
 - Dock "Agent", its roles menu, `add-agent` (`A`), a double click on the bare grid, the grid's right click menu.
-- A card's ⋯, or a right click on its head: edit, open large, go to its session, remove.
+- A card's ⋯, or a right click on its head: open large, edit, start a daemon, go to its session, collapse, fold the agents it leads, stop, move to a sector, remove, take off the grid. What isn't possible now isn't there.
 - Model and effort in the message box of a card.
 - Drag a card's head, its corner; arrows: `nudge-left`, `nudge-right`, `nudge-up`, `nudge-down`.
 - `focus` (`F`) or a double click on the head opens it large; `write` (Enter) puts the caret in its box; `remove` (Backspace, Delete); `undo`, `redo`.

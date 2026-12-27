@@ -13,7 +13,8 @@ Each grid is a folder in Pi's sidebar, with its sectors, cells, agents and notes
 ## How to get to it (user POV)
 
 - The project in Pi's sidebar, the chevron at a grid.
-- A row, its ⋯, the + at a sector, a cell or Notes.
+- A row, its ⋯, the + at a sector, a cell or Notes, but for who may only look.
+- "Put on a grid…" in the menu of a session that is on none: [Put a session on a grid](put-on.md).
 - On a phone, the same behind the menu button.
 
 ## Driving it with verify
@@ -35,7 +36,7 @@ Preconditions:
 - **Marks.** Run `verify prove "marks a folded grid while one of its agents answered unseen"`. Run `verify prove "shows the mark that most needs a look"`. The mark goes once it was seen.
 - **A global note.** Run `verify prove "lists a global note where it lives, and in the folder of a grid that shows it"`. Both lines are there.
 - **Elsewhere.** Run `verify prove "leaves a project without a grid as it is"`. Run `verify prove "shows a grid's agents again when its project is closed and opened"`. Run `verify prove "folds an agent over its own things while the sidebar shows them"`. Run `verify prove "lists every agent as Pi does while the sidebar shows no things"`. Pi's own list.
-- **Phone, dark.** Run `verify prove "opens a folder by its chevron, and an agent from it"`. Run `verify prove "reads the same in the dark"`. The same.
+- **Phone, dark.** Run `verify prove "opens a folder by its chevron, and an agent from it"`. It opens the grid and goes to the card. Run `verify prove "reads the same in the dark"`. That test only takes the picture: look at it.
 
 ## Gotchas
 

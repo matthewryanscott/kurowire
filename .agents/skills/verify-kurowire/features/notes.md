@@ -7,7 +7,7 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - `note-add` a new one, written in place.
 - `note-read` given to agents and cells by an uplink.
 - `note-scope` visible to linked agents, to the grid or, as a global note, to every project.
-- `note-size` as large as its text needs, until somebody sizes it.
+- `note-size` as large as its text needs, until somebody sizes it; an undo of that lets it grow again.
 - `note-off` off the grid, still in the project.
 - `thing-add` what the project has already.
 
@@ -17,7 +17,8 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - A note's ⋯: open large, go to it, who sees it, take it off.
 - The tag beside a note's name: Global, Grid or Linked.
 - Dock ⋯ "Add something already here".
-- Agents: `add_note`, `change_note`.
+- "Visible to" as one is made, and the global notes offered there.
+- Agents: `add_note`, `change_note`, `show_note`, `take_off_note`. None makes one global.
 
 ## Driving it with verify
 
@@ -25,7 +26,7 @@ Preconditions:
 
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
-- **Add and write.** Run `verify prove "adds a note, and one writes in it"`. The document holds the words.
+- **Add and write.** Run `verify prove "adds a note, and one writes in it"`. The note shows the words.
 - **Its size.** Run `verify prove "is as large as what is written in it, whatever that is, and scrolls once that is long"`. All of the text shows, with little room left. Run `verify prove "add a note as large as its text, which grows as agents write more, until somebody sizes it"`. Its size on the grid. The rules: `verify prove "is what its text needs, by its lines, headings, lists, tables and code"`, `verify prove "gets wider for a table or for code, and for text only once it is long"`, `verify prove "gives a line that ends where it says so a line of its own, and capitals and diagrams the room they take"`, `verify prove "takes no time, whatever is in a line"`, `verify prove "ends where a note would get larger than a card one looks at, and scrolls"`, `verify prove "gets larger as far as nothing stands beside it or below"`, `verify prove "stays what it was on a grid from before"`.
 - **Large.** Run `verify prove "adds a note from the dock, opens it large and closes it"`. The whole document.
 - **The document itself.** Run `verify prove "goes to the document itself, and comes back"`. The address is the document's.

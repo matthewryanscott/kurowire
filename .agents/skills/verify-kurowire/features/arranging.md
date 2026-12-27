@@ -5,7 +5,7 @@ An operator, which can't see the grid, reads where everything stands, puts it el
 ## Sub-features
 
 - `arrange-read` `layout`, `views`.
-- `arrange-place` `place`, `line_up`, `tidy`, and `at`, `width` and `height` of `spawn_agent`, `make_cell` and `add_note`.
+- `arrange-place` `place`, `line_up`, `tidy`, and `at` of `spawn_agent`, `make_cell`, `add_note` and `show_note`, all but the cell with `width` and `height`.
 - `arrange-show` `show`.
 - `arrange-undo` a step of the person's own, also after they were away.
 - `arrange-back` back to where they looked.
@@ -36,6 +36,8 @@ Preconditions:
 
 ## Gotchas
 
+- While the grid is frozen an operator reads where things stand and moves nothing, not the person's view either.
+- What it arranges within a minute, in one sector, is one step to take back; the last ten are kept.
 - The view is moved only for who last touched the operator's own card, 1.2 seconds after that. A test that wants it moved presses that card and waits; the pointer over another card counts as a touch there.
 - `views` and `show` answer after 0.9 seconds: so long they wait for pages. Where none answers they wait 2.5.
 - ⌘A selects nothing in a field of the test browser: `document.execCommand("selectAll")` does.

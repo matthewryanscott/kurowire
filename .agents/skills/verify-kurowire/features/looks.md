@@ -15,7 +15,7 @@ The grid is calm by default and neon when asked, in light and dark. Every agent 
 
 ## How to get to it (user POV)
 
-- `neon` (Shift+N), the dock's ⋯, Grid settings.
+- `neon` (Shift+N), the dock's ⋯, Grid settings. Who may only look has the key alone. It is this browser's own.
 - Pi's own appearance for light and dark.
 - A project shared with somebody as a viewer.
 - Kuro is on every card, in a cell's rows, in `find` (`/`) and on an empty grid.
@@ -26,7 +26,7 @@ Preconditions:
 
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
-- **Faces.** Run `verify prove "says by its look how each agent does"`. Awake before it was asked anything, at work, waiting, glad, asleep. Run `verify prove "has a look of its own for each thing an agent does"`. Run `verify prove "opens its eyes while the card of one that sleeps is pointed at"`. Run `verify prove "stands by each name one can go to, too"`. No two states look the same.
+- **Faces.** Run `verify prove "says by its look how each agent does"`. Awake before it was asked anything, at work, waiting, calling for the person, hurt, glad, asleep. Run `verify prove "has a look of its own for each thing an agent does"`. Run `verify prove "opens its eyes while the card of one that sleeps is pointed at"`. Run `verify prove "stands by each name one can go to, too"`. No two states look the same.
 - **Kuro on an empty grid.** Run `verify prove "waits on an empty grid: it looks at the pointer and at what one writes, and sleeps when left alone"`. Its eyes go where they should.
 - **The ring.** Run `verify prove "has the ring of one at work whole pixels wide, near and far, so that it turns without a wobble"`. Its size has no fraction: WebKit turns another around a point beside its middle.
 - **Whose model.** Run `verify prove "has the mark of who makes its model beside the name, near and far, and none where nobody knows"`. Run `verify prove "know who makes a model by its id, whatever it comes through"`. The mark is there from afar and in a cell.

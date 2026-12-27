@@ -13,10 +13,11 @@ A cell is a group of agents on one card who all reach each other and can be give
 
 ## How to get to it (user POV)
 
-- Select agents, then `cell` (⌘G), the dock or a card's menu "Group into a cell".
+- Select agents, then `cell` (⌘G) or a card's menu "Group into a cell".
 - A right click on the bare grid, "New cell".
 - The cell's own ⋯ or a right click on its head; `ungroup` (⇧⌘G).
-- A press on a row; a double click on it for large; the + in its foot.
+- A press on a row; a double click on it for large. In its foot: spawn one, its notes, give it something to do.
+- Agents: `make_cell`, `change_cell`, `dissolve_cell`.
 
 ## Driving it with verify
 
@@ -32,7 +33,7 @@ Preconditions:
 - **Its operator.** Run `verify prove "lets an operator dropped on it lead it instead, from where it was"`. Run `verify prove "is led by the operator among those grouped, who reaches all of it, and all of it them"`. Run `verify prove "has no operator in it, however one comes"`. No operator is ever a row.
 - **Undo both ways.** Run `verify prove "puts back a drop into a cell and out of it by the words on them"`. By the word, by ⌘Z, and again by ⇧⌘Z.
 - **Regrouped.** Run `verify prove "puts agents grouped anew back in the cell they were in"`. The old cell, whole.
-- **Names.** Run `verify prove "names a cell with the caret put where one presses, and gives new ones names of their own"`. No two cells of one name.
+- **Names.** Run `verify prove "names a cell with the caret put where one presses, and gives new ones names of their own"`. A new one by the keys gets a name no other has. One named by hand, or by an agent, may get a name another has.
 - **Change of mind.** Run `verify prove "takes back a choice of roles, of who joins and of notes before a cell is made"`. Only what is still chosen is in it.
 - **Reach.** Run `verify prove "joins a cell's members, and a link to the cell reaches each"`. Who is in it reaches the others.
 - **Read one.** Run `verify prove "opens one of it beside the others, to be read and written to there, and closes it"`. Run `verify prove "opens one of it large by a double click on its row, and from beside the rows"`. The conversation of that row.
@@ -42,7 +43,7 @@ Preconditions:
 - **Who answers.** Run `verify prove "goes to who answers for a cell from the word on it"`. The one asked is open beside the rows.
 - **Notes.** Run `verify prove "is given a note by dropping it on it, and reads it no more by its notes' menu"`. Run `verify prove "reads a note given by its menu, goes to it, and makes one for it"`. The chip in its foot.
 - **Move.** Run `verify prove "moves by its head, and is put back by undo"`. Run `verify prove "moves to another sector whole, or lets who moves alone go"`. Whole, or that agent alone.
-- **From afar.** Run `verify prove "shows itself from afar with nothing of its rows through it, and no card changes its colour"`. Only its name and faces.
+- **From afar.** Run `verify prove "shows itself from afar with nothing of its rows through it, and no card changes its colour"`. Only its name, how many are in it, their faces and how it does.
 - **End.** Run `verify prove "dissolves the cell with a right click, its agents beside it, and has it back whole"`. Run `verify prove "is dissolved and put back as it was, and goes with its sector"`. Run `verify prove "goes when it is dissolved, and lets who is in it stay"`. Run `verify prove "goes when it is dissolved, and comes back by undo"`. Run `verify prove "is removed with its agents by Delete, and put back by undo"`. Run `verify prove "lets one out by its row's menu, and is removed with who is left, for good or by undo"`. As it was after undo.
 - **From before 0.7.** Run `verify prove "grows from a frame around cards, where the frame was, its operator beside it"`. Old frames are cells.
 

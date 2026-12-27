@@ -6,7 +6,7 @@ Pan, zoom, fit, find, tidy, select, and go to whoever needs the person, all by m
 
 - `view-zoom` buttons, keys, wheel, 100%.
 - `view-pan` hand, Space, map, wheel.
-- `view-find` by name.
+- `view-find` by name or role.
 - `view-come` a sector one comes to, its agents well placed.
 - `view-next` who waits for the person.
 - `view-tidy` lay out again.
@@ -14,12 +14,13 @@ Pan, zoom, fit, find, tidy, select, and go to whoever needs the person, all by m
 
 ## How to get to it (user POV)
 
-- Bottom right: the map, −, the number, +, Fit. `zoom-in`, `zoom-out`, `zoom-reset`, `fit`, `fit-selection`.
+- Bottom right: the map, tidy, collapse all, −, the number, +, Fit. `zoom-in` (`=`), `zoom-out` (`-`), `zoom-reset` (`0`), `fit` (Shift+1), `fit-selection` (Shift+2).
 - `select` (`V`), `hand` (`H`), Space held, the wheel.
 - `find-agent` (`/`), `next-waiting` (`.`), "N for you" at the top right.
 - `tidy` (Shift+T), `select-all`, `clear` (Escape).
 - A sector's row, `next-sector` (`]`), `previous-sector` (`[`), a line in Pi's sidebar, the finder, the page opened anew.
 - ⌘K, then "Kurowire".
+- An operator that shows something: [Operators arrange the grid](arranging.md).
 
 ## Driving it with verify
 

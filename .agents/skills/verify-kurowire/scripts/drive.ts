@@ -4,17 +4,24 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { setTimeout as nap } from "node:timers/promises";
+import { TOOLS } from "../../../../briefing.ts";
 import { sure } from "../../../../sure.ts";
 import { desk } from "../../../../test/desk.ts";
 import { card, composer, dialog, found, head, item, submit, text, type What } from "../../../../test/elements.ts";
 import type { Point } from "../../../../test/hands.ts";
-import type { Part } from "../../../../test/kit.ts";
+import { call, type Part, script } from "../../../../test/kit.ts";
+import { scripted } from "../../../../tools/on-grid.ts";
 
-const [folder] = process.argv.slice(2) as [string];
+const [folder, ...how] = process.argv.slice(2) as [string, ...string[]];
 const socket = join(folder, "socket");
 const shots = join(folder, "proof");
 mkdirSync(shots, { recursive: true });
-const { h, w, close } = await desk();
+const { h, w, close } = await desk({
+	phone: how.includes("phone"),
+	dark: how.includes("dark"),
+	looksOnly: how.includes("viewer"),
+});
 
 const TARGET = /^(?<kind>[a-z]+):(?<name>.+)$/u;
 const TARGETS: Readonly<Record<string, (name: string) => What>> = {
@@ -37,11 +44,37 @@ function keysOf(said: string) {
 	const has = (name: string) => parts.slice(0, -1).includes(name);
 	return [sure(parts.at(-1)), { shift: has("shift"), meta: has("mod"), alt: has("alt") }] as const;
 }
+/** How long a step may take: what isn't there by then won't come. */
+const PATIENCE = 10_000;
+/** Waits until what one says is there, or gone. Looked for from here, not on the page: a step that gave up does nothing later. */
+async function wait(on: string | undefined, there = true): Promise<What> {
+	const target = what(sure(on));
+	for (const until = Date.now() + PATIENCE - 1000; Date.now() < until; await nap(100)) {
+		if ((await h.js<boolean>(`Boolean(${found(target)})`)) === there) {
+			return target;
+		}
+	}
+	throw new Error(there ? `it isn't there: ${on}` : `it is still there: ${on}`);
+}
 const SPOT = /^(?<x>\d+),(?<y>\d+)$/u;
 /** Where to press: on what one says, or at a spot of the page, `120,340`. */
 async function at(said: string | undefined): Promise<Point> {
 	const spot = SPOT.exec(sure(said))?.groups;
-	return spot === undefined ? await h.at(what(sure(said))) : { x: Number(spot.x), y: Number(spot.y) };
+	return spot === undefined ? await h.at(await wait(said)) : { x: Number(spot.x), y: Number(spot.y) };
+}
+
+/** Tools a model calls by itself. All others are the grid's, which are only there for scripts: Pi's Code Mode. */
+const DIRECT = new Set<string>([...Object.values(TOOLS), "bash", "read", "write", "edit", "codemode"]);
+/** What an agent's model says at one request: words, or a tool it calls, `{ "bash": { "command": "sleep 5" } }`. */
+type Answer = string | Readonly<Record<string, Parameters<typeof call>[1]>>;
+function answerOf(answer: Answer): string {
+	if (typeof answer === "string") {
+		return answer;
+	}
+	const [name, args] = sure(Object.entries(answer)[0]);
+	return DIRECT.has(name)
+		? call(name, args)
+		: script(`return await tools.${scripted(name).name}(${JSON.stringify(args)});`);
 }
 
 const steps: Readonly<Record<string, (...args: string[]) => Promise<unknown>>> = {
@@ -58,12 +91,12 @@ const steps: Readonly<Record<string, (...args: string[]) => Promise<unknown>>> =
 		return h.drag(await at(from), through, { hold: 120 });
 	},
 	type: (words) => h.write(sure(words)),
-	fill: (on, words) => h.fill(what(sure(on)), sure(words)),
+	fill: async (on, words) => h.fill(await wait(on), sure(words)),
 	key: (keys) => h.key(...keysOf(sure(keys))),
 	gridkey: (keys) => h.gridKey(...keysOf(sure(keys))),
 	// What there is to see.
-	there: (on) => h.there(what(sure(on))),
-	gone: (on) => h.gone(what(sure(on))),
+	there: async (on) => h.there(await wait(on)),
+	gone: async (on) => h.gone(await wait(on, false)),
 	read: (on = "body") => h.js(`${found(what(on))}?.innerText ?? ""`),
 	eval: (expression) => h.js(sure(expression)),
 	errors: async () => h.page.browser.errors,
@@ -80,17 +113,17 @@ const steps: Readonly<Record<string, (...args: string[]) => Promise<unknown>>> =
 		return Object.fromEntries(await Promise.all(parts.map(async (part) => [part, await w.settled(part)])));
 	},
 	folder: async () => w.folder,
-	// Seeds: an agent whose model answers what it is given, one answer a turn, as JSON.
+	// Seeds: an agent whose model answers what it is given, one answer a request, as JSON; a session that is on no grid.
 	agent: async (name, answers = '["Done."]', more = "{}") => {
 		const place = { x: (await w.agents()).length * 520, y: 0 };
-		return w.add(sure(name), JSON.parse(answers) as string[], { ...place, ...(JSON.parse(more) as object) });
+		const said = (JSON.parse(answers) as Answer[]).map(answerOf);
+		return w.add(sure(name), said, { ...place, ...(JSON.parse(more) as object) });
 	},
+	session: (name) => w.makeSession(sure(name)),
 };
 /** The steps that answer something. */
-const SEEN = new Set(["read", "eval", "errors", "shot", "state", "folder", "agent"]);
+const SEEN = new Set(["read", "eval", "errors", "shot", "state", "folder", "agent", "session"]);
 
-/** How long a step may take: what isn't there by then won't come. */
-const PATIENCE = 10_000;
 const late = (step: string, args: readonly string[]) =>
 	new Promise<never>((_, failed) =>
 		setTimeout(
