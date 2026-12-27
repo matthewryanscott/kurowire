@@ -11,6 +11,7 @@
 	--choice: color-mix(in srgb, var(--semantic-color-background-surface) 70%, transparent);
 	--round: 8px;
 	--key: 5px;
+	--box: 12px;
 }
 :is(.form, .dock) :is(p, ol, fieldset) {
 	min-inline-size: 0;
@@ -292,7 +293,7 @@
 	min-block-size: 32px;
 	padding: 4px 10px 4px 14px;
 	border: 1px solid var(--semantic-color-text-warning);
-	border-radius: 16px;
+	border-radius: var(--pill, 16px);
 	background: var(--semantic-color-background-surface);
 	box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
 	color: var(--semantic-color-text-primary);
@@ -319,7 +320,7 @@
 	flex-direction: column;
 	margin-block: 6px 14px;
 	border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
-	border-radius: 12px;
+	border-radius: var(--box);
 	background: var(--asks-paper);
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
@@ -346,7 +347,7 @@
 	block-size: 18px;
 	color: var(--warn);
 }
-.asked:not([data-open]) .head > svg {
+:is(.asked:not([data-open]), .ended) .head > svg {
 	color: var(--quiet);
 }
 .head strong {
@@ -373,7 +374,7 @@
 	inset-block-end: calc(var(--transcript-dock-overlap, 0px) + var(--asks-foot, 0px) - 1px);
 	padding: 8px 9px 9px 7px;
 	border-block-start: 1px solid var(--line);
-	border-radius: 0 0 11px 11px;
+	border-radius: 0 0 calc(var(--box) - 1px) calc(var(--box) - 1px);
 	background: var(--asks-paper);
 }
 
@@ -384,18 +385,55 @@
 	}
 }
 
-:root[data-kurowire-neon] {
-	:is(.form, .dock) {
-		--round: 2px;
-		--key: 2px;
-	}
-	.dock {
-		border-radius: 3px;
-	}
-	.asked .foot {
-		border-radius: 0 0 2px 2px;
-	}
-	.pill {
-		border-radius: 3px;
-	}
+/* ---- One that ended without an answer ---- */
+
+.ended {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-block-end: 9px;
+}
+.ended > :not(header) {
+	margin-inline: 12px;
+}
+.ended > .head {
+	padding-inline-end: 12px;
+}
+.ended > .head > strong {
+	text-decoration: line-through;
+}
+.ended > button {
+	align-self: flex-end;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-link);
+	cursor: pointer;
+	font: inherit;
+}
+.ended + :is(.ended, .asked) {
+	border-block-start: 1px solid var(--line);
+}
+
+/* ---- Beside a card that shows no conversation ---- */
+
+.here {
+	--paper: var(--semantic-color-background-surface);
+
+	inline-size: min(420px, calc(100vw - 32px));
+	box-sizing: border-box;
+	padding: 0;
+}
+.here > .dock {
+	max-block-size: min(600px, var(--available-height));
+	margin: 0;
+	overflow-y: auto;
+	border: 0;
+}
+
+:root[data-kurowire-neon] :is(.form, .dock, .edge) {
+	--round: 2px;
+	--key: 2px;
+	--box: 3px;
+	--pill: 3px;
 }

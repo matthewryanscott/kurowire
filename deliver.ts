@@ -5,9 +5,9 @@ import { ChordError, epochNow, type SessionId, sleep, type ThingId } from "@eare
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { agentOf, type Board } from "./board.ts";
-import { Queue } from "./contract.ts";
 import { inTurn } from "./lists.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { Queue } from "./queue-contract.ts";
 import type { Root } from "./root.ts";
 import type { Agent, Task, Traffic } from "./shapes.ts";
 import { KurowireStore } from "./store.ts";

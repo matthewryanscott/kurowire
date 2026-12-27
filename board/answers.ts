@@ -28,6 +28,12 @@ export type Stand =
 			readonly entry: number;
 	  };
 
+/** What stands for the run that began with entry `first`, where something was said to an agent under no name. */
+export const runMark = (first: number): string => `${RUN}${first}`;
+export const runMarked = (request: string): number | undefined =>
+	request.startsWith(RUN) ? Number(request.slice(RUN.length)) : undefined;
+const RUN = "run:";
+
 /**
  * What a task came to so far: as its input stands, or as what its helpers' answers led to does. `waits`: its taker isn't
  * through with something it was told. `out`: it is, but a helper's answer hasn't reached it.

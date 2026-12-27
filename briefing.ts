@@ -49,6 +49,7 @@ export const PIECES: readonly Piece[] = [
 	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
 	{ key: "kurowire_sectors", text: (desk) => when(desk.me.operator, sectorsText(desk)) },
 	{ key: "kurowire_roles", text: (desk) => when(desk.roles.length > 0, rolesText(desk)) },
+	{ key: "kurowire_asked", text: (desk, space) => when(desk.asks.length > 0, asksText(desk, space)) },
 	{
 		key: "kurowire_frozen",
 		text: ({ frozen }) =>
@@ -183,6 +184,14 @@ function notesText({ notes, may }: Desk): string {
 		...groups.flatMap(([title, some]) => (some.length === 0 ? [] : [`${title}:`, ...some.map(noteLine)])),
 	].join("\n");
 }
+
+/** What it asked and isn't answered: what the person writes meanwhile may have settled it, which only the agent can tell. */
+const asksText = ({ asks }: Desk, space: string): string =>
+	[
+		"What you asked the person and is open:",
+		...asks.map(({ about, all, left }) => `- ${about}${when(left < all, ` (${left} of ${all} questions)`)}`),
+		`An answer comes to you by itself. If something the person wrote answers one, or it no longer matters, take it back in scripts: \`${space}__withdraw_question({ about, because })\`. They see why. Else it stays open.`,
+	].join("\n");
 
 /** What an operator is told of pushing. */
 function pushText({ push, merge }: Pick<Desk["may"], "push" | "merge">): string {

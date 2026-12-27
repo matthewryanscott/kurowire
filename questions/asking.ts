@@ -4,6 +4,7 @@ import {
 	allow,
 	constant,
 	deny,
+	type EpochMs,
 	epochNow,
 	forbidden,
 	invalid,
@@ -25,7 +26,7 @@ export function serveAsking(host: PluginHost): void {
 			const person = principal.kind === "person" ? principal.person : undefined;
 			const store = self.get(AskedStore, {});
 			const runtime = self.registry(ServerRuntime);
-			const open = self.liveQuery(store.asked.of, { session, live: true }, { first: ASKED_MAX });
+			const all = self.liveQuery(store.asked.since, { session, at: START }, { first: ASKED_MAX });
 			const drafts =
 				person === undefined
 					? undefined
@@ -37,8 +38,9 @@ export function serveAsking(host: PluginHost): void {
 				return person;
 			};
 			return {
-				open: self.derive([open], ([{ rows }]) => rows.filter(({ left }) => left.length > 0)),
-				drafts: drafts === undefined ? self.derive([open], () => []) : self.derive([drafts], ([{ rows }]) => rows),
+				open: self.derive([all], ([{ rows }]) => rows.filter(({ left }) => left.length > 0)),
+				closed: self.derive([all], ([{ rows }]) => rows.filter((one) => one.closed !== null)),
+				drafts: drafts === undefined ? self.derive([all], () => []) : self.derive([drafts], ([{ rows }]) => rows),
 				may: constant(admitted.may),
 				answer: async ({ id, reply }, ctx) => {
 					const by = mayOf();
@@ -60,6 +62,10 @@ export function serveAsking(host: PluginHost): void {
 					}
 					return null;
 				},
+				see: ({ id }, ctx) => {
+					mayOf();
+					return store.see({ id }, ctx);
+				},
 				keep: ({ id, reply }, ctx) => store.draft({ id, person: mayOf(), reply }, ctx),
 			};
 		},
@@ -73,6 +79,9 @@ export function serveAsking(host: PluginHost): void {
 		},
 	);
 }
+
+/** Before anything was asked. */
+const START = 0 as EpochMs;
 
 /** The questions of request `id`, as Pi has them for the person who asks for them. */
 async function matterOf(id: Asked["id"], ctx: Root): Promise<Matter> {

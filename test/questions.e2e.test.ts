@@ -9,9 +9,9 @@ import { Asking } from "../questions/asking-contract.ts";
 import type { Matter } from "../questions/kept.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { card, head, LARGE, READER, sectorRow, text } from "./elements.ts";
+import { card, collapsed, head, LARGE, READER, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
-import { call, type World } from "./kit.ts";
+import { call, script, type World } from "./kit.ts";
 
 const ROLES: Matter = {
 	about: "Roles",
@@ -322,6 +322,91 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.key("2");
 			await h.key("Enter");
 			await w.heard(eve, /smoother\? Still choppy/u);
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("on cards that show no conversation", () => {
+		const answer = (name: string) => `${card(name)} [data-kurowire-answer]`;
+		const HERE = "[data-kurowire-here] [data-kurowire-questions]";
+		const ids = new Map<string, SessionId>();
+		before(async () => {
+			await start();
+			for (const name of ["Ann", "Bob", "Cy"]) {
+				ids.set(name, await asker(name, ROLES, "Thanks."));
+			}
+		});
+		after(close);
+
+		it("open beside a collapsed one at one press, with the keys on the first question", async () => {
+			await h.gridKey("c", { shift: true });
+			await h.there(`${collapsed("Ann")}`);
+			await h.fit();
+			await h.click(answer("Ann"));
+			await h.there(`${HERE} [data-question="0"] input:focus`);
+			await h.key("2");
+			await reads(HERE, "In all projects");
+			await h.key("Escape");
+			await h.gone(HERE);
+			// The card stayed where it was, and small.
+			await h.there(collapsed("Ann"));
+			await h.click(answer("Ann"));
+			await reads(HERE, "In all projects");
+			await h.key("Enter", { meta: true });
+			await w.heard(sure(ids.get("Ann")), /In all projects/u);
+			await h.key("Escape");
+		});
+
+		it("are where a full stop goes on a collapsed one too", async () => {
+			await h.gridKey("Escape");
+			await h.gridKey(".");
+			await h.there(`${HERE} input:focus, ${HERE} textarea:focus`);
+			await h.key("Escape");
+			await h.gone(HERE);
+		});
+
+		it("open from afar at one press", async () => {
+			await h.gridKey("c", { shift: true });
+			for (let n = 0; n < 5; n++) {
+				await h.gridKey("-");
+			}
+			await h.there(`${card("Bob")}[data-far]`);
+			await h.click(answer("Bob"));
+			await h.there(`${HERE} [data-question="0"] input:focus`);
+			await h.key("Enter", { meta: true });
+			await h.there(text(`${HERE} output`, "Pick something, or write"));
+			await h.click(`${HERE} [data-kurowire-skip]`);
+			await w.heard(sure(ids.get("Bob")), /neither a yes nor a no/u);
+			await h.gone(HERE);
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("that end without an answer", () => {
+		before(async () => {
+			await start();
+			const takesBack = script(
+				`return tools.pasevin__kurowire__grid__withdraw_question({ about: "Roles", because: "You decided that in the chat." });`,
+			);
+			const id = await w.add("Ann", [ask(ROLES), "I've asked.", takesBack, "Taken back."], { x: 0, y: 0 });
+			await w.tell(id, "Go");
+			await h.there(form("Ann"));
+			await h.click(choice("Ann", "In all projects"));
+			await nap(700);
+			await w.tell(id, "Start them in the project");
+		});
+		after(close);
+
+		it("say why, with what one had begun, until one has seen it", async () => {
+			const note = `${card("Ann")} [data-kurowire-ended="Roles"]`;
+			await h.there(note);
+			await h.gone(form("Ann"));
+			await h.gone(`${card("Ann")}[data-tone="needs"]`);
+			const words = await h.js<string>(`document.querySelector(${JSON.stringify(note)}).innerText`);
+			assert.match(words, /You decided that in the chat\.[\s\S]*You had begun: In all projects/u);
+			await h.click(`${note} [data-kurowire-seen]`);
+			await h.gone(note);
+			await h.gone(`${card("Ann")} [data-kurowire-dock]`);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

@@ -10,6 +10,8 @@ interface Part {
 	readonly arguments?: {
 		readonly command?: string;
 		readonly tasks?: readonly { readonly title: string }[];
+		readonly about?: string;
+		readonly code?: string;
 	};
 }
 interface Said {
@@ -24,6 +26,8 @@ export interface Plan {
 	readonly seconds: number;
 	readonly helpers: readonly (readonly [name: string, plan: Plan])[];
 	readonly gather: boolean;
+	/** Whether it asks the person, and whether it takes that back at once. */
+	readonly asks?: "answer" | "takeBack";
 }
 interface Known {
 	readonly id: string;
@@ -32,6 +36,8 @@ interface Known {
 	readonly back: Set<string>;
 	worked: boolean;
 	asked: boolean;
+	/** How its question to the person stands. */
+	question: "none" | "open" | "over";
 	over: boolean;
 }
 
@@ -39,11 +45,15 @@ interface Known {
 export type Next =
 	| { readonly tool: "bash"; readonly args: { readonly command: string } }
 	| { readonly tool: "assign_task"; readonly args: object }
+	| { readonly tool: "ask_person" | "codemode"; readonly args: object }
 	| { readonly words: string };
 
 const TASK = /\[Task (?<id>\w+)\] [^\n]*\n\n(?<plan>\{.*\})/gu;
 const BACK = /\[(?:Answer to|No answer to|Cancelled:) task \w+: Part (?<helper>\d+) of (?<id>\w+)\]/gu;
 const OFF = /\[Cancelled: task (?<id>\w+): [^\n]*\]\n\nThis task was taken back/gu;
+const SAID = /\[(?:Answer|No answer) to what you asked: Q (?<id>\w+)\]/gu;
+const ASKS = /^Q (?<id>\w+)$/gu;
+const TAKES = /about: "Q (?<id>\w+)"/gu;
 const DONE = /DONE:(?<id>\w+)/gu;
 const WORK = /# (?<id>\w+)/gu;
 const PART = /Part \d+ of (?<id>\w+)/gu;
@@ -64,19 +74,28 @@ class Tasks {
 	/** Takes in what the agent was told. */
 	heard(words: string): void {
 		for (const { id = "", plan = "" } of found(words, TASK)) {
-			const fresh = { back: new Set<string>(), worked: false, asked: false, over: false };
-			this.#all.set(id, { id, plan: JSON.parse(plan) as Plan, ...fresh });
+			const fresh = { back: new Set<string>(), worked: false, asked: false, question: "none", over: false } as const;
+			this.#all.set(id, { id, plan: JSON.parse(plan) as Plan, ...fresh, back: new Set<string>() });
 		}
 		this.#note(words, BACK, (task, helper) => task.back.add(helper));
+		this.#note(words, SAID, (task) => {
+			task.question = "over";
+		});
 		this.#note(words, OFF, (task) => {
 			task.over = true;
 		});
 	}
 
 	/** Takes in what it said, or did. */
-	did({ text = "", arguments: { command = "", tasks = [] } = {} }: Part): void {
+	did({ text = "", arguments: { command = "", tasks = [], about = "", code = "" } = {} }: Part): void {
 		this.#note(text, DONE, (task) => {
 			task.over = true;
+		});
+		this.#note(about, ASKS, (task) => {
+			task.question = "open";
+		});
+		this.#note(code, TAKES, (task) => {
+			task.question = "over";
 		});
 		this.#note(command, WORK, (task) => {
 			task.worked = true;
@@ -97,9 +116,16 @@ class Tasks {
 }
 
 /** What is left to do for a task before it can say how that stands. */
-function stepOf({ id, plan, worked, asked }: Known): Next | undefined {
+function stepOf({ id, plan, worked, asked, question }: Known): Next | undefined {
 	if (plan.seconds > 0 && !worked) {
 		return { tool: "bash", args: { command: `sleep ${plan.seconds} # ${id}` } };
+	}
+	if (plan.asks !== undefined && question === "none") {
+		return { tool: "ask_person", args: { about: `Q ${id}`, questions: [{ question: "Go on?" }] } };
+	}
+	if (plan.asks === "takeBack" && question === "open") {
+		const args = `{ about: "Q ${id}", because: "It no longer matters." }`;
+		return { tool: "codemode", args: { code: `return tools.pasevin__kurowire__grid__withdraw_question(${args});` } };
 	}
 	if (plan.helpers.length === 0 || asked) {
 		return;
@@ -126,7 +152,10 @@ export function nextOf(messages: readonly Said[]): Next {
 		}
 	}
 	const { open } = tasks;
-	const stands = open.map(({ id, plan, back }) => `${back.size < plan.helpers.length ? "WAIT" : "DONE"}:${id}`);
+	const stands = open.map(
+		({ id, plan, back, question }) =>
+			`${back.size < plan.helpers.length || question === "open" ? "WAIT" : "DONE"}:${id}`,
+	);
 	return (
 		open.map(stepOf).find((step) => step !== undefined) ?? { words: stands.join(" ") || "Nothing is left to do." }
 	);

@@ -1,20 +1,23 @@
 // Brings what a person answered to the agent that asked, in their name, and tells what that means for a task it is at: one
 // it can't finish without an answer is open until it has read it (`ops/turns.ts`).
 
-import { epochNow, reportError, type SessionId } from "@earendil-works/pi-roam/v1";
-import { RequestOutcomeOf } from "@earendil-works/pi-roam/v1/server";
-import { tell } from "../deliver.ts";
+import { reportError, type SessionId } from "@earendil-works/pi-roam/v1";
+import { runMark } from "../board/answers.ts";
+import { kurowireAuthor, tell } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
 import type { Asked } from "./kept.ts";
-import { ASKED_MAX, AskedStore, askedSince } from "./store.ts";
+import { AskedStore, askedSince } from "./store.ts";
 
 /** What answer `sending` to matter `id` goes under with its agent. */
 const requestOf = ({ id }: Pick<Asked, "id">, sending: number) => `kurowire:asked:${id}:${sending}`;
 
 /** What tells one state of `asked` from another. */
 export const askedNews = (asked: readonly Asked[]): string[] =>
-	asked.map(({ id, left, sendings }) => `${id} ${left.length} ${sendings.filter((one) => one.delivered).length}`);
+	asked.map(
+		({ id, left, sendings }) =>
+			`${id} ${left.length} ${sendings.length} ${sendings.filter((one) => one.delivered).length}`,
+	);
 
 /**
  * Says to `session` what was answered and it doesn't have yet. `alone`: somebody waits for what it says to something
@@ -38,7 +41,7 @@ export async function bringAnswers(
 				session,
 				{
 					request: requestOf(one, sending),
-					author: { kind: "person", person: by, name },
+					author: by === null ? kurowireAuthor() : { kind: "person", person: by, name },
 					text,
 					alone,
 					since: one.at,
@@ -80,19 +83,9 @@ export async function askedParts(session: SessionId, at: Asked["at"], root: Root
 				requests: [requestOf(asked, n)],
 			})),
 			...(asked.left.length === 0 ? [] : [{ id: `${asked.id} open`, at: asked.at, requests: [] }]),
+			// Closed by the agent: what it says in that run is its answer, unless it is told of it.
+			...(asked.closed?.run === null || asked.closed === null || asked.sendings.some(({ by }) => by === null)
+				? []
+				: [{ id: `${asked.id} closed`, at: asked.at, requests: [runMark(asked.closed.run)] }]),
 		]);
-}
-
-/** Takes for skipped what a person declined in Pi's Inbox, where Pi has a way of its own to. */
-export async function skipDeclined(open: readonly Asked[], root: Root): Promise<void> {
-	const store = await root.get(AskedStore, {});
-	await inTurn(open.filter(({ left }) => left.length > 0).slice(0, ASKED_MAX), async ({ id }) => {
-		const outcome = (await root.get(RequestOutcomeOf, { request: id })).outcome.value;
-		if (outcome?.kind === "declined") {
-			await store.answer(
-				{ id, person: outcome.by, name: outcome.name ?? "", at: epochNow(), reply: null, matter: null },
-				root,
-			);
-		}
-	});
 }

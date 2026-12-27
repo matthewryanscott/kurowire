@@ -25,7 +25,7 @@ import { inTurn } from "./lists.ts";
 import { settleAll, settleBack } from "./ops/settling.ts";
 import { goOn, hasNow, isOpen, LIVE_MAX, type Live, newsOf } from "./ops/turns.ts";
 import { kurowirePlugin } from "./plugin.ts";
-import { skipDeclined } from "./questions/bringing.ts";
+import { closeOver } from "./questions/closing.ts";
 import type { Asked } from "./questions/kept.ts";
 import { ASKED_MAX, AskedStore } from "./questions/store.ts";
 import type { PluginHost, Root } from "./root.ts";
@@ -108,9 +108,6 @@ class Engine {
 				// biome-ignore lint/performance/noAwaitInLoops: it is a clock.
 				await sleep(LOOK_MS, this.#ctx);
 				this.sync();
-				await this.#guarded("looking what was skipped", () =>
-					this.#asServer((root) => skipDeclined(this.#asked(), root), this.#ctx),
-				);
 				await this.#guarded("settling who is back from the archive", () => this.#asServer(settleBack, this.#ctx));
 				await this.#guarded("running daemons", () => this.#asServer(runDaemons, this.#ctx));
 			}
@@ -141,6 +138,9 @@ class Engine {
 			}
 			void this.#look(session);
 		}
+		void this.#guarded("closing questions that are over", () =>
+			this.#asServer((root) => closeOver(this.#asked(), root), this.#ctx),
+		);
 	}
 
 	stop(): void {

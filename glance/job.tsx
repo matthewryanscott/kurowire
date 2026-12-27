@@ -11,8 +11,9 @@ import {
 	TerminalIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, memo } from "react";
-import { NotesIcon } from "../icons.tsx";
+import { NotesIcon, QuestionIcon } from "../icons.tsx";
 import { useTask } from "../kurowire.ts";
+import { AnswerHere, useAsking } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
 import type { Using } from "../tool-words.ts";
 import { useGlimpse } from "./ended.ts";
@@ -30,17 +31,29 @@ const TOOLS: Readonly<Record<Using, readonly [ComponentType, string]>> = {
 	tool: [BuildIcon, "Other tools"],
 };
 
-/** What agent `agent` was asked to do: the task it is at or gets next, else what it was asked last; `""`: nothing yet. */
+/** What agent `agent` asks where it waits for that, else what it was asked to do: the task it is at or gets next, or what it was asked last; `""`: nothing yet. */
 export function useJob(agent: Agent): string {
 	const glimpse = useGlimpse(agent.id);
 	const task = useTask(agent.id);
-	return task || glimpse.job;
+	const asking = useAsking(agent.id);
+	return asking?.waits === true ? asking.words : task || glimpse.job;
 }
 
 /** What it was asked to do, behind the tools it does it with; before anything was asked, what it is there for. */
 export const Job = memo(function JobView({ agent, working }: { readonly agent: Agent; readonly working: boolean }) {
 	const glimpse = useGlimpse(agent.id);
 	const job = useJob(agent);
+	const asking = useAsking(agent.id);
+	if (asking?.waits === true) {
+		return (
+			<AnswerHere className={styles.job} id={agent.id}>
+				<span className={styles.asks}>
+					<QuestionIcon />
+				</span>
+				{asking.words}
+			</AnswerHere>
+		);
+	}
 	return (
 		<p className={styles.job} data-kurowire-job="" data-none={job === "" ? "" : undefined}>
 			{glimpse.using.length === 0 || job === "" ? null : (
@@ -62,6 +75,12 @@ export const Job = memo(function JobView({ agent, working }: { readonly agent: A
 				</span>
 			)}
 			{job || agent.brief || agent.role}
+			{asking === undefined ? null : (
+				<AnswerHere className={styles.asks} id={agent.id}>
+					<QuestionIcon />
+					{asking.words}
+				</AnswerHere>
+			)}
 		</p>
 	);
 });

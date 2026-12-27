@@ -6,7 +6,7 @@
 import { Button } from "@earendil-works/elanor-react";
 import { EditIcon, ErrorLine, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
-import { type FocusEvent, type KeyboardEvent, useId, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { SuggestedIcon } from "../icons.tsx";
 import { useReply } from "./held.ts";
 import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
@@ -23,6 +23,7 @@ export function MatterForm({
 	others,
 	isNamed = false,
 	onSent,
+	takesKeys,
 }: {
 	readonly asked: Asked;
 	/** The questions, as Pi has them. */
@@ -33,13 +34,21 @@ export function MatterForm({
 	readonly others: readonly string[];
 	/** Whether a question that is alone stands over it already. */
 	readonly isNamed?: boolean;
-	readonly onSent: () => void;
+	readonly onSent: (() => void) | undefined;
+	/** Whether its first question has the keys as it comes. */
+	readonly takesKeys: boolean;
 }) {
 	const { left } = asked;
 	const { questions } = matter;
 	const { reply, write, onLeft, pending, error, send } = useReply(asked, matter, kept);
 	const [isEmpty, setIsEmpty] = useState(false);
 	const form = useRef<HTMLFormElement>(null);
+	const [first] = left;
+	useEffect(() => {
+		if (takesKeys) {
+			focusOn(form.current, first);
+		}
+	}, [takesKeys, first]);
 	const many = questions.length > 1;
 	const open = left.flatMap((at) => {
 		const one = questions[at];
@@ -56,7 +65,7 @@ export function MatterForm({
 	};
 	const sends = async (what: Reply | null) => {
 		if (await send(what)) {
-			onSent();
+			onSent?.();
 		}
 	};
 	const onSay = (at: number, said: Said) => {
@@ -210,7 +219,7 @@ function onKey(event: KeyboardEvent, onSend: () => void): void {
 	if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 		event.preventDefault();
 		onSend();
-	} else if (event.key === "Escape") {
+	} else if (event.key === "Escape" && event.currentTarget.closest("[data-kurowire-here]") === null) {
 		// What is filled in stays: the keys are the grid's again.
 		event.stopPropagation();
 		(document.activeElement as HTMLElement | null)?.blur();

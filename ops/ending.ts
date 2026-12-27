@@ -5,9 +5,9 @@
 import { forbidden } from "@earendil-works/pi-roam/v1";
 import { PERSON, STOPPED, UNKNOWN } from "../board/matters.ts";
 import { agentOf, type Board } from "../board.ts";
-import { Queue } from "../contract.ts";
 import { callOff, ended as over } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
+import { Queue } from "../queue-contract.ts";
 import type { Root } from "../root.ts";
 import type { Agent, Task } from "../shapes.ts";
 import { KurowireStore, liveTasks } from "../store.ts";

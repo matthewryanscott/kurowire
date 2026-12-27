@@ -7,12 +7,14 @@ import { worded } from "../words.ts";
 import { Asking } from "./asking-contract.ts";
 import type { Asked, Matter, Reply, Said } from "./kept.ts";
 
-const READ = ["open", "drafts", "may"] as const;
-const NONE = { open: [], drafts: [], may: false } as const;
+const READ = ["open", "closed", "drafts", "may"] as const;
+const NONE = { open: [], closed: [], drafts: [], may: false } as const;
 
 /** What agent `session` asks that is open, and what the person has filled in of it. */
 export function useAsked(session: SessionId): {
 	readonly open: readonly Asked[];
+	/** Those that ended without an answer. */
+	readonly closed: readonly Asked[];
 	readonly drafts: readonly { readonly id: string; readonly reply: Reply }[];
 	/** Whether this person may answer. */
 	readonly may: boolean;
@@ -97,5 +99,16 @@ export function useReply({ id, session }: Asked, matter: Matter, kept: Reply | u
 			}
 			return kind === "done";
 		},
+	};
+}
+
+/** Puts away that a question of agent `session` was closed. */
+export function useSeen(session: SessionId): (id: Asked["id"]) => void {
+	const host = useHost();
+	const { run } = useAction();
+	return (id) => {
+		void run(() =>
+			host.root(async (ctx) => (await ctx.get(Asking, { session })).see({ id }, ctx), BACKGROUND_CONTEXT),
+		);
 	};
 }
