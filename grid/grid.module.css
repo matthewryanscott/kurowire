@@ -178,9 +178,16 @@
 
 :root[data-kurowire-neon] {
 	.stage {
+		--line-of-grid: rgb(120 180 215 / 11%);
+		--crossing: rgb(140 205 240 / 34%) 1px, transparent 2px;
+		/* A dot where two lines cross: a quarter of it in each corner of the square that is repeated. */
 		background-image:
-			linear-gradient(to right, rgb(120 180 215 / 6%) 1px, transparent 1px),
-			linear-gradient(to bottom, rgb(120 180 215 / 6%) 1px, transparent 1px);
+			radial-gradient(circle at 0.5px 0.5px, var(--crossing)),
+			radial-gradient(circle at calc(100% + 0.5px) 0.5px, var(--crossing)),
+			radial-gradient(circle at 0.5px calc(100% + 0.5px), var(--crossing)),
+			radial-gradient(circle at calc(100% + 0.5px) calc(100% + 0.5px), var(--crossing)),
+			linear-gradient(to right, var(--line-of-grid) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--line-of-grid) 1px, transparent 1px);
 	}
 	.ring {
 		border-radius: 3px;

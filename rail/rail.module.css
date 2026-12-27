@@ -234,8 +234,10 @@
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
 }
+/* They go on in a second line before what git says is cut. */
 .dots {
 	display: flex;
+	flex: 1 0 36px;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 5px;
@@ -249,6 +251,7 @@
 }
 .gitLine {
 	display: flex;
+	flex: 0 1 auto;
 	gap: 6px;
 	overflow: hidden;
 	font-variant-numeric: tabular-nums;
@@ -291,7 +294,7 @@
 
 :root[data-kurowire-neon] {
 	.rail {
-		background: #070b11;
+		background: #111924;
 	}
 	.railHead h2 {
 		color: var(--accent);

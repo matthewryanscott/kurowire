@@ -203,7 +203,7 @@
 	:is(.dock, .top, .zoom, .sectorBar) {
 		border-radius: 3px;
 		border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
-		background: rgb(8 12 19 / 90%);
+		background: rgb(20 28 40 / 90%);
 	}
 	:is(.zoomStep, .percent, .tool) {
 		border-radius: 2px;

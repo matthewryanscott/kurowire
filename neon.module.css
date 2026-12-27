@@ -5,23 +5,23 @@
 :root[data-kurowire-neon] [data-kurowire-look] {
 	color-scheme: dark;
 
-	--semantic-color-background-canvas: #05070b;
-	--semantic-color-background-surface: #0a0f17;
+	--semantic-color-background-canvas: #0e141d;
+	--semantic-color-background-surface: #141c28;
 	--semantic-color-background-activity: rgb(53 220 255 / 5%);
-	--semantic-color-background-skeleton: #16202e;
+	--semantic-color-background-skeleton: #1e2a3a;
 	--semantic-color-background-media: #000;
 
-	--semantic-color-background-fill-secondary: #111a26;
-	--semantic-color-background-fill-secondary-hover: #162231;
-	--semantic-color-background-fill-secondary-active: #1c2b3d;
-	--semantic-color-background-fill-secondary-information: #0c2a36;
-	--semantic-color-background-fill-secondary-information-hover: #103544;
-	--semantic-color-background-fill-secondary-information-active: #144254;
-	--semantic-color-background-fill-secondary-negative: #33101b;
-	--semantic-color-background-fill-secondary-negative-hover: #431524;
-	--semantic-color-background-fill-secondary-negative-active: #541b2e;
-	--semantic-color-background-fill-secondary-positive: #0b2c20;
-	--semantic-color-background-fill-secondary-warning: #33240a;
+	--semantic-color-background-fill-secondary: #1b2635;
+	--semantic-color-background-fill-secondary-hover: #212f40;
+	--semantic-color-background-fill-secondary-active: #28394d;
+	--semantic-color-background-fill-secondary-information: #113544;
+	--semantic-color-background-fill-secondary-information-hover: #154153;
+	--semantic-color-background-fill-secondary-information-active: #1a4d62;
+	--semantic-color-background-fill-secondary-negative: #3b1825;
+	--semantic-color-background-fill-secondary-negative-hover: #4a1d2d;
+	--semantic-color-background-fill-secondary-negative-active: #5a2337;
+	--semantic-color-background-fill-secondary-positive: #11372a;
+	--semantic-color-background-fill-secondary-warning: #3b2c13;
 
 	--semantic-color-background-fill-primary: #35dcff;
 	--semantic-color-background-fill-primary-hover: #7be9ff;
@@ -60,8 +60,8 @@
 	--semantic-color-background-radio-hover: rgb(190 220 245 / 9%);
 	--semantic-color-background-radio-selected: #35dcff;
 
-	--semantic-color-border-primary: #43586f;
-	--semantic-color-border-secondary: #1b2838;
+	--semantic-color-border-primary: #4e647c;
+	--semantic-color-border-secondary: #28384c;
 	--semantic-color-border-edge: rgb(150 200 235 / 14%);
 	--semantic-color-border-information: #35dcff;
 	--semantic-color-border-negative: #ff4365;
@@ -71,7 +71,7 @@
 	--semantic-color-focus-halo: rgb(53 220 255 / 30%);
 
 	--semantic-color-text-primary: #dcecf7;
-	--semantic-color-text-secondary: #8298ad;
+	--semantic-color-text-secondary: #90a5ba;
 	--semantic-color-text-information: #35dcff;
 	--semantic-color-text-link: #35dcff;
 	--semantic-color-text-negative: #ff6680;
@@ -86,7 +86,7 @@
 	--semantic-color-text-on-secondary-fill-warning: #ffb62e;
 
 	--semantic-color-icon-primary: #dcecf7;
-	--semantic-color-icon-secondary: #8298ad;
+	--semantic-color-icon-secondary: #90a5ba;
 	--semantic-color-icon-information: #35dcff;
 	--semantic-color-icon-link: #35dcff;
 	--semantic-color-icon-negative: #ff6680;
