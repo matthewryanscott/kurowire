@@ -67,4 +67,4 @@ Delete both grids, "Two of a kind" from the library's page (it is there for ever
 
 ## What it doesn't tell
 
-One model, once: another may read the same words in another way. That the calls work in this order was tried with a scripted operator; whether a model finds them is for the run to say.
+One model, once: another may read the same words in another way. Most of these calls were tried in this order with a scripted operator. Not in this order, only by the tests: `show_note`, `commit`, `merge_sector`, `take_back` and `stop` with a helper that really works, and all of 27 and 28.
