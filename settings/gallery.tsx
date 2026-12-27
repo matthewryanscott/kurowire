@@ -3,6 +3,7 @@
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { changeOf } from "../defaults.ts";
 import { Ask } from "../dialogs/ask.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
@@ -126,6 +127,7 @@ function Do({
 			onYes={() => void does((ctx) => edit.putProtocol(original, ctx))}
 			over={isThere ? undefined : "It was deleted meanwhile."}
 			title={`Set “${plan.name}” back?`}
+			icon={<Does.SetBack />}
 			yes="Set it back"
 		>
 			<p>
@@ -191,20 +193,24 @@ function Plans({
 
 function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: Doing) => void }) {
 	const ways = [
-		["rename", "Rename…"],
-		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined ? ([["reset", "Set back…"]] as const) : []),
-		["delete", "Delete…"],
+		["rename", "Rename…", Does.Edit],
+		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined
+			? ([["reset", "Set back…", Does.SetBack]] as const)
+			: []),
+		["delete", "Delete…", Does.Delete],
 	] as const;
 	return (
 		<div className={styles.ways}>
-			{ways.map(([what, words]) => (
+			{ways.map(([what, words, Icon]) => (
 				<button
 					className={shared.textButton}
+					data-ends={what === "delete" ? "" : undefined}
 					data-kurowire-protocol-way={what}
 					key={what}
 					onClick={() => onDo({ plan, what })}
 					type="button"
 				>
+					<Icon />
 					{words}
 				</button>
 			))}

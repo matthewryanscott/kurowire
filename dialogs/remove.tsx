@@ -2,6 +2,7 @@
 // back. A press or a key may have gone where it wasn't meant to.
 
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { isDocument, removal } from "../grid/leaving-steps.ts";
 import { type Data, useKurowire } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
@@ -42,8 +43,12 @@ export function RemoveDialog({
 	const lost = lostWith(stakeOf({ data, statuses }, agents), archive);
 	const isKept = notesOnly || !archive;
 	const whom = cards > 1 ? "all of it" : name;
+	const does = isKept
+		? { title: `Take ${name} off the grid?`, icon: <Does.TakeOff />, yes: `Take ${name} off` }
+		: { title: `Remove ${name}?`, icon: <Does.Delete />, yes: `Remove ${name}` };
 	return (
 		<Ask
+			{...does}
 			ends={!isKept || lost.length > 0}
 			looking={after === undefined}
 			name="remove"
@@ -53,8 +58,6 @@ export function RemoveDialog({
 				yes();
 			}}
 			over={isOver ? `Somebody took ${name} off the grid meanwhile.` : undefined}
-			title={isKept ? `Take ${name} off the grid?` : `Remove ${name}?`}
-			yes={isKept ? `Take ${name} off` : `Remove ${name}`}
 		>
 			<Which data={data} ids={now.gone} />
 			<ul>
@@ -176,6 +179,7 @@ export function DissolveDialog({
 			}}
 			over={now.length === 0 ? `Somebody took ${name} off the grid meanwhile.` : undefined}
 			title={`Dissolve ${name}?`}
+			icon={<Does.TakeOff />}
 			yes={`Dissolve ${name}`}
 		>
 			<Which data={data} ids={now.map(({ id }) => id)} />

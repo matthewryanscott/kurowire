@@ -2,6 +2,7 @@
 
 import { TextArea } from "@earendil-works/elanor-react";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { BRIEF_MAX, type Role } from "../shapes.ts";
@@ -145,12 +146,12 @@ export function RolePart(given: Given) {
 					</span>
 					{former === undefined ? null : (
 						<button className={shared.textButton} onClick={() => type(former.brief)} type="button">
-							Start from {former.name}
+							<Does.Copy /> Start from {former.name}
 						</button>
 					)}
 					{hasWritten ? (
 						<button className={shared.textButton} data-kurowire-written="" onClick={bringBack} type="button">
-							Bring back what you wrote
+							<Does.Undo /> Bring back what you wrote
 						</button>
 					) : null}
 					{isOther ? (
@@ -160,7 +161,7 @@ export function RolePart(given: Given) {
 							onClick={() => pick(saved)}
 							type="button"
 						>
-							{standing === "earlier" ? "Take the saved one" : "Back to the saved one"}
+							<Does.SetBack /> {standing === "earlier" ? "Take the saved one" : "Back to the saved one"}
 						</button>
 					) : null}
 					<Keep
@@ -216,6 +217,9 @@ function Keep({
 	};
 	return (
 		<button className={shared.textButton} data-kurowire-open-role={way} onClick={() => onOpen(start())} type="button">
+			{way === "edit" ? <Does.Edit /> : null}
+			{way === "copy" ? <Does.Copy /> : null}
+			{way === "put" || way === "keep" ? <Does.Save /> : null}
 			{words[way]}
 		</button>
 	);

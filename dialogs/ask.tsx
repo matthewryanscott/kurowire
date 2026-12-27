@@ -12,6 +12,7 @@ export function Ask({
 	name,
 	title,
 	yes,
+	icon,
 	ends = true,
 	over,
 	looking = false,
@@ -25,6 +26,8 @@ export function Ask({
 	readonly title: string;
 	/** What the button that does it says: what it does, to whom. */
 	readonly yes: string;
+	/** The one of what it does; left out: it only leaves. */
+	readonly icon?: ReactNode;
 	/** Whether it ends something: its button is red. */
 	readonly ends?: boolean;
 	/** Why there is nothing left to do; `undefined`: there is. Its own doing isn't meant (`pending`). */
@@ -48,6 +51,7 @@ export function Ask({
 				<Actions error={error} holds={true} onClose={onClose}>
 					<Submit
 						disabled={looking}
+						icon={icon}
 						// The second press of a double click was meant for what opened this.
 						onClick={({ detail }) => (detail > 1 ? undefined : onYes())}
 						pending={pending}

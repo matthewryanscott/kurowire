@@ -5,6 +5,7 @@ import { Button, TextArea } from "@earendil-works/elanor-react";
 import { agentKind } from "@earendil-works/pi-roam/v1";
 import { useThing } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { mayOf } from "../board/desk.ts";
 import { COMMON, operatorText } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
@@ -129,6 +130,7 @@ function Own({ saved, words, onWords }: Writes & { readonly saved: string }) {
 				<div className={styles.foot}>
 					<Button
 						data-kurowire-save-words=""
+						iconStart={<Does.Save />}
 						disabled={!isChanged}
 						hierarchy="secondary"
 						onClick={() => (isOver ? setAsking(true) : void save(text.trim()))}
@@ -140,7 +142,12 @@ function Own({ saved, words, onWords }: Writes & { readonly saved: string }) {
 						{isMine ? "Saved. Agents read it from their next step." : null}
 					</output>
 					{isMine ? (
-						<Button data-kurowire-undo-words="" hierarchy="secondary" onClick={() => void save(last.before)}>
+						<Button
+							data-kurowire-undo-words=""
+							iconStart={<Does.Undo />}
+							hierarchy="secondary"
+							onClick={() => void save(last.before)}
+						>
 							Undo
 						</Button>
 					) : null}
@@ -155,6 +162,7 @@ function Own({ saved, words, onWords }: Writes & { readonly saved: string }) {
 					onClose={() => setAsking(false)}
 					onYes={() => void save(text.trim())}
 					title="Save over what somebody else wrote?"
+					icon={<Does.Save />}
 					yes="Save yours"
 				>
 					<p>While you wrote, the text for every agent here was changed. Now it is:</p>

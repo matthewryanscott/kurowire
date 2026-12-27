@@ -4,6 +4,7 @@ import { Button, IconButton, SegmentedControl } from "@earendil-works/elanor-rea
 import { CloseIcon } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
+import { Does } from "./action-icons.tsx";
 import styles from "./activity.module.css";
 import { Since } from "./clock.tsx";
 import shared from "./kurowire.module.css";
@@ -96,7 +97,11 @@ function Row({ task }: { readonly task: Task }) {
 			) : null}
 			{open && mayEdit && data.agents.some((agent) => agent.id === task.from) ? (
 				<div className={shared.actions}>
-					<Button hierarchy="secondary" onClick={() => acts.open({ kind: "takeBack", task })}>
+					<Button
+						hierarchy="secondary"
+						iconStart={<Does.Undo />}
+						onClick={() => acts.open({ kind: "takeBack", task })}
+					>
 						Take back…
 					</Button>
 				</div>

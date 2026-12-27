@@ -2,8 +2,9 @@
 
 import { IconButton, Menu } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AddIcon, CheckIcon, DescriptionIcon, ForumIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, DescriptionIcon, ForumIcon } from "@earendil-works/pi-roam/v1/web";
 import type { PointerEvent } from "react";
+import { Does } from "../action-icons.tsx";
 import { Since } from "../clock.tsx";
 import { Money } from "../glance/foot.tsx";
 import { useSpent } from "../glance/spent.ts";
@@ -172,7 +173,7 @@ function NotesMenu({ cell, notes }: { readonly cell: Cell; readonly notes: reado
 								})}
 							</Menu.Group>
 						)}
-						<Menu.Item icon={<AddIcon />} onClick={() => acts.open({ kind: "note", linkTo: cell.id })}>
+						<Menu.Item icon={<Does.Make />} onClick={() => acts.open({ kind: "note", linkTo: cell.id })}>
 							New note for it…
 						</Menu.Item>
 					</Menu.Popup>

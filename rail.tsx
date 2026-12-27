@@ -4,6 +4,7 @@
 import { Button, IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "./action-icons.tsx";
 import { keyOf } from "./kept-key.ts";
 import { useKurowire } from "./kurowire.ts";
 import { Keys } from "./menus.tsx";
@@ -64,7 +65,7 @@ function NewSector({ folded }: { readonly folded: boolean }) {
 			className={styles.newSector}
 			data-kurowire-new-sector=""
 			hierarchy="tertiary"
-			iconStart={<AddIcon />}
+			iconStart={<Does.Make />}
 			onClick={onClick}
 		>
 			New sector… <Keys of="openSector" />

@@ -3,6 +3,7 @@
 import { TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { asOne } from "../briefing.ts";
 import styles from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -81,7 +82,9 @@ export function WriteDialog({
 					value={written}
 				/>
 				<Actions onClose={onClose}>
-					<Submit disabled={text === ""}>Send</Submit>
+					<Submit icon={<Does.Send />} disabled={text === ""}>
+						Send
+					</Submit>
 				</Actions>
 			</Form>
 		</Frame>

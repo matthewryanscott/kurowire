@@ -2,6 +2,7 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import { isAtWork } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
@@ -33,6 +34,7 @@ export function StopDialog({ ids, onClose }: { readonly ids: readonly SessionId[
 			over={working.length === 0 ? over : undefined}
 			pending={pending}
 			title={`Stop ${whom}?`}
+			icon={<Does.Stop />}
 			yes={`Stop ${whom}`}
 		>
 			{working.length === 0 ? null : <StopEnds agents={working} />}

@@ -3,6 +3,7 @@
 
 import { Button, Search } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, useId, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
@@ -112,7 +113,7 @@ export function RolesPanel({
 							value={query}
 						/>
 						{may.length === 0 ? null : (
-							<Button data-kurowire-make-role="" hierarchy="secondary" onClick={make}>
+							<Button data-kurowire-make-role="" iconStart={<Does.Make />} hierarchy="secondary" onClick={make}>
 								New role
 							</Button>
 						)}
@@ -235,7 +236,7 @@ const NoOwn = ({ onMake }: { readonly onMake: (() => void) | undefined }) =>
 		<p className={styles.none} data-kurowire-no-own="roles">
 			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.{" "}
 			<button className={shared.textButton} onClick={onMake} type="button">
-				Make your first role
+				<Does.Make /> Make your first role
 			</button>
 		</p>
 	);

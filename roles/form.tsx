@@ -3,6 +3,7 @@
 import { Button, Input, TextArea } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import { Choice, Refusal, sendOnEnter, Toggle } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
@@ -247,12 +248,23 @@ function Buttons({
 			{role === undefined || role.gone ? null : (
 				<>
 					{role.may ? (
-						<Button data-kurowire-delete-role="" hierarchy="tertiary" onClick={onDelete} semantic="negative">
+						<Button
+							data-kurowire-delete-role=""
+							iconStart={<Does.Delete />}
+							hierarchy="tertiary"
+							onClick={onDelete}
+							semantic="negative"
+						>
 							Delete…
 						</Button>
 					) : null}
 					{may.length > 0 ? (
-						<Button data-kurowire-copy-role="" hierarchy="tertiary" onClick={() => onCopy(written, role)}>
+						<Button
+							data-kurowire-copy-role=""
+							iconStart={<Does.Copy />}
+							hierarchy="tertiary"
+							onClick={() => onCopy(written, role)}
+						>
 							Copy
 						</Button>
 					) : null}
@@ -269,7 +281,14 @@ function Buttons({
 					{isChanged && onUse !== undefined ? "Cancel" : "Done"}
 				</Button>
 			)}
-			<Button data-kurowire-save-role="" disabled={!canSend} hierarchy="primary" pending={pending} type="submit">
+			<Button
+				data-kurowire-save-role=""
+				iconStart={<Does.Save />}
+				disabled={!canSend}
+				hierarchy="primary"
+				pending={pending}
+				type="submit"
+			>
 				{saveWords(isChanged, onUse !== undefined)}
 			</Button>
 		</div>

@@ -8,7 +8,7 @@
 }
 .sides {
 	display: grid;
-	grid-template-columns: 170px minmax(0, 1fr);
+	grid-template-columns: 184px minmax(0, 1fr);
 	gap: 28px;
 	min-block-size: 100%;
 }
@@ -24,10 +24,9 @@
 .sections > button {
 	display: flex;
 	flex: none;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	padding: 8px 10px;
+	align-items: center;
+	gap: 9px;
+	padding: 8px 10px 8px 8px;
 	border: 0;
 	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
@@ -36,6 +35,11 @@
 	font: var(--semantic-typography-ui-secondary);
 	text-align: start;
 	white-space: nowrap;
+}
+.sections svg {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
 }
 .sections > button:hover {
 	background: color-mix(in srgb, var(--quiet) 9%, transparent);
@@ -48,6 +52,7 @@
 	outline-offset: -2px;
 }
 .sections small {
+	margin-inline-start: auto;
 	color: var(--warn);
 	font: var(--semantic-typography-ui-tertiary);
 }

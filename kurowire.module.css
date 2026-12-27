@@ -150,9 +150,13 @@
 	justify-content: flex-end;
 	gap: 8px;
 }
-/* A button that reads as a link. */
+/* A button that reads as a link. An icon keeps some room around itself: it stands a little out, so that what is drawn of
+   it is in line with the letters above. */
 .textButton {
+	display: inline-flex;
+	align-items: center;
 	align-self: flex-start;
+	gap: 5px;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -160,6 +164,15 @@
 	cursor: pointer;
 	font: var(--semantic-typography-ui-secondary);
 	text-align: start;
+}
+.textButton > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	margin-inline-start: -2px;
+}
+.textButton[data-ends] {
+	color: var(--semantic-color-text-negative);
 }
 .textButton:hover {
 	text-decoration: underline;

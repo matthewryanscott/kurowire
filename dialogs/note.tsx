@@ -3,6 +3,7 @@
 import { Field, Input } from "@earendil-works/elanor-react";
 import { useThing } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { freeName } from "../board/names.ts";
 import { NOTE } from "../board/spots.ts";
 import { GridKind } from "../contract.ts";
@@ -69,7 +70,7 @@ export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readon
 				<ScopePick onPick={setScope} scope={scope} />
 				<GlobalPicks disabled={pending} onPick={(note) => void show(note)} />
 				<Actions error={error} onClose={onClose}>
-					<Submit disabled={name === ""} pending={pending}>
+					<Submit icon={<Does.Make />} disabled={name === ""} pending={pending}>
 						Add note
 					</Submit>
 				</Actions>
@@ -162,7 +163,7 @@ export function ScopeDialog({
 		over: pin === undefined ? `Somebody took ${name} off the grid meanwhile.` : done,
 	};
 	return isGlobal ? (
-		<Ask {...ask} ends={false} title={`Make ${name} global?`} yes="Make it global">
+		<Ask {...ask} ends={false} title={`Make ${name} global?`} icon={<Does.MakeGlobal />} yes="Make it global">
 			<ul>
 				<li>Every agent on every grid is told of it and can read it, in every project.</li>
 				<li>It moves out of this project, to Pi's Global place. {writersOf(scope, data.settings)}</li>
@@ -170,7 +171,7 @@ export function ScopeDialog({
 			<p>It can be brought back into this project. What agents read by then, they have read.</p>
 		</Ask>
 	) : (
-		<Ask {...ask} title={`Take ${name} back into this project?`} yes="Take it back">
+		<Ask {...ask} title={`Take ${name} back into this project?`} icon={<Does.Undo />} yes="Take it back">
 			<p>
 				It is also on {where}. It leaves {those}, and agents there can't open it any more. Its text stays as it is.
 			</p>

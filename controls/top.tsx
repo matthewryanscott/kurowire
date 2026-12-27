@@ -2,7 +2,8 @@
 
 import { Button, IconButton, Popover } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { DockToRightIcon, SearchIcon, SettingsIcon, StopCircleIcon } from "@earendil-works/pi-roam/v1/web";
+import { DockToRightIcon, SearchIcon, SettingsIcon } from "@earendil-works/pi-roam/v1/web";
+import { Does } from "../action-icons.tsx";
 import { StopEnds } from "../dialogs/ends.tsx";
 import shared from "../kurowire.module.css";
 import { type Doing, doing, useKurowire } from "../kurowire.ts";
@@ -28,7 +29,12 @@ export function TopControls({
 	return (
 		<div className={styles.top} data-kurowire-solid="">
 			{data.settings.frozen ? (
-				<Button data-kurowire-unfreeze="" hierarchy="primary" onClick={() => acts.freeze(false)}>
+				<Button
+					data-kurowire-unfreeze=""
+					iconStart={<Does.Run />}
+					hierarchy="primary"
+					onClick={() => acts.freeze(false)}
+				>
 					Frozen · Unfreeze
 				</Button>
 			) : null}
@@ -113,7 +119,11 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 							{data.settings.frozen ? null : (
 								<Popover.Close
 									render={
-										<Button hierarchy="secondary" onClick={() => acts.freeze(true)}>
+										<Button
+											hierarchy="secondary"
+											iconStart={<Does.Freeze />}
+											onClick={() => acts.freeze(true)}
+										>
 											Freeze
 										</Button>
 									}
@@ -123,7 +133,7 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 								render={
 									<Button
 										hierarchy="secondary"
-										iconStart={<StopCircleIcon />}
+										iconStart={<Does.Stop />}
 										onClick={() =>
 											void acts.run((edit, ctx) => edit.stop({ ids: [...working] }, ctx), "Every run ended")
 										}

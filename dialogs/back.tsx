@@ -1,5 +1,6 @@
 // Agents that come back on the grid by an undo in the middle of a run, and with that to their sector's folder.
 
+import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
 import { Ask } from "./ask.tsx";
@@ -35,6 +36,7 @@ export function BackDialog({
 					: undefined
 			}
 			title={`Put ${name} back on the grid?`}
+			icon={<Does.Restore />}
 			yes={`Put ${name} back`}
 		>
 			<ul>

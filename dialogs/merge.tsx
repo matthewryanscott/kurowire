@@ -2,6 +2,7 @@
 
 import { Button, Field, Input } from "@earendil-works/elanor-react";
 import { useEffect, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { CORE, type GitState, type Sector } from "../shapes.ts";
@@ -142,7 +143,12 @@ function Merge({
 				<Toggle checked={close} label="Close the sector after" name="close" onChange={setClose} />
 				<p className={shared.muted}>There is no undo here: git can take a merge back.</p>
 				<Actions error={error} holds={true} onClose={onClose}>
-					<Submit disabled={!(isFresh && isReady(state))} onClick={() => void merge()} pending={pending}>
+					<Submit
+						icon={<Does.Merge />}
+						disabled={!(isFresh && isReady(state))}
+						onClick={() => void merge()}
+						pending={pending}
+					>
 						Merge into {into}
 						{close ? " and close" : ""}
 					</Submit>
@@ -219,6 +225,7 @@ function Uncommitted({
 			<Input aria-label="Commit message" onValueChange={setMessage} placeholder="What changed" value={message} />
 			<Button
 				data-kurowire-commit=""
+				iconStart={<Does.Commit />}
 				disabled={!isFresh || message.trim() === ""}
 				hierarchy="secondary"
 				onClick={() => onCommit(message.trim())}

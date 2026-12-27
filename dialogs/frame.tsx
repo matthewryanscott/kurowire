@@ -222,10 +222,12 @@ export function Actions({
 /** The button a dialog is there for: it sends its form, or does `onClick`. */
 export function Submit({
 	children,
+	icon,
 	onClick,
 	...more
 }: {
 	readonly children: ReactNode;
+	readonly icon?: ReactNode;
 	readonly disabled?: boolean;
 	readonly pending?: boolean;
 	readonly semantic?: "negative";
@@ -235,6 +237,7 @@ export function Submit({
 		<Button
 			data-kurowire-submit=""
 			hierarchy="primary"
+			iconStart={icon}
 			{...more}
 			{...(onClick === undefined ? { type: "submit" } : { onClick })}
 		>

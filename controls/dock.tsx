@@ -2,17 +2,16 @@
 
 import { Button, IconButton, Menu } from "@earendil-works/elanor-react";
 import {
-	AddIcon,
 	DescriptionIcon,
 	LayersIcon,
 	LinkIcon,
 	MonitoringIcon,
 	MoreHorizIcon,
-	PersonIcon,
 	SettingsIcon,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
+import { Does } from "../action-icons.tsx";
 import { useAllCollapsed } from "../collapsed.ts";
 import { CollapseIcon, ExpandIcon, ThemeIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
@@ -101,7 +100,7 @@ function SpawnButton() {
 			<Button
 				data-kurowire-add-agent=""
 				hierarchy="primary"
-				iconStart={<AddIcon />}
+				iconStart={<Does.Make />}
 				onClick={() => acts.open({ kind: "agent" })}
 			>
 				Agent
@@ -184,14 +183,14 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 						</Menu.Item>
 						<Menu.Item
 							data-kurowire-save-protocol=""
-							icon={<ViewAgendaIcon />}
+							icon={<Does.SavePlan />}
 							onClick={() => acts.open({ kind: "saveProtocol" })}
 						>
 							Save as protocol…
 						</Menu.Item>
 						<Menu.Item
 							data-kurowire-open-roles=""
-							icon={<PersonIcon />}
+							icon={<Does.Roles />}
 							onClick={() => acts.open({ kind: "settings", at: "roles" })}
 						>
 							Roles…

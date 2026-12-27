@@ -5,6 +5,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { calledFor, clashOf, takenOn } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
@@ -68,7 +69,7 @@ function Edit({ agent, onClose, roles }: Given & { readonly agent: Agent }) {
 			<Form onSend={() => void save()} ready={said.name !== "" && clash === undefined}>
 				<Fields having={having} cell={cell} draft={draft} onChange={change} onPick={pick} roles={roles} />
 				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
-					<Submit disabled={said.name === "" || clash !== undefined} pending={pending}>
+					<Submit icon={<Does.Save />} disabled={said.name === "" || clash !== undefined} pending={pending}>
 						Save
 					</Submit>
 				</Actions>
@@ -173,7 +174,7 @@ function Spawn({
 					<span className={shared.muted}>{model === null ? "The project's own" : ""}</span>
 				</div>
 				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
-					<Submit disabled={said.name === "" || clash !== undefined} pending={pending}>
+					<Submit icon={<Does.Make />} disabled={said.name === "" || clash !== undefined} pending={pending}>
 						Spawn agent
 					</Submit>
 				</Actions>

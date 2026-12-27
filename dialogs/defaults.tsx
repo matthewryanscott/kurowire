@@ -3,6 +3,7 @@
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { worded } from "../words.ts";
 import { Ask } from "./ask.tsx";
@@ -73,11 +74,12 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 			{count === 0 ? null : (
 				<button
 					className={shared.textButton}
+					data-ends=""
 					data-kurowire-delete-defaults={what}
 					onClick={() => setAsking(true)}
 					type="button"
 				>
-					Delete all defaults…
+					<Does.Delete /> Delete all defaults…
 				</button>
 			)}
 			{away ? (
@@ -88,7 +90,7 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 					onClick={() => void run((ctx) => all.bringBack(ctx))}
 					type="button"
 				>
-					Bring the defaults back
+					<Does.Restore /> Bring the defaults back
 				</button>
 			) : null}
 			{isAsking ? (
@@ -100,6 +102,7 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 					over={count === 0 ? "They were deleted meanwhile." : undefined}
 					pending={pending}
 					title={`Delete all default ${what}?`}
+					icon={<Does.Delete />}
 					yes="Delete all defaults"
 				>
 					<ul>

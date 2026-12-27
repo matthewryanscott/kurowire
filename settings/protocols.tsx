@@ -2,6 +2,7 @@
 
 import { Button } from "@earendil-works/elanor-react";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -47,6 +48,7 @@ export function ProtocolsSection({
 			{mayEdit ? (
 				<Button
 					className={styles.start}
+					iconStart={<Does.SavePlan />}
 					disabled={isEmpty}
 					hierarchy="secondary"
 					onClick={() => leave(() => acts.open({ kind: "saveProtocol" }))}

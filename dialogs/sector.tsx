@@ -2,6 +2,7 @@
 
 import { Field, Input } from "@earendil-works/elanor-react";
 import { type ReactNode, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { branchName } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -106,7 +107,7 @@ export function SectorDialog({
 				)}
 				<StartWith onPick={setPlan} picked={plan} protocols={protocols} />
 				<Actions error={error} onClose={onClose}>
-					<Submit disabled={name === ""} pending={pending}>
+					<Submit icon={<Does.Make />} disabled={name === ""} pending={pending}>
 						{data.sectors.length > 1 ? "Open sector" : "Open the first sector"}
 					</Submit>
 				</Actions>

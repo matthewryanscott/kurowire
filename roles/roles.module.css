@@ -215,11 +215,14 @@
 .popupFoot > button {
 	overflow: hidden;
 	min-inline-size: 0;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .popupFoot > button:last-child {
 	flex: none;
+}
+.cut {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 /* The same list beside a button. It is drawn outside the grid: what it uses of its colours is named again. */
 .menu {
