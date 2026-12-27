@@ -239,8 +239,8 @@ const NoOwn = ({ onMake }: { readonly onMake: (() => void) | undefined }) =>
 		<p className={styles.none}>Nobody made a role here yet.</p>
 	) : (
 		<p className={styles.none} data-kurowire-no-own="roles">
-			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.{" "}
-			<button className={shared.textButton} onClick={onMake} type="button">
+			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.
+			<button className={`${shared.textButton} ${styles.first}`} onClick={onMake} type="button">
 				<Does.Make /> Make your first role
 			</button>
 		</p>

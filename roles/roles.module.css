@@ -62,6 +62,10 @@
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-secondary);
 }
+.none > .first {
+	display: flex;
+	margin-block-start: 4px;
+}
 .row {
 	display: flex;
 	flex-direction: column;
@@ -370,6 +374,16 @@
 	flex: 1;
 }
 @media (width < 46rem) {
+	/* What leaves it stands in a row of its own, at the right. */
+	.detailFoot {
+		row-gap: 2px;
+	}
+	.apart {
+		flex-basis: 100%;
+	}
+	.apart + button {
+		margin-inline-start: auto;
+	}
 	.window {
 		grid-template-columns: minmax(0, 1fr);
 	}
