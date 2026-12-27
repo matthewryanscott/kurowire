@@ -40,7 +40,7 @@ Preconditions:
 - **Move agents.** Run `verify prove "moves an agent back from its menu, and closes the sector"`. Run `verify prove "moves an agent to another sector, and its work with it"`. Run `verify prove "moves agents where others stand already, each to a spot of its own"`. The session works in the other folder.
 - **At work.** Run `verify prove "moves an agent at work only once one says so, by its menu, by a drag and by an undo"`. Run `verify prove "moves one that rests at once, and an undo puts it back in its cell"`. The question names who works and both folders.
 - **Its bar.** Run `verify prove "offers a merge in a sector's bar once there is something to, and says what closes with it"`. No button while there is nothing to merge; the dialog's button says "and close" while it closes.
-- **Merge.** Run `verify prove "is renamed and merged from its menu, who still works there named"`. Run `verify prove "merges as a single commit and keeps the sector when asked"`. Run `verify prove "merges it into the project's branch"`. Run `verify prove "squashes to one commit when asked"`. Run `verify prove "says so when there is nothing to merge"`. `git log` on the project's branch.
+- **Merge.** Run `verify prove "is renamed and merged from its menu, who still works there named"`. Run `verify prove "merges as a single commit and keeps the sector when asked"`. Run `verify prove "merges it into the project's branch"`. Run `verify prove "squashes to one commit when asked"`. Run `verify prove "says so when there is nothing to merge"`. Run `verify prove "merges by a press made while the commit before it goes on, once that is through"`. `git log` on the project's branch.
 - **Nothing slips.** Run `verify prove "does nothing on an old look at git, and keeps what one presses in its place as the new one comes"`. The buttons are off while git is read, and stand where they stood once it was.
 - **No merge.** Run `verify prove "names the files a merge would conflict in, and refuses it"`. Run `verify prove "refuses a conflict, naming the file, and changes nothing"`. Run `verify prove "refuses uncommitted work on either side, and changes nothing"`. Run `verify prove "backs out of a merge an untracked file is in the way of"`. Run `verify prove "reads the names of changed files as they are"`. Both branches are as they were.
 - **Close.** Run `verify prove "keeps what wasn't merged under a recovery ref, uncommitted files too"`. `git show-ref` has the recovery ref.
@@ -51,4 +51,5 @@ Preconditions:
 ## Gotchas
 
 - Never run this in a repository that matters: every test makes one of its own in the temporary folder.
+- A busy button isn't `disabled`: it says `aria-busy`, and a press on it does nothing. `h.click` waits until it is over.
 - What is in a worktree is read every few seconds: after a change by hand, wait for `[data-kurowire-merge]`. A row's ⋯ shows only while the row is pointed at.
