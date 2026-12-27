@@ -7,6 +7,12 @@ export const counted = (count: number, one: string): string => `${count} ${one}$
 export const listed = (names: readonly string[]): string =>
 	names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+/** How many names are said of many. */
+const FIRST = 4;
+/** `Ann, Bob, Cy, Dee and 10 more`. */
+export const firstOf = (names: readonly string[]): string =>
+	listed(names.length <= FIRST + 1 ? names : [...names.slice(0, FIRST), `${names.length - FIRST} more`]);
+
 /** What went wrong, as whatever was thrown says it. */
 export const problemOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 

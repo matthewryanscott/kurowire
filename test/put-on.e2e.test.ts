@@ -439,6 +439,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.fit();
 			await h.menuOn(card("Slow"));
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await h.says("[data-kurowire-toast]", `Slow taken off the grid. Now working in ${blog.folder}`);
 			assert.equal(sure(await w.worksIn(slow.id)).folder, blog.folder);
 			await h.click(onMessage("Slow taken off the grid"));
@@ -449,6 +450,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			const slow = await w.agent("Slow");
 			await h.menuOn(card("Slow"));
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await h.gone(card("Slow"));
 			const second = await w.makeGrid("Second");
 			const onSecond = (leave: boolean) =>
@@ -483,7 +485,8 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(card("Quin"), { shift: true });
 			await h.menuOn(card("Quin"));
 			await h.choose("Take off the grid, keep the sessions");
-			await h.there(text("[data-kurowire-toast]", "2 cards taken off the grid"));
+			await h.agree("remove");
+			await h.there(text("[data-kurowire-toast]", "2 agents taken off the grid"));
 			await h.gone(card("Pat"));
 			await h.gone(card("Quin"));
 			const third = await w.makeGrid("Third");

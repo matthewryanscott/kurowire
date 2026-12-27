@@ -4,6 +4,7 @@ import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
 import {
 	type KeyboardEvent,
+	type MouseEvent,
 	type ReactNode,
 	type RefObject,
 	useEffect,
@@ -229,7 +230,7 @@ export function Submit({
 	readonly disabled?: boolean;
 	readonly pending?: boolean;
 	readonly semantic?: "negative";
-	readonly onClick?: () => void;
+	readonly onClick?: (event: MouseEvent) => void;
 }) {
 	return (
 		<Button

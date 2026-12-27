@@ -294,6 +294,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(`${CELL} header`);
 			await h.choose("Dissolve it, keep the agents");
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			const dee = await w.agent("Dee");
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [dee.id], archive: true }, ctx));
@@ -350,6 +351,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("removes an agent and puts it back by the word on it", async () => {
 			await onCard("Cy", "Remove Cy");
+			await h.agree("remove");
 			await h.gone(card("Cy"));
 			await h.click(onMessage("Cy removed"));
 			await h.there(card("Cy"));
@@ -416,6 +418,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const [pin] = await w.settled("pins", (all) => all.length === 1);
 			await h.menuOn(`${NOTE} header strong`);
 			await h.choose("Take off the grid");
+			await h.agree("remove");
 			await w.settled("pins", (all) => all.length === 0);
 			await w.link.root(async (ctx) => {
 				const document = await ctx.get(DocumentKind.contract, {
@@ -427,6 +430,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("z", { meta: true });
 			await w.settled("pins", ([one]) => one?.id === sure(pin).id);
 			await h.gridKey("z", { meta: true, shift: true });
+			await h.agree("remove");
 			await w.settled("pins", (all) => all.length === 0);
 			await h.click("[data-kurowire-more]");
 			await h.choose("Add something already here");
@@ -942,6 +946,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click('[data-kurowire-cell-note="Log"]');
 			await h.thereAre(1, SELECTED);
 			await h.gridKey("Backspace");
+			await h.agree("remove");
 			await h.gone('[data-kurowire-cell-note="Log"]');
 			await h.gridKey("z", { meta: true });
 			await h.there('[data-kurowire-cell-note="Log"]');
@@ -994,8 +999,9 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.calm();
 			await h.menuOn(`${CELL} header`);
 			await h.choose("Remove it and its agents");
+			await h.agree("remove");
 			await w.settled("cells", (all) => all.length === 0);
-			await h.click(onMessage("Team removed"));
+			await h.click(onMessage("Team and its agent removed"));
 			await w.settled("cells", (all) => all.length === 1);
 			assert.notEqual((await w.agent("Ann")).cell, null);
 		});
@@ -1194,6 +1200,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			assert.deepEqual([back.x, back.y], [x, y]);
 			await h.click(`${CELL} p[data-kurowire-goal]`);
 			await h.gridKey("g", { meta: true, shift: true });
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 0);
 			await h.gridKey("z", { meta: true });
 			await w.settled("cells", (all) => all.length === 1);
@@ -1285,6 +1292,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(new Set(cells.map(({ name }) => name)).size, 2);
 			await h.calm();
 			await h.gridKey("z", { meta: true });
+			await h.agree("dissolve");
 			await w.settled("cells", (all) => all.length === 1);
 		});
 		it("takes back a choice of roles, of who joins and of notes before a cell is made", async () => {

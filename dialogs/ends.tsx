@@ -8,7 +8,7 @@ import { type Data, type Edit, useKurowire } from "../kurowire.ts";
 import type { Agent, Task } from "../shapes.ts";
 import { stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
-import { listed } from "../words.ts";
+import { firstOf, listed } from "../words.ts";
 import type { Context } from "./frame.tsx";
 
 const ONE = {
@@ -16,6 +16,7 @@ const ONE = {
 	runGoesOn: "is at work and goes on, in its own session.",
 	stays: "What it changed so far stays, and so does the conversation. There is no undo: to have it go on, write to it.",
 	away: "Its session goes to Archive with the whole conversation. What it changed stays.",
+	kept: "Its session stays in Pi, with the whole conversation.",
 	archived: "its session goes to Archive, where you can restore it.",
 };
 const MANY: typeof ONE = {
@@ -23,6 +24,7 @@ const MANY: typeof ONE = {
 	runGoesOn: "are at work and go on, in their own sessions.",
 	stays: "What they changed so far stays, and so do the conversations. There is no undo: to have them go on, write to them.",
 	away: "Their sessions go to Archive with the whole conversations. What they changed stays.",
+	kept: "Their sessions stay in Pi, with the whole conversations.",
 	archived: "their sessions go to Archive, where you can restore them.",
 };
 /** What is said of `agents`, one or several. */
@@ -184,7 +186,7 @@ export function LeaveEnds({
 		<>
 			{working.length === 0 ? null : (
 				<li>
-					{namesOf(working)} {archive ? words.runEnds : words.runGoesOn}
+					{firstOf(working.map(({ name }) => name))} {archive ? words.runEnds : words.runGoesOn}
 				</li>
 			)}
 			{archive ? null : <Folders after={after} agents={agents} />}
