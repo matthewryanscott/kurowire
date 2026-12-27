@@ -8,6 +8,7 @@ import {
 	EpochMs,
 	int,
 	invalid,
+	nul,
 	obj,
 	opt,
 	PersonId,
@@ -17,6 +18,7 @@ import {
 	type Static,
 	str,
 	ThingId,
+	union,
 } from "@earendil-works/pi-roam/v1";
 import { kurowirePlugin } from "../plugin.ts";
 import { DAY } from "../time.ts";
@@ -84,8 +86,12 @@ export type Reply = Static<typeof Reply>;
 /** What a person has filled in of a matter, and not sent. */
 export const Draft = obj({ id: AskedId, reply: Reply });
 
-/** One answer on its way to the agent, or there: its words are only kept until then. */
-const Sending = obj({ at: EpochMs, by: PersonId, name: str(), text: str(), delivered: bool() });
+/**
+ * One answer on its way to the agent, or there: its words are only kept until then. `by`: who gave it; `null`: Kurowire
+ * itself says what became of the question.
+ */
+const SENT = { at: EpochMs, name: str(), text: str(), delivered: bool() };
+const Sending = obj({ ...SENT, by: union([PersonId, nul()]) });
 export type Sending = Static<typeof Sending>;
 
 /**
@@ -93,7 +99,7 @@ export type Sending = Static<typeof Sending>;
  * its Inbox. Here is only what a request has no place for: which of its questions are open, as an answer settles a request
  * whole; the answers on their way, as Pi tells the agent only that there is one; and what the grid shows of it.
  */
-export const Asked = obj({
+const ASKED = {
 	id: AskedId,
 	grid: ThingId,
 	session: SessionId,
@@ -104,12 +110,31 @@ export const Asked = obj({
 	/** How many questions it has, and which of them are open, by their place in it. */
 	all: int(),
 	left: arr(int()),
+};
+/** As it was stored first, before a question could be closed. */
+export const AskedV1 = obj({
+	...ASKED,
+	sendings: arr(obj({ at: EpochMs, by: PersonId, name: str(), text: str(), delivered: bool() })),
+});
+export const Asked = obj({
+	...ASKED,
 	sendings: arr(Sending),
+	/** The task its agent was at as it asked; `null`: none. */
+	task: union([str(), nul()]),
+	/** Closed without an answer: why, in which run of the agent, by its first entry, if it did so itself, and whether a person saw it. */
+	closed: union([obj({ at: EpochMs, because: str(), run: union([int(), nul()]), seen: bool() }), nul()]),
 });
 export type Asked = Static<typeof Asked>;
 
-/** What of an open matter the whole grid is told. */
-export const OpenMatter = obj({ id: AskedId, session: SessionId, at: EpochMs, waits: bool() });
+/** What of a matter the whole grid is told, while it is open, or closed and nobody saw that. */
+export const OpenMatter = obj({
+	id: AskedId,
+	session: SessionId,
+	at: EpochMs,
+	about: str(),
+	waits: bool(),
+	closed: bool(),
+});
 export type OpenMatter = Static<typeof OpenMatter>;
 
 /** For how many days Pi asks: as long as it can. */
@@ -197,3 +222,7 @@ export const skipText = (about: string, matter: Matter | null, left: readonly nu
 		...(matter === null ? [] : left.map((at) => matter.questions[at]?.question ?? "")),
 		"The person skipped this. It is neither a yes nor a no: go on as you think right with what you may do, or leave it.",
 	].join("\n");
+
+/** What a person had filled in of a matter that was closed, to read it once more. */
+export const draftText = ({ each, all }: Reply): string =>
+	[...each.filter(isSaid).map(lineOf), all.trim()].filter((part) => part !== "").join(" · ");

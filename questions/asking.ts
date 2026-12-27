@@ -4,6 +4,7 @@ import {
 	allow,
 	constant,
 	deny,
+	type EpochMs,
 	epochNow,
 	forbidden,
 	invalid,
@@ -22,23 +23,22 @@ export function serveAsking(host: PluginHost): void {
 	host.serve(
 		Asking,
 		({ session }, principal, admitted, self) => {
-			const person = principal.kind === "person" ? principal.person : undefined;
+			// Nobody else is let in (`admit`).
+			const person = principal.kind === "person" ? principal.person : ("" as never);
 			const store = self.get(AskedStore, {});
 			const runtime = self.registry(ServerRuntime);
-			const open = self.liveQuery(store.asked.of, { session, live: true }, { first: ASKED_MAX });
-			const drafts =
-				person === undefined
-					? undefined
-					: self.liveQuery(store.drafts.of, { person, session }, { first: ASKED_MAX });
+			const all = self.liveQuery(store.asked.since, { session, at: START }, { first: ASKED_MAX });
+			const drafts = self.liveQuery(store.drafts.of, { person, session }, { first: ASKED_MAX });
 			const mayOf = () => {
-				if (person === undefined || !admitted.may) {
+				if (!admitted.may) {
 					throw forbidden("kurowire: only who may write to this agent answers it");
 				}
 				return person;
 			};
 			return {
-				open: self.derive([open], ([{ rows }]) => rows.filter(({ left }) => left.length > 0)),
-				drafts: drafts === undefined ? self.derive([open], () => []) : self.derive([drafts], ([{ rows }]) => rows),
+				open: self.derive([all], ([{ rows }]) => rows.filter(({ left }) => left.length > 0)),
+				closed: self.derive([all], ([{ rows }]) => rows.filter((one) => one.closed !== null)),
+				drafts: self.derive([drafts], ([{ rows }]) => rows),
 				may: constant(admitted.may),
 				answer: async ({ id, reply }, ctx) => {
 					const by = mayOf();
@@ -60,19 +60,26 @@ export function serveAsking(host: PluginHost): void {
 					}
 					return null;
 				},
+				see: ({ id }, ctx) => {
+					mayOf();
+					return store.see({ id }, ctx);
+				},
 				keep: ({ id, reply }, ctx) => store.draft({ id, person: mayOf(), reply }, ctx),
 			};
 		},
 		{
 			admit: ({ session }, principal, self) =>
 				self.derive([self.get(SessionAccess, { session, callerKey: callerKey(principal) }).answer], ([answer]) =>
-					answer?.ticks.includes("read")
+					principal.kind === "person" && answer?.ticks.includes("read")
 						? allow({ may: answer.ticks.includes("send") })
 						: deny("kurowire: this session isn't given to you"),
 				),
 		},
 	);
 }
+
+/** Before anything was asked. */
+const START = 0 as EpochMs;
 
 /** The questions of request `id`, as Pi has them for the person who asks for them. */
 async function matterOf(id: Asked["id"], ctx: Root): Promise<Matter> {

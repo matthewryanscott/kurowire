@@ -7,7 +7,11 @@
 	--quiet: var(--semantic-color-text-secondary);
 	--line: var(--semantic-color-border-secondary);
 	--warn: var(--semantic-color-text-warning);
-	--round: 8px;
+	--edge: color-mix(in srgb, var(--quiet) 34%, transparent);
+	--choice: color-mix(in srgb, var(--semantic-color-background-surface) 70%, transparent);
+	--round: var(--kurowire-round-part, 8px);
+	--key: var(--kurowire-round-part, 5px);
+	--box: var(--kurowire-round-card, 12px);
 }
 :is(.form, .dock) :is(p, ol, fieldset) {
 	min-inline-size: 0;
@@ -22,15 +26,13 @@
 .form {
 	display: flex;
 	flex-direction: column;
-	min-block-size: 0;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 }
 .scroll {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	min-block-size: 0;
+	gap: 14px;
 }
 .quiet,
 .because {
@@ -40,7 +42,7 @@
 	white-space: pre-line;
 }
 .dock .note {
-	padding: 0 12px 10px;
+	padding: 0 14px 12px;
 	color: var(--quiet);
 }
 .look {
@@ -54,8 +56,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	padding: 3px 9px 3px 7px;
-	border: 1px solid var(--line);
+	padding: 4px 10px 4px 8px;
+	border: 1px solid var(--edge);
 	border-radius: var(--round);
 	background: none;
 	color: var(--semantic-color-text-link);
@@ -76,7 +78,7 @@
 .questions {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 20px;
 }
 .question > fieldset {
 	display: flex;
@@ -99,40 +101,52 @@
 }
 .number {
 	flex: none;
-	inline-size: 1.25em;
+	inline-size: 1.4em;
 	color: var(--quiet);
 	font-variant-numeric: tabular-nums;
-	font-weight: 500;
 }
 .form[data-many] :is(.because, .choices) {
-	margin-inline-start: 1.25em;
+	margin-inline-start: 1.4em;
 }
 .choices {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
-	margin-block-start: 5px;
+	gap: 7px;
+	margin-block-start: 7px;
 }
-.choice {
+
+/* A choice is a button that stays pressed: its key, its words, and a light where the agent would take it. */
+.choice,
+.say {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
-	gap: 7px;
-	min-block-size: 30px;
+	gap: 8px;
+	min-block-size: 32px;
 	box-sizing: border-box;
-	padding: 4px 10px 4px 6px;
-	border: 1px solid color-mix(in srgb, var(--quiet) 32%, transparent);
+	padding: 4px 11px 4px 7px;
+	border: 1px solid var(--edge);
 	border-radius: var(--round);
-	background: none;
+	background: var(--choice);
 	color: inherit;
 	cursor: pointer;
 	font: inherit;
 	text-align: start;
+	transition:
+		background 100ms,
+		border-color 100ms,
+		box-shadow 100ms;
 }
-@media (hover: hover) {
-	.choice:hover:not(:has(:disabled)) {
-		background: var(--semantic-color-background-fill-ghost-neutral-hover);
-	}
+.say {
+	gap: 6px;
+	border-style: dashed;
+	background: none;
+	color: var(--quiet);
+	cursor: text;
+}
+.say svg {
+	inline-size: 15px;
+	block-size: 15px;
 }
 /* The control itself is unseen, and there: the arrows and a screen reader go by it. */
 .choice > input {
@@ -144,70 +158,67 @@
 }
 .choice:has(:focus-visible) {
 	outline: 2px solid var(--accent);
-	outline-offset: 1px;
-}
-.choice small {
-	color: var(--quiet);
-	font: var(--semantic-typography-ui-tertiary);
-}
-/* The number is the key that picks it. */
-.mark {
-	display: grid;
-	flex: none;
-	inline-size: 17px;
-	block-size: 17px;
-	box-sizing: border-box;
-	border: 1px solid color-mix(in srgb, var(--quiet) 55%, transparent);
-	border-radius: 50%;
-	color: var(--quiet);
-	font-size: 10.5px;
-	font-variant-numeric: tabular-nums;
-	line-height: 1;
-	place-items: center;
-}
-.choice > [type="checkbox"] ~ .mark {
-	border-radius: 4px;
+	outline-offset: 2px;
 }
 .choice:has(:checked) {
 	border-color: var(--accent);
-	background: color-mix(in srgb, var(--accent) 11%, transparent);
-}
-.choice:has(:checked) .mark {
-	border-color: var(--accent);
-	background: var(--accent);
-	color: var(--semantic-color-background-surface);
-}
-.say {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	min-block-size: 30px;
-	padding: 4px 9px 4px 7px;
-	border: 1px dashed color-mix(in srgb, var(--quiet) 40%, transparent);
-	border-radius: var(--round);
-	background: none;
-	color: var(--quiet);
-	cursor: text;
-	font: inherit;
-}
-.say svg {
-	inline-size: 15px;
-	block-size: 15px;
+	background: color-mix(in srgb, var(--accent) 13%, var(--choice));
+	box-shadow: inset 0 0 0 0.5px var(--accent);
 }
 @media (hover: hover) {
+	.choice:hover:not(:has(:disabled)) {
+		border-color: color-mix(in srgb, var(--quiet) 62%, transparent);
+		background: color-mix(in srgb, var(--quiet) 10%, var(--choice));
+	}
 	.say:hover {
 		border-color: var(--quiet);
 		color: inherit;
 	}
 }
+.choice:active:not(:has(:disabled)) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--choice));
+}
+/* The key that picks it. */
+.mark {
+	display: grid;
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+	box-sizing: border-box;
+	border: 1px solid color-mix(in srgb, var(--quiet) 36%, transparent);
+	border-radius: var(--key);
+	background: color-mix(in srgb, var(--quiet) 9%, transparent);
+	color: var(--quiet);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 1;
+	place-items: center;
+}
+.choice:has(:checked) .mark {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+/* What the agent would take, picked or not. */
+.hint {
+	display: grid;
+	margin-inline-start: -2px;
+	color: var(--warn);
+}
+.hint > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+
 .field {
 	flex: 1 1 130px;
 	min-inline-size: 0;
-	min-block-size: 30px;
-	max-block-size: 160px;
+	min-block-size: 32px;
 	box-sizing: border-box;
-	padding: 5px 9px;
-	border: 1px dashed color-mix(in srgb, var(--quiet) 40%, transparent);
+	padding: 5px 10px;
+	overflow: hidden;
+	border: 1px dashed var(--edge);
 	border-radius: var(--round);
 	background: none;
 	color: inherit;
@@ -216,12 +227,12 @@
 	resize: none;
 }
 .field:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
+	border-color: var(--accent);
+	outline: 1px solid var(--accent);
 }
 .field::placeholder {
 	color: var(--quiet);
-	opacity: 0.85;
+	opacity: 1;
 }
 /* Written in, it has a line of its own. */
 .field:is([data-words], :focus) {
@@ -237,10 +248,9 @@
 }
 .foot {
 	display: flex;
-	flex: none;
 	align-items: center;
 	gap: 6px;
-	padding-block-start: 10px;
+	padding-block-start: 12px;
 }
 .gap {
 	flex: 1;
@@ -249,49 +259,95 @@
 	text-align: end;
 }
 
-/* ---- On a card, over the field one writes in ---- */
+/* ---- At the end of a conversation ---- */
+
+/* After the last row: where Pi's list stands on its head, what is last on the page is ordered first. */
+.last {
+	padding-block-end: var(--transcript-dock-overlap, 0px);
+	flex: none;
+	order: -1;
+}
+/* What is asked stands there, not in Pi's card of it. */
+[data-reveal-border]:has(> [data-kurowire-docked]) {
+	display: none;
+}
+/* The part of the composer that puts it there draws nothing in it. */
+[data-composer-below]:not(:has(> * > :not([data-kurowire-by]))) {
+	display: none;
+}
+
+/* The way back to it, over the lower edge, in the place of Pi's own way to the end. */
+.edge {
+	position: absolute;
+	z-index: 3;
+	inset-block-end: calc(10px + var(--transcript-dock-overlap, 0px));
+	inset-inline: 0;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-block-size: 32px;
+	padding: 4px 10px 4px 14px;
+	border: 1px solid var(--semantic-color-text-warning);
+	border-radius: var(--kurowire-round-card, 16px);
+	background: var(--semantic-color-background-surface);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	pointer-events: auto;
+}
+.pill > svg {
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-text-warning);
+}
+/* The form is the end, and its buttons stand where that would be. */
+:has(> .edge) [data-transcript-to-end] {
+	display: none;
+}
 
 .dock {
+	--asks-sheet: var(--paper, var(--semantic-color-background-surface));
+	--asks-paper: color-mix(in srgb, var(--warn) 4%, var(--asks-sheet));
+
 	display: flex;
-	flex: none;
 	flex-direction: column;
-	max-block-size: max(210px, calc(100cqh - 196px));
-	margin: 0 0 8px;
-	overflow: hidden;
+	margin-block: 6px 14px;
 	border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
-	border-radius: 12px;
-	background: color-mix(in srgb, var(--warn) 4%, var(--paper, var(--semantic-color-background-surface)));
+	border-radius: var(--box);
+	background: var(--asks-paper);
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 }
 .dock:not(:has([data-open])) {
-	border-color: color-mix(in srgb, var(--quiet) 32%, transparent);
-	background: none;
-}
-.asked {
-	display: flex;
-	flex-direction: column;
-	min-block-size: 0;
+	--asks-paper: var(--asks-sheet);
+
+	border-color: var(--edge);
 }
 .asked + .asked {
 	border-block-start: 1px solid var(--line);
 }
 .head {
 	display: flex;
-	flex: none;
 	align-items: center;
 	gap: 7px;
-	min-block-size: 34px;
-	padding: 2px 5px 2px 10px;
+	min-block-size: 38px;
+	padding: 2px 6px 2px 13px;
 	white-space: nowrap;
 }
 .head > svg {
 	flex: none;
-	inline-size: 17px;
-	block-size: 17px;
+	inline-size: 18px;
+	block-size: 18px;
 	color: var(--warn);
 }
-.asked:not([data-open]) .head > svg {
+:is(.asked:not([data-open]), .ended) .head > svg {
 	color: var(--quiet);
 }
 .head strong {
@@ -307,30 +363,70 @@
 .head > :nth-last-child(2) {
 	margin-inline-start: auto;
 }
-.asked > .form {
-	flex: 1;
-}
 .asked .scroll {
-	overflow-y: auto;
-	padding: 2px 12px 10px;
+	padding: 2px 14px 14px;
 }
+/* In reach while any of the form is in sight. */
 .asked .foot {
-	padding: 7px 8px 8px 6px;
+	position: sticky;
+	z-index: 1;
+	/* Over what the app stands on the list's lower edge; a pixel lower, so nothing shines through between the two. */
+	inset-block-end: calc(var(--transcript-dock-overlap, 0px) + var(--asks-foot, 0px) - 1px);
+	padding: 8px 9px 9px 7px;
 	border-block-start: 1px solid var(--line);
+	border-radius: 0 0 calc(var(--box) - 1px) calc(var(--box) - 1px);
+	background: var(--asks-paper);
 }
 
 /* A finger needs more room than a pointer. */
 @media (hover: none) {
 	:is(.choice, .say, .field) {
-		min-block-size: 38px;
+		min-block-size: 40px;
 	}
 }
 
-:root[data-kurowire-neon] {
-	:is(.form, .dock) {
-		--round: 2px;
-	}
-	.dock {
-		border-radius: 3px;
-	}
+/* ---- One that ended without an answer ---- */
+
+.ended {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding-block-end: 9px;
+}
+.ended > :not(header) {
+	margin-inline: 12px;
+}
+.ended > .head {
+	padding-inline-end: 12px;
+}
+.ended > .head > strong {
+	text-decoration: line-through;
+}
+.ended > button {
+	align-self: flex-end;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-link);
+	cursor: pointer;
+	font: inherit;
+}
+.ended + :is(.ended, .asked) {
+	border-block-start: 1px solid var(--line);
+}
+
+/* ---- Beside a card that shows no conversation ---- */
+
+.here {
+	--paper: var(--semantic-color-background-surface);
+
+	inline-size: min(420px, calc(100vw - 32px));
+	box-sizing: border-box;
+	padding: 0;
+}
+.here > .dock {
+	max-block-size: min(600px, var(--available-height));
+	margin: 0;
+	overflow-y: auto;
+	border: 0;
 }

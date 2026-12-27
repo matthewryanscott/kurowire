@@ -203,8 +203,7 @@ function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: 
 		<div className={styles.ways}>
 			{ways.map(([what, words, Icon]) => (
 				<button
-					className={shared.textButton}
-					data-ends={what === "delete" ? "" : undefined}
+					className={what === "delete" ? `${shared.textButton} ${shared.ends}` : shared.textButton}
 					data-kurowire-protocol-way={what}
 					key={what}
 					onClick={() => onDo({ plan, what })}

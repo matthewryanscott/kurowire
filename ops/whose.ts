@@ -5,10 +5,10 @@ import { idOf, type SessionId, ThingsList, until, withTicks } from "@earendil-wo
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, AgentKind, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { type Named, PERSON, STOPPED, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
-import { Queue } from "../contract.ts";
 import { requestsOf } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import { kurowirePlugin } from "../plugin.ts";
+import { Queue } from "../queue-contract.ts";
 import type { Root } from "../root.ts";
 import { type Given, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";

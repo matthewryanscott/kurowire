@@ -10,6 +10,7 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - `note-size` as large as its text needs, until somebody sizes it; an undo of that lets it grow again.
 - `note-off` off the grid once one says so, still in the project.
 - `thing-add` what the project has already.
+- `note-delete` with what it shows, for everyone and for good.
 
 ## How to get to it (user POV)
 
@@ -18,7 +19,7 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - The tag beside a note's name: Global, Grid or Linked.
 - Dock ⋯ "Add something already here".
 - "Visible to" as one is made, and the global notes offered there.
-- Agents: `add_note`, `change_note`, `show_note`, `take_off_note`. None makes one global.
+- Agents: `add_note`, `change_note`, `show_note`, `take_off_note`, `delete_note`. None makes one global.
 
 ## Driving it with verify
 
@@ -39,6 +40,8 @@ Preconditions:
 - **Global.** Run `verify prove "made global is read by agents of other projects, and written where a person lets them, until it is one grid's again"`. An agent of another project reads it, edits it once its grid allows that, and is refused before and after. Whether agents may change one is among the [guardrails](guardrails.md): run `verify prove "says that a global one is the person's to edit, until the grid's settings let its agents"`. Run `verify prove "is every grid when it is global: another project's shows it from its own list of them"`. Run `verify prove "asks before other projects' grids lose it"`. Run `verify prove "asks as it is undone and done again, too"`. Run `verify prove "is made global by who may put things in Global, and by nobody else"`. Run `verify prove "is the grid's again when it was global as it was taken off, and isn't when it is put back"`.
 - **In a protocol.** Run `verify prove "goes into a protocol with who sees it, a global one as the one it is"`. The same document, not a copy.
 - **From before.** Run `verify prove "stays with those it was linked to on a grid from before notes had a scope"`, and `verify upgrade`. An update shows a note to nobody new.
+- **Deleted.** Run `verify prove "asks before a note is deleted with its document, says where else it is, and offers no undo"`. Run `verify prove "is gone for good from every grid that showed it, which each says in its activity, and no undo puts it back"`. Run `verify prove "isn't for who may not delete it where it lives, who is told why"`. Run `verify prove "is an operator's on its own grid, once it was told where else it is, a global one only where a person lets it"`. The document is gone in Pi, the card on every grid, and the activity says who did it.
+- **Not one's own to delete.** Run `verify prove "says why, and is named as the one that stays where another goes"`. The reason stands there, and no button that fails.
 
 ## Gotchas
 

@@ -67,6 +67,8 @@ export function RolesPanel({
 	const { all, gone, may, isReady } = roles;
 	const [picked, setPicked] = useState(start?.id);
 	const [query, setQuery] = useState("");
+	/** Whether one came to it by the arrows: then the keys stay in the list, to go on. */
+	const [isStepped, setStepped] = useState(false);
 	const list = useId();
 	const there = [...all, ...gone];
 	const isThere = (its: string) => drafts.of[its] !== undefined || there.some(({ id }) => id === its);
@@ -77,29 +79,32 @@ export function RolesPanel({
 	const begun = Object.entries(drafts.of).filter(([id]) => isNew(id));
 	const { hasOwn, defaults, found, ...fold } = useFold(all, query, start);
 	const shown = [...found, ...search(gone, query).found];
+	const go = (id: string | undefined, byKeys = false) => {
+		setPicked(id);
+		setStepped(byKeys);
+	};
 	const make = () => {
 		const empty = begun.find(([, { written }]) => written.name === "" && written.brief === "");
-		setPicked(empty?.[0] ?? drafts.begin(asNew({}, roles)));
+		go(empty?.[0] ?? drafts.begin(asNew({}, roles)));
 	};
 	const copy = ({ name, brief, operator }: Written, from: SeenRole) => {
 		const to = from.at === "global" && may.includes("global") ? "global" : (may[0] ?? "project");
 		const taken = all.filter(({ at }) => at === to).map((each) => each.name);
-		setPicked(drafts.begin(asNew({ name: freeRoleName(taken, name), brief, operator }, roles, to)));
+		go(drafts.begin(asNew({ name: freeRoleName(taken, name), brief, operator }, roles, to)));
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const step = STEPS[event.key];
 		if (step !== undefined) {
 			event.preventDefault();
 			const ids = [...begun.map(([id]) => id), ...shown.map(({ id }) => id)];
-			setPicked(stepped(ids, open, step));
+			go(stepped(ids, open, step), true);
 		}
 	};
 	return (
 		<>
 			<p className={shared.muted}>
 				A role says what an agent does and how it goes about it. The agent has it before it at every step, however
-				long it runs, while what is only said in a conversation is cut short in time. It gets a copy as it is
-				spawned: what you change here is for those to come.
+				long it runs. It gets a copy as it is spawned: what you change here is for those to come.
 			</p>
 			<div className={styles.window} data-kurowire-roles-window="">
 				<div className={styles.side}>
@@ -142,7 +147,7 @@ export function RolesPanel({
 						}
 						id={list}
 						onKeyDown={onKeyDown}
-						onPick={setPicked}
+						onPick={(id) => go(id)}
 						roles={roles}
 						shown={shown}
 						unsaved={new Set(Object.keys(drafts.of))}
@@ -154,9 +159,9 @@ export function RolesPanel({
 				</div>
 				<Opened
 					{...{ role, roles, having, drafts, open, onUse, onClose }}
-					isToWrite={isNew(open) || (open === start?.id && onUse !== undefined)}
+					isToWrite={!isStepped && (isNew(open) || (open === start?.id && onUse !== undefined))}
 					onCopy={copy}
-					onPick={setPicked}
+					onPick={(id) => go(id)}
 				/>
 			</div>
 		</>

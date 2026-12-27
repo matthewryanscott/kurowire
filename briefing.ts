@@ -3,6 +3,8 @@
 // asks to be used. What a person set (the guardrails) is told as a bound. Pure text over its desk, so it is tested as it
 // is read.
 
+import { agentTool } from "@earendil-works/pi-roam/v1";
+import { GridKind } from "./contract.ts";
 import type { Desk } from "./shapes.ts";
 import { listed, OPERATOR } from "./words.ts";
 
@@ -49,6 +51,7 @@ export const PIECES: readonly Piece[] = [
 	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
 	{ key: "kurowire_sectors", text: (desk) => when(desk.me.operator, sectorsText(desk)) },
 	{ key: "kurowire_roles", text: (desk) => when(desk.roles.length > 0, rolesText(desk)) },
+	{ key: "kurowire_asked", text: (desk, space) => when(desk.asks.length > 0, asksText(desk, space)) },
 	{
 		key: "kurowire_frozen",
 		text: ({ frozen }) =>
@@ -80,6 +83,7 @@ export const COMMON = together([
 		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
 	`${TOOLS.ask} asks the person for a decision that is theirs, or several at once, as a form that waits for them. Ordinary talk stays in the conversation.`,
 	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
+	`What you leave running as you end your turn (nohup, &) shows on the grid by itself. In scripts ${agentTool(GridKind.name, "background")} gives it a better name, says how far it is, and with \`wake\` you are told when it ends, so nobody has to wait or poll for it.`,
 ]);
 
 /** The cell an agent is in, with whom, and what being in one means. */
@@ -184,6 +188,14 @@ function notesText({ notes, may }: Desk): string {
 	].join("\n");
 }
 
+/** What it asked and isn't answered: what the person writes meanwhile may have settled it, which only the agent can tell. */
+const asksText = ({ asks }: Desk, space: string): string =>
+	[
+		"What you asked the person and is open:",
+		...asks.map(({ about, all, left }) => `- ${about}${when(left < all, ` (${left} of ${all} questions)`)}`),
+		`An answer comes to you by itself. If something the person wrote answers one, or it no longer matters, take it back in scripts: \`${space}__withdraw_question({ about, because })\`. They see why. Else it stays open.`,
+	].join("\n");
+
 /** What an operator is told of pushing. */
 function pushText({ push, merge }: Pick<Desk["may"], "push" | "merge">): string {
 	if (!push) {
@@ -223,7 +235,7 @@ function scriptsText({ spawn }: Pick<Desk["may"], "spawn">, space: string): stri
 		["Cells", "make_cell, change_cell, dissolve_cell."],
 		[
 			"Notes",
-			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note).",
+			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note). If the person asks for it, delete one with its document (delete_note).",
 		],
 		["Sectors", "name one anew, commit what is left in it, close it (change_sector, commit, close_sector)."],
 		[

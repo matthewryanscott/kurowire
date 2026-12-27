@@ -40,6 +40,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Agents on the grid](./agents.md) covers spawning, editing, models, writing, moving, removing and undo.
 - [Questions of agents](./questions.md) covers what an agent asks a person, answering it anywhere, and what that means for its task.
 - [Put a session on a grid](./put-on.md) covers a session that is there already, its folder, and its move from another project.
+- [What runs](./runs.md) covers what an agent does this minute, and what it left running once it is at rest.
 - [Collapsed cards and folded crews](./collapse.md) covers collapsed cards, what they say, and crews folded behind an operator.
 - [Uplinks and tasks](./uplinks.md) covers drawing, cutting, routing, tasks, answers and the activity.
 - [Cells](./cells.md) covers making, editing, members, reading, one task for all, and undo.
@@ -55,3 +56,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Operators arrange the grid](./arranging.md) covers where things stand, moving them, the person's view and undo.
 - [Grids in Pi's sidebar](./sidebar.md) covers grids as folders in Pi's sidebar, on a phone too.
 - [Themes, faces, and who may only look](./looks.md) covers themes, Kuro, roles, viewers and two grids.
+- [The website's visits](./site.md) covers what the site counts, and that no visit is lost.

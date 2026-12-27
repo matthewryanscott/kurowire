@@ -519,6 +519,8 @@ export const Desk = obj({
 		atMost: int({ min: 0 }),
 		agents: int({ min: 0 }),
 	}),
+	/** What it asks a person that is open: how many questions there are, and how many of them are. */
+	asks: arr(obj({ about: str(), all: int(), left: int() })),
 	/** What a person says to every agent on the grid; `""`: nothing. */
 	ownWords: str(),
 	frozen: bool(),

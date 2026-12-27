@@ -4,16 +4,16 @@
 	--bar: #56708a;
 	display: flex;
 	flex-direction: column;
-	border: 1.5px solid #203246;
+	border: 1.5px solid #2c3e54;
 	border-radius: 4px;
-	background: linear-gradient(160deg, #101927, #0a0f18 55%);
+	background: linear-gradient(160deg, #1a2434, #141c28 55%);
 	box-shadow: 0 26px 60px rgb(0 0 0 / 70%);
 }
 .card.lead {
 	--hue: var(--magenta);
 	--bar: #b06fa4;
 	border-color: #7a2f6c;
-	background: linear-gradient(160deg, #3a1638, #260f26 60%);
+	background: linear-gradient(160deg, #42234a, #32203b 60%);
 	box-shadow:
 		0 0 80px rgb(255 79 210 / 20%),
 		0 26px 60px rgb(0 0 0 / 70%);
@@ -73,7 +73,7 @@
 	gap: 14px;
 	block-size: 72px;
 	padding: 0 20px 0 18px;
-	border-block-end: 1.5px solid #1c2b3c;
+	border-block-end: 1.5px solid #28384c;
 }
 .mini header {
 	flex: 1;
@@ -118,7 +118,7 @@
 	padding: 1px 12px 2px;
 	border-radius: 8px;
 	background: rgb(130 152 173 / 16%);
-	color: #8298ad;
+	color: #90a5ba;
 	font-size: 27px;
 	font-weight: 580;
 	letter-spacing: -0.005em;
@@ -158,7 +158,7 @@
 	inline-size: 78%;
 	padding: 15px 18px;
 	border-radius: 3px;
-	background: #142133;
+	background: #1b2635;
 }
 .talk .asks i {
 	background: #7f9cb8;
@@ -201,7 +201,7 @@
 	padding: 12px 16px;
 	border: 1.5px solid rgb(150 200 235 / 14%);
 	border-radius: 2px;
-	background: #152234;
+	background: #1b2635;
 }
 .lead .field {
 	block-size: 116px;

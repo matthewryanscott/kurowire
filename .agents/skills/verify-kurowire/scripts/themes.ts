@@ -40,7 +40,11 @@ const boss = await w.add(
 	},
 );
 const ann = await w.add("Ann", [call("bash", { command: "sleep 900" }), "ok"], { x: 520, y: 0, role: "Engineer" });
-const bob = await w.add("Bob", [SPOKEN], { x: 520, y: 560, role: "Reviewer" });
+const bob = await w.add(
+	"Bob",
+	[call("bash", { command: "nohup sleep 900 > /tmp/airlock.log 2>&1 & echo on" }), SPOKEN],
+	{ x: 520, y: 560, role: "Reviewer" },
+);
 await w.as(async ({ edit }, ctx) => {
 	await edit.link({ a: boss, b: ann }, ctx);
 	await edit.link({ a: boss, b: bob }, ctx);

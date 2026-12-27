@@ -4,7 +4,8 @@ import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type SessionId } from "@earendil-works/pi-roam/v1";
+import { Asking } from "../questions/asking-contract.ts";
 import type { Task } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { modelsNamed, type World } from "./kit.ts";
@@ -53,7 +54,7 @@ function chanceOf(seed: number): () => number {
 }
 
 /** What may come between. */
-export const ACTS = ["talk", "message", "freeze", "takeBack", "stop", "operatorStops"] as const;
+export const ACTS = ["talk", "message", "freeze", "takeBack", "stop", "operatorStops", "asks"] as const;
 export type Act = (typeof ACTS)[number];
 
 const GIVERS = ["Ann", "Bea", "Cleo"];
@@ -77,6 +78,8 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 	const idOf = (name: string) => sure(ids.get(name));
 	const nameOf = (id: SessionId) => [...ids].find(([, each]) => each === id)?.[0] ?? "?";
 
+	/** Whether some of the work needs a word of the person. */
+	const isAsking = acts.includes("asks");
 	/** Work goes on to agents further down only: two that wait for each other's end would be the plan's own fault. */
 	const planFor = (taker: string, depth = 2): Plan => {
 		const below = TAKERS.slice(TAKERS.indexOf(taker) + 1);
@@ -84,6 +87,7 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 		return {
 			seconds: chance() < 0.75 ? Number((0.5 + chance() * 2).toFixed(1)) : 0,
 			gather: chance() < 0.4,
+			...(isAsking && chance() < 0.35 ? { asks: chance() < 0.7 ? ("answer" as const) : ("takeBack" as const) } : {}),
 			helpers: Array.from({ length: many }, () => {
 				const name = pick(below);
 				return [name, planFor(name, depth - 1)] as const;
@@ -129,6 +133,7 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 				await w.as(({ edit }, ctx) => edit.takeBack({ id: task.id }, ctx)).catch(() => undefined);
 			}
 		},
+		asks: async () => undefined,
 		stop: ({ on }) => {
 			stops += 1;
 			return w.as(({ edit }, ctx) => edit.stop({ ids: [idOf(on)] }, ctx));
@@ -142,6 +147,25 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 			}
 		},
 	};
+	/** The person answers what is asked, now and then by skipping it, until the round is over. */
+	const isOver = { now: false };
+	const answering = async () => {
+		let n = 0;
+		while (!isOver.now) {
+			await nap(300);
+			for (const { id, session, closed } of await w.settled("questions")) {
+				n += 1;
+				const reply = n % 4 === 0 ? null : { each: [{ picks: [], words: "Go on" }], all: "" };
+				if (!closed) {
+					// It may be taken back in this very moment.
+					await w.link
+						.root(async (ctx) => (await ctx.get(Asking, { session })).answer({ id, reply }, ctx), context)
+						.catch(() => undefined);
+				}
+			}
+		}
+	};
+	const answered = answering();
 	const isFrozen = async () => (await w.settled("settings")).frozen;
 	await Promise.all([
 		...jobs.map(async ({ by, after, gather, tasks }, n) => {
@@ -176,6 +200,9 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 		await Promise.all(TAKERS.map((name) => w.tell(idOf(name), "Go on.")));
 	}
 	await nap(3000);
+	isOver.now = true;
+	await answered;
+	const hanging = (await w.settled("questions")).filter(({ closed }) => !closed).length;
 	const all = await w.settled("tasks");
 	const read = new Map<SessionId, string>();
 	for (const id of ids.values()) {
@@ -197,9 +224,12 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 	};
 	return {
 		tasks: all.length,
-		wrong: all.flatMap((task) => {
-			const why = wrongWith(task);
-			return why === "" ? [] : [`${task.title} (${task.id}), ${nameOf(task.from)} to ${nameOf(task.to)}, ${why}`];
-		}),
+		wrong: [
+			...(hanging > 0 ? [`${hanging} questions are open for good`] : []),
+			...all.flatMap((task) => {
+				const why = wrongWith(task);
+				return why === "" ? [] : [`${task.title} (${task.id}), ${nameOf(task.from)} to ${nameOf(task.to)}, ${why}`];
+			}),
+		],
 	};
 }

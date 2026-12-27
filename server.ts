@@ -5,6 +5,7 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { PageHeadScripts, serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
 import { serveDefaultStore } from "./default-store.ts";
+import { serveDeletedNotes } from "./deleted-notes.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFirstRoles } from "./first-roles.ts";
@@ -16,6 +17,7 @@ import { serveAsking } from "./questions/asking.ts";
 import { QuestionsRequest } from "./questions/kept.ts";
 import { serveAsked } from "./questions/store.ts";
 import { serveRoleStore } from "./role-store.ts";
+import { serveRuns } from "./runs/watching.ts";
 import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
@@ -32,9 +34,11 @@ export default defineFacet((host, self) => {
 	serveAsked(host);
 	serveAsking(host);
 	serveDismissed(host);
+	serveDeletedNotes(host);
 	serveGuests(host);
 	serveOwnWords(host);
 	serveEngine(host);
+	serveRuns(host);
 	serveFormer(host);
 	serveLock(host);
 	serveSettling(host);

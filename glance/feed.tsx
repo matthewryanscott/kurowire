@@ -62,8 +62,8 @@ const Follow = memo(function FollowView({
 		if (view === undefined) {
 			return;
 		}
-		const { now, ...rest } = glimpseOf(view);
-		glimpses.set(id, { ...rest, now });
+		const { now, stepAt, inScript, ...rest } = glimpseOf(view);
+		glimpses.set(id, { ...rest, now, stepAt, inScript });
 		if (end === "" || view.docs["pi.live"]?.run !== undefined) {
 			return;
 		}

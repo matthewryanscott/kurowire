@@ -7,13 +7,14 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo } from "react";
 
 import { GridKind } from "../contract.ts";
 import { type Facts, folders, type GridRow, lookOf, mostUrgent, needing } from "../folders.ts";
+import { isRunning } from "../runs/book.ts";
 import type { SessionRow } from "./agent-item.tsx";
 import { Contents } from "./contents.tsx";
 import { useFolder } from "./fold.tsx";
 import { useLevel, useOnPage, usePlaceThings } from "./pi.ts";
 
 /** What is on a grid: all a folded one reads. */
-const ON_IT = ["agents", "pins", "questions"] as const;
+const ON_IT = ["agents", "pins", "questions", "runs"] as const;
 
 /** The coding app's own mark on a session the person pinned: Pinned lists it then, and the tree doesn't. */
 const PINNED = "pi.coding.pinned";
@@ -48,6 +49,7 @@ export function Folder({ row, model }: { readonly row: GridRow; readonly model: 
 	}, [content, above, pins]);
 
 	const questions = data?.questions;
+	const behind = data?.runs.filter(isRunning).length ?? 0;
 	const facts = useMemo((): Facts | undefined => {
 		// All of it at once: with only some of it there, what it lists would seem to be less.
 		if (agents === undefined || sessions === undefined || content === undefined) {
@@ -64,8 +66,9 @@ export function Folder({ row, model }: { readonly row: GridRow; readonly model: 
 					lookOf(each.presence.kind === "present" ? markOf(each.presence) : "idle", asking.has(each.workspace)),
 				),
 			),
+			behind,
 		};
-	}, [agents, pins, sessions, content, rows, notes, questions]);
+	}, [agents, pins, sessions, content, rows, notes, questions, behind]);
 	useLayoutEffect(() => {
 		if (facts !== undefined) {
 			folders.tellFacts(row, facts);

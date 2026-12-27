@@ -4,7 +4,7 @@
 import { AssistantEntry } from "@earendil-works/pi-roam/v1";
 import { conversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { type ConversationId, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
-import type { Span, Stand } from "./board/answers.ts";
+import { runMarked, type Span, type Stand } from "./board/answers.ts";
 
 export type Entry = Awaited<ReturnType<Tx["scanEntries"]>>["items"][number];
 type EntryId = Entry["id"];
@@ -87,6 +87,11 @@ async function subagentsIn(tx: Tx, id: ConversationId, from: EntryId, to: EntryI
 
 /** How the input `request` of conversation `id` stands; `undefined`: there is none. */
 export async function standOf(tx: Tx, id: ConversationId, request: string): Promise<Stand | undefined> {
+	const first = runMarked(request);
+	if (first !== undefined) {
+		const last = await firstAfter(tx, id, first as EntryId, isLast);
+		return last === undefined ? unanswered(tx, id) : answered(tx, id, first as EntryId, last.id);
+	}
 	const input = await tx.submissionByRequest(id, request);
 	if (input?.type !== "input") {
 		return undefined;

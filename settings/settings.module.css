@@ -8,8 +8,8 @@
 }
 .sides {
 	display: grid;
-	grid-template-columns: 184px minmax(0, 1fr);
-	gap: 28px;
+	grid-template-columns: 196px minmax(0, 1fr);
+	gap: 24px;
 	min-block-size: 100%;
 }
 .sections {
@@ -36,10 +36,12 @@
 	text-align: start;
 	white-space: nowrap;
 }
+/* A letter's middle is above its line's. */
 .sections svg {
 	flex: none;
 	inline-size: 18px;
 	block-size: 18px;
+	translate: 0 -1px;
 }
 .sections > button:hover {
 	background: color-mix(in srgb, var(--quiet) 9%, transparent);

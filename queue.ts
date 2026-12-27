@@ -4,14 +4,14 @@
 // What waits can be taken out again before it is read. Pi lets only a person do that, with their own words.
 // A run can be ended here with all that waits left as it is: Pi's own Stop drops what other agents gave.
 
-import { allow, type Context, constant, deny, epochNow, until } from "@earendil-works/pi-roam/v1";
+import { allow, type Context, constant, deny, epochNow, SessionRequestWrites, until } from "@earendil-works/pi-roam/v1";
 import { conversationId, type InputAuthor, inputAuthor, inputDraft } from "@earendil-works/pi-roam/v1/harness";
-import { type ConversationId, LiveDoc, type Tx } from "@earendil-works/pi-roam/v1/worker";
+import { type ConversationId, LiveDoc, type Tx, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { type OpenHarness, SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { Stand } from "./board/answers.ts";
 import { STOPPED } from "./board/matters.ts";
-import { Queue } from "./contract.ts";
 import { kurowirePlugin } from "./plugin.ts";
+import { Queue } from "./queue-contract.ts";
 import type { PluginHost } from "./root.ts";
 import { awaitsSubagent, type Entry, standOf, timeOf } from "./stands.ts";
 import { sure } from "./sure.ts";
@@ -23,9 +23,10 @@ export function serveQueue(host: PluginHost): void {
 	let stopping: Promise<boolean> = Promise.resolve(false);
 	host.serve(
 		Queue,
-		(_params, _principal, _admitted, self) => {
+		({ session }, _principal, _admitted, self) => {
 			const harness = self.registry(SessionHarness);
 			const settings = self.registry(SessionSettings);
+			const runtime = self.registry(WorkerRuntime);
 			/** Where it is read: the session's main conversation; `undefined`: it has none any more. */
 			const main = async (ctx: Context) => {
 				const open = sure(await until(harness, (one) => one !== undefined, ctx));
@@ -63,6 +64,17 @@ export function serveQueue(host: PluginHost): void {
 						return true;
 					})();
 					return stopping;
+				},
+				run: async (_none, ctx) => {
+					const at = await main(ctx);
+					return at === undefined ? null : ((await at.durable.snapshot(LiveDoc, at.id, ctx))?.run?.first ?? null);
+				},
+				unask: async ({ request }, ctx) => {
+					await runtime.value.host.root(
+						async (own) => (await own.get(SessionRequestWrites, { session })).withdraw({ request }, own),
+						ctx,
+					);
+					return null;
 				},
 				read: async ({ requests }, ctx) => {
 					const at = await main(ctx);

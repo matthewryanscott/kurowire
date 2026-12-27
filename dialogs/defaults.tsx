@@ -73,8 +73,7 @@ function Ways({ what, count, away, all, stays }: Given & { readonly all: AllDefa
 		<div className={styles.ways}>
 			{count === 0 ? null : (
 				<button
-					className={shared.textButton}
-					data-ends=""
+					className={`${shared.textButton} ${shared.ends}`}
 					data-kurowire-delete-defaults={what}
 					onClick={() => setAsking(true)}
 					type="button"

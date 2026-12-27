@@ -171,11 +171,13 @@
 	block-size: 16px;
 	margin-inline-start: -2px;
 }
-.textButton[data-ends] {
-	color: var(--semantic-color-text-negative);
-}
 .textButton:hover {
 	text-decoration: underline;
+}
+/* What ends something for good. */
+.ends,
+.ends svg {
+	color: var(--semantic-color-text-negative);
 }
 
 /* biome-ignore-start lint/complexity/noImportantStyles: a person's wish for less motion is over every rule here. */

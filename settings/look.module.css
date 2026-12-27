@@ -42,6 +42,7 @@
 
 /* Its colours are the theme's own, named again here as they are on the grid. What rings it is of the window around it. */
 .piece {
+	container-type: inline-size;
 	position: relative;
 	overflow: hidden;
 	aspect-ratio: 200 / 116;
@@ -53,7 +54,6 @@
 	);
 	background-size: 18px 18px;
 	box-shadow: 0 0 0 1px var(--ring, var(--line));
-	font-size: 9px;
 	transition: box-shadow 130ms;
 }
 .tile:hover > .piece {
@@ -97,10 +97,11 @@
 	display: grid;
 	grid-template-columns: auto 1fr;
 	align-items: center;
-	gap: 5px 6px;
+	gap: 2.6cqi 3cqi;
 	box-sizing: border-box;
 	inline-size: 35%;
-	padding: 6px 7px 8px;
+	font-size: 4.7cqi;
+	padding: 3cqi 3.6cqi 4cqi;
 	border: 1px solid var(--rim);
 	border-radius: min(var(--kurowire-round-card, 9px), 9px);
 	background: var(--tint);

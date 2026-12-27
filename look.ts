@@ -128,8 +128,6 @@ function colourBar(theme: Theme | undefined): void {
 function show({ theme, isAll }: Look): void {
 	const everywhere = isAll ? theme : undefined;
 	putOn(theme);
-	// `questions/` doesn't read the theme's variables yet.
-	root.toggleAttribute(FORMER.mark, theme?.id === FORMER.id);
 	root.toggleAttribute(ALL, everywhere !== undefined);
 	tellPi(everywhere?.scheme);
 	colourBar(everywhere);

@@ -32,8 +32,9 @@
 	font-weight: 600;
 }
 
-/* The list. */
+/* The list. Its rows reach a little further than their words, and what stands between them is in line with those. */
 .list {
+	--inset: 10px;
 	overflow-y: auto;
 }
 .list:focus-visible {
@@ -290,7 +291,7 @@
 }
 .side > .list {
 	block-size: clamp(220px, 492px, calc(100dvh - 300px));
-	margin-inline: -6px;
+	margin-inline: -10px;
 }
 /* There is room for all of a name. */
 .side .name {

@@ -6,6 +6,7 @@ import {
 	bool,
 	EpochMs,
 	eq,
+	evolveTable,
 	gte,
 	int,
 	json,
@@ -23,10 +24,21 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { kurowirePlugin } from "../plugin.ts";
 import type { PluginHost, Root } from "../root.ts";
-import { Asked, AskedId, answeredBy, Draft, Matter, Reply, replyText, type Sending, skipText } from "./kept.ts";
+import {
+	Asked,
+	AskedId,
+	AskedV1,
+	answeredBy,
+	Draft,
+	Matter,
+	Reply,
+	replyText,
+	type Sending,
+	skipText,
+} from "./kept.ts";
 
-/** `live`: something of it is open, or an answer to it isn't with the agent yet. */
-const Table = kurowirePlugin.table("asked", {
+/** `live`: something of it is open, an answer isn't with the agent yet, or nobody saw that it was closed. */
+const TableV1 = kurowirePlugin.table("asked", {
 	version: 1,
 	columns: {
 		id: AskedId,
@@ -34,11 +46,21 @@ const Table = kurowirePlugin.table("asked", {
 		session: SessionId,
 		live: bool(),
 		at: EpochMs,
-		asked: json(Asked, { version: 1 }),
+		asked: json(AskedV1, { version: 1 }),
 	},
 	key: ["id"],
 	indexes: { by_live: ["live", "at"], by_session: ["session", "at"], by_grid: ["grid", "live", "at"] },
 });
+/** Version 2: one can be closed without an answer, and goes with the task it was asked for. */
+const Table = evolveTable(TableV1, (t) =>
+	t.json(
+		"asked",
+		json(Asked, {
+			version: 2,
+			migrate: (old) => ({ ...(old as unknown as Static<typeof AskedV1>), task: null, closed: null }),
+		}),
+	),
+);
 const Drafts = kurowirePlugin.table("asked-drafts", {
 	version: 1,
 	columns: { id: AskedId, person: PersonId, session: SessionId, reply: json(Reply, { version: 1 }) },
@@ -56,6 +78,14 @@ const Answering = obj({
 	matter: union([Matter, nul()]),
 });
 
+const Closing = obj({
+	id: AskedId,
+	at: EpochMs,
+	because: str(),
+	run: union([int(), nul()]),
+	note: union([str(), nul()]),
+});
+
 export const AskedStore = kurowirePlugin.local("asked", {
 	version: 1,
 	params: {},
@@ -71,6 +101,10 @@ export const AskedStore = kurowirePlugin.local("asked", {
 		put: method(Asked),
 		/** Takes an answer to what is open still; what is kept then, `null`: nothing it answers is open any more. */
 		answer: method(Answering, union([Asked, nul()])),
+		/** Closes one that is open without an answer; `note`: what its agent is told of it. Whether it was open. */
+		close: method(Closing, bool()),
+		/** Notes that a person saw that it was closed. */
+		see: method(obj({ id: AskedId })),
 		/** Notes that the agent has answer `sending`. */
 		delivered: method(obj({ id: AskedId, sending: int() })),
 		/** Keeps what `person` has filled in. */
@@ -78,7 +112,8 @@ export const AskedStore = kurowirePlugin.local("asked", {
 	},
 });
 
-const isLive = ({ left, sendings }: Asked) => left.length > 0 || sendings.some(({ delivered }) => !delivered);
+const isLive = ({ left, sendings, closed }: Asked) =>
+	left.length > 0 || closed?.seen === false || sendings.some(({ delivered }) => !delivered);
 const rowOf = (asked: Asked) => {
 	const { id, grid, session, at } = asked;
 	return { id, grid, session, at, live: isLive(asked), asked };
@@ -116,6 +151,19 @@ function withAnswer(asked: Asked, { person, name, at, reply, matter }: Static<ty
 	const sending: Sending = { at, by: person, name, text, delivered: false };
 	return { ...asked, left, sendings: [...asked.sendings, sending] };
 }
+/** `asked`, closed; `undefined`: nothing of it was open. */
+function withClosing(asked: Asked, { at, because, run, note }: Static<typeof Closing>): Asked | undefined {
+	if (asked.left.length === 0) {
+		return undefined;
+	}
+	const said: Sending[] = note === null ? [] : [{ at, by: null, name: "", text: note, delivered: false }];
+	const closed = { at, because, run, seen: false };
+	return { ...asked, left: [], closed, sendings: [...asked.sendings, ...said] };
+}
+/** `asked` once a person saw that it was closed; none where it wasn't. */
+const seen = (asked: Asked): Asked[] =>
+	asked.closed === null ? [] : [{ ...asked, closed: { ...asked.closed, seen: true } }];
+
 const NOTHING = { picks: [], words: "" };
 
 export function serveAsked(host: PluginHost): void {
@@ -134,9 +182,19 @@ export function serveAsked(host: PluginHost): void {
 			),
 			put: (asked, ctx) =>
 				self.tx(async (tx) => {
-					if ((await tx.get(table, { id: asked.id })) === undefined) {
-						tx.put(table, rowOf(asked));
+					if ((await tx.get(table, { id: asked.id })) !== undefined) {
+						return null;
 					}
+					// It asks anew: what it closed before is old news.
+					const was: Asked[] = [];
+					for await (const row of tx.rows(table, BY.of({ session: asked.session, live: true }))) {
+						was.push(row.asked);
+					}
+					for (const one of was.flatMap(seen)) {
+						tx.put(table, rowOf(one));
+						tx.deleteWhere(drafts, (row) => eq(row.id, one.id));
+					}
+					tx.put(table, rowOf(asked));
 					return null;
 				}, ctx),
 			answer: (answering, ctx) =>
@@ -150,6 +208,24 @@ export function serveAsked(host: PluginHost): void {
 					tx.put(table, rowOf(next));
 					tx.delete(drafts, { id, person });
 					return next;
+				}, ctx),
+			close: (closing, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(table, { id: closing.id });
+					const next = row && withClosing(row.asked, closing);
+					if (next !== undefined) {
+						tx.put(table, rowOf(next));
+					}
+					return next !== undefined;
+				}, ctx),
+			see: ({ id }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(table, { id });
+					for (const one of row === undefined ? [] : seen(row.asked)) {
+						tx.put(table, rowOf(one));
+						tx.deleteWhere(drafts, (draft) => eq(draft.id, id));
+					}
+					return null;
 				}, ctx),
 			delivered: ({ id, sending }, ctx) =>
 				self.tx(async (tx) => {

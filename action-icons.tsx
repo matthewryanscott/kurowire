@@ -18,6 +18,8 @@ import {
 	StopCircleIcon,
 	UndoIcon,
 	ViewAgendaIcon,
+	VisibilityIcon,
+	VisibilityOffIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComponentType } from "react";
 import { CommitIcon, CopyIcon, FreezeIcon, PlayIcon, RestoreIcon, SaveIcon, SavePlanIcon } from "./icons.tsx";
@@ -53,6 +55,9 @@ export const Does = {
 	Run: PlayIcon,
 	Stop: StopCircleIcon,
 	Freeze: FreezeIcon,
+	/** What runs in the background, as something that is waited for or as something that is there to stay. */
+	Count: VisibilityIcon,
+	DontCount: VisibilityOffIcon,
 	/** The roles and the protocols there are. */
 	Roles: PersonIcon,
 	Protocols: ViewAgendaIcon,

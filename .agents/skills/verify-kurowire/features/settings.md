@@ -29,6 +29,7 @@ Preconditions:
 - **What isn't saved.** Run `verify prove "keep what isn't saved from section to section, and ask once for all of it before it is lost"`. One question names all of it.
 - **Little room.** Run `verify prove "have their sections above what is open, on a phone"`. Run `verify prove "have their sections above what is open, in a low window"`. Nothing is wider than the window, and Done is in view.
 - **Who may only look.** Run `verify prove "are all there to read, with nothing to press that would be refused"`. The look alone is theirs to change.
+- **Icons.** Run `verify prove "have an icon beside the words of each section and of all one can do, the same for the same"`. Which icon stands for what is in `action-icons.tsx`.
 - **Drawn.** Run `verify prove "are drawn in light, dark and neon"`. Look at the pictures.
 
 [Roles](./roles.md) and [Protocols](./protocols.md) have pages of their own.

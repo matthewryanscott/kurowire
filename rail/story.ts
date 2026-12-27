@@ -20,11 +20,19 @@ interface Given extends Pick<Task, "state" | "at" | "endedAt"> {
 	readonly to: string;
 }
 
+/** What runs there without its agent. */
+export interface Behind {
+	readonly name: string;
+	readonly at: number;
+}
+
 export interface Story {
 	/** What goes on, in a line. */
 	readonly now: string;
 	readonly working: boolean;
 	readonly waiting: boolean;
+	/** Since when the first of what runs without its agent does; 0: nothing does. */
+	readonly behind: number;
 	/** How many need the person, and how many have an answer for them. */
 	readonly needs: number;
 	readonly fresh: number;
@@ -32,15 +40,21 @@ export interface Story {
 	readonly stands: boolean;
 }
 
-export function storyOf(report: Report | null, doers: readonly Doer[], tasks: readonly Given[]): Story {
+export function storyOf(
+	report: Report | null,
+	doers: readonly Doer[],
+	tasks: readonly Given[],
+	runs: readonly Behind[] = [],
+): Story {
 	const all = (...tones: readonly Doing["tone"][]) => doers.filter(({ tone }) => tones.includes(tone));
 	const [working, waiting, needs] = [all("working"), all("waiting"), all("needs", "failed")];
 	const work = needs.length > 0 && working.length > 0 ? `${working.length} at work` : workWords(working);
-	const parts = [needWords(needs), work || waitWords(waiting)].filter((words) => words !== "");
+	const parts = [needWords(needs), work || waitWords(waiting), behindWords(runs)].filter((words) => words !== "");
 	return {
 		now: parts.join(" · ") || "Nobody at work",
 		working: working.length > 0,
 		waiting: waiting.length > 0,
+		behind: runs.length === 0 ? 0 : Math.min(...runs.map(({ at }) => at)),
 		needs: needs.length,
 		fresh: all("answered").length,
 		stands: report !== null && isTrue(report, doers, tasks),
@@ -56,6 +70,8 @@ function workWords(working: readonly Doer[]): string {
 		? ""
 		: `${working.length} at work · ${working.map(({ name, task }) => task || name).join(", ")}`;
 }
+const behindWords = (runs: readonly Behind[]): string =>
+	runs.length > 1 ? `${runs.length} run in the background` : runs.map(({ name }) => `${name} runs`).join("");
 /** Whom one waits on, as its card says it. */
 const waitWords = (waiting: readonly Doer[]) =>
 	waiting.length > 1 ? `${waiting.length} waiting for others` : (waiting[0]?.words ?? "");

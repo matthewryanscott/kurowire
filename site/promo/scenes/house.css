@@ -6,7 +6,7 @@
 .house::after {
 	position: absolute;
 	inset: 0;
-	background: #05070b;
+	background: #0e141d;
 	content: "";
 	opacity: var(--dark, 0);
 }

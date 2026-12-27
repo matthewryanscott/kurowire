@@ -1,5 +1,7 @@
 *
 !Caddyfile
+!collect.ts
+!start.sh
 !index.html
 !404.html
 !index.md

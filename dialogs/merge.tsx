@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import { CORE, type GitState, type Sector } from "../shapes.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { counted } from "../words.ts";
@@ -91,9 +92,16 @@ function Merge({
 	const [squash, setSquash] = useState(false);
 	const [close, setClose] = useState(true);
 	const message = written.trim();
+	const { data } = useKurowire();
+	const ids = data.agents.filter((agent) => agent.sector === id).map((agent) => agent.id);
+	const [wanted, setWanted] = useState<boolean>();
+	// Closed, its folder goes: what runs there would go on without.
+	const also = wanted ?? close;
+	const endRuns = useEndRuns(ids);
 	const merge = () =>
 		run(
 			async (edit, ctx) => {
+				await (also ? endRuns(edit, ctx) : undefined);
 				const { closed } = await edit.mergeSector(
 					{ id, squash, close, ...(message === "" ? {} : { message }) },
 					ctx,
@@ -124,6 +132,7 @@ function Merge({
 				<p className={shared.muted}>{isFresh ? factsOf(state, into).join(" · ") : "Looking…"}</p>
 				{/* What changes by itself comes first: what one presses, below it, stays where it is. */}
 				{close ? <Closing sector={id} /> : <Staying sector={id} />}
+				<RunEnds also={also} ids={ids} lost={close ? "without that folder" : ""} onAlso={setWanted} />
 				<ProjectChanges />
 				{state === undefined ? null : <Conflicts paths={state.conflicts} into={into} />}
 				{state === undefined ? null : (

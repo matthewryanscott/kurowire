@@ -330,7 +330,7 @@
 	align-self: start;
 }
 .settings + .settings {
-	margin-block-start: 8px;
+	margin-block-start: 20px;
 	padding-block-start: 20px;
 	border-block-start: 1px solid var(--line);
 }

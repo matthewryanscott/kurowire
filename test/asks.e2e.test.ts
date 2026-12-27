@@ -5,7 +5,10 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
+import { BACKGROUND_CONTEXT as context, withTicks } from "@earendil-works/pi-roam/v1";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { GridKind } from "../contract.ts";
 import type { Agent, Cell, Link, Pin, Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
@@ -789,6 +792,49 @@ describe("what leaves the grid", { skip: BROWSER_SKIP }, () => {
 		await h.says(dialog("remove"), "Remove 2 agents?");
 		assert.equal(await h.count("[data-kurowire-many]"), 0);
 	});
+	it("asks before a note is deleted with its document, says where else it is, and offers no undo", async () => {
+		const add = (name: string, x: number) =>
+			w.as(({ edit }, ctx) => edit.addNote({ name, text: "x", x, y: 900 }, ctx));
+		const [{ id, thing }] = [await add("Roadmap", 0), await add("Ideas", 500), await add("Drafts", 1000)];
+		const second = await w.makeGrid("Second");
+		await w.link.root(async (ctx) => {
+			const grid = await ctx.get(GridKind.contract, { workspace: w.home, thing: second });
+			const pin = { thing, kind: DocumentKind.name, name: "Roadmap", sector: "core", x: 0, y: 0, w: 300, h: 300 };
+			await sure(withTicks(grid, "edit")).pin(pin, ctx);
+		}, context);
+		const [ASK, ITEM] = [dialog("delete-notes"), "[data-kurowire-delete-note]"];
+		await h.there(card("Drafts"));
+		await h.calm();
+		await h.fit();
+		await h.menuOn(head("Roadmap"));
+		await h.click(ITEM);
+		await h.says(ASK, "Delete the note “Roadmap”?");
+		await h.says(ASK, "It is on Second in Shop too, and goes from there.");
+		await h.says(ASK, "Pi can't bring it back, and there is no undo.");
+		await h.shot("delete-note");
+		await h.key("Escape");
+		await h.gone(ASK);
+		assert.ok((await w.settled("pins")).some((pin) => pin.id === id));
+		await h.menuOn(head("Roadmap"));
+		await h.click(ITEM);
+		await h.click(submit("delete-notes"));
+		await h.gone(card("Roadmap"));
+		await h.there(text("[data-kurowire-toast]", "Roadmap deleted"));
+		assert.doesNotMatch(await h.words(text("[data-kurowire-toast]", "Roadmap deleted")), /Undo/u);
+		// Of several that are selected, all are meant.
+		await h.select("Ideas", "Drafts");
+		await h.menuOn(head("Ideas"));
+		await h.click(ITEM);
+		await h.says(ASK, "Delete 2 notes?");
+		await h.click(submit("delete-notes"));
+		await h.gone(card("Ideas"));
+		await h.gone(card("Drafts"));
+		await h.click("[data-kurowire-activity]");
+		await h.click(text("[data-kurowire-activity-panel] button", "Everything"));
+		await h.says('[data-kurowire-deleted-note="Roadmap"]', "deleted");
+		await h.shot("deleted-in-activity");
+		await h.click("[data-kurowire-activity]");
+	});
 	it("wrote no error to the page", () => noErrors(h));
 });
 
@@ -879,4 +925,38 @@ describe("what is said to end", { skip: BROWSER_SKIP }, () => {
 		await h.gone(kept);
 	});
 	it("wrote no error to the page", () => noErrors(h));
+});
+
+describe("a note one may not delete", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	before(async () => {
+		d = await desk({ inProject: true });
+	});
+	after(() => d?.close());
+
+	it("says why, and is named as the one that stays where another goes", async () => {
+		const { h, w } = d;
+		// So long that a press on its name isn't one on the tag behind it.
+		const STYLE = "House style of every project";
+		await w.as(({ edit }, ctx) => edit.addNote({ name: STYLE, text: "x", scope: "global", x: 0, y: 0 }, ctx));
+		await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", text: "x", x: 500, y: 0 }, ctx));
+		const [ASK, ITEM] = [dialog("delete-notes"), "[data-kurowire-delete-note]"];
+		await h.there(card(STYLE));
+		await h.there(card("Plan"));
+		await h.menuOn(head(STYLE));
+		await h.click(ITEM);
+		await h.says(ASK, "You may not delete anything in");
+		assert.equal(await h.count(submit("delete-notes")), 0);
+		await h.click(text(`${ASK} button`, "Close"));
+		await h.gone(ASK);
+		await h.select(STYLE, "Plan");
+		await h.menuOn(head("Plan"));
+		await h.click(ITEM);
+		await h.says(ASK, `${STYLE} stays. You may not delete anything in`);
+		await h.says(ASK, "Delete the note “Plan”?");
+		await h.click(submit("delete-notes"));
+		await h.gone(card("Plan"));
+		await h.there(card(STYLE));
+	});
+	it("wrote no error to the page", () => noErrors(d.h));
 });

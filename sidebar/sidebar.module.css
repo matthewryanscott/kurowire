@@ -101,6 +101,12 @@
 	display: inline-flex;
 	color: var(--semantic-color-icon-secondary);
 }
+.behind {
+	--accent: var(--semantic-color-icon-secondary);
+	--quiet: var(--semantic-color-icon-secondary);
+	display: inline-flex;
+	font-size: 13px;
+}
 .needs {
 	flex: none;
 	inline-size: 8px;

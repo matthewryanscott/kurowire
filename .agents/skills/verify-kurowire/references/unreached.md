@@ -33,6 +33,8 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `lock.ts )).wrote({ thing }, ctx), context).catch()`: a note can't be made larger for what an agent wrote; it is reported.
 - `former.ts untime.value.host, bringOver, ctx).catch()`: grids of before 0.11 that can't be brought over yet; it is reported and tried again.
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
+- `server/roles.ts me.value.host, bringOldRoles, ctx).catch()`: roles of before 0.16 that can't be brought over; it is reported, and the next start tries again.
+- `questions/held.ts ep({ id, reply: now.reply }, ctx)).catch()`: what one filled in can't be kept; it is on the page still, and is kept with the next letter.
 
 ## Never run by how they are made
 
@@ -41,9 +43,12 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `former.ts implement`: a grid of before 0.11 answers nobody. It is only there to be read.
 - `grid/view.ts requestAnimationFrame()`: a card that is asked for before the page has drawn it is waited for. On a machine that keeps up it is there already.
 - `grid/guided.ts requestAnimationFrame()`: the same, for a card an operator shows.
+- `questions/store.ts migrate`: questions as they were first stored. No release had that, only a Pi in which they were tried; `verify upgrade` goes from release to release.
 
 ## Not here
 
+- `questions/place.ts place`: WebKit alone needs the buttons of a form held at the edge of a zoomed card. `verify webkit` proves that they are in reach there; this counts in Chromium.
+- `questions/place.ts ReturnStatement`: the same, let go of.
 - `icons.tsx ClockIcon`: stands by "Needs you". Pi Roam 1.11 says that of no session yet; what the word looks like is proven in `glimpses.test.ts`.
 - `glance/foot.tsx charsOf`: draws what an agent cost; scripted models cost nothing. The words are proven in `glimpses.test.ts`; the drawing is seen on a real model.
 - `glance/foot.tsx Array.from()`: the same.

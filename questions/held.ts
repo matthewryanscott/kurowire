@@ -7,18 +7,26 @@ import { worded } from "../words.ts";
 import { Asking } from "./asking-contract.ts";
 import type { Asked, Matter, Reply, Said } from "./kept.ts";
 
-const READ = ["open", "drafts", "may"] as const;
-const NONE = { open: [], drafts: [], may: false } as const;
+const ASKED = ["open", "closed"] as const;
+const NONE = { open: [], closed: [] } as const;
 
-/** What agent `session` asks that is open, and what the person has filled in of it. */
-export function useAsked(session: SessionId): {
-	readonly open: readonly Asked[];
-	readonly drafts: readonly { readonly id: string; readonly reply: Reply }[];
-	/** Whether this person may answer. */
-	readonly may: boolean;
-} {
-	const hold = useHeld(Asking, { session }, READ);
+/** What agent `session` asks that is open, and what ended without an answer. */
+export function useAsked(session: SessionId): { readonly open: readonly Asked[]; readonly closed: readonly Asked[] } {
+	const hold = useHeld(Asking, { session }, ASKED);
 	return hold.kind === "ready" ? hold.held.data : NONE;
+}
+
+const BEGUN = ["drafts", "may"] as const;
+
+/**
+ * What the person has filled in of it, and whether they may answer; `undefined` until that is known. Read by itself: a
+ * card of an agent that asks nothing has no use for it.
+ */
+export function useBegun(
+	session: SessionId,
+): { readonly drafts: readonly { readonly id: string; readonly reply: Reply }[]; readonly may: boolean } | undefined {
+	const hold = useHeld(Asking, { session }, BEGUN);
+	return hold.kind === "ready" ? hold.held.data : undefined;
 }
 
 type Context = Parameters<Parameters<ReturnType<typeof useHost>["root"]>[0]>[0];
@@ -97,5 +105,16 @@ export function useReply({ id, session }: Asked, matter: Matter, kept: Reply | u
 			}
 			return kind === "done";
 		},
+	};
+}
+
+/** Puts away that a question of agent `session` was closed. */
+export function useSeen(session: SessionId): (id: Asked["id"]) => void {
+	const host = useHost();
+	const { run } = useAction();
+	return (id) => {
+		void run(() =>
+			host.root(async (ctx) => (await ctx.get(Asking, { session })).see({ id }, ctx), BACKGROUND_CONTEXT),
+		);
 	};
 }

@@ -94,6 +94,8 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 		roles: [],
 		// Put there where it is known (`server/state.ts`).
 		ownWords: "",
+		// The same.
+		asks: [],
 		may: {
 			...mayOf(board.settings),
 			atMost: board.settings.maxAgents,

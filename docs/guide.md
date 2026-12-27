@@ -154,13 +154,37 @@ lost. Who may only look at the grid can read all of it and change only the look.
 Every key can be changed in Pi's own settings, and every command is in ⌘K under "Kurowire".
 While you write in a card or a note, the keys are that field's: Undo and Select all too.
 
+### What runs in the background
+
+An agent can start something that takes hours, a build or a server, and end its turn. The agent is at rest then, what it
+started isn't. You see it without anybody reporting it: a line with a square on the agent's card, open, collapsed or from
+afar, with the name of the script, how long it has run and the last line it wrote. In a cell it is in the agent's row. The list
+of sectors names it instead of "Nobody at work", the top right counts it ("2 in the background"), and so does the grid's row
+in Pi's sidebar.
+
+A press opens all of them: the whole command, its folder, the end of what it writes, **Stop…**, and **Don't count it** for a
+server that is there to stay. What ended in the last day stands below. It says "ended", because from outside nobody can tell
+how: open its output, or let the agent say. Those who may not read an agent's conversation see that something runs, not what.
+
+When you stop, remove, merge or close, the question names what goes on in the background, with a switch to end it too. The
+switch is on for the kill switch and where the folder goes with the sector.
+
+Kurowire knows what runs from the machine itself, on macOS and Linux: what an agent's command left behind, and what runs in
+the terminals of its session. It doesn't know of what was started before this version was in your Pi, or on another machine than
+the project's.
+
+While an agent works, its collapsed card says what it does this minute. Once a step has taken longer than a minute the card
+says how long, so one that hangs is seen.
+
 ### When an agent asks you
 
-An agent can ask you for a decision that is yours. Its card turns amber and the question stands over its message field, with
+An agent can ask you for a decision that is yours. Its card turns amber and the question stands at the end of the conversation, with
 choices, the one the agent suggests, and what to look at first.
 
+- **It stands at the end of the conversation** and scrolls with it, as the last message. Scroll up to read what was said
+  before: you stay there, and **1 question ↓** leads back.
 - **Answer** with a press, in your own words, or both. You can send some answers now: the rest stays open.
-- **All as suggested** fills in what the agent would take. Nothing goes out before you press Send.
+- **The light** marks what the agent would take. **All as suggested** fills in what the agent would take. Nothing goes out before you press Send.
 - **Skip** tells the agent that no answer comes. That is neither a yes nor a no, and neither is silence.
 - **By the keys:** **.** goes to the next agent that needs you. There a number picks, Enter goes on, a letter begins your own
   words, and ⌘Enter sends. Escape gives the keys back to the grid; what you filled in stays, on your other devices too.
@@ -173,6 +197,13 @@ amber, and brings your answer to the agent.
 
 A question the agent can go on without is one line until you open it. A task stays open while its agent waits for your answer.
 To put something right after you sent it, write to the agent.
+
+If you write to the agent instead of answering, the question stays open until the agent has read that. It then takes the
+question back, or leaves it. **A question that ends without an answer** says why on the card, with what you had begun, until
+you press OK: its agent took it back, its task was stopped or taken back, or its agent was dismissed. It leaves Pi's Inbox
+too.
+
+On a collapsed card, and on one seen from afar, press what the agent asks: the form opens beside the card.
 
 **Kuro** is the face of every agent, and it shows how that one is doing:
 
@@ -336,6 +367,10 @@ tools, all at the same time. The tag beside its name says which agents are told 
 - **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
   so it is yours to change. **Settings → This grid → Agents may edit global notes** lets the agents of that one grid do it
   too. Everybody else's edits are refused, those of sessions on no grid as well.
+- **Delete it:** right-click the note, **Delete note…**. Its document goes too, for everyone and from every grid, and Pi can't bring
+  it back. It asks first and says where else the note is shown. **Take off the grid…** only removes the card. You can delete what
+  Pi lets you delete where it lives. An operator can do it if you ask, on its own grid; a global note only where you allow
+  agents to edit those. The activity, under **Everything**, says who deleted what.
 - An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
 An agent is told a note's name, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**
@@ -422,11 +457,13 @@ An agent on a grid is told at each request who it is, where it works, whom it re
 left to its role and you, also by what you write for all of them in the settings. That comes in pieces, and only one that
 changed is sent again. What each sector last
 reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
-`message_agent`, `ask_person` for a decision that is yours, and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
+`message_agent`, `ask_person` for a decision that is yours (and `withdraw_question` in scripts), and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
 
 - **See:** `overview` and `tasks` show every uplink, cell, note, daemon and task, not only its own. `layout` says where things
   stand, and `views` what you see.
+- **What it left running:** `background` gives it a better name, says how far it is or how it ended, and with `wake: true` has
+  the agent told when it ends. It is seen without that.
 - **Arrange:** `place`, `line_up` and `tidy`, by names or by numbers. `at` says where a new agent, cell or note goes. `show`
   moves your view.
 - **Change:** `make_cell`, `change_sector`, `add_note`, `show_note` and `change_note`, for example. `bring_back` puts an agent
@@ -443,7 +480,8 @@ A file is about one thing, and says in its first lines which.
 - **Roles**: `roles/`, what counts where (`here.ts`), the box, the list and the window. `role-store.ts` keeps them,
   `ops/roles.ts` changes them.
 - **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
-  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `deliver.ts` puts the
+  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `runs/` finds what goes on
+  behind the agents. `deliver.ts` puts the
   words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
 - **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
   notes.
@@ -453,6 +491,7 @@ A file is about one thing, and says in its first lines which.
   has what moves without rendering.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
   its value where there is no theme. No part names a theme.
+- **Icons**: `action-icons.tsx` says which one stands for what one does. Those that Pi hasn't are drawn in `icons.tsx`.
 - **Themes**: `themes/`, a file for each. `theme.ts` says what one is made of, `sheet.ts` makes a stylesheet of it, and `look.ts`
   has the page wear it. [To add one](../CONTRIBUTING.md#a-theme)
 - **Beside the plugin**: `test/`, `.agents/skills/verify-kurowire/` to drive the real page, and `site/` for the website

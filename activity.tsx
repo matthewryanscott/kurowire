@@ -1,16 +1,20 @@
 // The activity: what is under way between the agents, and what went by, newest first. A press goes to the agent.
 
 import { Button, IconButton, SegmentedControl } from "@earendil-works/elanor-react";
-import { CloseIcon } from "@earendil-works/pi-roam/v1/web";
+import { CloseIcon, useThing } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
 import { Does } from "./action-icons.tsx";
 import styles from "./activity.module.css";
 import { Since } from "./clock.tsx";
+import { GridKind } from "./contract.ts";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { WORD } from "./links/link-card.tsx";
-import type { Task } from "./shapes.ts";
+import { whoOf } from "./roles/reading.tsx";
+import type { DeletedNote } from "./seen.ts";
+import type { Task, Traffic } from "./shapes.ts";
+import { wordFor } from "./words.ts";
 
 /** What went by has the same dots as the tasks. */
 const TONE = { task: "working", message: "idle", result: "done", failed: "failed" } as const;
@@ -110,28 +114,56 @@ function Row({ task }: { readonly task: Task }) {
 	);
 }
 
+const DELETED = ["deletedNotes"] as const;
+
 function Everything() {
-	const { data } = useKurowire();
-	if (data.traffic.length === 0) {
+	const { data, grid, workspace } = useKurowire();
+	// Read here alone: the grid itself has no use for it.
+	const hold = useThing(GridKind, workspace, grid as never, DELETED);
+	const deleted: readonly DeletedNote[] = hold.kind === "ready" ? hold.held.data.deletedNotes : [];
+	const all = [
+		...data.traffic.map((one) => ({ at: one.at, id: one.id, line: <Went one={one} /> })),
+		...deleted.map((one) => ({ at: one.at, id: one.id, line: <Deleted note={one} /> })),
+	].toSorted((a, b) => b.at - a.at);
+	if (all.length === 0) {
 		return <p className={shared.muted}>Nothing went between the agents yet.</p>;
 	}
 	return (
 		<ol className={styles.feed}>
-			{data.traffic.toReversed().map((one) => (
-				<li key={one.id}>
-					<span className={shared.dot} data-tone={TONE[one.kind]} />
-					<p>
-						<Who id={one.from} /> {WORD[one.kind]}{" "}
-						{one.kind === "task" || one.kind === "message" ? <span className={shared.muted}>to </span> : null}
-						<Who id={one.to} />
-						<TimeAgo at={one.at} />
-					</p>
-					<p className={styles.feedText}>{one.text}</p>
-				</li>
+			{all.map(({ id, line }) => (
+				<li key={id}>{line}</li>
 			))}
 		</ol>
 	);
 }
+
+/** What one agent sent another. */
+const Went = ({ one }: { readonly one: Traffic }) => (
+	<>
+		<span className={shared.dot} data-tone={TONE[one.kind]} />
+		<p>
+			<Who id={one.from} /> {WORD[one.kind]}{" "}
+			{one.kind === "task" || one.kind === "message" ? <span className={shared.muted}>to </span> : null}
+			<Who id={one.to} />
+			<TimeAgo at={one.at} />
+		</p>
+		<p className={styles.feedText}>{one.text}</p>
+	</>
+);
+
+/** A note that is gone for good, and who did that. */
+const Deleted = ({ note }: { readonly note: DeletedNote }) => (
+	<>
+		<span className={shared.dot} data-tone="failed" />
+		<p data-kurowire-deleted-note={note.name}>
+			{whoOf(note)} <span className={shared.muted}>deleted</span>
+			<TimeAgo at={note.at} />
+		</p>
+		<p className={styles.feedText}>
+			The {wordFor([note])} “{note.name}”
+		</p>
+	</>
+);
 
 /** An agent's name, a way to its card. */
 function Who({ id }: { readonly id: string }) {

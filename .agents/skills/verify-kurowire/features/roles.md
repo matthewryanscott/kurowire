@@ -45,6 +45,7 @@ Preconditions:
 - **An operator's change.** Run `verify prove "says what an operator changed, and has the way back to what a person had written"`. Run `verify prove "tells what it was before to who can put it back, and to nobody who couldn't read it there"`. The person's words are back, however often it was changed, and nobody else reads them. What it does by its tools is in [What agents can do](./tools.md).
 - **However long.** Run `verify prove "stands in every request whole and once, however often the conversation was cut short, and after a handoff"`. Run `verify prove "is the new one alone once it was changed and the conversation was cut short after that"`. What the model was sent has the role once.
 - **From before 0.16.** `verify upgrade`: the roles of every earlier release are there, two of one name too.
+- **Of the project around it.** Run `verify prove "shows a role of the project around it as that, and changes it for all in there"`. It is changed where it is kept.
 
 ## Gotchas
 

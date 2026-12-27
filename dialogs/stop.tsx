@@ -4,6 +4,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
+import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import { isAtWork } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { Ask } from "./ask.tsx";
@@ -19,6 +20,8 @@ export function StopDialog({ ids, onClose }: { readonly ids: readonly SessionId[
 	const [asked] = useState(() => data.agents.filter(({ id }) => ids.includes(id)));
 	const those = working.length === 0 ? asked : working;
 	const whom = those.length === 1 ? namesOf(those) : `${those.length} agents`;
+	const [also, setAlso] = useState(false);
+	const endRuns = useEndRuns(ids);
 	const isGone = asked.every(({ id }) => data.agents.every((agent) => agent.id !== id));
 	const over = isGone
 		? `${namesOf(asked)} ${asked.length === 1 ? "is" : "are"} no longer on the grid.`
@@ -29,7 +32,13 @@ export function StopDialog({ ids, onClose }: { readonly ids: readonly SessionId[
 			name="stop"
 			onClose={onClose}
 			onYes={() =>
-				void run((edit, ctx) => edit.stop({ ids: working.map(({ id }) => id) }, ctx), { say: `${whom} stopped` })
+				void run(
+					async (edit, ctx) => {
+						await edit.stop({ ids: working.map(({ id }) => id) }, ctx);
+						await (also ? endRuns(edit, ctx) : undefined);
+					},
+					{ say: `${whom} stopped` },
+				)
 			}
 			over={working.length === 0 ? over : undefined}
 			pending={pending}
@@ -38,6 +47,7 @@ export function StopDialog({ ids, onClose }: { readonly ids: readonly SessionId[
 			yes={`Stop ${whom}`}
 		>
 			{working.length === 0 ? null : <StopEnds agents={working} />}
+			<RunEnds also={also} ids={ids} onAlso={setAlso} />
 		</Ask>
 	);
 }

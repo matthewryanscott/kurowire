@@ -9,11 +9,13 @@ import { JobTime } from "../glance/foot.tsx";
 import { useJob } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { MakerOf } from "../glance/runs.tsx";
+import { StepTime } from "../glance/step.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { useFresh } from "../parts/fresh.ts";
 import { twiceIn } from "../press.ts";
+import { RunMark } from "../runs/line.tsx";
 import type { Agent, Cell } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cells.module.css";
@@ -141,7 +143,11 @@ const Row = memo(function RowView({
 						{job || "No task yet"}
 					</span>
 				</span>
-				<JobTime id={id} tone={does.tone} />
+				<span className={styles.times}>
+					{does.tone === "working" ? <StepTime id={id} /> : null}
+					<RunMark id={id} />
+					<JobTime id={id} tone={does.tone} />
+				</span>
 				<StatusPill brief={true} does={does} id={id} now={glimpse.now} />
 			</button>
 			{mayEdit ? (

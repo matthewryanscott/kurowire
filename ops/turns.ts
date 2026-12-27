@@ -7,11 +7,11 @@
 import { type EpochMs, reportError, type SessionId, type ThingId } from "@earendil-works/pi-roam/v1";
 import { type Came, cameTo, type Stand } from "../board/answers.ts";
 import { agentOf, type Board } from "../board.ts";
-import { Queue } from "../contract.ts";
 import { bringBack, callOff, type End, ended, hand, requestsOf } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import { askedNews, askedParts, bringAnswers, type Part } from "../questions/bringing.ts";
 import type { Asked } from "../questions/kept.ts";
+import { Queue } from "../queue-contract.ts";
 import type { Root } from "../root.ts";
 import type { Task } from "../shapes.ts";
 import { boardOf, KurowireStore, whole } from "../store.ts";
@@ -149,6 +149,14 @@ async function wasRefused({ grid, board, task }: OnBoard, wakes: boolean, root: 
 		await callOff(task, root);
 	}
 	return false;
+}
+
+/** The id of the task `session` is at in the run that goes on; `null`: that is for none. */
+export async function taskAtHand(session: SessionId, root: Root): Promise<string | null> {
+	const { items } = await (await root.get(KurowireStore, {})).tasks.live.page({}, LIVE_MAX, root);
+	const own = items.filter(({ task }) => task.to === session && isOpen(task));
+	const came = own.length === 0 ? [] : [...(await allCome(own, new Set(), root))];
+	return came.find(([, { kind }]) => kind === "waits")?.[0] ?? null;
 }
 
 interface Ending {

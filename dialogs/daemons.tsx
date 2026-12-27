@@ -93,7 +93,7 @@ function Row({
 			<button className={shared.textButton} onClick={() => void send()} type="button">
 				<Does.Run /> Run now
 			</button>
-			<button className={shared.textButton} data-ends="" onClick={onDelete} type="button">
+			<button className={`${shared.textButton} ${shared.ends}`} onClick={onDelete} type="button">
 				<Does.Delete /> Delete…
 			</button>
 			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>

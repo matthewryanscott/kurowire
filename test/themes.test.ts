@@ -132,8 +132,7 @@ describe("the themes", () => {
 			for (const name of text.match(/(?<=var\(\s*)--kurowire-[\w-]+/gu) ?? []) {
 				read.add(name);
 			}
-			// `questions/` is still to read them.
-			if (!file.startsWith("questions") && /data-kurowire-(?:theme|neon)/u.test(text)) {
+			if (/data-kurowire-(?:theme|neon)/u.test(text)) {
 				naming.push(file);
 			}
 		}

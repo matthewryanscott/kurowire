@@ -162,7 +162,12 @@
 .now[data-needs] {
 	color: var(--warn);
 }
-.now:not(:has(> .ring), [data-needs]) {
+.since {
+	flex: none;
+	color: var(--quiet);
+	font-variant-numeric: tabular-nums;
+}
+.now:not(:has(> .ring, > .since), [data-needs]) {
 	color: var(--quiet);
 }
 .goes,

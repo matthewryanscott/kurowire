@@ -23,21 +23,29 @@ export interface Project {
  * The project the grid of `site` is in, for `actor`, who must be let work on its machine; `undefined`: its sessions have
  * no folder of their own (each a scratch folder).
  */
-export async function projectAt(site: Site, { caller, from }: Actor): Promise<Project | undefined> {
-	const { place, keep, root } = site;
+export async function projectAt(site: Site, actor: Actor): Promise<Project | undefined> {
+	return (await reached(site, actor))?.project;
+}
+
+/** The same with its machine as Pi reaches it; without `actor` for the server itself, which only looks what runs there. */
+export async function reached({ place, keep, root }: Omit<Site, "grid">, actor?: Actor) {
 	const { location } = await nearestDefaults(place, root);
 	if (location === null || location.kind !== "folder") {
-		return undefined;
+		return;
 	}
 	const { machine, folder } = location.location;
 	const things = await root.get(Things, {});
-	checkMachine(machine, caller, await machineAnswer(things, from, machine, caller, root));
+	if (actor !== undefined) {
+		const { caller, from } = actor;
+		checkMachine(machine, caller, await machineAnswer(things, from, machine, caller, root));
+	}
 	const host = await reachMachine(things, keep, place, machine, root);
 	if (host === undefined) {
 		throw forbidden("kurowire: the project's machine can't be reached");
 	}
 	if (host.platform !== "posix") {
-		return { machine, folder, shell: async () => ({ code: 1, out: "", err: "Sectors need macOS or Linux" }) };
+		const shell: Shell = async () => ({ code: 1, out: "", err: "Sectors need macOS or Linux" });
+		return { host, project: { machine, folder, shell } satisfies Project };
 	}
 	const shell: Shell = async (argv, cwd, options) => {
 		let [out, err] = ["", ""];
@@ -73,5 +81,5 @@ export async function projectAt(site: Site, { caller, from }: Actor): Promise<Pr
 			err: done.error.code === "spawn_error" ? `${argv[0]} is not installed there` : done.error.message,
 		};
 	};
-	return { machine, folder, shell };
+	return { host, project: { machine, folder, shell } satisfies Project };
 }

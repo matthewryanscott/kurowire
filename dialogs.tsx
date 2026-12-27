@@ -7,6 +7,7 @@ import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
 import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
+import { DeleteNotesDialog } from "./dialogs/delete-notes.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
@@ -20,6 +21,7 @@ import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { RolesHeld } from "./roles/held.ts";
+import { RunsDialog } from "./runs/dialog.tsx";
 import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
 
@@ -54,6 +56,8 @@ export function Dialogs({
 			return <TakeBackDialog onClose={onClose} task={dialog.task} />;
 		case "stop":
 			return <StopDialog ids={dialog.ids} onClose={onClose} />;
+		case "runs":
+			return <RunsDialog of={dialog.of} onClose={onClose} />;
 		case "remove":
 			return <RemoveDialog {...dialog} onClose={onClose} />;
 		case "dissolve":
@@ -62,6 +66,8 @@ export function Dialogs({
 			return <MoveDialog {...dialog} onClose={onClose} />;
 		case "back":
 			return <BackDialog {...dialog} onClose={onClose} />;
+		case "deleteNotes":
+			return <DeleteNotesDialog ids={dialog.ids} onClose={onClose} />;
 		case "saveProtocol":
 			return <SaveProtocolDialog onClose={onClose} protocols={library.protocols} />;
 		case "daemons":

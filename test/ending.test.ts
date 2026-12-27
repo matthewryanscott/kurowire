@@ -9,8 +9,8 @@ import { BACKGROUND_CONTEXT as context, type SessionId, Workspace, withTicks } f
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
 import { callsAnswer } from "@earendil-works/pi-roam/v1/testing";
 import { type Named, PERSON, type Talk, Tracing, UNKNOWN, type Word } from "../board/matters.ts";
-import { Queue } from "../contract.ts";
 import { workOf } from "../ops/whose.ts";
+import { Queue } from "../queue-contract.ts";
 import { sure } from "../sure.ts";
 import { runNow } from "../transcript.ts";
 import { assign, call, kurowireServer, script, type World, world } from "./kit.ts";

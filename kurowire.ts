@@ -9,6 +9,8 @@ import { folded } from "./board/names.ts";
 import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
 import type { OpenMatter } from "./questions/kept.ts";
+import type { RunBook } from "./runs/book.ts";
+import type { Run } from "./runs/shape.ts";
 import type {
 	Agent,
 	Arranged,
@@ -47,6 +49,8 @@ export interface Data {
 	readonly settings: Settings;
 	readonly tasks: readonly Task[];
 	readonly traffic: readonly Traffic[];
+	/** What agents here left running, and what of that ended lately. */
+	readonly runs: readonly Run[];
 	/** What agents here ask a person, and isn't answered. */
 	readonly questions: readonly OpenMatter[];
 	readonly arranged: readonly Arranged[];
@@ -87,8 +91,12 @@ export type Dialog =
 	| { readonly kind: "close"; readonly sector: string }
 	| { readonly kind: "takeBack"; readonly task: Task }
 	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
+	/** What runs without its agent: of `of`, or all of it. */
+	| { readonly kind: "runs"; readonly of?: readonly SessionId[] }
 	/** `yes` does it. */
 	| (Question & { readonly yes: () => void })
+	/** Notes, with what they show. */
+	| { readonly kind: "deleteNotes"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	/** `at`: the section it opens at. `newRole`: at a new role of that name. */
@@ -176,6 +184,8 @@ export interface Kurowire {
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
+	/** What each run is, and its last line. */
+	readonly book: RunBook;
 }
 
 /** What the cards show of the grid now. */
@@ -193,7 +203,10 @@ export interface Now {
 }
 
 /** What stays the same while the grid is used: a card reads this and its own part of `now`, and renders for that alone. */
-export type Still = Pick<Kurowire, "workspace" | "mayEdit" | "acts" | "boxes" | "camera" | "statuses" | "live"> & {
+export type Still = Pick<
+	Kurowire,
+	"workspace" | "mayEdit" | "acts" | "boxes" | "camera" | "statuses" | "live" | "book"
+> & {
 	readonly now: NowStore<Now>;
 	readonly glimpses: GlimpseStore;
 	readonly turns: Turns;

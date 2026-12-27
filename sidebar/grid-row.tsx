@@ -7,6 +7,7 @@ import { SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useLayoutEffect, useRef, useState } from "react";
 import { type Facts, folders, type GridRow } from "../folders.ts";
+import { RunSign } from "../runs/line.tsx";
 import { counted } from "../words.ts";
 import { FoldButton, useFacts, useFolder } from "./fold.tsx";
 import styles from "./sidebar.module.css";
@@ -61,11 +62,27 @@ function End({ grid }: { readonly grid: ThingId }) {
 	return (
 		<span className={styles.end} data-kurowire-folder-status={status}>
 			<StatusMark status={status} />
+			{facts.behind === 0 ? null : <BehindMark count={facts.behind} />}
 			<span aria-hidden="true">{count}</span>
 			<span className={styles.unseen}>{counted(count, "agent")}</span>
 		</span>
 	);
 }
+
+/** Something runs without its agent. */
+export const BehindMark = ({ count = 1 }: { readonly count?: number }) => (
+	<span
+		aria-label={`${count} in the background`}
+		className={styles.behind}
+		data-kurowire-behind-mark={count}
+		role="img"
+		title={`${count} in the background`}
+	>
+		<RunSign state="running" />
+	</span>
+);
+const BehindOne = () => <BehindMark />;
+export const markOfAgent = (needs: boolean) => (needs ? NeedsMark : BehindOne);
 
 /** An agent waits for the person. */
 export const NeedsMark = () => (

@@ -1,6 +1,6 @@
-// What an operator does with notes: makes one, shows what the project has already, changes one and takes it off.
+// What an operator does with notes: makes one, shows what the project has already, changes one, takes it off and deletes it.
 
-import { described, obj, oneOf, opt, str, ThingId } from "@earendil-works/pi-roam/v1";
+import { arr, bool, described, int, invalid, obj, oneOf, opt, str, ThingId } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Height, Name, Width } from "../shapes.ts";
 import { At, placeOf, sizeOf } from "./arranging.ts";
@@ -91,5 +91,33 @@ export const noteTools = (held: Held): HarnessTool[] => [
 		parameters: obj({ note: NoteName }),
 		answers: NOTHING,
 		run: ({ note }, { use, desk, ctx }) => done(use.remove({ ids: [noteOf(desk, note)], archive: false }, ctx)),
+	}),
+	gridTool(held, {
+		...scripted("delete_note"),
+		description:
+			"Deletes a note of this grid with the document, board or widget it shows, for everyone and for good: nothing brings it back. Only when the person asks for that; else " +
+			"`take_off_note`. Where more than this grid loses it, it does nothing and answers `deleted: false`, with the other grids that show it (`alsoOn`, and how many `others` the person may not see) " +
+			"and whether it is `global`: tell the person, and call it again with `everywhere` if they want that.",
+		parameters: obj({
+			note: NoteName,
+			everywhere: opt(
+				described(bool(), "Whether it is to go from everywhere, as the person said knowing where it is."),
+			),
+		}),
+		answers: obj({ deleted: bool(), alsoOn: arr(str()), others: int(), global: bool() }),
+		run: async ({ note, everywhere = false }, { use, desk, ctx }) => {
+			const id = noteOf(desk, note);
+			if (id === "") {
+				throw invalid("args", `kurowire: ${note} isn't on this grid, so it isn't yours to delete`);
+			}
+			const { deleted, ends } = await use.deleteNotes({ ids: [id], everywhere }, ctx);
+			const [end] = ends;
+			return {
+				deleted,
+				alsoOn: end?.alsoOn ?? [],
+				others: end?.others ?? 0,
+				global: end?.isGlobal === true,
+			};
+		},
 	}),
 ];

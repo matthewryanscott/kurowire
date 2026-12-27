@@ -7,7 +7,6 @@ import {
 	card,
 	composer,
 	idOf,
-	item,
 	key,
 	learns,
 	look,
@@ -157,10 +156,7 @@ export const CREW: Readonly<Record<string, Act>> = {
 		await running(stage, "Kaito", "Mika");
 		await film.record("guardrails", async () => {
 			await later(700);
-			await film.click("[data-kurowire-more]", 800);
-			await later(350);
-			await page.browser.evaluate(`${item("Settings")}.setAttribute("data-film", "")`);
-			await film.click("[data-film]", 600);
+			await film.click("[data-kurowire-settings]", 900);
 			await see(stage, `${many('[data-kurowire-dialog="settings"]')} === 1`);
 			await later(900);
 			await film.click('[data-kurowire-limit="agents"] input', 700);
