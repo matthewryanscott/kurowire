@@ -73,6 +73,8 @@ export type Dialog =
 			readonly at?: Point;
 			readonly linkTo?: string;
 			readonly role?: string;
+			/** Whether it is an operator, without a role. */
+			readonly operator?: boolean;
 			/** The cell it joins. */
 			readonly cell?: string;
 	  }

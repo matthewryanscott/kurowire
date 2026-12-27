@@ -56,7 +56,7 @@
 .group:first-child > h3 {
 	padding-block-start: 5px;
 }
-.none {
+.list > .none {
 	padding: 6px 10px;
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-secondary);
@@ -240,6 +240,31 @@
 }
 .menu > .popupFoot {
 	margin-inline: -12px;
+}
+
+.bare {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	margin-inline: -6px;
+	padding: 6px 10px 7px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+.bare:hover {
+	background: color-mix(in srgb, var(--quiet) 9%, transparent);
+}
+.bare > b {
+	font-weight: 600;
+}
+.bare > small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
 }
 
 /* All of them, with the one that is open. */

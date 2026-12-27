@@ -19,7 +19,7 @@ export const roleTools = (held: Held): HarnessTool[] => [
 		...scripted("roles"),
 		description:
 			"The roles there are, the nearest first: of the `project`, of one around it (`outer`), `global` ones for every project, and " +
-			"`kurowire`'s own. Of two with one name only the nearer is there. Each with how its brief begins, who changed it last and " +
+			"`kurowire`'s, the defaults of every project that it comes with, as far as the person left them. Of two with one name only the nearer is there. Each with how its brief begins, who changed it last and " +
 			"whether the person you work for may change it; with `role`, a name, you get that one's whole brief.",
 		parameters: obj({ role: opt(Name) }),
 		answers: arr(ToldRole),
@@ -31,8 +31,8 @@ export const roleTools = (held: Held): HarnessTool[] => [
 		description:
 			"Saves a role: makes one, or changes the one of that name, of which what you leave out stays. When the person asks, and not by " +
 			"yourself: it is offered to them and to every operator from then on, a global one in every project. You can do what the person " +
-			"you work for may do in Pi. A new one is the project's. Kurowire's own stay as they are: changing one saves a copy of that " +
-			"name, used instead of it. Agents that have the role keep the brief they have (`change_agent` gives one another). The person " +
+			"you work for may do in Pi. A new one is the project's. One of the defaults (`kurowire`) is changed for " +
+			"every project; with `keep` it stays, and a role of that name is saved there and used instead. Agents that have the role keep the brief they have (`change_agent` gives one another). The person " +
 			"sees in the Roles window that you changed it, and can put back what it was.",
 		parameters: obj({
 			role: described(Name, "The role's name now, or that of a new one."),
@@ -50,7 +50,7 @@ export const roleTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("delete_role"),
 		description:
-			"Deletes a role, a global one for every project. When the person asks, and not by yourself. Agents that have it keep it. The person " +
+			"Deletes a role, a global one or a default for every project. When the person asks, and not by yourself. Agents that have it keep it. The person " +
 			"can put it back for a while. Answers where the role comes from that counts by that name `instead`; empty: there is none.",
 		parameters: obj({ role: Name, of: Which }),
 		answers: obj({ instead: str() }),

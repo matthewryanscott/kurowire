@@ -78,6 +78,10 @@
 p + .gallery {
 	margin-block-start: 14px;
 }
+.ways {
+	display: flex;
+	gap: 14px;
+}
 .plan {
 	display: flex;
 	flex-direction: column;

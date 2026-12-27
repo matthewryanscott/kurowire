@@ -20,23 +20,20 @@ import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
 import type { RolesHeld } from "./roles/held.ts";
-import type { RemoveProtocol } from "./settings/gallery.tsx";
+import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
-import type { Protocol } from "./shapes.ts";
 
 export function Dialogs({
 	dialog,
 	onClose,
 	roles,
-	protocols,
-	removeProtocol,
+	library,
 	write,
 }: {
 	readonly dialog: Dialog;
 	readonly onClose: () => void;
 	readonly roles: RolesHeld;
-	readonly protocols: readonly Protocol[];
-	readonly removeProtocol: RemoveProtocol | undefined;
+	readonly library: LibraryHeld;
 	/** Sends the person's own words to agents. */
 	readonly write: (ids: readonly SessionId[], text: string) => Promise<void>;
 }) {
@@ -48,7 +45,7 @@ export function Dialogs({
 		case "scope":
 			return <ScopeDialog dialog={dialog} onClose={onClose} />;
 		case "sector":
-			return <SectorDialog protocols={protocols} onClose={onClose} />;
+			return <SectorDialog protocols={library.protocols} onClose={onClose} />;
 		case "merge":
 			return <MergeDialog onClose={onClose} sector={dialog.sector} />;
 		case "close":
@@ -66,19 +63,12 @@ export function Dialogs({
 		case "back":
 			return <BackDialog {...dialog} onClose={onClose} />;
 		case "saveProtocol":
-			return <SaveProtocolDialog onClose={onClose} />;
+			return <SaveProtocolDialog onClose={onClose} protocols={library.protocols} />;
 		case "daemons":
 			return <DaemonsDialog onClose={onClose} to={dialog.to} />;
 		case "settings":
 			return (
-				<SettingsWindow
-					at={dialog.at}
-					newRole={dialog.newRole}
-					onClose={onClose}
-					protocols={protocols}
-					removeProtocol={removeProtocol}
-					roles={roles}
-				/>
+				<SettingsWindow at={dialog.at} library={library} newRole={dialog.newRole} onClose={onClose} roles={roles} />
 			);
 		case "write":
 			return <WriteDialog cell={dialog.cell} ids={dialog.ids} onClose={onClose} write={write} />;

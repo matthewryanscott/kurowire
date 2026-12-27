@@ -1,9 +1,9 @@
-// The roles that count somewhere: a project's own, those of one around it, the global ones and Kurowire's; and which of
+// The roles that count somewhere: a project's own, those of one around it, the global ones and the defaults; and which of
 // them a name means there. Pure: the server, the page and the tools read them alike.
 
 import type { KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { folded, freeName } from "../board/names.ts";
-import { ROLES } from "../library.ts";
+import { type DefaultRow, defaultsOf } from "../defaults.ts";
 import { NAME_MAX, type Role, type RolePlace } from "../shapes.ts";
 import type { Changer, OwnPlace, RolesHere, SeenRole } from "./kept.ts";
 
@@ -63,18 +63,26 @@ function mayKeep(view: View): OwnPlace[] {
 	return [...(project ? (["project"] as const) : []), ...(isMine(view.global) ? (["global"] as const) : [])];
 }
 
-/** Kurowire's own, as anybody sees them. */
-export const OURS: readonly SeenRole[] = ROLES.map((role) => ({
-	...role,
-	at: "kurowire",
-	above: 0,
-	may: false,
-	saved: 0 as SeenRole["saved"],
-	by: null,
-	before: null,
-	past: [],
-	gone: false,
-}));
+/** The defaults, for who may change them where `may`: those that are gone are told to them alone. */
+function defaultRoles(rows: readonly DefaultRow[], may: boolean): SeenRole[] {
+	return defaultsOf("role", rows).all.flatMap(({ one, row }): SeenRole[] => {
+		const gone = row?.gone === true;
+		const before = row?.before ?? null;
+		const was = before && (before.role ?? defaultsOf("role", []).all.find((each) => each.one.id === one.id)?.one);
+		return gone && !may
+			? []
+			: [
+					{
+						...one,
+						...{ at: "kurowire", above: 0, may, gone },
+						saved: row?.saved ?? (0 as SeenRole["saved"]),
+						by: row?.by ?? null,
+						before: was && may ? { role: was, at: "kurowire" } : null,
+						past: row?.past ?? [],
+					},
+				];
+	});
+}
 
 /** In the order they are listed: by place, the nearest first, by name, and of two alike the one saved last. */
 const inOrder = (a: SeenRole, b: SeenRole) =>
@@ -84,7 +92,7 @@ const inOrder = (a: SeenRole, b: SeenRole) =>
 	b.saved - a.saved;
 
 /** What there is for whoever `view` is of, of all that is stored. */
-export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
+export function rolesHere(rows: readonly StoredRole[], defaults: readonly DefaultRow[], view: View): RolesHere {
 	const seen = rows.flatMap(({ library, saved, gone, by, role, before, past }): SeenRole[] => {
 		const at = placeOf(view, library);
 		const may = answerFor(view, library)?.ticks.includes("edit") === true;
@@ -97,7 +105,15 @@ export function rolesHere(rows: readonly StoredRole[], view: View): RolesHere {
 		const above = Math.max(0, (answerFor(view, library)?.depth ?? 0) - view.below);
 		return [{ ...role, at, above, may, saved, by, before: left, past, gone }];
 	});
-	return { roles: [...seen.toSorted(inOrder), ...OURS], may: mayKeep(view) };
+	const may = answerFor(view, view.global)?.ticks.includes("edit") === true;
+	return {
+		roles: [...seen.toSorted(inOrder), ...defaultRoles(defaults, may)],
+		may: mayKeep(view),
+		away: may && defaultsOf("role", defaults).away,
+		protocols: defaultsOf("protocol", defaults).all.flatMap(({ one, row }) =>
+			row === undefined || (!row.gone && row.protocol === null) ? [one.id] : [],
+		),
+	};
 }
 
 /** The one of `roles` a name means, however it is written: the nearest there is. They come in the order of `rolesHere`. */

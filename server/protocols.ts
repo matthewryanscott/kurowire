@@ -33,13 +33,14 @@ export const protocolCalls = ({ grid, caller, library, asked, changed, onGrid }:
 				}
 				return put;
 			}),
-		saveProtocol: ({ name, description, ids }, ctx) =>
+		saveProtocol: ({ name, description, ids, replaces }, ctx) =>
 			asked(ctx, async (site, { operator, sponsor }, board) => {
 				if (operator === null && ids === undefined) {
 					throw invalid("args", "kurowire: say what to save");
 				}
 				const here = [...board.agents, ...board.pins].filter((each) => each.sector === operator?.sector);
-				const plan = await protocolOf(site, ids ?? here.map((each) => each.id), name, description);
+				const crew = await protocolOf(site, ids ?? here.map((each) => each.id), name, description);
+				const plan = replaces === undefined ? crew : { ...crew, id: replaces };
 				if (plan.agents.length + plan.notes.length === 0) {
 					throw invalid("args", "kurowire: there is nothing there to save");
 				}

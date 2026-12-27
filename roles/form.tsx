@@ -37,14 +37,14 @@ interface Given {
 /** What stands in the way of saving; `undefined`: nothing. */
 function problemOf(role: SeenRole | undefined, { written, to }: Draft, { all, may, project }: RolesHeld) {
 	const mayStay = role?.may === true && role.at === to;
-	if (!(mayStay || (to !== "outer" && may.includes(to)))) {
+	if (!(mayStay || may.some((place) => place === to))) {
 		return "You may not change this one any more. A copy keeps what you wrote";
 	}
 	const twin = all.find(({ at, id, name }) => at === to && id !== role?.id && folded(name) === folded(written.name));
 	const keepsName = role?.at === to && folded(role.name) === folded(written.name);
 	return twin === undefined || keepsName
 		? undefined
-		: `${to === "global" ? "Global" : project} has a role named ${twin.name} already`;
+		: `${to === "kurowire" ? "The defaults have" : `${to === "global" ? "Global" : project} has`} a role named ${twin.name} already`;
 }
 
 /** Saves what is written, and deletes; `use`: what then gets the role. */
@@ -78,7 +78,7 @@ interface Asking {
 
 export function RoleForm(given: Given) {
 	const { role, roles, having, onChange, onSettled, onUse, isToWrite } = given;
-	const draft = given.draft ?? (role === undefined ? asNew({}, roles) : asSaved(role, roles));
+	const draft = given.draft ?? (role === undefined ? asNew({}, roles) : asSaved(role));
 	const { written, to } = draft;
 	const isChanged = given.draft !== undefined;
 	const { pending, error, save, remove } = useSaving(given, draft);
@@ -87,7 +87,8 @@ export function RoleForm(given: Given) {
 	const problem = isChanged ? problemOf(role, draft, roles) : undefined;
 	const canUse = !isChanged && role !== undefined && onUse !== undefined;
 	const canSave = isChanged && name !== "" && problem === undefined;
-	const change = (some: Partial<Written>) => onChange({ ...draft, isBack: false, written: { ...written, ...some } });
+	const change = (some: Partial<Written>) =>
+		onChange({ ...draft, isBack: undefined, written: { ...written, ...some } });
 	const send = () => {
 		if (canUse) {
 			onUse(role);
@@ -126,7 +127,7 @@ export function RoleForm(given: Given) {
 						maxLength={BRIEF_MAX}
 						onKeyDown={sendOnEnter}
 						onValueChange={(next) => change({ brief: next })}
-						placeholder="What such an agent does, and how it goes about it: what comes first, what it leaves to others, what its answer holds."
+						placeholder="For example: Look after the checkout. Read the spec before you change anything, run its tests, and say what you couldn't check."
 						rows={10}
 						value={written.brief}
 					/>
@@ -237,6 +238,9 @@ function Where({
 	readonly onPick: (to: Saving["to"]) => void;
 }) {
 	const { may, project } = roles;
+	if (role?.at === "kurowire") {
+		return <p className={shared.muted}>A default: every project offers it, on every grid.</p>;
+	}
 	const places: readonly Saving["to"][] = role?.at === "outer" ? ["outer", ...may] : may;
 	return project === undefined || places.length === 0 ? null : (
 		<section className={styles.where}>
@@ -265,9 +269,10 @@ const REACH: Readonly<Record<Saving["to"], (project: string) => string>> = {
 	project: (project) => `Only ${project}, on every grid in it`,
 	outer: () => "Every project in it, this one too",
 	global: () => "Every project, on every grid",
+	kurowire: () => "Every project, on every grid",
 };
 function placeWords(place: Saving["to"], role: SeenRole | undefined, { placeAbove }: RolesHeld): string {
-	return { project: "Project", outer: placeAbove(role?.above ?? 1), global: "Global" }[place];
+	return { project: "Project", outer: placeAbove(role?.above ?? 1), global: "Global", kurowire: "Default" }[place];
 }
 
 /** Who on this grid has the role already, and that nothing changes for them. */
@@ -300,11 +305,11 @@ function Beside({
 	if (other === undefined || other.at === "outer" || to === "outer") {
 		return null;
 	}
-	const its = other.at === "global" ? "the global" : "Kurowire's";
+	const its = other.at === "global" ? "the global" : "the default";
 	return (
 		<p className={shared.muted} data-kurowire-role-beside="">
-			{other.at === "project"
-				? `${project} has a role of this name, which is used there instead.`
+			{other.at === "project" || to === "kurowire"
+				? `${other.at === "global" ? "Global" : project} has a role of this name, which is used there instead.`
 				: `Used instead of ${its} ${other.name}, ${to === "project" ? `in ${project}` : "in every project"}.`}
 		</p>
 	);

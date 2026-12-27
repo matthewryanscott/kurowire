@@ -49,7 +49,7 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 | **Merge** | A sector's branch goes into the project's current branch, on this machine: by you, or by an operator you let. |
 | **Cell** | A group of agents in one card. They all reach each other and whoever leads them, and can be given a task as one. Nobody in one spawns agents. |
 | **Note** | The project's memory: context, a roadmap, tasks, ideas, decisions. A Markdown document that you and your agents write in, for as long as the project runs. It is visible to linked agents, to the whole grid or to every project. |
-| **Protocol** | A saved arrangement: agents with their roles and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples. |
+| **Protocol** | A saved arrangement: agents with their roles and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples, which you can change and delete. |
 | **Daemon** | A prompt sent to an agent by the clock, while Pi runs. A turn that was due while Pi was off or the grid frozen is missed, and one is skipped while the agent is busy; the list of daemons says which. |
 | **Freeze** | Holds everything the agents send each other. The **kill switch** ends their runs. |
 
@@ -211,17 +211,22 @@ role.
   role stays as it is. **Back to the saved one** undoes that, and what you wrote can be brought back. It also says when the saved
   role was changed or deleted since. A name nobody saved is a role of that agent's own, and an empty field means no role: such an
   agent does what you ask of it.
-- **Save it** with **Save as a role…** or **Save to the role…** below it. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
+- **Save it** with **Save as a role…** or **Save to the role…** below it: over a default it becomes a role of your own. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
   open all of them, to make, edit, rename, copy, move and delete.
 
 | Offered in | Which grids offer it | Who may change it |
 | --- | --- | --- |
 | **Project** | Those of one project. A new role starts here | Who has Editor in that project |
 | **Global** | Every one, in every project | Who has Editor in Pi's Global place |
-| **Kurowire** | Every one: these come with it | Nobody. A copy is yours to change |
+| **Defaults** | Every one, in every project: these come with Kurowire | Who has Editor in Pi's Global place |
 
-- **Two of one name:** the nearest counts. A project's goes before a global one, and yours before Kurowire's. So a copy of Builder
-  that you change is the Builder from then on, and deleting it brings Kurowire's back.
+- **Two of one name:** the nearest counts. A project's goes before a global one, and both before a default.
+- **Defaults are only a suggestion.** They are small examples, folded below your own roles. Change one like any other:
+  it says **Changed**, and **Set back to Kurowire's text** undoes that. Delete one, or all with **Delete all defaults…**. They
+  stay deleted after an update and in every project, and after "all" new ones that an update brings don't show up either.
+  **Bring the defaults back** has them again, as you had changed them. One you didn't change gets the better text of an update.
+- **An operator** is a switch where you spawn or edit an agent, not a role. **Operator, without a role** in the arrow beside
+  **Agent** spawns one.
 - **An agent gets a copy** as it is spawned. Editing, moving or deleting a role changes no agent there is. To give one the new
   text, edit it and press **Back to the saved one**.
 - **What isn't saved** is marked **Not saved**, each new role you began too. Closing the window asks before any of it is lost, and
@@ -231,13 +236,23 @@ role.
 - **Delete one**, and the last twenty of each place stand at the end of the list, where **Put it back** is.
 - **Two people at one role:** who saves second is told that somebody saved meanwhile, and says which of the two holds.
 - **Operators** can do all of that too, if you ask them: "make the reviewer stricter about tests, for every project". They may
-  change what the person who made them an operator may change, a global role too: the guardrail for global notes doesn't hold
+  change what the person who made them an operator may change, a global role or a default too: the guardrail for global notes doesn't hold
   for roles. The role then says which operator changed it and for whom, and
   **Show what it was before** has your words again, to be saved.
 - **Put on a grid…** offers the roles of the grid's project. Protocols keep the roles they were saved with.
 
 A project's roles are its "Roles" in Pi's sidebar, and the global ones are in "Kurowire library". Deleting "Roles" there deletes
 all of that project's, for good.
+
+## Protocols
+
+- **Save one:** arrange a crew, then **Save this sector as one…** in **Settings → Protocols**, or **⋯ → Save as protocol…**.
+- **Rename…** changes its name and what it is for. To change who is in it, put it on a grid, change it there and save it under
+  the same name. That asks before it replaces the one that is there.
+- **Delete…** takes it from every grid's list. What came from it stays where it is.
+- **The defaults** are eight small examples, folded below your own. They are renamed, replaced and deleted like yours, one by one
+  or all at once, and stay deleted after an update. **Set back…** undoes what you changed in one, and **Bring the defaults
+  back** has the deleted ones again.
 
 ## Cells
 

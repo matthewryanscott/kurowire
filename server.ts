@@ -3,6 +3,7 @@
 // is an operator.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { serveDefaultStore } from "./default-store.ts";
 import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
@@ -29,6 +30,7 @@ export default defineFacet((host) => {
 	serveSettling(host);
 	serveWhereabouts(host);
 	serveRoleStore(host);
+	serveDefaultStore(host);
 	serveLibrary(host);
 	serveRoles(host);
 	serveEyes(host);

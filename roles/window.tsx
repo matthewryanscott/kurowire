@@ -3,6 +3,7 @@
 
 import { Button, Search } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, useId, useState } from "react";
+import { Defaults } from "../dialogs/defaults.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
 import shared from "../kurowire.module.css";
@@ -62,7 +63,7 @@ export function RolesPanel({
 	onUse,
 	onClose,
 }: Given & { readonly drafts: Drafts; readonly onClose: (() => void) | undefined }) {
-	const { all, gone, may } = roles;
+	const { all, gone, may, isReady } = roles;
 	const [picked, setPicked] = useState(start?.id);
 	const [query, setQuery] = useState("");
 	const list = useId();
@@ -72,9 +73,9 @@ export function RolesPanel({
 	const [first] = [...Object.keys(drafts.of), ...all.map(({ id }) => id)];
 	const open = picked !== undefined && isThere(picked) ? picked : (first ?? "");
 	const role = there.find(({ id }) => id === open);
-	const draft = drafts.of[open];
 	const begun = Object.entries(drafts.of).filter(([id]) => isNew(id));
-	const shown = [...search(all, query).found, ...search(gone, query).found];
+	const { hasOwn, defaults, found, ...fold } = useFold(all, query, start);
+	const shown = [...found, ...search(gone, query).found];
 	const make = () => {
 		const empty = begun.find(([, { written }]) => written.name === "" && written.brief === "");
 		setPicked(empty?.[0] ?? drafts.begin(asNew({}, roles)));
@@ -92,7 +93,6 @@ export function RolesPanel({
 			setPicked(stepped(ids, open, step));
 		}
 	};
-	const isFixed = role !== undefined && draft === undefined && (role.gone || !role.may);
 	return (
 		<>
 			<p className={shared.muted}>
@@ -118,8 +118,27 @@ export function RolesPanel({
 						)}
 					</div>
 					<RoleList
+						above={
+							isReady && !hasOwn && begun.length === 0 && query === "" ? (
+								<NoOwn onMake={may.length === 0 ? undefined : make} />
+							) : null
+						}
 						active={open}
 						begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
+						defaults={(rows) =>
+							query !== "" && rows.length === 0 ? null : (
+								<Defaults
+									{...fold}
+									all={roles.defaults}
+									away={roles.away}
+									count={defaults}
+									stays="Agents that have one keep it, with the text it has for them."
+									what="roles"
+								>
+									{rows}
+								</Defaults>
+							)
+						}
 						id={list}
 						onKeyDown={onKeyDown}
 						onPick={setPicked}
@@ -127,30 +146,110 @@ export function RolesPanel({
 						shown={shown}
 						unsaved={new Set(Object.keys(drafts.of))}
 					>
-						{shown.length + begun.length === 0 ? <p className={styles.none}>No role has that in it</p> : null}
+						{query !== "" && shown.length + begun.length === 0 ? (
+							<p className={styles.none}>No role has that in it</p>
+						) : null}
 					</RoleList>
 				</div>
-				{isFixed ? (
-					<Reading key={open} onClose={onClose} onCopy={copy} onPick={setPicked} role={role} roles={roles} />
-				) : (
-					<RoleForm
-						draft={draft}
-						having={having}
-						isToWrite={isNew(open) || (open === start?.id && onUse !== undefined)}
-						key={open}
-						onChange={(next) => drafts.write(open, next)}
-						onClose={onClose}
-						onCopy={copy}
-						onSettled={(next) => {
-							drafts.drop(open);
-							setPicked(next);
-						}}
-						onUse={onUse}
-						role={role}
-						roles={roles}
-					/>
-				)}
+				<Opened
+					{...{ role, roles, having, drafts, open, onUse, onClose }}
+					isToWrite={isNew(open) || (open === start?.id && onUse !== undefined)}
+					onCopy={copy}
+					onPick={setPicked}
+				/>
 			</div>
 		</>
 	);
 }
+
+/** The role that is open: to write in, or to read where one can't. */
+function Opened({
+	open,
+	role,
+	roles,
+	having,
+	drafts,
+	isToWrite,
+	onPick,
+	onCopy,
+	onUse,
+	onClose,
+}: Pick<Given, "roles" | "onUse"> & {
+	/** Its id; `""`: there is none. */
+	readonly open: string;
+	readonly role: SeenRole | undefined;
+	readonly having: Having;
+	readonly drafts: Drafts;
+	readonly isToWrite: boolean;
+	readonly onPick: (id: string) => void;
+	readonly onCopy: (written: Written, from: SeenRole) => void;
+	readonly onClose: (() => void) | undefined;
+}) {
+	const draft = drafts.of[open];
+	if (open === "") {
+		return <Nothing onClose={onClose} />;
+	}
+	if (role !== undefined && draft === undefined && (role.gone || !role.may)) {
+		return <Reading key={open} onClose={onClose} onCopy={onCopy} onPick={onPick} role={role} roles={roles} />;
+	}
+	return (
+		<RoleForm
+			draft={draft}
+			having={having}
+			isToWrite={isToWrite}
+			key={open}
+			onChange={(next) => drafts.write(open, next)}
+			onClose={onClose}
+			onCopy={onCopy}
+			onSettled={(next) => {
+				drafts.drop(open);
+				onPick(next);
+			}}
+			onUse={onUse}
+			role={role}
+			roles={roles}
+		/>
+	);
+}
+
+/** The defaults in their section, closed from the start once there is a role of one's own. What one looks for opens it. */
+function useFold(all: readonly SeenRole[], query: string, start: Start | undefined) {
+	const [unfolded, setUnfolded] = useState<boolean>();
+	const defaults = all.filter(({ at }) => at === "kurowire");
+	const hasOwn = defaults.length < all.length;
+	const isOpen = query !== "" || (unfolded ?? (!hasOwn || defaults.some(({ id }) => id === start?.id)));
+	return {
+		hasOwn,
+		defaults: defaults.length,
+		found: search(all, query).found.filter(({ at }) => isOpen || at !== "kurowire"),
+		isOpen,
+		onToggle: () => setUnfolded(!isOpen),
+	};
+}
+
+/** Stands where one's own roles come. */
+const NoOwn = ({ onMake }: { readonly onMake: (() => void) | undefined }) =>
+	onMake === undefined ? (
+		<p className={styles.none}>Nobody made a role here yet.</p>
+	) : (
+		<p className={styles.none} data-kurowire-no-own="roles">
+			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.{" "}
+			<button className={shared.textButton} onClick={onMake} type="button">
+				Make your first role
+			</button>
+		</p>
+	);
+
+/** Beside a list with nothing in it. */
+const Nothing = ({ onClose }: { readonly onClose: (() => void) | undefined }) => (
+	<section className={styles.detail}>
+		<div className={styles.detailFoot}>
+			<span className={styles.apart} />
+			{onClose === undefined ? null : (
+				<Button data-kurowire-role-close="" hierarchy="primary" onClick={onClose}>
+					Done
+				</Button>
+			)}
+		</div>
+	</section>
+);

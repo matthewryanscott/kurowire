@@ -6,7 +6,7 @@ import { BACKGROUND_CONTEXT as context, until, withTicks } from "@earendil-works
 import { GridKind } from "../contract.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, dialog, field, found, panel, section, submit } from "./elements.ts";
+import { card, dialog, field, found, panel, section, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import type { World } from "./kit.ts";
 import "./proof.ts";
@@ -26,6 +26,14 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 	const LEAVE = dialog("leave");
 	const NAMES = ["grid", "roles", "protocols", "prompt", "look"];
 	const DONE = `${WINDOW} [data-kurowire-done]`;
+	const plan = (name: string) => `${panel("protocols")} [data-kurowire-protocol="${name}"]`;
+	/** What one does with a protocol, by the button below it. */
+	const way = (name: string, what: string) =>
+		`${panel("protocols")} article:has([data-kurowire-protocol="${name}"]) [data-kurowire-protocol-way="${what}"]`;
+	const press = async (what: string) => {
+		await h.reach(what);
+		await h.click(what);
+	};
 	const own = () => h.js<string>(`document.querySelector("${OWN}").value`);
 	const open = async (name = "grid") => {
 		await h.click("[data-kurowire-settings]");
@@ -49,10 +57,10 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		const [width, height] = await h.js<[number, number]>("[innerWidth, innerHeight]");
 		assert.ok(left >= 0 && right <= width && top >= 0 && bottom <= height, `${name} is in view`);
 		assert.ok(await h.js(`${found(WINDOW)}.scrollWidth <= ${found(WINDOW)}.clientWidth`), `${name} is no wider`);
-		const way = await h.box(
+		const out = await h.box(
 			name === "roles" ? `${WINDOW} [data-kurowire-role-reading] button, ${WINDOW} form` : DONE,
 		);
-		assert.ok(way.left >= 0 && way.right <= width, `${name} has its way out in view`);
+		assert.ok(out.left >= 0 && out.right <= width, `${name} has its way out in view`);
 	};
 
 	describe("the settings in one window", () => {
@@ -192,6 +200,74 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(dialog("delete"));
 			await h.there(panel("grid"));
 		});
+		it("renames a protocol, a default too, and sets that back", async () => {
+			await open("protocols");
+			await h.says('[data-kurowire-no-own="protocols"]', "Arrange a crew on a grid");
+			await press(way("Bug hunt", "rename"));
+			await h.over("Moth hunt");
+			// What is typed isn't lost by Escape.
+			await h.key("Escape");
+			await h.there(LEAVE);
+			await h.key("Escape");
+			await h.gone(LEAVE);
+			await h.fill(field("protocol-name"), "night watch");
+			await h.says(dialog("rename-protocol"), "There is a protocol named Night watch already");
+			await h.fill(field("protocol-name"), "Moth hunt");
+			await h.fill(field("protocol-for"), "For moths.");
+			await h.click(submit("rename-protocol"));
+			await h.says(plan("Moth hunt"), "For moths.");
+			await press(way("Moth hunt", "reset"));
+			await h.says(dialog("reset-protocol"), "What you changed in it is lost");
+			await h.click(submit("reset-protocol"));
+			await h.there(plan("Bug hunt"));
+			assert.equal(await h.count("[data-kurowire-protocol-way=reset]"), 0);
+		});
+		it("deletes and brings back the default protocols, and invites to save the first of one's own", async () => {
+			await open("protocols");
+			await press(way("Bug hunt", "delete"));
+			await h.says(dialog("delete"), "No grid offers it any more, in any project");
+			await h.click(submit("delete"));
+			await h.gone(plan("Bug hunt"));
+			await h.there("[data-kurowire-bring-defaults]");
+			await h.reach("[data-kurowire-delete-defaults]");
+			await h.click("[data-kurowire-delete-defaults]");
+			await h.says(dialog("delete-defaults"), "Agents, cells and notes that came from one stay where they are.");
+			await h.click(submit("delete-defaults"));
+			await h.says('[data-kurowire-defaults="protocols"]', "The defaults are deleted.");
+			await h.shot("protocols-none");
+			await shut();
+			// The start page has none either, and leads to where they are.
+			await h.click(text("[data-kurowire-welcome] button", "No protocols to start from yet"));
+			await h.click("[data-kurowire-bring-defaults]");
+			await h.there(plan("Bug hunt"));
+			await shut();
+			await h.there("[data-kurowire-start]");
+		});
+		it("asks before a protocol takes the place of the one of its name", async () => {
+			const ann = await w.add("Ann", ["ok"], { x: 0, y: 0 });
+			await h.there(card("Ann"));
+			const saves = async () => {
+				await h.click("[data-kurowire-more]");
+				await h.choose("Save as protocol");
+				await h.write("My crew");
+				await h.key("Enter");
+			};
+			await saves();
+			await h.gone(dialog("save-protocol"));
+			await saves();
+			await h.says(dialog("replace-protocol"), "Every grid offers what you save now by that name");
+			await h.click(submit("replace-protocol"));
+			await h.gone(dialog("save-protocol"));
+			await open("protocols");
+			// One's own stands first, the defaults are folded.
+			await h.there(plan("My crew"));
+			assert.equal(await h.count("[data-kurowire-protocol]"), 1);
+			await h.shot("protocols-own");
+			await press(way("My crew", "delete"));
+			await h.click(submit("delete"));
+			await h.gone(plan("My crew"));
+			await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: true }, ctx));
+		});
 		it("are drawn in light, dark and neon", async () => {
 			await w.add("Ann", ["ok"], { x: 0, y: 0 });
 			await h.there(card("Ann"));
@@ -264,7 +340,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			);
 			await h.click(section("protocols"));
 			await h.there('[data-kurowire-protocol="Build and review"]');
-			assert.equal(await h.count(`${panel("protocols")} button:not([data-kurowire-done])`), 0);
+			assert.equal(await h.count(`${panel("protocols")} button:not([data-kurowire-done], [aria-expanded])`), 0);
 			await h.click(section("look"));
 			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
 			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);

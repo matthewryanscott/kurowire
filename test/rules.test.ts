@@ -8,7 +8,7 @@ import { askedOf, asOne, briefing, PIECES } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
-import { OPENS_SECTORS, PROTOCOLS, roleNamed } from "../library.ts";
+import { OPENS_SECTORS, PROTOCOLS, ROLES } from "../library.ts";
 import { modelNamed } from "../models.ts";
 import { sure } from "../sure.ts";
 import { sectorNamed } from "../tools/names.ts";
@@ -689,26 +689,29 @@ describe("a note's size", () => {
 });
 
 describe("a crew described by names", () => {
-	const plan = planOf({
-		agents: [
-			{ name: "Mayor", role: "Lead" },
-			...["North", "South"].flatMap((cell) =>
-				[1, 2, 3].map((n) => ({
-					name: `${cell} ${n}`,
-					role: "Councillor",
-					brief: "Speak up.",
-					cell,
-					effort: "low" as const,
-				})),
-			),
-		],
-		notes: [{ name: "Agenda", text: "# Agenda" }],
-		uplinks: [
-			["Mayor", "north"],
-			["Mayor", "South"],
-			["Agenda", "Mayor"],
-		],
-	});
+	const plan = planOf(
+		{
+			agents: [
+				{ name: "Mayor", role: "lead" },
+				...["North", "South"].flatMap((cell) =>
+					[1, 2, 3].map((n) => ({
+						name: `${cell} ${n}`,
+						role: "Councillor",
+						brief: "Speak up.",
+						cell,
+						effort: "low" as const,
+					})),
+				),
+			],
+			notes: [{ name: "Agenda", text: "# Agenda" }],
+			uplinks: [
+				["Mayor", "north"],
+				["Mayor", "South"],
+				["Agenda", "Mayor"],
+			],
+		},
+		ROLES,
+	);
 	/** What stands on the grid of a plan: its cards, a cell as one. */
 	const units = (of: ReturnType<typeof planOf>) => [
 		...of.agents.filter((each) => each.cell === null),
@@ -743,7 +746,7 @@ describe("a crew described by names", () => {
 		const cells = ["A", "B", "C", "D", "E", "F", "G", "H"];
 		const large = planOf({
 			agents: [
-				{ name: "Chief", role: "Operator" },
+				{ name: "Chief", role: "", operator: true },
 				...cells.flatMap((cell) => [1, 2, 3].map((n) => ({ name: `${cell}${n}`, role: "", cell }))),
 			],
 			notes: [{ name: "Loose", text: "" }],
@@ -843,10 +846,8 @@ describe("what comes with it", () => {
 	const shapeOf = ({ agents, cells, notes }: Plan) =>
 		JSON.stringify([agents.length, agents.some(({ operator }) => operator), cells.length, notes.length]);
 
-	it("leaves an operator's work to its brief: the role by that name has none, and the ability is told as one", () => {
-		const operator = sure(roleNamed("operator"));
-		assert.deepEqual([operator.operator, operator.brief], [true, ""]);
-		const on = board(agent("Boss", { operator: true, role: "Operator", brief: "" }), agent("Ann", { role: "Poet" }));
+	it("leaves an operator's work to its brief: it needs no role, and the ability is told as one", () => {
+		const on = board(agent("Boss", { operator: true, role: "", brief: "" }), agent("Ann", { role: "Poet" }));
 		const boss = briefing(sure(deskOf(on, id("Boss"))), "grid");
 		assert.match(boss, /That is an ability, not a job/u);
 		assert.doesNotMatch(boss, /Your role:/u);
@@ -866,7 +867,7 @@ describe("what comes with it", () => {
 		] as const;
 		assert.match(
 			briefing({ ...sure(deskOf(on, id("Boss"))), roles: [...roles] }, "grid"),
-			/- In this project: Checker\n- Global, in every project: Judge\n- Kurowire's own: Tester/u,
+			/- In this project: Checker\n- Global, in every project: Judge\n- Defaults, in every project: Tester/u,
 		);
 	});
 	it("has protocols that each put the parts together in another way, with no card on another", () => {

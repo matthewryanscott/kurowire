@@ -75,8 +75,8 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 		scene,
 		{ acts, git: git.states },
 	);
-	const library = useLibrary();
 	const roles = useRoles(workspace);
+	const library = useLibrary(roles);
 	const [send] = useState(() => (ids: readonly SessionId[], text: string) => write(scene, ids, text));
 
 	const [activity, setActivity] = useState(false);
@@ -140,7 +140,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					{dialog === undefined ? null : (
 						<Dialogs
 							dialog={dialog}
-							{...library}
+							library={library}
 							onClose={() => set.setDialog(undefined)}
 							roles={roles}
 							write={send}

@@ -1,7 +1,8 @@
 // Roles in a list, by where they are kept: to give an agent one, or to look at one.
 
-import { CheckIcon, FolderIcon, LockIcon, PublicIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, FolderIcon, LayersIcon, PublicIcon } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEventHandler, type ReactNode, useEffect, useRef } from "react";
+import { changeOf } from "../defaults.ts";
 import type { RolePlace } from "../shapes.ts";
 import { OPERATOR } from "../words.ts";
 import type { RolesHeld } from "./held.ts";
@@ -13,7 +14,7 @@ const TAGS: Readonly<Record<RolePlace, readonly [words: string, Icon: typeof Fol
 	project: ["Project", FolderIcon],
 	outer: ["Project", FolderIcon],
 	global: ["Global", PublicIcon],
-	kurowire: ["Kurowire", LockIcon],
+	kurowire: ["Default", LayersIcon],
 };
 
 /** Where a role is kept, beside its name. */
@@ -36,7 +37,7 @@ function headingOf({ at, above, gone }: SeenRole, { project, placeAbove }: Roles
 		project: `Project: only in ${project}`,
 		outer: `Project: in all of ${placeAbove(above)}`,
 		global: "Global: in every project",
-		kurowire: "Kurowire: comes with it",
+		kurowire: "Defaults",
 	};
 	return headings[at];
 }
@@ -74,6 +75,8 @@ export function RoleList({
 	unsaved,
 	follow = true,
 	onPick,
+	above,
+	defaults,
 	children,
 	onKeyDown,
 }: {
@@ -92,6 +95,10 @@ export function RoleList({
 	/** Whether the one the keys are on is brought into view: else the list opens at its top. */
 	readonly follow?: boolean;
 	readonly onPick: (id: string) => void;
+	/** What stands before all of them. */
+	readonly above?: ReactNode;
+	/** Puts the rows of the defaults in a section that folds; left out: they stand under a heading as the others. */
+	readonly defaults?: (rows: readonly ReactNode[]) => ReactNode;
 	readonly children?: ReactNode;
 	/** For a list that has the keys itself; else they are in a field, which says what they are on. */
 	readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
@@ -103,7 +110,28 @@ export function RoleList({
 			list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
 		}
 	}, [active, follow]);
-	const groups = [...Map.groupBy(shown, (role) => headingOf(role, roles))];
+	const isDefault = ({ at, gone }: SeenRole) => at === "kurowire" && !gone;
+	const rowsOf = (those: readonly SeenRole[]) =>
+		those.map((role) => (
+			<Row
+				id={rowId(id, role.id)}
+				isActive={role.id === active}
+				isPicked={role.id === picked}
+				isUnsaved={unsaved?.has(role.id) === true}
+				key={role.id}
+				onPick={() => onPick(role.id)}
+				role={role}
+				words={wordsOf(role, roles)}
+			/>
+		));
+	const groupsOf = (those: readonly SeenRole[]) =>
+		[...Map.groupBy(those, (role) => headingOf(role, roles))].map(([heading, them]) => (
+			<fieldset aria-label={heading} className={styles.group} key={heading}>
+				<h3>{heading}</h3>
+				{rowsOf(them)}
+			</fieldset>
+		));
+	const ours = shown.filter(isDefault);
 	return (
 		<div
 			aria-activedescendant={onKeyDown === undefined || active === undefined ? undefined : rowId(id, active)}
@@ -115,6 +143,7 @@ export function RoleList({
 			onKeyDown={onKeyDown}
 			tabIndex={onKeyDown === undefined ? -1 : 0}
 		>
+			{above}
 			{begun.length === 0 ? null : (
 				<fieldset aria-label="New" className={styles.group}>
 					<h3>New</h3>
@@ -134,23 +163,9 @@ export function RoleList({
 					))}
 				</fieldset>
 			)}
-			{groups.map(([heading, those]) => (
-				<fieldset aria-label={heading} className={styles.group} key={heading}>
-					<h3>{heading}</h3>
-					{those.map((role) => (
-						<Row
-							id={rowId(id, role.id)}
-							isActive={role.id === active}
-							isPicked={role.id === picked}
-							isUnsaved={unsaved?.has(role.id) === true}
-							key={role.id}
-							onPick={() => onPick(role.id)}
-							role={role}
-							words={wordsOf(role, roles)}
-						/>
-					))}
-				</fieldset>
-			))}
+			{groupsOf(shown.filter((role) => !(role.gone || isDefault(role))))}
+			{defaults === undefined ? groupsOf(ours) : defaults(rowsOf(ours))}
+			{groupsOf(shown.filter(({ gone }) => gone))}
 			{children}
 		</div>
 	);
@@ -209,6 +224,9 @@ function Row({
 					{role.name}
 				</b>
 				{role.operator && !OPERATOR.test(role.name) ? <span className={styles.operator}>Operator</span> : null}
+				{role.at === "kurowire" && changeOf("role", role) !== undefined ? (
+					<span className={styles.changed}>Changed</span>
+				) : null}
 				{isUnsaved ? <span className={styles.unsaved}>Not saved</span> : null}
 				{isPicked ? <CheckIcon aria-label="It has this one" /> : null}
 			</span>

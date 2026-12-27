@@ -3,6 +3,7 @@
 import { Popover, Search } from "@earendil-works/elanor-react";
 import { type ReactElement, useId, useState } from "react";
 import shared from "../kurowire.module.css";
+import { OPERATOR_HINT } from "../words.ts";
 import type { RolesHeld } from "./held.ts";
 import { search } from "./here.ts";
 import type { SeenRole } from "./kept.ts";
@@ -13,6 +14,7 @@ export function RoleMenu({
 	button,
 	roles,
 	inCell = false,
+	onOperator,
 	onPick,
 	onOpen,
 }: {
@@ -21,6 +23,8 @@ export function RoleMenu({
 	readonly roles: RolesHeld;
 	/** Whether it is for a cell, where nobody is an operator. */
 	readonly inCell?: boolean;
+	/** Takes an operator without a role; left out: it isn't offered. */
+	readonly onOperator?: () => void;
 	readonly onPick: (role: SeenRole) => void;
 	/** Opens the roles; `name`: at a new one of that name. */
 	readonly onOpen: (name?: string) => void;
@@ -37,6 +41,20 @@ export function RoleMenu({
 						data-kurowire-look=""
 						data-kurowire-role-menu=""
 					>
+						{onOperator === undefined ? null : (
+							<button
+								className={styles.bare}
+								data-kurowire-bare-operator=""
+								onClick={() => {
+									setOpen(false);
+									onOperator();
+								}}
+								type="button"
+							>
+								<b>Operator, without a role</b>
+								<small>{OPERATOR_HINT}</small>
+							</button>
+						)}
 						<Picking
 							inCell={inCell}
 							onOpen={(name) => {
@@ -113,7 +131,9 @@ function Picking({
 				roles={roles}
 				shown={found}
 			>
-				{found.length === 0 ? <p className={styles.none}>No role has that in it</p> : null}
+				{found.length === 0 ? (
+					<p className={styles.none}>{query === "" ? "There is no role yet" : "No role has that in it"}</p>
+				) : null}
 			</RoleList>
 			<Foot name={found.length === 0 ? query.trim() : ""} onOpen={onOpen} roles={roles} />
 		</>

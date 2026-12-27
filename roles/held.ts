@@ -4,7 +4,8 @@ import { BACKGROUND_CONTEXT, PI_WORKSPACE, type Reference, type WorkspaceId } fr
 import { useHeld, useHost, useLocate, useNames } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
 import { Roles } from "../contract.ts";
-import { counting, OURS } from "./here.ts";
+import type { AllDefaults } from "../dialogs/defaults.tsx";
+import { counting } from "./here.ts";
 import type { OwnPlace, Saving, SeenRole } from "./kept.ts";
 
 const HERE = ["here"] as const;
@@ -33,6 +34,14 @@ export interface RolesHeld {
 	readonly remove: (role: SeenRole) => Promise<void>;
 	/** Puts back a role that was deleted; the name it has then. */
 	readonly putBack: (role: SeenRole) => Promise<string>;
+	/** Whether what there is is known by now. */
+	readonly isReady: boolean;
+	/** Whether a default is gone that the person may bring back. */
+	readonly away: boolean;
+	/** All defaults at once; left out: the person may not change them. */
+	readonly defaults: AllDefaults | undefined;
+	/** The default protocols that are left as Kurowire has them, by their ids. */
+	readonly protocols: readonly string[];
 }
 
 export function useRoles(place: WorkspaceId = PI_WORKSPACE): RolesHeld {
@@ -43,7 +52,7 @@ export function useRoles(place: WorkspaceId = PI_WORKSPACE): RolesHeld {
 	const here = hold.kind === "ready" ? hold.held.data.here : undefined;
 	const path = at.kind === "ready" ? at.path : undefined;
 	return useMemo(() => {
-		const roles = here?.roles ?? OURS;
+		const roles = here?.roles ?? [];
 		const live = roles.filter(({ gone }) => !gone);
 		const placeAbove = (above: number): string => {
 			const row = path?.at(-1 - above);
@@ -64,6 +73,16 @@ export function useRoles(place: WorkspaceId = PI_WORKSPACE): RolesHeld {
 			remove: async ({ id, saved }) => {
 				await asks((there, ctx) => there.removeRole({ id, seen: saved }, ctx));
 			},
+			isReady: here !== undefined,
+			away: here?.away ?? false,
+			protocols: here?.protocols ?? NOWHERE,
+			defaults:
+				here?.may.includes("global") === true
+					? {
+							removeAll: () => asks((there, ctx) => there.removeDefaults({}, ctx)),
+							bringBack: () => asks((there, ctx) => there.bringDefaults({}, ctx)),
+						}
+					: undefined,
 			putBack: async ({ id }) => (await asks((there, ctx) => there.putBackRole({ id }, ctx))).name,
 		};
 	}, [here, path, place, host, names]);

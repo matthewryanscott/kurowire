@@ -568,7 +568,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.says(dialog("delete"), "No grid offers it any more, in any project");
 			await h.key("Escape");
 			await h.gone(dialog("delete"));
-			await h.click(text(`${panel("protocols")} button`, "Delete"));
+			await h.click(`${panel("protocols")} [data-kurowire-protocol-way="delete"]`);
 			await h.click(submit("delete"));
 			await h.gone('[data-kurowire-protocol="My crew"]');
 		});

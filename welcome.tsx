@@ -96,7 +96,7 @@ export function Welcome({
 		let made: SessionId | undefined;
 		const done = await acts.run(async (edit, ctx) => {
 			const name = calledFor(takenOn(data), "Operator");
-			({ id: made } = await edit.addAgent({ name, role: "Operator", sector }, ctx));
+			({ id: made } = await edit.addAgent({ name, operator: true, sector }, ctx));
 		});
 		setApplying(undefined);
 		if (!done || made === undefined) {
@@ -185,13 +185,13 @@ export function Welcome({
 				<button className={shared.textButton} onClick={() => acts.open({ kind: "agent" })} type="button">
 					Spawn a single agent…
 				</button>
-				{offered.length > STARTERS ? (
+				{offered.length > STARTERS || offered.length === 0 ? (
 					<button
 						className={shared.textButton}
 						onClick={() => acts.open({ kind: "settings", at: "protocols" })}
 						type="button"
 					>
-						All {offered.length} protocols…
+						{offered.length === 0 ? "No protocols to start from yet…" : `All ${offered.length} protocols…`}
 					</button>
 				) : null}
 			</div>

@@ -38,7 +38,7 @@ function standingOf({ role, brief }: Said, saved: SeenRole | undefined, { gone }
 	if (saved?.brief === brief) {
 		return "same";
 	}
-	// Kurowire's may stand by the name of one that was deleted.
+	// A default may stand by the name of one that was deleted.
 	const isOne = (each: SeenRole) => folded(each.name) === folded(role) && each.brief === brief;
 	if (brief !== "" && gone.some(isOne)) {
 		return "deleted";
@@ -57,6 +57,8 @@ function useRole({ said, roles, onPick, onChange }: Given) {
 	const [former, setFormer] = useState<Role>();
 	const saved = named(role, roles.offered);
 	const standing = standingOf(said, saved, roles);
+	/** What isn't from the role it has stays: to be an operator is a switch. */
+	const still = said.operator && saved?.operator !== true;
 	/** What is written now, kept as something else takes its place. */
 	const kept = (next: string, all = written) =>
 		brief.trim() === "" || standing === "same" || next === brief || all.includes(brief) ? all : [...all, brief];
@@ -75,10 +77,10 @@ function useRole({ said, roles, onPick, onChange }: Given) {
 			if (name === "") {
 				setWritten(kept(""));
 				setFormer(undefined);
-				onChange({ role: "", brief: "", operator: false });
+				onChange({ role: "", brief: "", operator: still });
 			} else if (standing === "same") {
 				setFormer(brief === "" ? undefined : saved);
-				onChange({ role: name, brief: "", operator: false });
+				onChange({ role: name, brief: "", operator: still });
 			} else {
 				onChange({ role: name });
 			}
@@ -133,11 +135,7 @@ export function RolePart(given: Given) {
 					data-kurowire-field="role-says"
 					maxLength={BRIEF_MAX}
 					onValueChange={type}
-					placeholder={
-						saved?.operator === true
-							? "It says nothing: such an agent can spawn others and arrange the grid, and does what you ask of it."
-							: "What it does, and how it goes about it. It can stay empty."
-					}
+					placeholder="What it does, and how it goes about it. It can stay empty."
 					rows={6}
 					value={brief}
 				/>
@@ -207,13 +205,14 @@ function Keep({
 	const words = { edit: "Edit role…", copy: "Edit a copy…", put: "Save to the role…", keep: "Save as a role…" };
 	const ways = isChanged ? (["put", "keep"] as const) : (["edit", "copy"] as const);
 	const canEdit = saved?.may === true;
-	const way = saved === undefined ? "keep" : ways[canEdit ? 0 : 1];
+	// What one wrote over a default is a role of one's own.
+	const isNew = saved === undefined || (isChanged && saved.at === "kurowire");
+	const way = isNew ? "keep" : ways[canEdit ? 0 : 1];
 	const start = (): Start => {
-		if (!canEdit) {
+		if (isNew || !canEdit) {
 			return startNew(asNew(written, roles));
 		}
-		const to = saved.at === "kurowire" ? "project" : saved.at;
-		return isChanged ? { id: saved.id, draft: { written, to, seen: saved.saved } } : { id: saved.id };
+		return isChanged ? { id: saved.id, draft: { written, to: saved.at, seen: saved.saved } } : { id: saved.id };
 	};
 	return (
 		<button className={shared.textButton} data-kurowire-open-role={way} onClick={() => onOpen(start())} type="button">

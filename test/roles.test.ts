@@ -82,7 +82,7 @@ describe("where a role counts", () => {
 			const { id } = await w.as(({ edit }, ctx) => edit.addAgent({ name, role }, ctx));
 			return sure((await w.agents()).find((agent) => agent.id === id)).brief;
 		};
-		// One's own goes before Kurowire's of its name, and the project's before a global one.
+		// One's own goes before the default of its name, and the project's before a global one.
 		assert.equal(await spawns("Ann", "reviewer"), "Everywhere.");
 		await save({ name: "Reviewer", brief: "Ours." });
 		assert.equal(await spawns("Bob", "Reviewer"), "Ours.");
@@ -183,11 +183,6 @@ describe("who may change a role", () => {
 		assert.equal((await one("Judge")).brief, "Fair.");
 	});
 
-	it("is nobody for Kurowire's own", async () => {
-		await assert.rejects(save({ name: "Builder" }, { id: "kurowire:builder" }), /stay as they are/u);
-		await assert.rejects(remove("kurowire:builder"), /stay as they are/u);
-	});
-
 	it("refuses a second role of one name in a place, and lets each of two from before be changed", async () => {
 		const id = await save({ name: "Poet" });
 		await assert.rejects(save({ name: "poet" }), /a role named Poet there already/u);
@@ -245,7 +240,12 @@ describe("what an operator does with roles", () => {
 				["Builder", "project", "Ours.", true],
 				["Poet", "project", "Rhyme.", true],
 				["Judge", "global", "Fair.", true],
-				["Operator", "kurowire", "Can spawn agents and arrange the grid", false],
+				[
+					"Lead",
+					"kurowire",
+					"Turn what the person asks into tasks, assign each to the agent it suits, and bring the answers together.",
+					true,
+				],
 			],
 		);
 		assert.equal(all.filter(({ name }) => name === "Builder").length, 1);
@@ -299,10 +299,6 @@ describe("what an operator does with roles", () => {
 		assert.equal((await one("Critic", {}, ({ at }) => at === "project")).before?.at, "global");
 		await save({ name: "Judge", brief: "Fair." }, { id: judge, to: "global" });
 		assert.deepEqual([(await one("Judge")).before, (await one("Judge")).by?.kind], [null, "person"]);
-		// Kurowire's own stays: changing it saves another one of its name.
-		assert.deepEqual(await did({ role: "Tester", brief: "Ours." }), ["Tester", "project", "copied"]);
-		assert.deepEqual(await runs(id, `return grid.delete_role({ role: "Tester" });`), { instead: "kurowire" });
-		assert.match(await refusal(id, `return grid.delete_role({ role: "Tester" });`), /stay as they are/u);
 		// Deleted after it was changed, it comes back as the person had left it.
 		await did({ role: "Judge", brief: "Gone soon." });
 		assert.deepEqual(await runs(id, `return grid.delete_role({ role: "Judge" });`), { instead: "" });
@@ -379,7 +375,7 @@ describe("what an operator does with roles", () => {
 	});
 });
 
-it("starts a crew in the roles saved where it goes, not in Kurowire's alone", async () => {
+it("starts a crew in the roles saved where it goes, not in the defaults alone", async () => {
 	await save({ name: "Poet", brief: "Rhyme.", operator: true });
 	await save({ name: "Builder", brief: "Ours." });
 	const asker = await w.makeSession("Asker");

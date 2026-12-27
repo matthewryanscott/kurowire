@@ -1,0 +1,52 @@
+/* The defaults, folded or open, below one's own. */
+
+.defaults {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.defaults > p {
+	margin: 0;
+	padding: 2px 10px 6px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.fold {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 10px 4px;
+	border: 0;
+	background: none;
+	color: var(--quiet);
+	cursor: pointer;
+	font: var(--semantic-typography-ui-tertiary);
+	font-weight: 600;
+	text-align: start;
+}
+.fold::before {
+	content: "▸";
+	inline-size: 9px;
+}
+.fold[aria-expanded="true"]::before {
+	content: "▾";
+}
+.fold small {
+	font: inherit;
+	font-weight: 400;
+}
+.fold:hover {
+	color: inherit;
+}
+.ways {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	padding: 6px 10px;
+}
+.ways > button {
+	font: var(--semantic-typography-ui-tertiary);
+}

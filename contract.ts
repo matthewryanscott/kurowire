@@ -250,7 +250,13 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		/** Saves cards as a protocol for every grid; `ids` left out, for an operator: all of its sector. */
 		saveProtocol: method(
-			obj({ name: Name, description: str({ max: 400 }), ids: opt(arr(str(), { min: 1, max: 1000 })) }),
+			obj({
+				name: Name,
+				description: str({ max: 400 }),
+				ids: opt(arr(str(), { min: 1, max: 1000 })),
+				/** The one it takes the place of; without it a name that is taken is refused. */
+				replaces: opt(Id),
+			}),
 			obj({ id: Id }),
 		),
 		putDaemon: method(
@@ -565,20 +571,25 @@ export const LibraryKind = kurowirePlugin.thing("library", {
 	appliesOnlyBelow: true,
 	state: {
 		protocols: arr(Protocol),
+		/** Whether any that comes with Kurowire was deleted. */
+		away: bool(),
 		/** Those saved here before 0.16, until they are brought to where roles are kept now (`server/roles.ts`). */
 		oldRoles: arr(Role),
 	},
 	methods: {
 		putProtocol: method(Protocol),
 		removeProtocol: method(obj({ id: Id })),
+		/** Deletes all that come with Kurowire; those a later version brings don't show up either. */
+		removeDefaults: method(obj({})),
+		bringDefaults: method(obj({})),
 		clearOldRoles: method(obj({})),
 	},
 	ticks: {
-		read: { label: messages.message("tickLibraryRead"), gives: ["protocols"], atLeast: viewer },
+		read: { label: messages.message("tickLibraryRead"), gives: ["protocols", "away"], atLeast: viewer },
 		edit: {
 			label: messages.message("tickLibraryEdit"),
 			for: "people",
-			gives: ["read", "putProtocol", "removeProtocol"],
+			gives: ["read", "putProtocol", "removeProtocol", "removeDefaults", "bringDefaults"],
 			atLeast: editor,
 		},
 		bring: {
@@ -605,6 +616,9 @@ export const Roles = kurowirePlugin.remote("roles", {
 		removeRole: method(obj({ id: Id, seen: opt(EpochMs) })),
 		/** Puts back one that was deleted, as a person had left it; the name it has then. */
 		putBackRole: method(obj({ id: Id }), obj({ name: str() })),
+		/** Deletes all that come with Kurowire, for every project; those a later version brings don't show up either. */
+		removeDefaults: method(obj({})),
+		bringDefaults: method(obj({})),
 	},
 });
 

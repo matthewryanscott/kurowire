@@ -22,7 +22,7 @@ export function AskDelete({ role, roles, onYes, onClose }: Given) {
 		project: `in ${project ?? "Global"}`,
 		outer: `in ${placeAbove(role.above)}`,
 		global: "in any project",
-		kurowire: "",
+		kurowire: "in any project",
 	};
 	return (
 		<Ask
@@ -38,7 +38,7 @@ export function AskDelete({ role, roles, onYes, onClose }: Given) {
 			<ul>
 				<li>No grid {where[role.at]} offers it any more.</li>
 				{next === undefined ? null : (
-					<li>{next.at === "kurowire" ? "Kurowire's own" : "The other one"} of that name is offered instead.</li>
+					<li>{next.at === "kurowire" ? "The default" : "The other one"} of that name is offered instead.</li>
 				)}
 				<li>Agents that have it keep it, as it is for them.</li>
 				<li>It can be put back: the last ones deleted are at the end of the list.</li>

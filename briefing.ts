@@ -249,7 +249,7 @@ const KEPT: readonly (readonly [Desk["roles"][number]["at"], string])[] = [
 	["project", "In this project"],
 	["outer", "In a project around it"],
 	["global", "Global, in every project"],
-	["kurowire", "Kurowire's own"],
+	["kurowire", "Defaults, in every project"],
 ];
 /** The roles it can give. A name alone: what each says is a script away. */
 function rolesText({ roles }: Desk): string {

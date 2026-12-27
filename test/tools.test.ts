@@ -981,7 +981,7 @@ it("makes a grid of its own and starts a crew it describes: make, begin", async 
 		`const made = await grid.make({ workspace: "${w.home}", name: "Second" });
 		const crew = {
 			agents: [
-				{ name: "Lead", role: "Operator" },
+				{ name: "Lead", role: "", operator: true },
 				{ name: "Ada", role: "Builder", cell: "Team" }, { name: "Bea", role: "Tester", cell: "Team" },
 				{ name: "Cid", role: "Writer", model: "faux thinking", effort: "low" }, { name: "Dov", role: "Reviewer" }, { name: "Eve", role: "Poet", brief: "Rhyme." },
 			],

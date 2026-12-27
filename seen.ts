@@ -51,9 +51,9 @@ export const ToldRole = obj({
 	from: RolePlace,
 	operator: bool(),
 	brief: str(),
-	/** Who changed it last, and when; `""`: it comes with Kurowire, or nobody wrote that down. */
+	/** Who changed it last, and when; `""`: a default nobody changed, or nobody wrote that down. */
 	changed: str(),
-	/** Whether the person the operator works for may change it. Kurowire's own nobody may: a change makes a copy. */
+	/** Whether the person the operator works for may change it. */
 	mayChange: bool(),
 });
 

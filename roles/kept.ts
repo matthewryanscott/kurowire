@@ -23,7 +23,7 @@ export const SeenRole = obj({
 	above: int({ min: 0 }),
 	/** Whether whoever asks may change it. */
 	may: bool(),
-	/** When it was saved last, by which a later save is told from this one; 0: it comes with Kurowire. */
+	/** When it was saved last, by which a later save is told from this one; 0: a default nobody touched. */
 	saved: EpochMs,
 	/** `null`: nobody wrote that down, as before 0.16. */
 	by: orNull(Changer),
@@ -39,8 +39,10 @@ export const SeenRole = obj({
 });
 export type SeenRole = Static<typeof SeenRole>;
 
-/** The roles of a place, the nearest first, and where whoever asks may keep new ones. */
-export const RolesHere = obj({ roles: arr(SeenRole), may: arr(OwnPlace) });
+/**
+ * The roles of a place, the nearest first, and where whoever asks may keep new ones. `away`: a default is gone, and they may bring it back. `protocols`:
+ * the default protocols nobody deleted or changed, for who may not open the library. */
+export const RolesHere = obj({ roles: arr(SeenRole), may: arr(OwnPlace), away: bool(), protocols: arr(Id) });
 export type RolesHere = Static<typeof RolesHere>;
 
 /** What is said of a role as it is saved. */
@@ -54,7 +56,7 @@ export const Saving = obj({
 	/** As who saves it saw it last (`SeenRole.saved`): refused where somebody saved it since. */
 	seen: opt(EpochMs),
 	role: Written,
-	/** Where it is kept from then on; `outer`: where it is. */
-	to: oneOf("project", "outer", "global"),
+	/** Where it is kept from then on; `outer` and `kurowire`: where it is. */
+	to: RolePlace,
 });
 export type Saving = Static<typeof Saving>;

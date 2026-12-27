@@ -1,7 +1,6 @@
-// The roles and protocols Kurowire comes with: places to start from, not the way to work. What a role says is how an agent
-// goes about things, and nothing else in Kurowire does. "Operator" is no such role: it is the ability to spawn agents and
-// arrange the grid, without a word on what to do with it. What people save is added to these in the library, never over
-// them.
+// The roles and protocols Kurowire comes with: small examples to start from, which a person may change and delete
+// (`defaults.ts`). What a role says is how an agent goes about things, and nothing else in Kurowire does. To be an operator
+// is no role but a switch: the ability to spawn agents and arrange the grid, without a word on what to do with it.
 
 import { folded } from "./board/names.ts";
 import { CARD } from "./board/spots.ts";
@@ -16,7 +15,6 @@ const role = (id: string, name: string, brief: string, operator = false): Role =
 });
 
 export const ROLES: readonly Role[] = [
-	role("operator", "Operator", "", true),
 	role(
 		"lead",
 		"Lead",
@@ -60,15 +58,10 @@ export const ROLES: readonly Role[] = [
 	),
 ];
 
-/** The roles that bring a brief along, by name. */
-export const BRIEFED = ROLES.filter(({ brief }) => brief !== "")
-	.map(({ name }) => name)
-	.join(", ");
-
-export const roleNamed = (name: string) => ROLES.find((each) => folded(each.name) === folded(name));
+const roleNamed = (name: string) => ROLES.find((each) => folded(each.name) === folded(name));
 
 type AgentPart = Protocol["agents"][number];
-/** Agent `name` of a protocol, as role `of` makes it, where `more` puts it and with what it says otherwise. */
+/** Agent `name` of a protocol, with the text of role `of` in it: it needs no role that is saved. `more`: what it has otherwise. */
 const part = (
 	key: string,
 	name: string,
@@ -134,7 +127,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 		description:
 			"The same task done twice, in two git worktrees, by two who don't know of each other. Keep the one you like.",
 		agents: [
-			part("operator", "Rook", "Operator", {
+			part("operator", "Rook", "Lead", {
 				x: 0,
 				y: 290,
 				role: "Judge",
@@ -254,7 +247,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 		name: "Night watch",
 		description: "One agent wakes itself up by a daemon, looks after something, and writes down what changed.",
 		agents: [
-			part("watch", "Sable", "Operator", {
+			part("watch", "Sable", "Lead", {
 				x: 0,
 				y: 0,
 				role: "Watch",
@@ -267,7 +260,7 @@ export const PROTOCOLS: readonly Protocol[] = [
 	},
 ];
 
-/** Whether a role or a protocol came with Kurowire: such a one stays as it is. */
+/** Whether a role or a protocol came with Kurowire. */
 export const isBuiltIn = (id: string): boolean => id.startsWith("kurowire:");
 
 /** `all`, what a person saved before what comes with Kurowire, the newest first. */

@@ -87,7 +87,10 @@ const leftBefore = (row: Stored | undefined, by: Changer): Stored["before"] => {
 /** How many of a role's earlier texts are known again. */
 const PAST_MAX = 30;
 /** The marks of what a role said until now, once it says `brief`. */
-const pastOf = (row: Stored | undefined, brief: string): string[] =>
+export const pastOf = (
+	row: { readonly role: Pick<Role, "brief">; readonly past: string[] } | undefined,
+	brief: string,
+): string[] =>
 	row === undefined || row.role.brief === brief
 		? (row?.past ?? [])
 		: [...row.past, markOf(row.role.brief)].slice(-PAST_MAX);

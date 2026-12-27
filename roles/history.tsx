@@ -2,8 +2,9 @@
 // deleted it while one writes in it.
 
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { changeOf } from "../defaults.ts";
 import shared from "../kurowire.module.css";
-import { asSaved, type Draft } from "./drafts.ts";
+import type { Draft } from "./drafts.ts";
 import type { RolesHeld } from "./held.ts";
 import type { SeenRole } from "./kept.ts";
 import { whoOf } from "./reading.tsx";
@@ -32,10 +33,17 @@ export function History({ role, draft, roles, onChange, onDrop }: Given) {
 	if (draft !== undefined && draft.seen !== role.saved) {
 		return <Meanwhile onDrop={onDrop} role={role} />;
 	}
-	if (draft?.isBack === true) {
+	if (draft?.isBack === "before") {
 		return (
 			<p className={shared.muted} data-kurowire-role-history="">
 				This is what it was before {role.by?.name || "an operator"} changed it. Save puts it back.
+			</p>
+		);
+	}
+	if (draft?.isBack === "default") {
+		return (
+			<p className={shared.muted} data-kurowire-role-history="">
+				This is Kurowire's text. Save sets it back.
 			</p>
 		);
 	}
@@ -65,12 +73,19 @@ function Last({
 	onChange,
 }: Pick<Given, "roles" | "onChange"> & { readonly role: SeenRole; readonly isWritten: boolean }) {
 	const { before, by, saved } = role;
+	const original = role.at === "kurowire" ? changeOf("role", role)?.original : undefined;
+	const setBack = () => {
+		if (original !== undefined) {
+			const { name, brief, operator } = original;
+			onChange({ written: { name, brief, operator }, to: "kurowire", seen: saved, isBack: "default" });
+		}
+	};
 	const showBefore = () => {
 		if (before !== null) {
 			const { name, brief, operator } = before.role;
-			const was = before.at === "project" || before.at === "global" ? before.at : undefined;
-			const to = was !== undefined && roles.may.includes(was) ? was : asSaved(role, roles).to;
-			onChange({ written: { name, brief, operator }, to, seen: saved, isBack: true });
+			const { at } = before;
+			const to = (at === "project" || at === "global") && roles.may.includes(at) ? at : role.at;
+			onChange({ written: { name, brief, operator }, to, seen: saved, isBack: "before" });
 		}
 	};
 	return (
@@ -81,6 +96,11 @@ function Last({
 			{before === null || isWritten ? null : (
 				<button className={shared.textButton} data-kurowire-role-before="" onClick={showBefore} type="button">
 					Show what it was before
+				</button>
+			)}
+			{original === undefined || isWritten ? null : (
+				<button className={shared.textButton} data-kurowire-role-original="" onClick={setBack} type="button">
+					Set back to Kurowire's text
 				</button>
 			)}
 		</p>

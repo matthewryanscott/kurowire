@@ -3,7 +3,6 @@
 import { arr, bool, described, invalid, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
-import { BRIEFED } from "../library.ts";
 import { Brief, Height, Name, Width, Words } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { At, placeOf, sizeOf } from "./arranging.ts";
@@ -37,7 +36,7 @@ export const spawnTool = (held: Held): HarnessTool =>
 			),
 			role: described(
 				str({ max: 60 }),
-				`What it is, in a word or two of your own. A role there is brings its brief: one saved here (you are told their names), or Kurowire's ${BRIEFED}.`,
+				"What it is, in a word or two of your own. One that is saved brings its brief: you are told which there are, if any. Any other is this agent's alone, for you to say in `brief`.",
 			),
 			brief: opt(described(Brief, "How it goes about things, kept for all its work; left out: the role's own.")),
 			sector: opt(SectorName),

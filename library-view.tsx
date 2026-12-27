@@ -8,14 +8,13 @@ import { useRoles } from "./roles/held.ts";
 import { RolesPage } from "./roles/window.tsx";
 import { Gallery } from "./settings/gallery.tsx";
 
-export const LIBRARY_READ = ["protocols"] as const;
+export const LIBRARY_READ = ["protocols", "away"] as const;
 
 type Props = ThingViewProps<typeof LibraryKind, typeof LIBRARY_READ>;
 
 export function LibraryScreen({ held, workspace }: Props) {
 	const roles = useRoles(workspace);
-	const { protocols } = held.data;
-	const { edit } = held.can;
+	const { protocols, away } = held.data;
 	return (
 		<div className={styles.library} data-kurowire-library="">
 			<h2>Roles</h2>
@@ -27,10 +26,7 @@ export function LibraryScreen({ held, workspace }: Props) {
 						Crews to start from, on every Kurowire grid. Change anything once it is there, and save your own from
 						a grid.
 					</p>
-					<Gallery
-						onRemove={edit === undefined ? undefined : (id, ctx) => edit.removeProtocol({ id }, ctx)}
-						protocols={protocols}
-					/>
+					<Gallery library={{ protocols, away, edit: held.can.edit }} />
 				</>
 			) : null}
 		</div>

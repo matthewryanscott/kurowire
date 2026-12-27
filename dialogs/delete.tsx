@@ -99,15 +99,18 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 	);
 }
 
-/** A protocol somebody saved. */
+/** A protocol, one's own or a default. */
 export function DeleteSaved({
 	name,
 	isThere,
+	isDefault,
 	...ask
 }: {
 	readonly name: string;
 	/** Whether it is there still. */
 	readonly isThere: boolean;
+	/** Whether it comes with Kurowire. */
+	readonly isDefault: boolean;
 	readonly pending?: boolean;
 	readonly error?: string | undefined;
 	readonly onYes: () => void;
@@ -125,7 +128,7 @@ export function DeleteSaved({
 				<li>No grid offers it any more, in any project.</li>
 				<li>Agents, cells and notes that came from it stay where they are.</li>
 			</ul>
-			<p>There is no undo.</p>
+			<p>{isDefault ? "“Bring the defaults back” is where they are." : "There is no undo."}</p>
 		</Ask>
 	);
 }

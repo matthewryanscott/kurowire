@@ -1,6 +1,6 @@
 // Roles saved, deleted and put back, for a person or for an operator that acts for one: what that person may change in Pi,
-// and nothing else. A project gets a library of its own with its first role. Kurowire's own roles stay as they are for
-// everybody.
+// and nothing else. A project gets a library of its own with its first role. The defaults are every project's: who may change
+// what is global may change them.
 
 import {
 	type Caller,
@@ -15,6 +15,8 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Gives, makeThing, OneThing, People, Things } from "@earendil-works/pi-roam/v1/server";
 import { LibraryKind } from "../contract.ts";
+import { DEFAULTS_MAX, DefaultStore } from "../default-store.ts";
+import { type DefaultRow, OURS } from "../defaults.ts";
 import { newId } from "../deliver.ts";
 import { isBuiltIn } from "../library.ts";
 import { kurowirePlugin } from "../plugin.ts";
@@ -62,7 +64,16 @@ export async function rolesAt(
 	const gives = await root.get(Gives, { workspace, callerKey: callerKeyOf(who) });
 	const answers = await until(gives.answers, () => true, root);
 	const { items } = await (await root.get(RoleStore, {})).roles.all.page({}, ROLES_MAX, root);
-	return rolesHere(items, viewOf(answers, (await globalLibrary(root)) ?? "", { workspace, place }));
+	return rolesHere(
+		items,
+		await defaultRows(root),
+		viewOf(answers, (await globalLibrary(root)) ?? "", { workspace, place }),
+	);
+}
+
+/** What was done to the defaults. */
+async function defaultRows(root: Root): Promise<readonly DefaultRow[]> {
+	return (await (await root.get(DefaultStore, {})).rows.all.page({}, DEFAULTS_MAX, root)).items;
 }
 
 /** What `answers` give of the roles at `place`, to who asks from `workspace`: the project, or a session in it. */
@@ -133,7 +144,12 @@ export async function changeable(party: Sponsor, place: WorkspaceId, root: Root)
 		),
 	);
 	const mine = new Map(libraries);
-	return new Set(items.filter(({ library }) => mine.get(library) === true).map(({ id }) => id));
+	const global = await globalLibrary(root);
+	const defaults =
+		global !== undefined && (await mayChange(party, global, place, root))
+			? [...OURS.role, ...(await defaultRows(root))].map(({ id }) => id)
+			: [];
+	return new Set([...items.filter(({ library }) => mine.get(library) === true).map(({ id }) => id), ...defaults]);
 }
 
 async function checkChange(hand: Hand, library: ThingId, place: WorkspaceId, root: Root): Promise<void> {
@@ -142,11 +158,13 @@ async function checkChange(hand: Hand, library: ThingId, place: WorkspaceId, roo
 	}
 }
 
-/** Refuses to put anything in the place of what comes with Kurowire. */
-function checkOwn(id: string): void {
-	if (isBuiltIn(id)) {
-		throw invalid("args", "kurowire: Kurowire's own roles stay as they are; save a copy");
+/** Refuses a change of the defaults to who may change nothing global. */
+async function checkDefaults(hand: Hand, place: WorkspaceId, root: Root): Promise<void> {
+	const library = await globalLibrary(root);
+	if (library === undefined) {
+		throw notYours(hand);
 	}
+	await checkChange(hand, library, place, root);
 }
 
 /** The library a role goes to from `from`, where it is one that is there already; refused where `hand` may not keep one there. */
@@ -156,7 +174,11 @@ async function libraryFor(
 	{ to, from }: { readonly to: Saving["to"]; readonly from: ThingId | undefined },
 	root: Root,
 ): Promise<ThingId> {
-	const wanted = { project: () => libraryIn(place, root), global: () => globalLibrary(root), outer: async () => from };
+	const stays = async () => from;
+	const wanted = {
+		...{ project: () => libraryIn(place, root), global: () => globalLibrary(root) },
+		...{ outer: stays, kurowire: stays },
+	};
 	const there = await wanted[to]();
 	if (there !== undefined) {
 		await checkChange(hand, there, place, root);
@@ -170,7 +192,12 @@ async function libraryFor(
 
 /** Saves a role at `place`, new or in the place of what it was; its id. */
 export async function saveRole(hand: Hand, place: WorkspaceId, { id, seen, role, to }: Saving, root: Root) {
-	checkOwn(id ?? "");
+	const past = seen === undefined ? {} : { seen };
+	if (id !== undefined && isBuiltIn(id)) {
+		await checkDefaults(hand, place, root);
+		await (await root.get(DefaultStore, {})).saveRole({ role: { id, ...role }, by: hand.by, ...past }, root);
+		return id;
+	}
 	const there = await (await root.get(Things, {})).answerOf(
 		{ workspace: place, thing: place, callerKey: callerKeyOf(hand.party) },
 		root,
@@ -186,10 +213,7 @@ export async function saveRole(hand: Hand, place: WorkspaceId, { id, seen, role,
 	const library = await libraryFor(hand, place, { to, from }, root);
 	const its = id ?? `role-${newId()}`;
 	const whole: Role = { id: its, ...role };
-	await store.save(
-		{ id: its, by: hand.by, library, role: whole, isNew: id === undefined, ...(seen === undefined ? {} : { seen }) },
-		root,
-	);
+	await store.save({ id: its, by: hand.by, library, role: whole, isNew: id === undefined, ...past }, root);
 	return its;
 }
 
@@ -200,18 +224,27 @@ export async function removeRole(
 	{ id, seen }: Pick<Saving, "seen"> & { readonly id: string },
 	root: Root,
 ): Promise<void> {
-	checkOwn(id);
+	const past = seen === undefined ? {} : { seen };
+	if (isBuiltIn(id)) {
+		await checkDefaults(hand, place, root);
+		await (await root.get(DefaultStore, {})).remove({ kind: "role", id, by: hand.by, ...past }, root);
+		return;
+	}
 	const store = await root.get(RoleStore, {});
 	const row = await store.read({ id }, root);
 	if (row === null) {
 		return;
 	}
 	await checkChange(hand, row.library, place, root);
-	await store.remove({ id, by: hand.by, ...(seen === undefined ? {} : { seen }) }, root);
+	await store.remove({ id, by: hand.by, ...past }, root);
 }
 
 /** Puts back role `id`, which was deleted. */
 export async function putBackRole(hand: Hand, place: WorkspaceId, id: string, root: Root): Promise<Role> {
+	if (isBuiltIn(id)) {
+		await checkDefaults(hand, place, root);
+		return (await root.get(DefaultStore, {})).putBack({ id, by: hand.by }, root);
+	}
 	const store = await root.get(RoleStore, {});
 	const row = await store.read({ id }, root);
 	if (row === null) {
@@ -223,4 +256,11 @@ export async function putBackRole(hand: Hand, place: WorkspaceId, id: string, ro
 		await checkChange(hand, library, place, root);
 	}
 	return store.putBack({ id, by: hand.by }, root);
+}
+
+/** Deletes every default role, those a later version brings too; or brings them back. */
+export async function setDefaults(hand: Hand, place: WorkspaceId, are: "gone" | "there", root: Root): Promise<void> {
+	await checkDefaults(hand, place, root);
+	const store = await root.get(DefaultStore, {});
+	await (are === "gone" ? store.removeAll({ kind: "role", by: hand.by }, root) : store.bring({ kind: "role" }, root));
 }

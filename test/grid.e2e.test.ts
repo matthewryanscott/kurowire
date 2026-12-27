@@ -57,7 +57,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		await h.key("Enter");
 		await h.thereAre(1, `${CARD}[data-operator]`);
 		const operator = sure((await w.agents())[0]);
-		assert.deepEqual([operator.role, operator.operator], ["Operator", true]);
+		assert.deepEqual([operator.role, operator.operator], ["", true]);
 		await w.heard(operator.id, /Ship passwordless login/u);
 		// Its crew comes: every card of it is on the screen, though nobody moved the view.
 		await w.as(async ({ edit }, ctx) => {

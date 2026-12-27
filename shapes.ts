@@ -391,7 +391,7 @@ export type Traffic = Static<typeof Traffic>;
 export const Role = obj({ id: Id, name: Name, brief: Brief, operator: bool() });
 export type Role = Static<typeof Role>;
 
-/** Where a role counts: in its project, in one around that, or in every one; or it comes with Kurowire. The nearest first. */
+/** Where a role counts: in its project, in one around that, or in every one; or it is a default, which comes with Kurowire and counts in every one. The nearest first. */
 export const RolePlace = oneOf("project", "outer", "global", "kurowire");
 export type RolePlace = Static<typeof RolePlace>;
 

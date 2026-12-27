@@ -124,6 +124,7 @@ function SpawnByRole({ roles }: { readonly roles: RolesHeld }) {
 			onOpen={(name) =>
 				acts.open({ kind: "settings", at: "roles", ...(name === undefined ? {} : { newRole: name }) })
 			}
+			onOperator={() => acts.open({ kind: "agent", operator: true })}
 			onPick={({ name }) => acts.open({ kind: "agent", role: name })}
 			roles={roles}
 		/>

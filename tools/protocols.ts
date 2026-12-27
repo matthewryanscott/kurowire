@@ -2,15 +2,18 @@
 
 import { arr, bool, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
+import { folded } from "../board/names.ts";
 import { DaemonRule, Name, Words } from "../shapes.ts";
 import { AgentName, agentNamed, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
+
+const isNamed = ({ name }: { readonly name: string }, as: string) => folded(name) === folded(as);
 
 /** All of it in scripts. */
 export const protocolTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("protocols"),
-		description: "Lists the saved arrangements of agents `run_protocol` puts on the grid.",
+		description: "Lists the saved arrangements of agents `run_protocol` puts on the grid; none: the person has none.",
 		parameters: obj({}),
 		answers: arr(obj({ id: str(), name: str(), description: str() })),
 		replay: "safe",
@@ -33,16 +36,21 @@ export const protocolTools = (held: Held): HarnessTool[] => [
 		description:
 			"Saves a crew as a protocol, which every grid offers from then on: roles, briefs, models, cells, notes with their words, uplinks and " +
 			"layout, not conversations. When the person asks, or said yes to your offer. `agents`: only these, you among them if named; left " +
-			"out: all of your sector, you with it.",
+			"out: all of your sector, you with it. A name that is taken is refused, unless the person wants the one of that name replaced (`replace`).",
 		parameters: obj({
 			name: Name,
 			description: described(str({ min: 1, max: 400 }), "What it is for, in a sentence: people choose by it."),
 			agents: opt(arr(AgentName, { min: 1, max: 200 })),
+			replace: opt(described(bool(), "Whether it takes the place of the one of that name.")),
 		}),
 		answers: obj({ id: str() }),
-		run: ({ agents, ...protocol }, { use, desk, ctx }) => {
+		run: async ({ agents, replace, ...protocol }, { use, desk, ctx }) => {
 			const ids = agents?.map((each): string => agentNamed(desk, each));
-			return use.saveProtocol({ ...protocol, ...(ids === undefined ? {} : { ids }) }, ctx);
+			const twin = replace === true && (await use.protocols({}, ctx)).find((each) => isNamed(each, protocol.name));
+			return use.saveProtocol(
+				{ ...protocol, ...(ids === undefined ? {} : { ids }), ...(twin ? { replaces: twin.id } : {}) },
+				ctx,
+			);
 		},
 	}),
 	gridTool(held, {

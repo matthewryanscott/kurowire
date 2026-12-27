@@ -11,8 +11,7 @@ import { type SettingsSection, useKurowire } from "../kurowire.ts";
 import { asNew, startNew, useDrafts } from "../roles/drafts.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { RolesPanel } from "../roles/window.tsx";
-import type { Protocol } from "../shapes.ts";
-import type { RemoveProtocol } from "./gallery.tsx";
+import type { LibraryHeld } from "./gallery.tsx";
 import { GridSection } from "./grid.tsx";
 import { LookSection } from "./look.tsx";
 import { PromptSection, type Words } from "./prompt.tsx";
@@ -46,8 +45,7 @@ export function SettingsWindow({
 	at = "grid",
 	newRole,
 	roles,
-	protocols,
-	removeProtocol,
+	library,
 	onClose,
 }: {
 	/** The section it opens at. */
@@ -55,8 +53,7 @@ export function SettingsWindow({
 	/** What a new role is to be called; left out: one looks at those there are. */
 	readonly newRole?: string | undefined;
 	readonly roles: RolesHeld;
-	readonly protocols: readonly Protocol[];
-	readonly removeProtocol: RemoveProtocol | undefined;
+	readonly library: LibraryHeld;
 	readonly onClose: () => void;
 }) {
 	const { mayEdit } = useKurowire();
@@ -87,9 +84,7 @@ export function SettingsWindow({
 	const panels: Readonly<Record<SettingsSection, () => ReactNode>> = {
 		grid: () => <GridSection />,
 		roles: () => <RolesPanel drafts={drafts} having={having} onClose={() => leave()} roles={roles} start={start} />,
-		protocols: () => (
-			<ProtocolsSection leave={leave} onClose={onClose} onRemove={removeProtocol} protocols={protocols} />
-		),
+		protocols: () => <ProtocolsSection leave={leave} library={library} onClose={onClose} />,
 		prompt: () => <PromptSection onWords={setWords} words={words} />,
 		look: () => <LookSection />,
 	};

@@ -23,6 +23,7 @@ import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/ser
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind, Roles } from "../contract.ts";
+import { PROTOCOLS } from "../library.ts";
 import { named as meant } from "../roles/here.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
@@ -88,14 +89,24 @@ const own = [
 	{ id: "role-one", name: "Builder", brief: "First.", operator: false },
 	{ id: "role-two", name: "Builder", brief: "Second.", operator: false },
 ];
+let isRolesThen = false;
 await old.host.root(async (root) => {
 	const [row] = await listed(LibraryThen.name, w.pi, 1, root);
 	const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
 	const edit = withTicks(library, "edit") as unknown as { putRole: (role: object, ctx: Root) => Promise<unknown> };
-	for (const role of own) {
+	for (const role of edit.putRole === undefined ? [] : own) {
 		await edit.putRole(role, root);
 	}
+	isRolesThen = edit.putRole === undefined;
 }, context);
+// Since 0.16 they are kept in a place of their own.
+if (isRolesThen) {
+	const { RoleStore } = (await import(join(helpers, "role-store.ts"))) as typeof import("../role-store.ts");
+	await old.host.root(async (root) => {
+		const [row] = await listed(LibraryThen.name, w.pi, 1, root);
+		await (await root.get(RoleStore, {})).bring({ library: sure(row).thing, roles: own }, root);
+	}, context);
+}
 // And a grid in a session, where nobody could ever be on it: made before 0.15, which makes none there (`false`).
 const solo = await old.host.root(async (root) => {
 	const things = await root.get(Things, {});
@@ -283,6 +294,30 @@ await (await server.client(w.owner, context)).root(async (ctx) => {
 	const { roles } = await until(sure(here), ({ may }) => may.length > 0, within("the roles again", ctx));
 	assert.equal(roles.filter(({ at }) => at === "global").length, 3);
 }, context);
+
+// What comes with it is there, changed and deleted, all of it at once: another start leaves it so.
+const defaults = async <T>(fn: (roles: Awaited<ReturnType<typeof rolesOf>>, ctx: Root) => Promise<T>) =>
+	(await server.client(w.owner, context)).root(async (ctx) => fn(await rolesOf(ctx), ctx), context);
+const rolesOf = (ctx: Root) => ctx.get(Roles, { place: w.home });
+await defaults(async (roles, ctx) => {
+	const { roles: all, protocols } = await until(sure(roles.here), ({ may }) => may.length > 0, ctx);
+	assert.equal(protocols.length, PROTOCOLS.length);
+	const lead = sure(all.find(({ id }) => id === "kurowire:lead"));
+	await roles.saveRole({ id: lead.id, to: "kurowire", role: { name: "Boss", brief: "Ours.", operator: true } }, ctx);
+	await roles.removeRole({ id: "kurowire:tester" }, ctx);
+});
+/** The defaults there are, by name. */
+const left = () =>
+	defaults(async (roles, ctx) => {
+		const { roles: all } = await until(sure(roles.here), ({ may }) => may.length > 0, ctx);
+		return all.filter((each) => each.at === "kurowire" && !each.gone).map(({ name }) => name);
+	});
+server = await server.restart(context);
+const kept = await left();
+assert.ok(kept.includes("Boss") && kept.includes("Builder") && !kept.includes("Lead") && !kept.includes("Tester"));
+await defaults((roles, ctx) => roles.removeDefaults({}, ctx));
+server = await server.restart(context);
+assert.deepEqual(await left(), []);
 await server.host.root(
 	async (root) => (await root.get(Things, {})).remove({ thing: sure(moved).thing }, root),
 	context,

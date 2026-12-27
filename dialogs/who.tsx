@@ -6,6 +6,7 @@ import type { RolesHeld } from "../roles/held.ts";
 import { RolePart } from "../roles/part.tsx";
 import type { Having } from "../roles/window.tsx";
 import { type Agent, type Cell, NAME_MAX, type Role } from "../shapes.ts";
+import { OPERATOR_HINT } from "../words.ts";
 import { Toggle } from "./frame.tsx";
 
 /** What one says of an agent. */
@@ -65,7 +66,7 @@ export function Fields({
 			{cell === undefined ? (
 				<Toggle
 					checked={operator}
-					hint="Can spawn agents and arrange the grid: uplinks, cells, sectors. What it does with that is for its role, and you, to say."
+					hint={OPERATOR_HINT}
 					label="Operator"
 					name="operator"
 					onChange={(next) => onChange({ operator: next })}

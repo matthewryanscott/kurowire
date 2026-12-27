@@ -6,17 +6,15 @@ import { Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import type { Protocol } from "../shapes.ts";
-import { Gallery, type RemoveProtocol } from "./gallery.tsx";
+import { Gallery, type LibraryHeld } from "./gallery.tsx";
 import styles from "./settings.module.css";
 
 export function ProtocolsSection({
-	protocols,
-	onRemove,
+	library,
 	leave,
 	onClose,
 }: {
-	readonly protocols: readonly Protocol[];
-	readonly onRemove: RemoveProtocol | undefined;
+	readonly library: LibraryHeld;
 	/** Goes on to something else than the settings, once what isn't saved in them may be lost. */
 	readonly leave: (then: () => void) => void;
 	readonly onClose: () => void;
@@ -58,10 +56,9 @@ export function ProtocolsSection({
 			) : null}
 			<Gallery
 				applying={applying}
+				library={library}
 				onPress={mayEdit ? (plan) => leave(() => void apply(plan)) : undefined}
-				onRemove={onRemove}
 				pending={pending}
-				protocols={protocols}
 			/>
 			<Refusal error={error} />
 		</>

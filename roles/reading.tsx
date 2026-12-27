@@ -1,4 +1,4 @@
-// A role one can't change as it is: Kurowire's own, one of somewhere one may only look, or one that was deleted.
+// A role one can't change as it is: one of somewhere one may only look, or one that was deleted.
 
 import { Button } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
@@ -87,9 +87,6 @@ export function Reading({
 /** Why `role` can't be changed, and what can be done instead. */
 function whyFixed({ at, above }: SeenRole, { may, project, placeAbove }: RolesHeld): string {
 	const copy = may.length === 0 ? "" : " A copy is yours to change, and is used instead of it.";
-	if (at === "kurowire") {
-		return `This one comes with Kurowire and stays as it is.${copy}`;
-	}
-	const where = { project: project ?? "Global", outer: placeAbove(above), global: "Global" }[at];
+	const where = { project: project ?? "Global", outer: placeAbove(above), global: "Global", kurowire: "Global" }[at];
 	return `Who has Editor in ${where} can change this one.${copy}`;
 }

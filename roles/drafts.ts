@@ -13,8 +13,8 @@ export interface Draft {
 	readonly to: Saving["to"];
 	/** What was saved as one began to write (`SeenRole.saved`); `undefined`: a new one. */
 	readonly seen?: SeenRole["saved"] | undefined;
-	/** Whether it is what the role was before an operator changed it. */
-	readonly isBack?: boolean;
+	/** What it goes back to: what it was before an operator changed it, or Kurowire's text. */
+	readonly isBack?: "before" | "default" | undefined;
 }
 type All = Readonly<Record<string, Draft>>;
 
@@ -60,14 +60,10 @@ class DraftStore extends Signal {
 }
 const store = new DraftStore();
 
-/** Where `role` is kept, as one says it to keep it there. */
-const keptAt = ({ at: where }: Pick<SeenRole, "at">, { may }: RolesHeld): Saving["to"] =>
-	where === "kurowire" ? (may[0] ?? "project") : where;
-
 /** `role` as it is saved, to be written on. */
-export const asSaved = (role: SeenRole, roles: RolesHeld): Draft => ({
+export const asSaved = (role: SeenRole): Draft => ({
 	written: { name: role.name, brief: role.brief, operator: role.operator },
-	to: keptAt(role, roles),
+	to: role.at,
 	seen: role.saved,
 });
 
@@ -131,7 +127,7 @@ export function useDrafts(roles: RolesHeld, start?: Start): Drafts {
 	const write = (of: string, draft: Draft) => {
 		const saved = roles.all.find((role) => role.id === of);
 		// Written back to what is saved, there is nothing to save.
-		if (saved !== undefined && draft.seen === saved.saved && isSame(draft, asSaved(saved, roles))) {
+		if (saved !== undefined && draft.seen === saved.saved && isSame(draft, asSaved(saved))) {
 			drop(of);
 			return;
 		}

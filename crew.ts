@@ -8,7 +8,6 @@ import { folded } from "./board/names.ts";
 import { noteSize } from "./board/note-size.ts";
 import { CARD, cellSize } from "./board/spots.ts";
 import { onCrossing, type Placed, type Point, tallOf, tidied } from "./geometry.ts";
-import { ROLES } from "./library.ts";
 import { Brief, Goal, Name, type Protocol, type Role } from "./shapes.ts";
 import { sure } from "./sure.ts";
 
@@ -71,7 +70,7 @@ const isJoined = (all: readonly Join[], a: string, b: string) =>
 	all.some((join) => (join.a === a && join.b === b) || (join.a === b && join.b === a));
 
 /** `roles`: those there are where the crew goes, the nearest first. */
-export function planOf(described: Crew, roles: readonly Known[] = ROLES): Protocol {
+export function planOf(described: Crew, roles: readonly Known[] = []): Protocol {
 	const crew = inRoles(described, roles);
 	const cells = cellsOf(crew);
 	const { notes = [] } = crew;

@@ -1,7 +1,11 @@
-// The protocols there are, drawn: in the settings, where a press puts one on the grid, and on the library's page.
+// The protocols there are, drawn, one's own before the defaults: in the settings, where a press puts one on the grid, and on
+// the library's page.
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { changeOf } from "../defaults.ts";
+import { Ask } from "../dialogs/ask.tsx";
+import { Defaults } from "../dialogs/defaults.tsx";
 import { DeleteSaved } from "../dialogs/delete.tsx";
 import type { Context } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
@@ -9,81 +13,201 @@ import { isBuiltIn, ownFirst } from "../library.ts";
 import styles from "../protocols.module.css";
 import type { Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
+import { worded } from "../words.ts";
+import { RenameProtocol } from "./rename.tsx";
 
-export type RemoveProtocol = (id: string, ctx: Context) => Promise<unknown>;
-
-export function Gallery({
-	protocols,
-	onRemove,
-	onPress,
-	pending = false,
-	applying,
-}: {
+/** What the library lets who may change it do. */
+interface LibraryEdit {
+	readonly putProtocol: (plan: Protocol, ctx: Context) => Promise<unknown>;
+	readonly removeProtocol: (which: { readonly id: string }, ctx: Context) => Promise<unknown>;
+	readonly removeDefaults: (none: Record<never, never>, ctx: Context) => Promise<unknown>;
+	readonly bringDefaults: (none: Record<never, never>, ctx: Context) => Promise<unknown>;
+}
+/** The library as a page has it. */
+export interface LibraryHeld {
 	readonly protocols: readonly Protocol[];
-	/** Deletes one saved here; left out: this person may not. */
-	readonly onRemove: RemoveProtocol | undefined;
+	/** Whether a default was deleted. */
+	readonly away: boolean;
+	/** Left out: this person may only look. */
+	readonly edit: LibraryEdit | undefined;
+}
+
+/** What is asked or written about one of them. */
+interface Doing {
+	readonly plan: Protocol;
+	readonly what: "delete" | "rename" | "reset";
+}
+
+interface Given {
+	readonly library: LibraryHeld;
 	/** Puts one on the grid; left out: there is none, or this person may not. */
 	readonly onPress?: ((plan: Protocol) => void) | undefined;
 	readonly pending?: boolean;
 	/** The id of the one that is being put on. */
 	readonly applying?: string | undefined;
-}) {
-	const action = useAction();
-	const [deleting, setDeleting] = useState<Protocol>();
-	const remove = async ({ id }: Protocol) => {
-		const { kind } = await action.run(async (ctx) => onRemove?.(id, ctx));
-		if (kind === "done") {
-			setDeleting(undefined);
-		}
-	};
+}
+
+export function Gallery({ library, ...plans }: Given) {
+	const { protocols, away, edit } = library;
+	const [unfolded, setUnfolded] = useState<boolean>();
+	const [doing, setDoing] = useState<Doing>();
+	const own = ownFirst(protocols).filter(({ id }) => !isBuiltIn(id));
+	const ours = protocols.filter(({ id }) => isBuiltIn(id));
+	const isOpen = unfolded ?? own.length === 0;
+	const onDo = edit === undefined ? undefined : setDoing;
 	return (
 		<>
-			<div className={styles.gallery}>
-				{ownFirst(protocols).map((plan) => {
-					const drawn = (
-						<>
-							<Sketch plan={plan} />
-							<strong>{applying === plan.id ? "Setting up…" : plan.name}</strong>
-							<span>{plan.description}</span>
-						</>
-					);
-					return (
-						<article className={styles.plan} key={plan.id}>
-							{onPress === undefined ? (
-								<div className={styles.planPress} data-kurowire-protocol={plan.name}>
-									{drawn}
-								</div>
-							) : (
-								<button
-									aria-label={`Put ${plan.name} on the grid`}
-									className={styles.planPress}
-									data-kurowire-protocol={plan.name}
-									disabled={pending}
-									onClick={() => onPress(plan)}
-									type="button"
-								>
-									{drawn}
-								</button>
-							)}
-							{isBuiltIn(plan.id) || onRemove === undefined ? null : (
-								<button className={shared.textButton} onClick={() => setDeleting(plan)} type="button">
-									Delete…
-								</button>
-							)}
-						</article>
-					);
-				})}
-			</div>
-			{deleting === undefined ? null : (
-				<DeleteSaved
-					error={action.error}
-					isThere={protocols.some(({ id }) => id === deleting.id)}
-					name={deleting.name}
-					onClose={() => setDeleting(undefined)}
-					onYes={() => void remove(deleting)}
-					pending={action.pending}
-				/>
+			{own.length === 0 ? (
+				<p className={shared.muted} data-kurowire-no-own="protocols">
+					No protocol of your own yet. Arrange a crew on a grid, then press “Save this sector as one…” in its
+					settings.
+				</p>
+			) : (
+				<Plans {...plans} onDo={onDo} plans={own} />
+			)}
+			<Defaults
+				all={
+					edit && {
+						removeAll: (ctx) => edit.removeDefaults({}, ctx),
+						bringBack: (ctx) => edit.bringDefaults({}, ctx),
+					}
+				}
+				away={away}
+				count={ours.length}
+				isOpen={isOpen}
+				onToggle={() => setUnfolded(!isOpen)}
+				stays="Agents, cells and notes that came from one stay where they are."
+				what="protocols"
+			>
+				<Plans {...plans} onDo={onDo} plans={ours} />
+			</Defaults>
+			{doing === undefined || edit === undefined ? null : (
+				<Do {...doing} edit={edit} key={doing.plan.id} onClose={() => setDoing(undefined)} protocols={protocols} />
 			)}
 		</>
+	);
+}
+
+function Do({
+	plan,
+	what,
+	edit,
+	protocols,
+	onClose,
+}: Doing & {
+	readonly edit: LibraryEdit;
+	readonly protocols: readonly Protocol[];
+	readonly onClose: () => void;
+}) {
+	const { pending, error, run } = useAction();
+	const does = async (change: (ctx: Context) => Promise<unknown>) => {
+		const { kind } = await run(change);
+		if (kind === "done") {
+			onClose();
+		}
+	};
+	if (what === "rename") {
+		return (
+			<RenameProtocol
+				onClose={onClose}
+				onSave={(next, ctx) => edit.putProtocol(next, ctx)}
+				plan={plan}
+				protocols={protocols}
+			/>
+		);
+	}
+	const isThere = protocols.some(({ id }) => id === plan.id);
+	const asks = { error: error === undefined ? undefined : worded(error), onClose, pending };
+	const original = changeOf("protocol", plan)?.original;
+	return what === "reset" && original !== undefined ? (
+		<Ask
+			{...asks}
+			name="reset-protocol"
+			onYes={() => void does((ctx) => edit.putProtocol(original, ctx))}
+			over={isThere ? undefined : "It was deleted meanwhile."}
+			title={`Set “${plan.name}” back?`}
+			yes="Set it back"
+		>
+			<p>
+				It is Kurowire's “{original.name}” again, with its agents, cells and notes. What you changed in it is lost.
+			</p>
+		</Ask>
+	) : (
+		<DeleteSaved
+			{...asks}
+			isDefault={isBuiltIn(plan.id)}
+			isThere={isThere}
+			name={plan.name}
+			onYes={() => void does((ctx) => edit.removeProtocol({ id: plan.id }, ctx))}
+		/>
+	);
+}
+
+function Plans({
+	plans,
+	onPress,
+	onDo,
+	pending = false,
+	applying,
+}: Omit<Given, "library"> & {
+	readonly plans: readonly Protocol[];
+	readonly onDo: ((doing: Doing) => void) | undefined;
+}) {
+	return (
+		<div className={styles.gallery}>
+			{plans.map((plan) => {
+				const drawn = (
+					<>
+						<Sketch plan={plan} />
+						<strong>{applying === plan.id ? "Setting up…" : plan.name}</strong>
+						<span>{plan.description}</span>
+					</>
+				);
+				return (
+					<article className={styles.plan} key={plan.id}>
+						{onPress === undefined ? (
+							<div className={styles.planPress} data-kurowire-protocol={plan.name}>
+								{drawn}
+							</div>
+						) : (
+							<button
+								aria-label={`Put ${plan.name} on the grid`}
+								className={styles.planPress}
+								data-kurowire-protocol={plan.name}
+								disabled={pending}
+								onClick={() => onPress(plan)}
+								type="button"
+							>
+								{drawn}
+							</button>
+						)}
+						{onDo === undefined ? null : <Ways onDo={onDo} plan={plan} />}
+					</article>
+				);
+			})}
+		</div>
+	);
+}
+
+function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: Doing) => void }) {
+	const ways = [
+		["rename", "Rename…"],
+		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined ? ([["reset", "Set back…"]] as const) : []),
+		["delete", "Delete…"],
+	] as const;
+	return (
+		<div className={styles.ways}>
+			{ways.map(([what, words]) => (
+				<button
+					className={shared.textButton}
+					data-kurowire-protocol-way={what}
+					key={what}
+					onClick={() => onDo({ plan, what })}
+					type="button"
+				>
+					{words}
+				</button>
+			))}
+		</div>
 	);
 }

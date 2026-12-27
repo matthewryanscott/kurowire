@@ -19,12 +19,13 @@ import { Gives, OneThing, ServerRuntime } from "@earendil-works/pi-roam/v1/serve
 import { runAsServer } from "../as-server.ts";
 import { agentOf } from "../board.ts";
 import { LibraryKind, Roles } from "../contract.ts";
-import { changeable, handOf, putBackRole, removeRole, saveRole, viewOf } from "../ops/roles.ts";
+import { DEFAULTS_MAX, DefaultStore } from "../default-store.ts";
+import { changeable, handOf, putBackRole, removeRole, saveRole, setDefaults, viewOf } from "../ops/roles.ts";
 import { placeOfPi } from "../ops/site.ts";
 import { kurowirePlugin } from "../plugin.ts";
 import { ROLES_MAX, RoleStore } from "../role-store.ts";
 import { counting, gist, named, rolesHere } from "../roles/here.ts";
-import type { OwnPlace, RolesHere, Saving, SeenRole } from "../roles/kept.ts";
+import type { OwnPlace, RolesHere, SeenRole } from "../roles/kept.ts";
 import type { PluginHost, Root } from "../root.ts";
 import type { RoleChange, WhichRole } from "../seen.ts";
 import { sure } from "../sure.ts";
@@ -37,10 +38,11 @@ export function rolesLive(
 	place?: WorkspaceId,
 ): Watchable<RolesHere> {
 	const rows = self.liveQuery(self.get(RoleStore, {}).roles.all, {}, { first: ROLES_MAX });
+	const defaults = self.liveQuery(self.get(DefaultStore, {}).rows.all, {}, { first: DEFAULTS_MAX });
 	const { answers } = self.get(Gives, { workspace, callerKey: callerKeyOf(caller) });
 	const { thing } = self.get(OneThing, { kind: LibraryKind.name });
-	return self.derive([rows, answers, thing], ([{ rows: all }, given, global]) =>
-		rolesHere(all, viewOf(given, global, { workspace, place: place ?? ("" as WorkspaceId) })),
+	return self.derive([rows, defaults, answers, thing], ([{ rows: all }, { rows: done }, given, global]) =>
+		rolesHere(all, done, viewOf(given, global, { workspace, place: place ?? ("" as WorkspaceId) })),
 	);
 }
 
@@ -75,6 +77,16 @@ export function serveRoles(host: PluginHost): void {
 					}),
 				putBackRole: ({ id }, ctx) =>
 					forPerson(ctx, async (hand, root) => ({ name: (await putBackRole(hand, place, id, root)).name })),
+				removeDefaults: (_none, ctx) =>
+					forPerson(ctx, async (hand, root) => {
+						await setDefaults(hand, place, "gone", root);
+						return null;
+					}),
+				bringDefaults: (_none, ctx) =>
+					forPerson(ctx, async (hand, root) => {
+						await setDefaults(hand, place, "there", root);
+						return null;
+					}),
 			};
 		},
 		{
@@ -123,26 +135,26 @@ const changerWords = ({ by }: SeenRole) => (by?.kind === "operator" ? `${by.name
 
 /** What an operator says of a role, in whole: what it leaves out stays as it is in `was`. */
 function wanted(was: SeenRole | undefined, { role, name, brief, operator, keep }: Change) {
-	const isOwn = was !== undefined && was.at !== "kurowire";
+	// A default is every project's: kept in one place it is a role of that place's own, beside it.
+	const isIt = was !== undefined && !(was.at === "kurowire" && keep !== undefined);
 	return {
 		role: {
 			name: name ?? was?.name ?? role,
 			brief: brief ?? was?.brief ?? "",
 			operator: operator ?? was?.operator ?? false,
 		},
-		to: keep ?? (isOwn ? keptIn(was) : "project"),
-		...(isOwn ? { id: was.id, seen: was.saved } : {}),
+		to: keep ?? was?.at ?? "project",
+		...(isIt ? { id: was.id, seen: was.saved } : {}),
 	};
 }
 type Change = Static<typeof RoleChange>;
-const keptIn = ({ at }: SeenRole): Saving["to"] => (at === "kurowire" ? "project" : at);
 
 /** What was done to `was` by saving it. */
-function didTo(was: SeenRole | undefined): "made" | "copied" | "changed" {
+function didTo(was: SeenRole | undefined, keep: OwnPlace | undefined): "made" | "copied" | "changed" {
 	if (was === undefined) {
 		return "made";
 	}
-	return was.at === "kurowire" ? "copied" : "changed";
+	return was.at === "kurowire" && keep !== undefined ? "copied" : "changed";
 }
 
 export const roleCalls = ({ caller, onGrid, asked, rolesIn }: Calls) => {
@@ -172,7 +184,7 @@ export const roleCalls = ({ caller, onGrid, asked, rolesIn }: Calls) => {
 				}
 				const saving = wanted(was, change);
 				await saveRole(await handOf(actor, site.root), site.place, saving, site.root);
-				return { role: saving.role.name, from: saving.to, did: didTo(was) };
+				return { role: saving.role.name, from: saving.to, did: didTo(was, change.keep) };
 			}),
 		deleteRole: (which, ctx) =>
 			asked(ctx, async (site, actor, board) => {
@@ -196,5 +208,8 @@ const AMONG: Readonly<Record<OwnPlace, string>> = { project: " in this project",
 function noRole(roles: readonly SeenRole[], { role, of }: Static<typeof WhichRole>, more: string) {
 	const all = counting(roles).map(({ name }) => name);
 	const where = of === undefined ? "" : AMONG[of];
-	return invalid("args", `kurowire: there is no role named ${role}${where}. There are: ${all.join(", ")}.${more}`);
+	return invalid(
+		"args",
+		`kurowire: there is no role named ${role}${where}. There are: ${all.join(", ") || "none"}.${more}`,
+	);
 }

@@ -36,6 +36,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 	const SAYS = field("role-says");
 	const ORIGIN = `${AGENT} [data-kurowire-role-origin]`;
 	const [NAME, TEXT] = [`${ROLES} ${field("role-name")}`, `${ROLES} ${field("role-text")}`];
+	const DEFAULTS = '[data-kurowire-defaults="roles"]';
 	const SAVE = "[data-kurowire-save-role]";
 	const HISTORY = "[data-kurowire-role-history]";
 	const MEANWHILE = "[data-kurowire-role-meanwhile]";
@@ -75,11 +76,11 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		after(close);
 
 		it("is one with what it says: picked from a list that says what each is for and where it is from", async () => {
+			// Nothing is chosen for a person: a new agent has no role until they give it one.
 			await spawning();
-			assert.deepEqual(
-				[await value(field("role")), (await value(SAYS)).startsWith("Implement the task")],
-				["Builder", true],
-			);
+			assert.deepEqual([await value(field("role")), await value(SAYS)], ["", ""]);
+			await h.role("Builder");
+			assert.match(await value(SAYS), /^Implement the task/u);
 			await h.says(ORIGIN, "This is the saved Builder. What you change here is for");
 			await h.click(field("role"));
 			const list = await h.words(`${AGENT} [role="listbox"]`);
@@ -87,7 +88,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 				"Project: only in Shop",
 				"Ours, for Shop.",
 				"Global: in every project",
-				"Kurowire: comes with it",
+				"Defaults",
 				"Try to break what you are given.",
 			]) {
 				assert.ok(list.includes(words), words);
@@ -122,6 +123,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 
 		it("goes up and down its list by the arrows, and Escape shuts that alone", async () => {
 			await spawning();
+			await h.role("Builder");
 			await h.key("ArrowDown");
 			await h.key("ArrowDown");
 			await h.key("ArrowUp");
@@ -161,6 +163,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 
 		it("is one of its own where nobody saved it: with a text of its own, or that of the one before", async () => {
 			await spawning();
+			await h.role("Builder");
 			await h.role("Tax auditor");
 			await h.says(ORIGIN, "has this role.");
 			assert.equal(await value(SAYS), "");
@@ -306,8 +309,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.choose("New cell");
 			await h.click("[data-kurowire-cell-roles]");
 			await h.there('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
-			// One that is an operator and nothing else is none there.
-			assert.equal(await h.count('[data-kurowire-role-menu] [data-kurowire-role="Operator"]'), 0);
+			// Nobody is an operator there.
+			assert.equal(await h.count("[data-kurowire-bare-operator]"), 0);
 			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
 			await h.click('[data-kurowire-cell-role="Reviewer"]');
 			await h.click(submit("cell"));
@@ -326,14 +329,15 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		beforeEach(shut);
 		after(close);
 
-		it("saves what one wrote for an agent as a role of the project, and has one's own Builder for Kurowire's", async () => {
+		it("saves what one wrote for an agent as a role of the project, and has one's own Builder for the default", async () => {
 			await spawning();
+			await h.role("Builder");
 			await h.fill(field("name"), "Iris");
 			await h.fill(SAYS, "Build it our way.");
 			await h.click('[data-kurowire-open-role="keep"]');
 			await h.there(ROLES);
 			assert.deepEqual([await value(NAME), await value(TEXT)], ["Builder", "Build it our way."]);
-			await h.says(ROLES, "Used instead of Kurowire's Builder, in Shop.");
+			await h.says(ROLES, "Used instead of the default Builder, in Shop.");
 			await h.click(SAVE);
 			await h.gone(ROLES);
 			// What was typed about the agent is still there, and it has the role as it is saved now.
@@ -350,6 +354,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			assert.equal(listed((await here()).roles).length, 1);
 			await shut();
 			await spawning();
+			await h.role("Builder");
 			assert.equal(await value(SAYS), "Build it our way, twice.");
 		});
 
@@ -424,17 +429,58 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there('[data-kurowire-role-form="Bard"]');
 		});
 
-		it("leaves Kurowire's own as they are, and makes a copy to change", async () => {
+		it("folds the defaults below one's own, changes one in its place, and sets it back", async () => {
 			await openRoles();
+			await h.there(`${DEFAULTS} [aria-expanded="false"]`);
+			assert.equal(await h.count(row("Tester")), 0);
+			await h.click(`${DEFAULTS} [aria-expanded]`);
+			await h.says(DEFAULTS, "Small examples to start from. Change them, or delete them.");
 			await h.reach(row("Tester"));
 			await h.click(row("Tester"));
-			await h.says("[data-kurowire-role-reading]", "This one comes with Kurowire and stays as it is.");
-			assert.equal(await h.count(`${ROLES} [data-kurowire-delete-role]`), 0);
-			await h.click("[data-kurowire-copy-role]");
 			await h.fill(TEXT, "Break it, our way.");
 			await h.click(SAVE);
-			assert.equal((await one("Tester")).brief, "Break it, our way.");
-			await h.says(`js:${found(`${ROLES} [role="listbox"]`)}`, "Not used here: Shop has its own");
+			await h.says(row("Tester"), "Changed");
+			const isDefault = ({ at, name }: { at: string; name: string }) => at === "kurowire" && name === "Tester";
+			const says = async (brief: RegExp) =>
+				assert.ok(
+					(await here(({ roles }) => roles.some((each) => isDefault(each) && brief.test(each.brief)))).roles
+						.length,
+				);
+			await says(/^Break it, our way/u);
+			await h.click("[data-kurowire-role-original]");
+			await h.says(HISTORY, "This is Kurowire's text. Save sets it back.");
+			await h.click(SAVE);
+			await says(/^Try to break/u);
+			await h.gone(`${row("Tester")} [class*="changed"]`);
+		});
+
+		it("deletes all defaults by one question, and brings them back", async () => {
+			await openRoles();
+			await h.click(`${DEFAULTS} [aria-expanded]`);
+			await h.reach(row("Tester"));
+			await h.click(row("Tester"));
+			await h.click("[data-kurowire-delete-role]");
+			await h.click(submit("delete-role"));
+			await h.there("[data-kurowire-bring-defaults]");
+			await h.reach("[data-kurowire-delete-defaults]");
+			await h.click("[data-kurowire-delete-defaults]");
+			await h.says(dialog("delete-defaults"), "Agents that have one keep it, with the text it has for them.");
+			await h.key("Escape");
+			await h.gone(dialog("delete-defaults"));
+			await h.click("[data-kurowire-delete-defaults]");
+			await h.click(submit("delete-defaults"));
+			await h.says(DEFAULTS, "The defaults are deleted.");
+			await shut();
+			// Nowhere else either: one spawns without them.
+			await spawning();
+			await h.click(field("role"));
+			assert.equal(await h.count(`${AGENT} [data-kurowire-role="Lead"]`), 0);
+			await shut();
+			await openRoles();
+			await h.reach("[data-kurowire-bring-defaults]");
+			await h.click("[data-kurowire-bring-defaults]");
+			await h.there(`${DEFAULTS} [aria-expanded="false"]`);
+			await h.gone("[data-kurowire-bring-defaults]");
 		});
 
 		it("keeps what one wrote in one while one looks at another, and asks before all of it is left", async () => {
@@ -467,6 +513,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(ROLES);
 			// For an agent: it gets the role that was saved for it, and the other one isn't lost.
 			await spawning();
+			await h.role("Builder");
 			await h.fill(SAYS, "For the agent.");
 			await h.click("[data-kurowire-open-role]");
 			await h.there(ROLES);
@@ -514,11 +561,11 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.says(ROLES, "No role has that in it");
 			await h.over("smallest change");
 			await h.key("ArrowDown");
-			await h.there('[data-kurowire-role-reading="Debugger"]');
+			await h.there('[data-kurowire-role-form="Debugger"]');
 			await h.over("");
 			await h.focus(`${ROLES} [role="listbox"]`);
 			await h.key("ArrowUp");
-			await h.gone('[data-kurowire-role-reading="Debugger"]');
+			await h.gone('[data-kurowire-role-form="Debugger"]');
 			assert.ok(
 				await h.js(
 					`document.getElementById(document.activeElement.getAttribute("aria-activedescendant")).getAttribute("aria-selected") === "true"`,
