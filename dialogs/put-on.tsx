@@ -17,10 +17,10 @@ import { clashOf, freeName, takenOn } from "../board/names.ts";
 import { GridKind } from "../contract.ts";
 import { folders } from "../folders.ts";
 import type { Point } from "../geometry.ts";
-import { useLibrary } from "../grid/library.ts";
 import shared from "../kurowire.module.css";
 import type { Edit } from "../kurowire.ts";
 import { puttingOn } from "../putting-on.ts";
+import { useRoles } from "../roles/held.ts";
 import { CORE, NAME_MAX, type Sector } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { capital, onGridWords, shortened, worded } from "../words.ts";
@@ -214,7 +214,8 @@ function PutOnForm({
 	readonly choice: ReactNode;
 	readonly onMade: (which: Which) => void;
 }) {
-	const { roles } = useLibrary();
+	// Those of the project it goes to, wherever it is now.
+	const roles = useRoles(which.workspace);
 	const links = useLinks();
 	const grid = useGrid(which);
 	const { into, sector, setSector } = useSector(which, grid.sectors, onto?.sector);

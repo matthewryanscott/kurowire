@@ -21,6 +21,7 @@ export const COMMANDS = {
 	addNote: command("add-note", "addNote", ["n"]),
 	openSector: command("open-sector", "openSector", ["t"]),
 	protocols: command("protocols", "protocols", ["b"]),
+	roles: command("roles", "roles"),
 	daemons: command("daemons", "daemons"),
 	activity: command("activity", "activity", ["i"]),
 	findAgent: command("find-agent", "findAgent", ["/"]),

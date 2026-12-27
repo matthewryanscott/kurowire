@@ -1,0 +1,311 @@
+// A role to write: a new one, or one there is. Its name and what it says are one thing, as an agent has them.
+
+import { Button, Input, TextArea } from "@earendil-works/elanor-react";
+import { useAction } from "@earendil-works/pi-roam/v1/web";
+import { useState } from "react";
+import { folded } from "../board/names.ts";
+import { Choice, Refusal, sendOnEnter, Toggle } from "../dialogs/frame.tsx";
+import shared from "../kurowire.module.css";
+import { BRIEF_MAX, NAME_MAX, type Role } from "../shapes.ts";
+import { listed, worded } from "../words.ts";
+import { AskDelete, AskNarrow } from "./ask.tsx";
+import { asNew, asSaved, type Draft } from "./drafts.ts";
+import type { RolesHeld } from "./held.ts";
+import { named } from "./here.ts";
+import { History } from "./history.tsx";
+import type { Saving, SeenRole, Written } from "./kept.ts";
+import styles from "./roles.module.css";
+import type { Having } from "./window.tsx";
+
+interface Given {
+	/** What is saved; `undefined`: a new one, or one that isn't there any more. */
+	readonly role: SeenRole | undefined;
+	/** What is written and not saved; `undefined`: nothing. */
+	readonly draft: Draft | undefined;
+	readonly roles: RolesHeld;
+	readonly having: Having;
+	readonly onChange: (draft: Draft) => void;
+	/** Nothing of it is unsaved any more; `id`: the one to look at now. */
+	readonly onSettled: (id: string) => void;
+	readonly onCopy: (written: Written, from: SeenRole) => void;
+	readonly onUse: ((role: Role) => void) | undefined;
+	readonly onClose: (() => void) | undefined;
+	/** Whether one came to write in it: the keys are there then. */
+	readonly isToWrite: boolean;
+}
+
+/** What stands in the way of saving; `undefined`: nothing. */
+function problemOf(role: SeenRole | undefined, { written, to }: Draft, { all, may, project }: RolesHeld) {
+	const mayStay = role?.may === true && role.at === to;
+	if (!(mayStay || (to !== "outer" && may.includes(to)))) {
+		return "You may not change this one any more. A copy keeps what you wrote";
+	}
+	const twin = all.find(({ at, id, name }) => at === to && id !== role?.id && folded(name) === folded(written.name));
+	const keepsName = role?.at === to && folded(role.name) === folded(written.name);
+	return twin === undefined || keepsName
+		? undefined
+		: `${to === "global" ? "Global" : project} has a role named ${twin.name} already`;
+}
+
+/** Saves what is written, and deletes; `use`: what then gets the role. */
+function useSaving({ role, roles, onSettled, onUse }: Given, draft: Draft) {
+	const { pending, error, run } = useAction();
+	const save = async () => {
+		const { written, to } = draft;
+		const whole = { ...written, name: written.name.trim() };
+		// The text on the page says who saved it meanwhile: this is meant to stand in its place.
+		const which: Partial<Saving> = role === undefined ? {} : { id: role.id, seen: role.saved };
+		const done = await run(() => roles.save({ ...which, role: whole, to }));
+		if (done.kind === "done") {
+			onSettled(done.value);
+			onUse?.({ id: done.value, ...whole });
+		}
+	};
+	const remove = async (one: SeenRole) => {
+		const { kind } = await run(() => roles.remove(one));
+		if (kind === "done") {
+			onSettled(roles.all.find(({ id }) => id !== one.id)?.id ?? "");
+		}
+	};
+	return { pending, error: error === undefined ? undefined : worded(error), save, remove };
+}
+
+/** What is asked before something is done, and what does it. */
+interface Asking {
+	readonly Ask: typeof AskDelete;
+	readonly yes: () => Promise<void>;
+}
+
+export function RoleForm(given: Given) {
+	const { role, roles, having, onChange, onSettled, onUse, isToWrite } = given;
+	const draft = given.draft ?? (role === undefined ? asNew({}, roles) : asSaved(role, roles));
+	const { written, to } = draft;
+	const isChanged = given.draft !== undefined;
+	const { pending, error, save, remove } = useSaving(given, draft);
+	const [asking, setAsking] = useState<Asking>();
+	const name = written.name.trim();
+	const problem = isChanged ? problemOf(role, draft, roles) : undefined;
+	const canUse = !isChanged && role !== undefined && onUse !== undefined;
+	const canSave = isChanged && name !== "" && problem === undefined;
+	const change = (some: Partial<Written>) => onChange({ ...draft, isBack: false, written: { ...written, ...some } });
+	const send = () => {
+		if (canUse) {
+			onUse(role);
+		} else if (canSave && role?.at === "global" && to === "project" && !role.gone) {
+			setAsking({ Ask: AskNarrow, yes: save });
+		} else if (canSave) {
+			void save();
+		}
+	};
+	return (
+		<form
+			className={styles.detail}
+			data-kurowire-role-form={role?.name ?? ""}
+			onSubmit={(event) => {
+				event.preventDefault();
+				// It may be drawn in the form of the agent it is for, which isn't sent by it.
+				event.stopPropagation();
+				send();
+			}}
+		>
+			<div>
+				<div className={styles.box}>
+					<Input
+						aria-label="Name of the role"
+						autoFocus={isToWrite && written.name === ""}
+						data-kurowire-field="role-name"
+						maxLength={NAME_MAX}
+						onValueChange={(next) => change({ name: next })}
+						placeholder="Name of the role"
+						value={written.name}
+					/>
+					<TextArea
+						aria-label={`What ${name || "the role"} says`}
+						autoFocus={isToWrite && written.name !== ""}
+						data-kurowire-field="role-text"
+						maxLength={BRIEF_MAX}
+						onKeyDown={sendOnEnter}
+						onValueChange={(next) => change({ brief: next })}
+						placeholder="What such an agent does, and how it goes about it: what comes first, what it leaves to others, what its answer holds."
+						rows={10}
+						value={written.brief}
+					/>
+				</div>
+				<History
+					draft={given.draft}
+					onChange={onChange}
+					onDrop={() => onSettled(role?.id ?? "")}
+					role={role}
+					roles={roles}
+				/>
+				<Beside name={name} role={role} roles={roles} to={to} />
+			</div>
+			<Where onPick={(next) => onChange({ ...draft, to: next })} role={role} roles={roles} to={to} />
+			<Toggle
+				checked={written.operator}
+				hint="Agents with this role can spawn others and arrange the grid."
+				label="Operator"
+				name="role-operator"
+				onChange={(next) => change({ operator: next })}
+			/>
+			<Keeps names={role === undefined ? [] : having(role.name)} />
+			<Refusal error={problem ?? error} />
+			<Buttons
+				{...given}
+				canSend={canUse || canSave}
+				isChanged={isChanged}
+				onDelete={() => role && setAsking({ Ask: AskDelete, yes: () => remove(role) })}
+				pending={pending}
+				written={written}
+			/>
+			{asking === undefined || role === undefined ? null : (
+				<asking.Ask
+					onClose={() => setAsking(undefined)}
+					onYes={() => void asking.yes()}
+					role={role}
+					roles={roles}
+				/>
+			)}
+		</form>
+	);
+}
+
+/** What one does with the role, and the ways out. */
+function Buttons({
+	role,
+	roles: { may },
+	written,
+	isChanged,
+	canSend,
+	pending,
+	onDelete,
+	onCopy,
+	onSettled,
+	onUse,
+	onClose,
+}: Given & {
+	readonly written: Written;
+	readonly isChanged: boolean;
+	readonly canSend: boolean;
+	readonly pending: boolean;
+	readonly onDelete: () => void;
+}) {
+	return (
+		<div className={styles.detailFoot}>
+			{role === undefined || role.gone ? null : (
+				<>
+					{role.may ? (
+						<Button data-kurowire-delete-role="" hierarchy="tertiary" onClick={onDelete} semantic="negative">
+							Delete…
+						</Button>
+					) : null}
+					{may.length > 0 ? (
+						<Button data-kurowire-copy-role="" hierarchy="tertiary" onClick={() => onCopy(written, role)}>
+							Copy
+						</Button>
+					) : null}
+				</>
+			)}
+			<span className={styles.apart} />
+			{isChanged && onUse === undefined ? (
+				<Button data-kurowire-role-discard="" hierarchy="tertiary" onClick={() => onSettled(role?.id ?? "")}>
+					Discard
+				</Button>
+			) : null}
+			{onClose === undefined ? null : (
+				<Button data-kurowire-role-close="" hierarchy="tertiary" onClick={onClose}>
+					{isChanged && onUse !== undefined ? "Cancel" : "Close"}
+				</Button>
+			)}
+			<Button data-kurowire-save-role="" disabled={!canSend} hierarchy="primary" pending={pending} type="submit">
+				{saveWords(isChanged, onUse !== undefined)}
+			</Button>
+		</div>
+	);
+}
+
+/** Where the role is offered, once there is more than one place for it. */
+function Where({
+	to,
+	role,
+	roles,
+	onPick,
+}: {
+	readonly to: Saving["to"];
+	readonly role: SeenRole | undefined;
+	readonly roles: RolesHeld;
+	readonly onPick: (to: Saving["to"]) => void;
+}) {
+	const { may, project } = roles;
+	const places: readonly Saving["to"][] = role?.at === "outer" ? ["outer", ...may] : may;
+	return project === undefined || places.length === 0 ? null : (
+		<section className={styles.where}>
+			<b>Offered in</b>
+			<Choice
+				handle="role-place"
+				label="Offered in"
+				of={places.map((place) => [place, placeWords(place, role, roles)])}
+				onPick={onPick}
+				value={to}
+			/>
+			<span className={shared.muted}>{REACH[to](project)}</span>
+		</section>
+	);
+}
+
+function saveWords(isChanged: boolean, isForAgent: boolean): string {
+	if (!isForAgent) {
+		return "Save role";
+	}
+	return isChanged ? "Save and use" : "Use this one";
+}
+
+/** Whom a role kept there is offered to. */
+const REACH: Readonly<Record<Saving["to"], (project: string) => string>> = {
+	project: (project) => `Only ${project}, on every grid in it`,
+	outer: () => "Every project in it, this one too",
+	global: () => "Every project, on every grid",
+};
+function placeWords(place: Saving["to"], role: SeenRole | undefined, { placeAbove }: RolesHeld): string {
+	return { project: "Project", outer: placeAbove(role?.above ?? 1), global: "Global" }[place];
+}
+
+/** Who on this grid has the role already, and that nothing changes for them. */
+function Keeps({ names }: { readonly names: readonly string[] }) {
+	const one = names.length === 1;
+	return names.length === 0 ? null : (
+		<p className={shared.muted} data-kurowire-having="">
+			On this grid {listed(names)} {one ? "has" : "have"} this role, and {one ? "keeps" : "keep"} it as it is for{" "}
+			{one ? "it" : "them"}.
+		</p>
+	);
+}
+
+/** What another role of its name means for one kept in `to`. */
+function Beside({
+	name,
+	to,
+	role,
+	roles: { all, project },
+}: {
+	readonly name: string;
+	readonly to: Saving["to"];
+	readonly role: SeenRole | undefined;
+	readonly roles: RolesHeld;
+}) {
+	const other = named(
+		name,
+		all.filter(({ id, at }) => id !== role?.id && at !== to),
+	);
+	if (other === undefined || other.at === "outer" || to === "outer") {
+		return null;
+	}
+	const its = other.at === "global" ? "the global" : "Kurowire's";
+	return (
+		<p className={shared.muted} data-kurowire-role-beside="">
+			{other.at === "project"
+				? `${project} has a role of this name, which is used there instead.`
+				: `Used instead of ${its} ${other.name}, ${to === "project" ? `in ${project}` : "in every project"}.`}
+		</p>
+	);
+}

@@ -68,7 +68,11 @@ function useDialogKeys({ setDialog }: Scene, { may, dialog, data }: KeysNow): vo
 		COMMANDS.protocols,
 		when(may, () => setDialog({ kind: "protocols" })),
 	);
-	useKey(
+	useCommand(
+		COMMANDS.roles,
+		when(may, () => setDialog({ kind: "roles" })),
+	);
+	useCommand(
 		COMMANDS.daemons,
 		when(may, () => setDialog({ kind: "daemons" })),
 	);

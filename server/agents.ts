@@ -18,14 +18,14 @@ import { CORE, type Role } from "../shapes.ts";
 import { edit } from "../store.ts";
 import { checkMakes } from "./callers.ts";
 import { type Calls, type Members, placeOf, spotOf } from "./calls.ts";
-export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Calls) =>
+export const agentCalls = ({ grid, caller, roleNamed, asked, changed, onGrid }: Calls) =>
 	({
 		addAgent: (args, ctx) =>
 			asked(ctx, async (site, actor, board) => {
 				const { place, root } = site;
 				const { role, wish } = args;
 				const { id } = await addAgent(site, actor, {
-					...whoOf(args, role === undefined ? undefined : await library.role(role, root)),
+					...whoOf(args, await roleNamed(role, site, board)),
 					...whereOf(args, actor, board),
 					model: args.model ?? (wish === undefined ? undefined : await modelForNew(wish, place, root)),
 				});
@@ -71,10 +71,10 @@ export const agentCalls = ({ grid, caller, library, asked, changed, onGrid }: Ca
 		foldersAfter: ({ ids }, ctx) => asked(ctx, async ({ root }) => foldersAfter(ids, root)),
 		putBack: (args, ctx) => asked(ctx, async (site, actor) => ({ refused: await putBack(site, actor, args) })),
 		adopt: (args, ctx) =>
-			asked(ctx, async (site, actor) => {
+			asked(ctx, async (site, actor, board) => {
 				const { root } = site;
 				const { session, role, sector = CORE } = args;
-				const who = whoOf(args, role === undefined ? undefined : await library.role(role, root));
+				const who = whoOf(args, await roleNamed(role, site, board));
 				const name = await adopt(site, actor, { ...who, session, sector, at: spotOf(args) });
 				if (args.rename === true) {
 					await nameSession(session, name, root);
@@ -112,7 +112,10 @@ type NewArgs = Parameters<Members["addAgent"]>[0];
 type Who = Pick<NewArgs, "name" | "role" | "brief" | "operator" | "cell">;
 
 /** Who a new agent is: as it is said, else as its role says. */
-const whoOf = ({ name, role, brief, operator, cell }: Who, known: Role | undefined) => ({
+const whoOf = (
+	{ name, role, brief, operator, cell }: Who,
+	known: Pick<Role, "name" | "brief" | "operator"> | undefined,
+) => ({
 	name,
 	role: known?.name ?? role ?? "",
 	brief: brief ?? known?.brief ?? "",

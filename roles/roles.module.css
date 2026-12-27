@@ -1,0 +1,350 @@
+/* Roles: in a list, in the box in which an agent has one, and side by side with the one that is open. */
+
+/* Where a role is kept, that it makes operators, that it was changed for one agent: beside its name. */
+.tag,
+.operator,
+.changed {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	padding: 0 7px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--quiet) 14%, transparent);
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	font-weight: 500;
+	line-height: 1.7;
+	white-space: nowrap;
+}
+.tag > svg {
+	inline-size: 13px;
+	block-size: 13px;
+	margin-inline-start: -2px;
+}
+.operator {
+	background: color-mix(in srgb, var(--operator) 20%, transparent);
+	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
+}
+.changed {
+	background: color-mix(in srgb, var(--warn) 17%, transparent);
+	color: var(--warn);
+	font-weight: 600;
+}
+
+/* The list. */
+.list {
+	overflow-y: auto;
+}
+.list:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+.group {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.group > h3 {
+	margin: 0;
+	padding: 10px 10px 4px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	font-weight: 600;
+}
+.group:first-child > h3 {
+	padding-block-start: 5px;
+}
+.none {
+	padding: 6px 10px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
+.row {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 6px 10px 7px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+.row:hover {
+	background: color-mix(in srgb, var(--quiet) 9%, transparent);
+}
+.row[aria-selected="true"] {
+	background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.row > span {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-inline-size: 0;
+}
+.row > span > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	margin-inline-start: auto;
+	color: var(--accent);
+}
+.row > small {
+	overflow: hidden;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.name {
+	overflow: hidden;
+	min-inline-size: 0;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.unsaved {
+	flex: none;
+	color: var(--warn);
+	font: var(--semantic-typography-ui-tertiary);
+	font-weight: 600;
+}
+
+/* A role as one thing: which it is, what it says, and whose words those are. */
+.part {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.part > b {
+	font: var(--semantic-typography-ui-label);
+}
+.box {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+}
+.box:focus-within {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+/* The two fields have the box's edge between them, and none of their own. */
+.box :is(input, textarea) {
+	inline-size: 100%;
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
+	outline: none;
+}
+.box input {
+	block-size: 42px;
+	padding-inline-start: 14px;
+	border-block-end: 1px solid var(--line);
+	border-radius: 0;
+	font-weight: 650;
+	text-overflow: ellipsis;
+}
+.box textarea {
+	padding: 10px 14px;
+}
+.boxFoot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 16px;
+	padding: 8px 14px 10px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.boxFoot > span {
+	flex: 1 1 auto;
+}
+.box[data-changed] > .boxFoot > span {
+	flex-basis: 100%;
+}
+:is(.boxFoot, .history, .warning) > button {
+	font: inherit;
+	font-weight: 500;
+}
+
+/* The field in which one picks it, and the list that comes down from it. */
+.field {
+	position: relative;
+}
+.field input {
+	padding-inline-end: 132px;
+}
+.ends {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 10px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	block-size: 42px;
+	color: var(--quiet);
+	pointer-events: none;
+}
+.popup {
+	position: absolute;
+	z-index: 3;
+	inset-block-start: calc(100% + 6px);
+	inset-inline: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--ground);
+	box-shadow:
+		0 2px 4px rgb(0 0 0 / 10%),
+		0 16px 44px rgb(0 0 0 / 28%);
+}
+.popup > .list {
+	max-block-size: min(372px, 46vh);
+	padding: 6px;
+}
+.popupFoot {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 10px 16px 11px;
+	border-block-start: 1px solid var(--line);
+}
+.popupFoot > button {
+	overflow: hidden;
+	min-inline-size: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.popupFoot > button:last-child {
+	flex: none;
+}
+/* The same list beside a button. It is drawn outside the grid: what it uses of its colours is named again. */
+.menu {
+	--operator: var(--kurowire-operator);
+	--accent: var(--semantic-color-text-information);
+	--quiet: var(--semantic-color-text-secondary);
+	--line: var(--semantic-color-border-secondary);
+	--warn: var(--semantic-color-text-warning);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	inline-size: min(380px, calc(100vw - 32px));
+	padding: 12px 12px 0;
+}
+.menu > .list {
+	max-block-size: min(372px, 46vh);
+	margin-inline: -6px;
+}
+.menu > .popupFoot {
+	margin-inline: -12px;
+}
+
+/* All of them, with the one that is open. */
+.window {
+	display: grid;
+	grid-template-columns: 290px minmax(0, 1fr);
+	gap: 24px;
+	margin-block-start: 16px;
+}
+.side {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-inline-size: 0;
+}
+.sideHead {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 8px;
+}
+.side > .list {
+	block-size: clamp(220px, 492px, calc(100dvh - 300px));
+	margin-inline: -6px;
+}
+/* There is room for all of a name. */
+.side .name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+}
+.detail {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-inline-size: 0;
+}
+.detail > h2 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 4px 0 0;
+	font-size: 18px;
+	overflow-wrap: anywhere;
+}
+.box ~ p {
+	margin-block-start: 7px;
+	font: var(--semantic-typography-ui-tertiary);
+}
+.history,
+.warning {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
+	color: var(--quiet);
+}
+.warning {
+	color: var(--warn);
+}
+.where {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+}
+.where > b {
+	flex-basis: 100%;
+	font: var(--semantic-typography-ui-label);
+}
+.words {
+	max-block-size: 330px;
+	padding: 12px 14px;
+	overflow-y: auto;
+	border: 1px solid var(--line);
+	border-radius: var(--semantic-dimension-radius-small);
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+/* It stays in view while what is above it scrolls: at the lower edge of the window, whose padding it covers, or of the page. */
+.detailFoot {
+	position: sticky;
+	z-index: 1;
+	inset-block-end: calc(-1 * var(--edge, 0px));
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	/* The edge of the box above it lies a little outside of that. */
+	margin: auto -2px calc(-1 * var(--edge, 0px));
+	padding: 12px 2px var(--edge, 12px);
+	background: var(--ground);
+}
+.apart {
+	flex: 1;
+}
+@media (width < 46rem) {
+	.window {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.side > .list {
+		block-size: auto;
+		max-block-size: 220px;
+	}
+}
+
+:root[data-kurowire-neon] :is(.popup, .row, .words, .box, .tag, .operator, .changed) {
+	border-radius: 2px;
+}

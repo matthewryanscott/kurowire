@@ -1,13 +1,14 @@
-// The library on the server: the roles and protocols saved in this Pi, beside those that come with Kurowire; and how a
-// grid reads and adds to it.
+// A library on the server: the protocols saved in this Pi, beside those that come with Kurowire, and how a grid reads and
+// adds to them. The roles of a library are kept beside it (`role-store.ts`), and go with it.
 
 import { arr, forbidden, invalid, obj, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { folded } from "../board/names.ts";
 import { LibraryKind } from "../contract.ts";
-import { isBuiltIn, PROTOCOLS, ROLES } from "../library.ts";
+import { isBuiltIn, PROTOCOLS } from "../library.ts";
 import { placeOfPi } from "../ops/site.ts";
 import { kurowirePlugin } from "../plugin.ts";
+import { RoleStore } from "../role-store.ts";
 import type { PluginHost, Root } from "../root.ts";
 import { Protocol, Role, type Sponsor } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -31,7 +32,7 @@ const put = <T extends { readonly id: string }>(list: readonly T[], one: T): T[]
 const without = <T extends { readonly id: string }>(list: readonly T[], id: string): T[] =>
 	list.filter((each) => each.id !== id);
 
-/** Refuses to put anything in the place of what comes with Kurowire. */
+/** Refuses to put a protocol in the place of what comes with Kurowire. */
 function checkOwn(id: string): void {
 	if (isBuiltIn(id)) {
 		throw invalid("args", "kurowire: the built-in ones stay as they are; save one under a new name");
@@ -41,16 +42,15 @@ function checkOwn(id: string): void {
 export function serveLibrary(host: PluginHost): void {
 	thingServer(host, LibraryKind, {
 		values: [Saved],
+		deleted: async (library, ctx) => {
+			await (await ctx.get(RoleStore, {})).drop({ library }, ctx);
+		},
 		implement: ({ thing, self }) => {
 			const saved = Saved.at(self, thing);
 			return {
-				roles: () => self.derive([saved.value], ([{ roles }]) => [...ROLES, ...roles]),
 				protocols: () => self.derive([saved.value], ([{ protocols }]) => [...PROTOCOLS, ...protocols]),
-				putRole: (role, ctx) => {
-					checkOwn(role.id);
-					return saved.update((now) => ({ ...now, roles: put(now.roles, role) }), ctx);
-				},
-				removeRole: ({ id }, ctx) => saved.update((now) => ({ ...now, roles: without(now.roles, id) }), ctx),
+				oldRoles: () => self.derive([saved.value], ([{ roles }]) => roles),
+				clearOldRoles: (_none, ctx) => saved.update((now) => ({ ...now, roles: [] }), ctx),
 				putProtocol: (protocol, ctx) => {
 					checkOwn(protocol.id);
 					return saved.update((now) => ({ ...now, protocols: put(now.protocols, protocol) }), ctx);
@@ -77,12 +77,6 @@ export class Library {
 
 	async #read(root: Root) {
 		return this.#thing() === "" ? undefined : this.#open(await placeOfPi(root), root);
-	}
-
-	/** The role named `name`, if there is one. What a person saved wins over Kurowire's own of the same name. */
-	async role(name: string, root: Root): Promise<Role | undefined> {
-		const roles: readonly Role[] = (await this.#read(root))?.roles?.value ?? ROLES;
-		return roles.findLast((each) => folded(each.name) === folded(name));
 	}
 
 	async protocols(root: Root): Promise<readonly Protocol[]> {

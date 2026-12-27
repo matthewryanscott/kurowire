@@ -15,44 +15,35 @@ import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { ProtocolsDialog } from "./dialogs/protocols.tsx";
 import { DissolveDialog, RemoveDialog } from "./dialogs/remove.tsx";
+import { RolesDialog } from "./dialogs/roles.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { SettingsDialog } from "./dialogs/settings.tsx";
 import { StopDialog } from "./dialogs/stop.tsx";
 import { TakeBackDialog } from "./dialogs/take-back.tsx";
 import { WriteDialog } from "./dialogs/write.tsx";
 import type { Dialog } from "./kurowire.ts";
-import type { Protocol, Role } from "./shapes.ts";
+import type { RolesHeld } from "./roles/held.ts";
+import type { Protocol } from "./shapes.ts";
 
 export function Dialogs({
 	dialog,
 	onClose,
 	roles,
 	protocols,
-	saveRole,
 	removeProtocol,
 	write,
 }: {
 	readonly dialog: Dialog;
 	readonly onClose: () => void;
-	readonly roles: readonly Role[];
+	readonly roles: RolesHeld;
 	readonly protocols: readonly Protocol[];
-	readonly saveRole: ((role: Role) => Promise<unknown>) | undefined;
 	readonly removeProtocol: ((id: string) => void) | undefined;
 	/** Sends the person's own words to agents. */
 	readonly write: (ids: readonly SessionId[], text: string) => Promise<void>;
 }) {
 	switch (dialog.kind) {
 		case "agent":
-			return (
-				<AgentDialog
-					dialog={dialog}
-					key={dialog.id ?? "new"}
-					onClose={onClose}
-					roles={roles}
-					saveRole={saveRole}
-					write={write}
-				/>
-			);
+			return <AgentDialog dialog={dialog} key={dialog.id ?? "new"} onClose={onClose} roles={roles} write={write} />;
 		case "note":
 			return <NoteDialog dialog={dialog} onClose={onClose} />;
 		case "scope":
@@ -94,6 +85,8 @@ export function Dialogs({
 			return <WriteDialog cell={dialog.cell} ids={dialog.ids} onClose={onClose} write={write} />;
 		case "cell":
 			return <CellDialog dialog={dialog} onClose={onClose} roles={roles} />;
+		case "roles":
+			return <RolesDialog name={dialog.name} onClose={onClose} roles={roles} />;
 		case "existing":
 			return <ExistingDialog dialog={dialog} onClose={onClose} />;
 		case "find":

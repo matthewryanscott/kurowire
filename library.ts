@@ -1,4 +1,4 @@
-// The roles and protocols Kurowire comes with: places to start from, not the way to work. A role's brief says how an agent
+// The roles and protocols Kurowire comes with: places to start from, not the way to work. What a role says is how an agent
 // goes about things, and nothing else in Kurowire does. "Operator" is no such role: it is the ability to spawn agents and
 // arrange the grid, without a word on what to do with it. What people save is added to these in the library, never over
 // them.

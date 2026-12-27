@@ -145,32 +145,20 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("wrote no error to the page", () => noErrors(h));
 	});
 
-	describe("roles and the library", () => {
+	describe("a model for a new agent, and the library", () => {
 		before(() => start(() => w.add("Ann", ["ok"], { x: 0, y: 0 })));
 		after(() => d?.close());
-		interface Saved {
-			readonly name: string;
-			readonly brief?: string;
-		}
-		const saved = (
-			pick: "roles" | "protocols",
-			done: (all: readonly Saved[]) => boolean,
-		): Promise<readonly Saved[]> =>
+		const saved = (done: (all: readonly { readonly name: string }[]) => boolean) =>
 			w.link.root(async (ctx) => {
 				const listed = await ctx.get(ThingsList, { workspace: w.pi, kind: LibraryKind.name, from: "" });
 				const row = sure((await until(listed.list, (list) => list.rows.length > 0, ctx)).rows.at(-1));
 				const library = await ctx.get(LibraryKind.contract, { workspace: w.pi, thing: row.thing as never });
-				return (await until(library[pick] as never, done as never, within(`the ${pick}`, ctx))) as readonly Saved[];
+				return until(sure(library.protocols), done, within("the protocols", ctx));
 			}, context);
 
-		it("offers each role from the dock, with its brief", async () => {
-			await h.click("[data-kurowire-roles]");
-			await h.choose("Tester");
-			await h.there(dialog("agent"));
-			assert.equal(await h.js(`${found(field("role"))}.value`), "Tester");
-			assert.match(await h.js(`${found(field("brief"))}.value`), /Try to break/u);
-		});
 		it("takes a model for a new agent, and none again", async () => {
+			await h.gridKey("a");
+			await h.there(dialog("agent"));
 			const model = `${dialog("agent")} [data-providers-model-trigger], ${dialog("agent")} [aria-label="Model"]`;
 			await h.click(model);
 			await h.click(text('[role="option"]', "faux-thinking"));
@@ -179,51 +167,27 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-providers-no-model]");
 			await h.says(dialog("agent"), "The project's own");
 		});
-		it("keeps a role of one's own for every grid, and deletes it on the library's page", async () => {
-			await h.fill(field("role"), "Poet");
-			await h.fill(field("brief"), "Rhyme everything.");
-			await h.click(text(`${dialog("agent")} button`, "Save “Poet”"));
-			await saved("roles", (all) => all.some(({ name }) => name === "Poet"));
-			// Its brief changed: the same role, not another of its name.
-			await h.fill(field("brief"), "Rhyme everything twice.");
-			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
-			await h.says(dialog("replace"), "The brief it had is gone");
-			await h.key("Escape");
-			await h.gone(dialog("replace"));
-			assert.ok((await saved("roles", () => true)).some(({ brief }) => brief === "Rhyme everything."));
-			await h.click(text(`${dialog("agent")} button`, "Replace the brief of “Poet”"));
-			await h.click(submit("replace"));
-			const roles = await saved("roles", (all) => all.some(({ brief }) => brief === "Rhyme everything twice."));
-			assert.equal(roles.filter(({ name }) => name === "Poet").length, 1);
+		it("lists the protocols on the library's page, and deletes one's own", async () => {
 			await h.key("Escape");
 			await h.gone(dialog("agent"));
-			await h.click("[data-kurowire-roles]");
-			await h.there(item("Poet"));
-			await h.key("Escape");
 			const mine = await w.as(({ edit, read }, ctx) =>
 				edit.saveProtocol({ name: "Just Ann", description: "", ids: [sure(read.agents.value[0]).id] }, ctx),
 			);
 			assert.ok(mine.id);
 			await h.click(text("a", "Kurowire library"));
 			await h.there("[data-kurowire-library]");
-			const deletes = (words: string, tag: string) =>
-				`js:[...document.querySelectorAll('[data-kurowire-library] ${tag}')].find((each) => each.textContent.includes(${JSON.stringify(words)}))?.querySelector("button")`;
-			await h.reach(deletes("Just Ann", "article"));
-			await h.click(deletes("Just Ann", "article"));
+			const deletes = `js:[...document.querySelectorAll("[data-kurowire-library] article")].find((each) => each.textContent.includes("Just Ann"))?.querySelector("button")`;
+			await h.reach(deletes);
+			await h.click(deletes);
 			await h.says(dialog("delete"), "Agents, cells and notes that came from it stay");
 			await h.key("Escape");
 			await h.gone(dialog("delete"));
-			assert.ok((await saved("protocols", () => true)).some(({ name }) => name === "Just Ann"));
-			await h.click(deletes("Just Ann", "article"));
+			assert.ok((await saved(() => true)).some(({ name }) => name === "Just Ann"));
+			await h.click(deletes);
 			await h.click(submit("delete"));
-			await saved("protocols", (all) => all.every(({ name }) => name !== "Just Ann"));
-			await h.reach(deletes("Poet", "li"));
-			await h.click(deletes("Poet", "li"));
-			await h.says(dialog("delete"), "Agents that have it keep it");
-			await h.click(submit("delete"));
-			await saved("roles", (all) => all.every(({ name }) => name !== "Poet"));
+			await saved((all) => all.every(({ name }) => name !== "Just Ann"));
 			// What comes with it has no way to go.
-			assert.equal(await h.count("[data-kurowire-library] button"), 0);
+			assert.equal(await h.count("[data-kurowire-library] article button"), 0);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
@@ -256,8 +220,8 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const { left, top, height } = await h.box(LARGE);
 			await h.point({ x: left + 12, y: top + height / 2 });
 			await h.gone(LARGE);
-			await onCard("Bob", "Edit role and brief");
-			await h.fill(field("role"), "Critic");
+			await onCard("Bob", "Edit role and name");
+			await h.role("Critic");
 			await h.click(submit("agent"));
 			await w.settled("agents", (all) => named(all, "Bob").role === "Critic");
 			await onCard("Bob", "Start a daemon");
@@ -267,7 +231,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("makes an agent an operator in its dialog, and none again", async () => {
 			for (const operator of [true, false]) {
-				await onCard("Cy", "Edit role and brief");
+				await onCard("Cy", "Edit role and name");
 				await h.click('[data-kurowire-toggle="operator"]');
 				await h.click(submit("agent"));
 				await h.gone(dialog("agent"));
@@ -1091,10 +1055,10 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("edits one of it, which can't be an operator there", async () => {
 			await h.click(`${CELL} ${member("Bob")} [data-kurowire-menu]`);
-			await h.choose("Edit role and brief");
+			await h.choose("Edit role and name");
 			await h.says(dialog("agent"), "It and the others in Team all reach each other");
 			assert.equal(await h.count(`${dialog("agent")} [data-kurowire-toggle="operator"]`), 0);
-			await h.fill(field("role"), "Critic");
+			await h.role("Critic");
 			await h.click(submit("agent"));
 			await w.settled("agents", (all) => named(all, "Bob").role === "Critic");
 		});
@@ -1404,7 +1368,8 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		it("takes back a choice of roles, of who joins and of notes before a cell is made", async () => {
 			await h.menuAt(await h.bare());
 			await h.choose("New cell");
-			await h.click('[data-kurowire-cell-role="Tester"]');
+			await h.click("[data-kurowire-cell-roles]");
+			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Tester"]');
 			await h.click('[data-kurowire-cell-role="Tester"]');
 			await h.click('[aria-label="One Tester less"]');
 			await h.click('[data-kurowire-cell-joins="Cy"]');

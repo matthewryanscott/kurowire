@@ -187,7 +187,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		await shot("09-sector-empty");
 		await h.click("[data-kurowire-add-agent]");
 		await h.thereAre(1, dialog("agent"));
-		await h.click('[data-kurowire-role="Builder"]');
+		await h.role("Builder");
 		await h.fill(field("name"), "Fixer");
 		await shot("10-agent");
 		await h.click(submit("agent"));

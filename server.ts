@@ -1,4 +1,4 @@
-// Kurowire on the server: its store, its engine, the library, the lock on global notes, who is on which grid, and the grid. Each method of the
+// Kurowire on the server: its store, its engine, the library, the roles, the lock on global notes, who is on which grid, and the grid. Each method of the
 // grid first settles who asks: a person with Edit, or an agent on the grid, which may do what a person does only while it
 // is an operator.
 
@@ -7,10 +7,12 @@ import { serveDismissed } from "./dismissed.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
+import { serveRoleStore } from "./role-store.ts";
 import { serveEyes } from "./server/eyes.ts";
 import { serveGrid } from "./server/grid.ts";
 import { serveLibrary } from "./server/library.ts";
 import { serveLock } from "./server/lock.ts";
+import { serveRoles } from "./server/roles.ts";
 import { serveSettling } from "./server/settling.ts";
 import { serveWhereabouts } from "./server/whereabouts.ts";
 import { serveStore } from "./store.ts";
@@ -24,7 +26,9 @@ export default defineFacet((host) => {
 	serveLock(host);
 	serveSettling(host);
 	serveWhereabouts(host);
+	serveRoleStore(host);
 	serveLibrary(host);
+	serveRoles(host);
 	serveEyes(host);
 	serveGrid(host);
 });

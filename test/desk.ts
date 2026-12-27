@@ -21,12 +21,18 @@ export const addressOf = ({ pi, home, grid }: World) =>
 /** A page on a grid of its own. */
 export async function desk({
 	looksOnly = false,
+	inProject = false,
+	low = false,
 	phone = false,
 	dark = false,
 	models,
 	more = [],
 }: {
 	looksOnly?: boolean;
+	/** As somebody who may change the project, and nothing in Global. */
+	inProject?: boolean;
+	/** In a window no taller than a small laptop's. */
+	low?: boolean;
 	phone?: boolean;
 	dark?: boolean;
 	/** More models than the scripted one, by id and name. */
@@ -41,16 +47,18 @@ export async function desk({
 			...(provider === undefined
 				? { plugins: [plugin, TEST_MODEL_PROVIDER, ...more] }
 				: { plugins: [plugin, ...more], shipped: [provider] }),
-			as: looksOnly ? (server, ctx) => person(server, { name: "Mo" }, ctx) : owner,
-			viewport: phone ? { width: 390, height: 844, phone } : { width: 1680, height: 980, phone },
+			as: looksOnly || inProject ? (server, ctx) => person(server, { name: "Mo" }, ctx) : owner,
+			viewport: phone
+				? { width: 390, height: 844, phone }
+				: { width: low ? 1100 : 1680, height: low ? 620 : 980, phone },
 			...(dark ? { colorScheme: "dark" as const } : {}),
 			idleMs: 60_000,
 		},
 		context,
 	);
 	const w = await world(page.server);
-	if (looksOnly) {
-		await w.share({ kind: "person", person: page.as.person }, "viewer");
+	if (looksOnly || inProject) {
+		await w.share({ kind: "person", person: page.as.person }, looksOnly ? "viewer" : "editor");
 	}
 	const h = new Hands(page);
 	await page.open(addressOf(w));

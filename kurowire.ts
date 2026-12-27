@@ -88,6 +88,8 @@ export type Dialog =
 	| { readonly kind: "write"; readonly ids: readonly SessionId[]; readonly cell?: string }
 	| { readonly kind: "existing"; readonly at?: Point }
 	| { readonly kind: "find" }
+	/** `name`: at a new one of that name. */
+	| { readonly kind: "roles"; readonly name?: string }
 	/** A cell to make, at `at`, or one there is. */
 	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
 

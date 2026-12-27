@@ -34,6 +34,7 @@ import styles from "./kurowire.module.css";
 import { type Data, KurowireContext } from "./kurowire.ts";
 import { usePresses } from "./press.ts";
 import { Rail } from "./rail.tsx";
+import { useRoles } from "./roles/held.ts";
 import { CORE } from "./shapes.ts";
 import { Welcome } from "./welcome.tsx";
 export const GRID_READ = [
@@ -75,6 +76,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 		{ acts, git: git.states },
 	);
 	const library = useLibrary();
+	const roles = useRoles(workspace);
 	const [send] = useState(() => (ids: readonly SessionId[], text: string) => write(scene, ids, text));
 
 	const [activity, setActivity] = useState(false);
@@ -127,7 +129,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 							daemons={data.daemons.filter((daemon) => daemon.on).length}
 							onLink={() => steps.linkAll([...selected])}
 							onTool={set.setTool}
-							roles={library.roles}
+							roles={roles}
 							tool={tool}
 						/>
 						{any ? <ZoomControls onFit={() => view.showAll()} onTidy={() => void hands.layout.tidy()} /> : null}
@@ -136,7 +138,13 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					</div>
 					{activity ? <Activity onClose={onActivity} /> : null}
 					{dialog === undefined ? null : (
-						<Dialogs dialog={dialog} {...library} onClose={() => set.setDialog(undefined)} write={send} />
+						<Dialogs
+							dialog={dialog}
+							{...library}
+							onClose={() => set.setDialog(undefined)}
+							roles={roles}
+							write={send}
+						/>
 					)}
 				</div>
 			</Tooltip.Provider>

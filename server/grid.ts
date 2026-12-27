@@ -12,6 +12,7 @@ import { arrangingCalls } from "./arranging.ts";
 import { callsOf } from "./calls.ts";
 import { cellCalls } from "./cells.ts";
 import { protocolCalls } from "./protocols.ts";
+import { roleCalls } from "./roles.ts";
 import { sectorCalls } from "./sectors.ts";
 import { gridState } from "./state.ts";
 import { taskCalls } from "./tasks.ts";
@@ -48,6 +49,7 @@ export function serveGrid(host: PluginHost): void {
 				...taskCalls(calls),
 				...arrangingCalls(calls),
 				...wholeCalls(calls),
+				...roleCalls(calls),
 			};
 		},
 	});

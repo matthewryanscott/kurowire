@@ -37,7 +37,7 @@ export const spawnTool = (held: Held): HarnessTool =>
 			),
 			role: described(
 				str({ max: 60 }),
-				`What it is, in a word or two of your own. One of Kurowire's brings its brief: ${BRIEFED}.`,
+				`What it is, in a word or two of your own. A role there is brings its brief: one saved here (you are told their names), or Kurowire's ${BRIEFED}.`,
 			),
 			brief: opt(described(Brief, "How it goes about things, kept for all its work; left out: the role's own.")),
 			sector: opt(SectorName),

@@ -116,6 +116,14 @@
 .counted .chip > b {
 	margin-inline-start: 6px;
 }
+.long {
+	display: inline-block;
+	overflow: hidden;
+	max-inline-size: 220px;
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+	white-space: nowrap;
+}
 .counted[data-on] {
 	background: color-mix(in srgb, var(--accent) 15%, transparent);
 	color: var(--accent);

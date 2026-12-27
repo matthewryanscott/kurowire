@@ -45,6 +45,7 @@ export const PIECES: readonly Piece[] = [
 	{ key: "kurowire_agents", text: (desk) => together([roomText(desk), peersText(desk)]) },
 	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
 	{ key: "kurowire_sectors", text: (desk) => when(desk.me.operator, sectorsText(desk)) },
+	{ key: "kurowire_roles", text: (desk) => when(desk.roles.length > 0, rolesText(desk)) },
 	{
 		key: "kurowire_frozen",
 		text: ({ frozen }) =>
@@ -224,6 +225,10 @@ function scriptsText({ spawn }: Desk["may"], space: string): string {
 			"The layout",
 			"move and size things, by names or by numbers (place), line them up (line_up), lay a sector out anew (tidy); a person can take that back. Show the person something (show).",
 		],
+		[
+			"Roles",
+			"see what each says and who changed it (roles). If the person asks for it, make, change, move or delete one (save_role, delete_role).",
+		],
 		["Daemons", "send an agent or you a prompt by the clock (start_daemon, change_daemon, end_daemon)."],
 		[
 			"Protocols",
@@ -233,6 +238,25 @@ function scriptsText({ spawn }: Desk["may"], space: string): string {
 	return [
 		`- The rest is in scripts, under \`${space}\` (api("${space}") says how each is used):`,
 		...lines.map(([about, words]) => `  - ${about}: ${words}`),
+	].join("\n");
+}
+
+/** Where a role is kept, as an operator is told of those there are. */
+const KEPT: readonly (readonly [Desk["roles"][number]["at"], string])[] = [
+	["project", "In this project"],
+	["outer", "In a project around it"],
+	["global", "Global, in every project"],
+	["kurowire", "Kurowire's own"],
+];
+/** The roles it can give. A name alone: what each says is a script away. */
+function rolesText({ roles }: Desk): string {
+	const lines = KEPT.flatMap(([at, where]) => {
+		const those = roles.filter((role) => role.at === at).map(({ name }) => name);
+		return those.length === 0 ? [] : [`- ${where}: ${those.join(", ")}`];
+	});
+	return [
+		"Roles there are. An agent you spawn with one by its name gets what it says, as a copy of its own:",
+		...lines,
 	].join("\n");
 }
 

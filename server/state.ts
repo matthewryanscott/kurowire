@@ -5,10 +5,12 @@ import { Gives } from "@earendil-works/pi-roam/v1/server";
 import { deskOf, globalsOf, pinsOf } from "../board/desk.ts";
 import type { Board } from "../board.ts";
 import { GuestStore } from "../guests.ts";
+import { counting } from "../roles/here.ts";
 import { OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
 import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
 import type { Members, Served } from "./calls.ts";
 import { Eyes } from "./eyes.ts";
+import { rolesLive } from "./roles.ts";
 
 /** The most letters of a task and of its answer that the page gets: the whole of both is in the transcripts. */
 const TASK = { details: 600, result: 1200 };
@@ -62,11 +64,18 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 				),
 			);
 		},
-		desk: () =>
-			self.derive([row, globals, known], ([{ rows }, { rows: all }, answers]) =>
-				rows[0] === undefined || caller.kind !== "agent"
-					? null
-					: deskOf(rows[0].board, caller.session, things(all), answers),
-			),
+		desk: () => {
+			// Asked from its session, which is right in the project.
+			const roles = self.derive([rolesLive({ self, caller, workspace })], ([{ roles: there }]) =>
+				counting(there).map(({ name, at }) => ({ name, at })),
+			);
+			return self.derive([row, globals, known, roles], ([{ rows }, { rows: all }, answers, named]) => {
+				if (rows[0] === undefined || caller.kind !== "agent") {
+					return null;
+				}
+				const desk = deskOf(rows[0].board, caller.session, things(all), answers);
+				return desk?.me.operator === true ? { ...desk, roles: named } : desk;
+			});
+		},
 	} satisfies Partial<Members>;
 }

@@ -1,9 +1,10 @@
 // Kurowire's two kinds. A grid (`pasevin.kurowire.grid`) holds agents, each a live session, in sectors (each a grid of its
 // own, on a git worktree or in the project's folder), joined by uplinks (`link` in the code) and cells, with pinned
-// things, tasks and daemons. The library (`pasevin.kurowire.library`, one per Pi) keeps the roles and protocols every
-// grid offers. What they are made of is in `shapes.ts`. Data only: every facet imports it.
+// things, tasks and daemons. A library (`pasevin.kurowire.library`) stands for the roles and protocols every grid offers,
+// or for the roles of one project. What they are made of is in `shapes.ts`. Data only: every facet imports it.
 
 import {
+	admin,
 	arr,
 	bool,
 	EpochMs,
@@ -24,11 +25,13 @@ import {
 	ThingId,
 	union,
 	viewer,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { InputAuthor, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
-import { Overview, SeenTask } from "./seen.ts";
+import { RolesHere, Saving } from "./roles/kept.ts";
+import { Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
 	Agent,
 	Arranged,
@@ -382,7 +385,13 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ state: str(), answer: str(), waitingOn: arr(str()), model: str(), effort: str() }),
 		),
 		protocols: method(obj({}), arr(obj({ id: Id, name: str(), description: str() }))),
+		/** The roles there are here for whoever asks, each in short; `names`: these, whole, by the names they have. */
+		roles: method(obj({ names: opt(arr(str({ max: 60 }), { max: 200 })) }), arr(ToldRole)),
 		// An operator's alone: a person has these on the page.
+		/** Makes a role, changes one, or keeps it somewhere else, for the person it acts for. */
+		saveRole: method(RoleChange, RoleSaved),
+		/** Deletes a role; `instead`: whose role of that name counts from then on, `""`: there is none. */
+		deleteRole: method(WhichRole, obj({ instead: str() })),
 		/** The tasks of the grid, newest first, in short; `id`: this one, whole. */
 		seeTasks: method(obj({ id: opt(Id) }), arr(SeenTask)),
 		overview: method(obj({}), Overview),
@@ -458,6 +467,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"arrange",
 				"look",
 				"protocols",
+				"roles",
+				"saveRole",
+				"deleteRole",
 				"inspect",
 				"stop",
 				"seeTasks",
@@ -536,26 +548,57 @@ export const GridKind = kurowirePlugin.thing("grid", {
 /** The library's one view: what is saved there. */
 export const LibraryView = kurowirePlugin.view("library");
 
-/** The library: one per Pi, so a role or a protocol saved on one grid is offered on every other. */
+/**
+ * A library: Pi's own, with the protocols and roles every grid offers, or a project's, with the roles that count in it
+ * alone. It says who may see and change them, by Pi's rights where it lives; the roles themselves are in `Roles`.
+ */
 export const LibraryKind = kurowirePlugin.thing("library", {
 	version: 1,
-	state: { roles: arr(Role), protocols: arr(Protocol) },
+	// A session is no place for one: what is in it wouldn't count for the grid the session is on.
+	appliesOnlyBelow: true,
+	state: {
+		protocols: arr(Protocol),
+		/** Those saved here before 0.16, until they are brought to where roles are kept now (`server/roles.ts`). */
+		oldRoles: arr(Role),
+	},
 	methods: {
-		putRole: method(Role),
-		removeRole: method(obj({ id: Id })),
 		putProtocol: method(Protocol),
 		removeProtocol: method(obj({ id: Id })),
+		clearOldRoles: method(obj({})),
 	},
 	ticks: {
-		read: { label: messages.message("tickLibraryRead"), gives: ["roles", "protocols"], atLeast: viewer },
+		read: { label: messages.message("tickLibraryRead"), gives: ["protocols"], atLeast: viewer },
 		edit: {
 			label: messages.message("tickLibraryEdit"),
 			for: "people",
-			gives: ["read", "putRole", "removeRole", "putProtocol", "removeProtocol"],
+			gives: ["read", "putProtocol", "removeProtocol"],
 			atLeast: editor,
+		},
+		bring: {
+			label: messages.message("tickLibraryBring"),
+			for: "people",
+			gives: ["oldRoles", "clearOldRoles"],
+			atLeast: admin,
 		},
 	},
 	seed: { name: "Kurowire library", input: {} },
+});
+
+/** The roles that count at a place, for a person: a grid's project, or Global. What they may do is told and checked here. */
+export const Roles = kurowirePlugin.remote("roles", {
+	version: 1,
+	params: { place: WorkspaceId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { here: RolesHere },
+	methods: {
+		/** Saves a role; its id. */
+		saveRole: method(Saving, obj({ id: Id })),
+		/** Deletes a role. It can be put back for a while. */
+		removeRole: method(obj({ id: Id, seen: opt(EpochMs) })),
+		/** Puts back one that was deleted, as a person had left it; the name it has then. */
+		putBackRole: method(obj({ id: Id }), obj({ name: str() })),
+	},
 });
 
 /** What stands around a change of a note by the agents of the calling session: whether they may, and what comes of it. */

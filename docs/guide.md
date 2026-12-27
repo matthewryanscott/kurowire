@@ -24,9 +24,9 @@ Save an arrangement you want to use again as a protocol, or ask the operator to.
 Everything below is a tool. None of it is required, and none of it is the way to work. One agent with a daemon is a fine
 grid, and so are thirty agents in six worktrees.
 
-How an agent behaves comes from its **role and brief**, and from what you ask of it. Kurowire tells each agent who it is,
+How an agent behaves comes from its **role**, and from what you ask of it. Kurowire tells each agent who it is,
 whom it reaches and what the tools do. It doesn't tell it what to do with them. Eight roles come with it, such as Builder
-or Reviewer: take one, change its brief, or write your own.
+or Reviewer: take one, change what it says, or [write your own](#roles).
 
 **Operator** is an ability, not a role: such an agent can spawn others and arrange the grid. Give it a role to say what it
 should do with that. **Lead** is one for an agent that hands out work and brings the answers together. **Judge** in "Two
@@ -39,7 +39,8 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 | Word | What it is |
 | --- | --- |
 | **Grid** | The surface your agents are on. It has no edges, and a project can have several. |
-| **Agent** | A card with a session of its own. Its role and brief say how it behaves. |
+| **Agent** | A card with a session of its own. Its role says how it behaves. |
+| **Role** | A name and what it says: what an agent does, and how it goes about it. It counts in one project, or in all of them. |
 | **Operator** | An agent that can spawn others and arrange the grid: add uplinks, make cells, open and close sectors, and merge them if you let it. It reaches every agent. What it does with that is up to its role. Its card is teal, in neon magenta. |
 | **Uplink** | Lets two agents, in any sectors, give each other tasks and messages. Without one they have no contact, unless they are in one cell or one is an operator. |
 | **Task** | Work one agent gives another. The final answer goes back by itself; several can come back together. |
@@ -48,7 +49,7 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 | **Merge** | A sector's branch goes into the project's current branch, on this machine: by you, or by an operator you let. |
 | **Cell** | A group of agents in one card. They all reach each other and whoever leads them, and can be given a task as one. Nobody in one spawns agents. |
 | **Note** | The project's memory: context, a roadmap, tasks, ideas, decisions. A Markdown document that you and your agents write in, for as long as the project runs. It is visible to linked agents, to the whole grid or to every project. |
-| **Protocol** | A saved arrangement: agents with their roles, briefs and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples. |
+| **Protocol** | A saved arrangement: agents with their roles and models, cells, notes and uplinks. Every grid offers it. Eight come with Kurowire as examples. |
 | **Daemon** | A prompt sent to an agent by the clock, while Pi runs. A turn that was due while Pi was off or the grid frozen is missed, and one is skipped while the agent is busy; the list of daemons says which. |
 | **Freeze** | Holds everything the agents send each other. The **kill switch** ends their runs. |
 
@@ -177,6 +178,46 @@ project, and says why.
 **Delete a grid** with **Grid settings → Delete this grid…**, which says first what becomes of everyone on it, or by its
 menu in Pi's sidebar, which asks in Pi's own words. Its agents' sessions, its notes and its sectors' folders and branches stay.
 There is no undo.
+
+## Roles
+
+A role is one thing: its name, such as Reviewer, and what it says. An agent has its role before it at every step, however long
+it runs, while what is only said in the conversation is cut short in time. So what an agent should always hold to belongs in its
+role.
+
+- **Pick one** where you spawn or edit an agent: press the role, or write a few letters of it, then Enter. The arrow beside
+  **Agent** in the dock and a new cell have the same list. It says what each role is for and where it is from.
+- **Change it for one agent:** write in it right there. The line below says that only this agent has it so, and that the saved
+  role stays as it is. **Back to the saved one** undoes that, and what you wrote can be brought back. It also says when the saved
+  role was changed or deleted since. A name nobody saved is a role of that agent's own, and an empty field means no role: such an
+  agent does what you ask of it.
+- **Save it** with **Save as a role…** or **Save to the role…** below it. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
+  open all of them, to make, edit, rename, copy, move and delete.
+
+| Offered in | Which grids offer it | Who may change it |
+| --- | --- | --- |
+| **Project** | Those of one project. A new role starts here | Who has Editor in that project |
+| **Global** | Every one, in every project | Who has Editor in Pi's Global place |
+| **Kurowire** | Every one: these come with it | Nobody. A copy is yours to change |
+
+- **Two of one name:** the nearest counts. A project's goes before a global one, and yours before Kurowire's. So a copy of Builder
+  that you change is the Builder from then on, and deleting it brings Kurowire's back.
+- **An agent gets a copy** as it is spawned. Editing, moving or deleting a role changes no agent there is. To give one the new
+  text, edit it and press **Back to the saved one**.
+- **What isn't saved** is marked **Not saved**, each new role you began too. Closing the window asks before any of it is lost, and
+  their page in Pi has it when you come back to it in the same tab.
+- **In a cell** nobody spawns agents, whatever their role.
+- **Move one** with **Offered in**. A global role that is to be one project's asks first, because the others lose it.
+- **Delete one**, and the last twenty of each place stand at the end of the list, where **Put it back** is.
+- **Two people at one role:** who saves second is told that somebody saved meanwhile, and says which of the two holds.
+- **Operators** can do all of that too, if you ask them: "make the reviewer stricter about tests, for every project". They may
+  change what the person who made them an operator may change, a global role too: the guardrail for global notes doesn't hold
+  for roles. The role then says which operator changed it and for whom, and
+  **Show what it was before** has your words again, to be saved.
+- **Put on a grid…** offers the roles of the grid's project. Protocols keep the roles they were saved with.
+
+A project's roles are its "Roles" in Pi's sidebar, and the global ones are in "Kurowire library". Deleting "Roles" there deletes
+all of that project's, for good.
 
 ## Cells
 
@@ -311,7 +352,7 @@ whom, a sector on which files they work.
 ## For agents
 
 An agent on a grid is told at each request who it is, where it works, whom it reaches and what the tools do. How to work is
-left to its role, its brief and you. That comes in pieces, and only one that changed is sent again. What each sector last
+left to its role and you. That comes in pieces, and only one that changed is sent again. What each sector last
 reported isn't told: an operator looks it up with `roster`. It has `assign_task`,
 `message_agent` and `report_status`, the first two to a cell's name too; an operator also `spawn_agent` and `open_sector`,
 and in scripts the rest under `pasevin__kurowire__grid`, each named in what it is told. Among them:
@@ -331,6 +372,8 @@ Agents that aren't operators spawn nobody. An agent's own agent-to-agent messagi
 A file is about one thing, and says in its first lines which.
 
 - **What a grid is**: `contract.ts` and `shapes.ts`, with its rules in `board.ts` and `board/`, all of it pure.
+- **Roles**: `roles/`, what counts where (`here.ts`), the box, the list and the window. `role-store.ts` keeps them,
+  `ops/roles.ts` changes them.
 - **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
   agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `deliver.ts` puts the
   words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.

@@ -25,7 +25,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 
 - One thing changed: `prove` its feature, then `prove all`.
 - How tasks or answers go round changed (`ops/turns.ts`, `queue.ts`, `stands.ts`, `deliver.ts`, `board/answers.ts`): `storm` too, 20 rounds or more, half a minute each.
-- What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`, `board/versions.ts`): `upgrade` too.
+- What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`, `role-store.ts`, `board/versions.ts`): `upgrade` too.
 - What agents are told changed (`briefing.ts`, a tool's words in `tools/`): a crew on a real model too, see "What this can't prove".
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
 - Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.

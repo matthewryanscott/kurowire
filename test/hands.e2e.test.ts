@@ -149,8 +149,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("edits its role and brief", async () => {
 			await h.click(`${card("Bob")} [data-kurowire-menu]`);
-			await h.choose("Edit role and brief");
-			await h.click('[data-kurowire-role="Tester"]');
+			await h.choose("Edit role and name");
+			await h.role("Tester");
 			await h.fill(field("name"), "Bobby");
 			await h.click(submit("agent"));
 			await h.gone(dialog("agent"));
@@ -158,7 +158,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			assert.deepEqual([bob.role, bob.brief.startsWith("Try to break")], ["Tester", true]);
 			await h.there(card("Bobby"));
 			await h.click(`${card("Bobby")} [data-kurowire-menu]`);
-			await h.choose("Edit role and brief");
+			await h.choose("Edit role and name");
 			await h.fill(field("name"), "Bob");
 			await h.key("Enter");
 			await h.there(card("Bob"));
@@ -1493,7 +1493,10 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click("[data-kurowire-spawn-in]");
 			await h.there(dialog("agent"));
 			// Nobody in a cell spawns: no operator is on offer.
+			await h.click(field("role"));
+			await h.there('[data-kurowire-role="Builder"]');
 			assert.equal(await h.count('[data-kurowire-role="Operator"], [data-kurowire-toggle="operator"]'), 0);
+			await h.key("Escape");
 			await h.fill(field("name"), "Cy");
 			await h.click(submit("agent"));
 			await h.gone(dialog("agent"));
@@ -1526,7 +1529,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.menuAt(await h.bare());
 			await h.choose("New cell");
 			await h.fill(field("cell"), "Crew");
-			await h.click('[data-kurowire-cell-role="Tester"]');
+			await h.click("[data-kurowire-cell-roles]");
+			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Tester"]');
 			await h.click('[data-kurowire-cell-role="Tester"]');
 			await h.click('[data-kurowire-cell-joins="Bob"]');
 			await h.click('[data-kurowire-cell-pin="Plan"]');
