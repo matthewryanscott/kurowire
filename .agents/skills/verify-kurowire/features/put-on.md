@@ -49,5 +49,5 @@ Preconditions:
 
 ## Gotchas
 
-- Left to itself the dialog picks a grid of the session's own project, or a new one there: another project's is only ever picked by hand.
+- Left to itself the dialog picks the nearest grid: of the session's own project, else of a place above it, else a new one in its project. Another project's is only ever picked by hand.
 - The session's row moves into the grid's folder once it is on: look for its card, not its row.

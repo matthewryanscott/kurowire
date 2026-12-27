@@ -12,6 +12,7 @@ This directory is the maintained source for verifying what people and agents do 
 
 - `verify prove <feature>` runs a whole feature file; `verify prove "<test>"` the group of one bullet: tests of a group may go on from the ones before them.
 - Mouse and keys go in as the browser gets them. A control under something else can't be pressed, and fails.
+- A page says what a test proves. What it lists under how to get to it, the source says: a way in without a bullet is tried by hand.
 - For something no bullet covers: `verify launch`, `verify do …`, `verify stop` (see `SKILL.md`). Then add the test and its bullet.
 - Prefer `data-kurowire-*` attributes, names and words over positions.
 
