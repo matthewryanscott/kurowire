@@ -14,7 +14,7 @@ $V prove cells                 # one feature, start to end
 $V prove "keeps the limits one types in"   # one behavior, with the group it runs in
 $V prove all --installed       # all of it, on the Pi Roam that Pi's app runs here
 $V coverage                    # all of it, and which functions never ran
-$V upgrade                     # grids stored by every earlier release, opened by this one
+$V upgrade                     # every earlier release updated to this one, in a Pi that runs, then restarted
 $V storm 20                    # tasks by the dozen between agents, 20 rounds: each answer back once, and the right one
 $V webkit                      # the main things in the engine of Pi's Mac app, with pictures
 ```

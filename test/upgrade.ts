@@ -140,11 +140,20 @@ await before.heard(ann, /First is back/u);
 await before.tell(ann, "Two");
 await before.heard(ann, /Asked again/u);
 
-// The update: this version stands where that one stood, and Pi starts again.
+// The update: this version stands where that one stood. It is loaded into the Pi that runs, as an update is, and Pi
+// starts again.
 const now = await pluginCopy();
 const is = await nameOf(now);
 await rm(plugin, { recursive: true });
 await cp(now, plugin, { recursive: true });
+await until(old.plugins, ({ dirty }) => dirty.length > 0, within("Pi to see it", context));
+const { record } = await old.apply(context);
+const hosts = record.steps.flatMap((step) => step.hosts);
+const failed = [
+	...hosts.flatMap((host) => (host.kind === "reloaded" ? host.failed.flatMap(({ lines }) => lines) : [])),
+	...hosts.flatMap((host) => (host.kind === "failed" ? host.lines : [])),
+];
+assert.deepEqual([failed, record.stopped], [[], null], "it doesn't load into a Pi that runs");
 let server = await old.restart(context);
 
 /** The things of a kind in a workspace, once there are `many`. */

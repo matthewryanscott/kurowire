@@ -80,8 +80,9 @@ const FormerLibrary = former.thing("library", {
 	methods: { clear: method(obj({})) },
 	ticks: { edit: { label: messages.message("tickLibraryEdit"), gives: ["saved", "clear"], ...OWNERS } },
 });
+/** Its version goes up with that of the library's own (`server/library.ts`): both hold the same shapes. */
 const FormerSaved = former.thingValue(FormerLibrary, "saved", {
-	version: 4,
+	version: 5,
 	schema: Saved,
 	empty: { roles: [], protocols: [] },
 	migrate: (old) => old as { roles: Role[]; protocols: Protocol[] },
