@@ -28,6 +28,7 @@
 	--operator-tint: 11%;
 	--paper: color-mix(in srgb, var(--operator) var(--operator-tint), var(--semantic-color-background-surface));
 	--line: color-mix(in srgb, var(--operator) 30%, var(--semantic-color-border-secondary));
+	--line-strong: color-mix(in srgb, var(--operator) 30%, var(--semantic-color-border-primary));
 	--field: color-mix(in srgb, var(--operator) 13%, var(--semantic-color-background-fill-secondary));
 	--field-hover: color-mix(in srgb, var(--operator) 17%, var(--semantic-color-background-fill-secondary-hover));
 	--field-active: color-mix(in srgb, var(--operator) 20%, var(--semantic-color-background-fill-secondary-active));
@@ -201,6 +202,8 @@
 	--semantic-color-background-fill-secondary: var(--field);
 	--semantic-color-background-fill-secondary-hover: var(--field-hover);
 	--semantic-color-background-fill-secondary-active: var(--field-active);
+	--semantic-color-border-secondary: var(--line);
+	--semantic-color-border-primary: var(--line-strong);
 }
 
 /* What stands in its place: the little a collapsed one says, or what covers it until it is there. */

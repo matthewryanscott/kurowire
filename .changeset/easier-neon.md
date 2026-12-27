@@ -6,3 +6,4 @@
 
 The uplinks that "+3" below a card shows have no box around them any more.
 What git says of a sector is no longer cut in the list where many agents are in it.
+Boxes and lines in an operator's conversation take its colour, as the rest of its card does.
