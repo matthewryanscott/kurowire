@@ -1,0 +1,29 @@
+/* The website's dark grid (src/style/page.css there), for pages one reads for longer. What can be pressed is cyan. */
+:root[data-theme="dark"] {
+	--blume-foreground: #dcecf7;
+	--blume-muted: #0c121b;
+	--blume-muted-foreground: #9db1c4;
+	--blume-border: #1b2838;
+	--blume-code-background: #0a1018;
+	--blume-content-width: 46rem;
+}
+:root .prose :is(p, li, td) {
+	color: var(--blume-foreground);
+}
+:root .prose :is(p, li, td) a {
+	color: var(--blume-accent);
+}
+:root h1,
+:root h2 {
+	font-weight: 400;
+	letter-spacing: -0.02em;
+}
+/* Dela Gothic One has one weight and is wide: below a chapter it would shout. */
+:root h3,
+:root h4 {
+	font-family: var(--blume-font-body);
+	letter-spacing: 0;
+}
+:root .blume-nav-link[aria-current="page"] {
+	color: var(--blume-accent);
+}

@@ -57,3 +57,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Grids in Pi's sidebar](./sidebar.md) covers grids as folders in Pi's sidebar, on a phone too.
 - [Themes, faces, and who may only look](./looks.md) covers themes, Kuro, roles, viewers and two grids.
 - [The website's visits](./site.md) covers what the site counts, and that no visit is lost.
+- [The documentation](./docs.md) covers that it says what there is, and how it is built.

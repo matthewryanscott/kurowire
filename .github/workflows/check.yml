@@ -25,6 +25,22 @@ jobs:
          - run: npm ci
          - run: npm run check
          - run: npm test
+   docs:
+      # The documentation's pages, and that no link in them leads nowhere. A package of its own, apart from the plugin's.
+      runs-on: ubuntu-latest
+      timeout-minutes: 10
+      defaults:
+         run:
+            working-directory: site/docs
+      steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+              node-version-file: .nvmrc
+              cache: npm
+              cache-dependency-path: site/docs/package-lock.json
+         - run: npm ci --ignore-scripts
+         - run: npm run build -- --preview
    changeset:
       # What users will notice comes with words for the changelog.
       if: github.event_name == 'pull_request'

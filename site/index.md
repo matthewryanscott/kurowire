@@ -292,6 +292,6 @@ It is on npm too: `npm:kurowire`
 
 Or have an agent install it. Point it to [llms.txt](https://www.kurowire.com/llms.txt).
 
-[Source on GitHub](https://github.com/pasevin/kurowire) [Guide](https://github.com/pasevin/kurowire/blob/main/docs/guide.md) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents](https://www.kurowire.com/llms.txt)
+[Source on GitHub](https://github.com/pasevin/kurowire) [Docs](https://www.kurowire.com/docs) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents](https://www.kurowire.com/llms.txt)
 
 Kurowire is an independent plugin for Pi Roam, not made or endorsed by Earendil. The project in the film is made up. Footage shows the app with scripted agents. The models on their cards are examples, and the marks belong to their makers.

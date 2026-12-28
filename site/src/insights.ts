@@ -6,7 +6,7 @@ const PLAIN = /^[a-z0-9._-]{1,64}$/u;
 /** Links worth counting. The press folder's has its name here before the page has the link. */
 const LINKS = [
 	["github", 'a[href="https://github.com/pasevin/kurowire"]'],
-	["guide", 'a[href$="/docs/guide.md"]'],
+	["docs", 'a[href="/docs"]'],
 	["pi-docs", 'a[href^="https://docs.earendil.com/"]'],
 	["press-kit", 'a[href*="kurowire-press"]'],
 ] as const;

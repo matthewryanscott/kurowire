@@ -3,3 +3,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.kurowire.com/sitemap.xml
+Sitemap: https://www.kurowire.com/docs/sitemap.xml

@@ -15,7 +15,10 @@
 			"!site/promo/out",
 			"!site/assets",
 			"!site/fonts",
-			"!site/footage"
+			"!site/footage",
+			// What the documentation's build makes.
+			"!site/docs/dist",
+			"!site/docs/.blume"
 		]
 	},
 	// As in @earendil-works/pi-roam/biome.plugin.json, which is written for an older Biome.
@@ -206,14 +209,15 @@
 			}
 		},
 		{
-			// Pi loads a plugin's parts by their default export, and changesets what writes the changelog.
+			// Pi loads a plugin's parts by their default export, changesets what writes the changelog, and Blume its settings.
 			"includes": [
 				"server.ts",
 				"worker.ts",
 				"web.tsx",
 				"test/machine/{server,worker}.ts",
 				"test/machine/web.tsx",
-				".changeset/changelog.mjs"
+				".changeset/changelog.mjs",
+				"site/docs/blume.config.ts"
 			],
 			"linter": { "rules": { "style": { "noDefaultExport": "off" } } }
 		},

@@ -1,4 +1,4 @@
-# The website on Fly.io: `fly deploy` from this folder. One machine always runs, so nobody waits for it to wake up.
+# The website on Fly.io: `npm run build` in docs/ (the documentation), then `fly deploy` from this folder. One machine always runs, so nobody waits for it to wake up.
 app = "kurowire"
 primary_region = "iad"
 

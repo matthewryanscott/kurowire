@@ -12,7 +12,7 @@ machine.
 
 **[Website](https://www.kurowire.com)** ·
 **[Install](#install)** ·
-**[Guide](docs/guide.md)** ·
+**[Docs](docs/index.md)** ·
 **[Changelog](CHANGELOG.md)**
 
 Put agents where they make sense, draw who talks to whom, and see a project of months at once. Some can spawn others, some
@@ -78,7 +78,7 @@ Eight **protocols** come with Kurowire as ideas. Start from one, change what you
 | Parallel sectors | Several features at the same time, each on its own branch. | Operator, git worktrees |
 
 A **daemon** sends an agent a prompt on a schedule.
-It starts in Pi's own look. Pick a [theme](docs/guide.md#themes) in **Settings → Look**, and all of Pi wears it, or **Only the
+It starts in Pi's own look. Pick a [theme](docs/themes.md) in **Settings → Look**, and all of Pi wears it, or **Only the
 grid**. **⇧N** goes between Pi's own look and the theme you had last.
 
 When an agent needs a decision of yours, it **asks**: its card turns amber and shows a form with choices, and what it would
@@ -112,13 +112,13 @@ It is on npm too, as `npm:kurowire`. To stay on one version, add it: `git:github
 > [!NOTE]
 > Like any Pi plugin, Kurowire runs with access to your Pi's data. Its agents have a shell, as in every Pi session, and use
 > the models you set up. Limits on spawning, merging, messages and global notes are enforced; not pushing is an
-> instruction the agents are given, not a sandbox. [More on guardrails](docs/guide.md#guardrails)
+> instruction the agents are given, not a sandbox. [More on guardrails](docs/guardrails.md)
 
 ## Learn more
 
-- **[The guide](docs/guide.md)** has every word, key and setting: [cells](docs/guide.md#cells),
-  [sectors](docs/guide.md#sectors-and-git-worktrees), [guardrails](docs/guide.md#guardrails),
-  [the keys](docs/guide.md#the-grid), and [what agents can do](docs/guide.md#for-agents).
+- **[The documentation](docs/index.md)** has every word, key and setting: [cells](docs/cells.md),
+  [sectors](docs/sectors.md), [guardrails](docs/guardrails.md),
+  [the keys](docs/keys.md), and [what agents can do](docs/tools.md).
 - **[www.kurowire.com](https://www.kurowire.com)** shows it at work, with a short film. AI agents can read
   [llms.txt](https://www.kurowire.com/llms.txt).
 - **[Pi Roam's docs](https://docs.earendil.com/pi/latest/roam)** cover sessions, projects, models and plugins.
@@ -134,7 +134,7 @@ npm test          # everything that needs no browser
 ```
 
 It takes Node 26.15.1 or newer. Install your checkout in Pi as a folder (**Add plugin**, with its full path) to use what you
-change. [How it is built](docs/guide.md#how-it-is-built) says which file does what.
+change. [How it is built](docs/how-it-is-built.md) says which file does what.
 
 The page is verified by driving the real thing, with mouse, keys and scripted models:
 

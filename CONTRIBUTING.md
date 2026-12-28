@@ -14,7 +14,7 @@ The second line sets up the git hooks, once for each clone. They look for the No
 - **Every finished lint rule is on**, and those still in the making that find mistakes. `biome.jsonc` lists what is off, each
   with its reason. A rule that is wrong in one place gets a `biome-ignore` there, with the reason.
 - **A file is about one thing**, in 600 lines at most, and a function in 100. What the page shows is in folders by what one
-  sees, each with its own styles. [How it is built](docs/guide.md#how-it-is-built)
+  sees, each with its own styles. [How it is built](docs/how-it-is-built.md)
 - **`sure(value)`** is for what has to be there. In the plugin it stands where TypeScript's `!` would, and says so when it is
   wrong.
 - **The tests** run on GitHub for each push. `npm test` runs them here, in some minutes.
@@ -32,6 +32,34 @@ The second line sets up the git hooks, once for each clone. They look for the No
 
 What a theme can't say yet becomes one more line in `Theme`, given its variable in `themes/sheet.ts`, and read in the part's
 stylesheet with Pi's own look as the fallback: `var(--kurowire-round-card, 14px)`. A stylesheet never names a theme.
+
+## Documentation
+
+The pages are in `docs/`, one for each thing. They are the documentation on GitHub, in the plugin's folder and at
+www.kurowire.com/docs.
+
+- **A change that a person can see comes with its page**, in the same branch. A fix that makes a page wrong corrects the page.
+- **Each feature page ends with "How it uses Pi"**: what comes from Pi, what Kurowire adds, and what is left without it.
+- **`node --test test/docs.test.ts`, as `npm test` runs it, fails** while a command with its keys, a tool of the agents', a
+  setting or a theme is on no page, or a page lists one that is gone. `verify doctor` says the same. **No release is made while
+  it fails.**
+- **The changelog's page is `CHANGELOG.md`.** Nobody writes it a second time.
+- **Pictures** are `docs/media/<name>.webp`. `site/build.sh` makes them from `site/footage/still-<name>.png`, so a new shot takes
+  the place of the old one.
+- **An article** goes in `docs/articles/`, with a `date` and `draft: true`. It is online once that line is gone.
+
+To see them, on a Node that isn't the one of Pi's app:
+
+```sh
+cd site/docs
+npm ci
+npm run dev                    # while you write
+npm run build                  # into dist/. A link that leads nowhere fails it
+npm run build -- --preview     # with the drafts
+```
+
+`site/docs` is a package of its own. Nothing in it is a dependency of the plugin or goes to npm. A new page also goes into the
+sidebar, in `site/docs/blume.config.ts`; the build says so if it doesn't.
 
 ## Changesets
 
@@ -60,3 +88,5 @@ gh release create v1.2.3 --title "Kurowire 1.2.3" --notes "…"
 ```
 
 GitHub checks that release, runs the tests and puts it on npm.
+
+The website carries the documentation with it: `npm run build` in `site/docs`, then `fly deploy` in `site`.

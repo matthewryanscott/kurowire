@@ -1,0 +1,37 @@
+---
+title: Cards and faces
+description: "What a card shows, Kuro's seven faces, collapsed cards, and crews folded behind an operator."
+---
+
+A card is one agent: its name and role, the mark of who makes its model, its state, its conversation, and a field to write in.
+
+![Four collapsed cards. An operator waits for three agents, and the lines to those at work are lit.](media/build.webp)
+
+## Kuro, the face
+
+**Kuro** is the face of every agent, and it shows how that one is doing:
+
+<img src="kuro.svg" width="100%" alt="Kuro's seven faces. Eyes open: ready. Looking down: at work. Looking aside: waiting for another agent. Eyes wide and amber: needs you. Smiling, in green: has an answer you haven't seen. Eyes closed: done, or stopped. Crosses in red: failed.">
+
+One that needs you hops until you come. Point at the card of one that sleeps, and it opens its eyes. Beside an agent's name
+is the mark of who makes its model, such as Anthropic, OpenAI or Google.
+
+What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
+the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.
+
+## Collapsed cards
+
+A card you don't need to read can show the job instead of the conversation: how the agent does in one word, what it was
+asked for with the tools it uses for it, what it cost and how long it takes, as it happens. Nothing it
+says is on it; what runs right now is where you point at that word. An operator's card also counts the agents it leads: a
+press on the number folds them away behind it, and shows them again. The button on a card's head collapses it, **C** every
+card selected. **⇧C**, the button by the zoom, or **Settings → Look → Collapse every agent**
+make it how all agents start, those here now and every new one; any card still opens by itself. A double click opens the
+conversation large without opening the card. It is yours alone, kept on your device. Zoomed out, every card shows the same
+in letters that can still be read.
+
+## How it uses Pi
+
+- **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi.
+- **Kurowire adds:** the face, the state in a word, the short view from afar, and folding.
+- **Without Kurowire:** each session opens in Pi as always.

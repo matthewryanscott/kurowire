@@ -44,7 +44,8 @@ The limits on merging, spawning and global notes are enforced. Not pushing is an
 
 ## Links
 
-- [Guide](https://raw.githubusercontent.com/pasevin/kurowire/main/docs/guide.md): every word, key, setting and limit
+- [Documentation](https://www.kurowire.com/docs/llms.txt): the list of its pages, each there as Markdown too. Every word, key, setting, tool and limit
+- [All of the documentation in one file](https://www.kurowire.com/docs/llms-full.txt)
 - [README](https://raw.githubusercontent.com/pasevin/kurowire/main/README.md): overview, install, how to work on it
 - [Changelog](https://raw.githubusercontent.com/pasevin/kurowire/main/CHANGELOG.md)
 - [Source and issues](https://github.com/pasevin/kurowire)

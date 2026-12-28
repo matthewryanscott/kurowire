@@ -1,0 +1,16 @@
+{
+	"name": "kurowire-docs",
+	"private": true,
+	"description": "Builds the pages in ../../docs as www.kurowire.com/docs. Apart from the plugin: nothing here is a dependency of it.",
+	"type": "module",
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"scripts": {
+		"dev": "node build.ts dev",
+		"build": "node build.ts"
+	},
+	"devDependencies": {
+		"blume": "2.3.2"
+	}
+}

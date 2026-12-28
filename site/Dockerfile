@@ -6,5 +6,7 @@ COPY index.html 404.html index.md llms.txt robots.txt sitemap.xml favicon.ico st
 COPY assets /srv/assets
 COPY fonts /srv/fonts
 COPY press /srv/press
+# Made by docs/build.ts. Without it there is no image, so no deploy leaves the documentation out.
+COPY docs/dist /srv/docs
 COPY collect.ts start.sh /opt/
 CMD ["sh", "/opt/start.sh"]

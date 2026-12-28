@@ -92,7 +92,7 @@ writeFileSync(
 );
 writeFileSync(
 	"robots.txt",
-	`# For AI agents: ${brand.url}llms.txt\nUser-agent: *\nAllow: /\n\nSitemap: ${brand.url}sitemap.xml\n`,
+	`# For AI agents: ${brand.url}llms.txt\nUser-agent: *\nAllow: /\n\nSitemap: ${brand.url}sitemap.xml\nSitemap: ${brand.url}docs/sitemap.xml\n`,
 );
 writeFileSync(
 	"sitemap.xml",

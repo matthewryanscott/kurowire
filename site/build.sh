@@ -33,6 +33,11 @@ cp footage/still-*.png press/screenshots/
 # The README's pictures.
 readme() { cwebp -quiet -q 80 -resize "$2" 0 "footage/still-$1.png" -o "../.github/media/$1.webp"; }
 readme map 1280; for each in pi neon deep-field flight-plan; do readme "theme-$each" 1000; done; readme cell 1000; readme guardrails 1000; readme memory 1000; readme sectors 1000
+# The documentation's: each picture its pages name, where there is a new one. docs/build.ts makes the pages.
+for each in $(cat ../docs/*.md | grep -oE 'media/[a-z-]+\.webp' | sort -u); do
+	name="$(basename "$each" .webp)"
+	if [ -f "footage/still-$name.png" ]; then cwebp -quiet -q 82 -resize 1600 0 "footage/still-$name.png" -o "../docs/$each"; fi
+done
 moves="$(mktemp -d)"
 ffmpeg -y -loglevel error -i footage/crew.mp4 -vf "fps=12,scale=1280:-1:flags=lanczos" "$moves/%04d.png"
 img2webp -loop 0 -min_size -lossy -q 62 -m 6 -d 83 "$moves"/*.png -o ../.github/media/crew.webp >/dev/null

@@ -30,6 +30,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 - What agents are told changed (`briefing.ts`, a tool's words in `tools/`): a crew on a real model too, see "What this can't prove".
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
 - Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.
+- Something a person or an agent can see changed: its page in `docs/` changes in the same branch. A fix that makes a page wrong corrects it. `doctor` fails while a command, tool, setting or theme is on no page, and no release is made while it fails.
 
 `prove all` takes about 8 minutes, `coverage` 9, a feature up to 3, `webkit` and `upgrade` half a minute. Exit code 0 is a pass; a test that didn't run is a failure.
 
@@ -65,7 +66,7 @@ An agent that the page or another agent spawns has no answers there: it fails wi
 
 ## Doctor
 
-`verify doctor` changes nothing and exits 1 when something is off: no browser (`npx playwright install chromium-headless-shell webkit`), nothing installed (`npm ci`), or a test, command or agents' tool that is on no feature's page. It also says which Pi Roam the tests run on and which one Pi's app runs. Run it first whenever anything looks off.
+`verify doctor` changes nothing and exits 1 when something is off: no browser (`npx playwright install chromium-headless-shell webkit`), nothing installed (`npm ci`), a test, command or agents' tool that is on no feature's page, or a command, tool, setting or theme that is on no page of the documentation. It also says which Pi Roam the tests run on and which one Pi's app runs. Run it first whenever anything looks off.
 
 ## Drive
 
