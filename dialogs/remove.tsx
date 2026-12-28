@@ -22,6 +22,7 @@ export function RemoveDialog({
 	ids,
 	archive,
 	back = "Undo",
+	goesBack = false,
 	yes,
 	onClose,
 }: {
@@ -29,6 +30,8 @@ export function RemoveDialog({
 	/** Whether the agents' sessions are put away; else they are kept, and go on. */
 	readonly archive: boolean;
 	readonly back?: Back;
+	/** Whether some came from other projects, and move back there. */
+	readonly goesBack?: boolean;
 	readonly yes: () => void;
 	readonly onClose: () => void;
 }) {
@@ -76,6 +79,7 @@ export function RemoveDialog({
 				)}
 				{cells.length === 0 ? null : <li>{cellWords(cells.length)}</li>}
 				{pins.length === 0 ? null : <li>{pinWords(pins, notesOnly)}</li>}
+				{goesBack ? <li>Those that moved here from another project move back there.</li> : null}
 			</ul>
 			<RunEnds also={also} ids={of} onAlso={setAlso} />
 			<p>

@@ -5,6 +5,7 @@ A session that is there already goes on a grid in one step, from its menu in Pi'
 ## Sub-features
 
 - `put-who` its name, role, brief and whether it is an operator.
+- `put-several` several at once, in one sector, taken back by one undo.
 - `put-where` the grid, its sector, or a new grid where the project has none.
 - `put-folder` it works in its sector's folder from its next step.
 - `put-move` one of another project moves, having said who has access then.
@@ -17,7 +18,7 @@ A session that is there already goes on a grid in one step, from its menu in Pi'
 ## How to get to it (user POV)
 
 - Pi's sidebar, a session's menu: "Put on a grid…". On a phone, the same in its sheet.
-- A grid's right click menu or the dock's ⋯: "Add something already here…", then a session.
+- A grid's right click menu or the dock's ⋯: "Add something already here…", then a session; or tick several, or all that are found.
 
 ## Driving it with verify
 
@@ -28,6 +29,7 @@ Preconditions:
 
 - **From the session.** Run `verify prove "takes its name, role and whether it is an operator, and shows it there"`. Run `verify prove "is offered on no session that is on a grid already"`. Its card is in view, as it was said. The menu knows the grids the sidebar shows; of any other the dialog says it.
 - **From the grid.** Run `verify prove "asks who it is there before it is put on, where one pressed"`. Run `verify prove "finds a session of another project by its name, and brings it"`. It stands on that grid.
+- **Several.** Run `verify prove "puts all that were ticked on side by side, each by its own name, and wakes none of them"`. Run `verify prove "takes all of them back by one undo, and does it again"`. Run `verify prove "says once what a move changes for those of another project, and moves them back by the undo"`. Run `verify prove "keeps those that came where one is refused halfway, and says who is missing"`. Run `verify prove "names whoever can't come, with the reason, and puts the others on"`. Run `verify prove "lists thirty on a phone, to be ticked and put on by a finger"`. No session gets a run by it, and no card lies on another.
 - **Who it is.** Run `verify prove "has the name, the role and the brief it is given, and is an operator where that is said"`. It spawns an agent.
 - **Its title.** Run `verify prove "keeps its session's title, however its card is called, until a person gives it another name"`. Run `verify prove "says what its card and its session are called, and cuts no title"`. The row in the sidebar has the whole title.
 - **Its folder.** Run `verify prove "works in its sector's folder from then on, not in the one it was in"`. Run `verify prove "goes on in the new folder with its next step when it is at work"`. Run `verify prove "comes to the project's machine from another one"`. A file it writes is in the new folder, one of the step before in the old.

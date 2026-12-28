@@ -40,8 +40,11 @@ export const cellBox = (board: Pick<OnGrid, "agents">, { id, x, y, goal }: Cell)
 	...cellSize(membersOf(board, id).length, goal !== ""),
 });
 
+/** The cards of a grid, as the server or a page has them. */
+type Cards = { readonly [K in "agents" | "pins" | "cells"]: readonly Board[K][number][] };
+
 /** Everything drawn in sector `sector`: an agent in a cell is a row of its card. */
-export const boxesOn = (board: Board, sector: string): Box[] => [
+export const boxesOn = (board: Cards, sector: string): Box[] => [
 	...board.agents.filter((agent) => agent.sector === sector && agent.cell === null),
 	...board.pins.filter((pin) => pin.sector === sector),
 	...board.cells.filter((cell) => cell.sector === sector).map((cell) => cellBox(board, cell)),
@@ -55,7 +58,7 @@ const isClear = (boxes: readonly Box[], size: Size, { x, y }: Spot, gap = UNIT) 
 	boxes.every((box) => !overlaps(box, { w: size.w, h: size.h, x, y }, gap));
 
 /** Whether there is room for `box` in sector `sector`, `gap` off everything there. */
-export const isRoomFor = (board: Board, sector: string, box: Box, gap = UNIT) =>
+export const isRoomFor = (board: Cards, sector: string, box: Box, gap = UNIT) =>
 	isClear(boxesOn(board, sector), box, box, gap);
 
 /**
@@ -75,7 +78,7 @@ export function roomToGrow(board: Board, pin: Pin, wanted: (w?: number) => Size)
 const COLUMN = 6;
 
 /** A free spot of `size` in sector `sector`: beside `near` where given, else after what is there. */
-export function freeSpot(board: Board, sector: string, size: Size, near?: Box): Spot {
+export function freeSpot(board: Cards, sector: string, size: Size, near?: Box): Spot {
 	const boxes = boxesOn(board, sector);
 	const from = near ?? highest(boxes, ({ x, w }) => x + w);
 	if (boxes.length === 0 || from === undefined) {

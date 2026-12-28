@@ -20,6 +20,8 @@ import { NONE, type Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 import type { View } from "./view.ts";
 
+export type LeavingSteps = ReturnType<typeof leavingStepsOf>;
+
 export function leavingStepsOf(
 	{ now, say, setSelected, statuses }: Scene,
 	{ show }: View,
@@ -162,11 +164,11 @@ export function leavingStepsOf(
 		});
 	};
 
-	return { remove, putOn, move };
+	return { remove, putOn, move, asksOff, removing };
 }
 
 /** What is said where some come back, and `refused` don't. */
-function refusedWords(refused: readonly { readonly name: string; readonly why: string }[]): string {
+export function refusedWords(refused: readonly { readonly name: string; readonly why: string }[]): string {
 	const why = [...new Set(refused.map((each) => each.why))].join(". ");
 	return `not for ${listed(refused.map(({ name }) => name))}. ${why}`;
 }

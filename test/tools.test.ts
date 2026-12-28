@@ -54,7 +54,14 @@ describe("an operator's tools", () => {
 				.flatMap(({ model = [] }) => model.filter(({ role }) => role === "system"))
 				.flatMap(({ sections = {} }) => Object.keys(sections).filter((key) => key.startsWith("kurowire")));
 		};
-		const first = ["kurowire", "kurowire_operator", "kurowire_agents", "kurowire_sectors", "kurowire_roles"];
+		const first = [
+			"kurowire",
+			"kurowire_operator",
+			"kurowire_agents",
+			"kurowire_elsewhere",
+			"kurowire_sectors",
+			"kurowire_roles",
+		];
 		await w.tell(id, "Go");
 		assert.deepEqual(await sent(/One\./u), first);
 		await asAgent(ann, (use, ctx) => use.report({ text: "Half of it", state: "working" }, ctx));

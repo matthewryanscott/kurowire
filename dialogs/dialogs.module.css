@@ -396,6 +396,35 @@
 .pickRow:is(:hover, [aria-current]) {
 	background: color-mix(in srgb, var(--accent) 11%, transparent);
 }
+/* A session to pick at a press, or to tick with others: its box has room for a finger. */
+.tickRow {
+	display: flex;
+	align-items: center;
+}
+.tickRow > .pickRow {
+	flex: 1;
+	min-inline-size: 0;
+}
+.tickRow > [data-kurowire-tick] {
+	position: relative;
+	flex: none;
+	margin-inline: 8px 4px;
+}
+.tickRow > [data-kurowire-tick]::after {
+	content: "";
+	position: absolute;
+	inset: -11px -8px;
+}
+.tickAll {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-block-start: 12px;
+}
+.tickAll > button {
+	flex: none;
+}
 .dialogBody .daemons {
 	margin-block-end: 16px;
 }

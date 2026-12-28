@@ -100,5 +100,5 @@ Its button does what it says, and nothing before that.
 - A role, new or another text for one there is: `roles/held.ts edit.saveRole`, by Save role, or Save and use from an agent's dialog. It says whom it is offered to, what it is used instead of, who on this grid keeps the text they have, and who saved it while one wrote. One that an operator changed says what it was before.
 - A protocol saved: `dialogs/save-protocol.tsx edit.saveProtocol`.
 - What a question says of folders and of tasks: `dialogs/ends.tsx edit.foldersAfter` `dialogs/ends.tsx edit.endedByStop`. Neither changes anything.
-- A session that is there already: `dialogs/put-on.tsx edit.adopt`, once `dialogs/put-on.tsx edit.checkAdopt` refused nothing. The dialog says what changes: its folder, its project, who has access to it.
+- A session that is there already, or several: `grid/bring.ts edit.adopt`, once `grid/bring.ts edit.checkAdopt` refused nothing. Several are asked about before, by `dialogs/put-several.tsx edit.checkAdopt`; one Undo takes all of them off, asking first, `grid/coming.ts edit.putBack` has them on again, and moves back those that moved. The dialog says what changes: its folder, its project, who has access to it.
 - Another thing the project has already: `dialogs/existing.tsx edit.pin`.

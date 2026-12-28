@@ -1,20 +1,31 @@
 // A session or a thing the project has already, put on the grid.
 
-import { Input } from "@earendil-works/elanor-react";
-import { PI_WORKSPACE, RolePlaces, type SessionId, sessionOf, type ThingId } from "@earendil-works/pi-roam/v1";
+import { Checkbox, Input } from "@earendil-works/elanor-react";
+import {
+	PI_WORKSPACE,
+	RolePlaces,
+	type SessionId,
+	sessionOf,
+	type ThingId,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld, useKindIcon, useNames, useThings, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import { useIsInSession } from "../in-session.tsx";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
+import { STEPS } from "../roles/list.tsx";
 import { SHOWN_KINDS } from "../shapes.ts";
+import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Frame, useCalls } from "./frame.tsx";
+import { Actions, Frame, Submit, useCalls } from "./frame.tsx";
 import { useOnGrid } from "./on-grid.ts";
 import { PickRow } from "./pick-row.tsx";
 import { PutOn } from "./put-on.tsx";
+import { type Picked, PutSeveral } from "./put-several.tsx";
 
 /** The project's things that show something worth a place on a grid. */
 const SHOWN = new Set(Object.keys(SHOWN_KINDS));
@@ -31,6 +42,9 @@ export function ExistingDialog({
 	const { grid, sector, workspace } = useKurowire();
 	const { error, run } = useCalls(onClose);
 	const [picked, setPicked] = useState<SessionId>();
+	/** Those ticked to go on together, in the order they were, whatever one searches meanwhile. */
+	const [ticked, setTicked] = useState<readonly Picked[]>([]);
+	const [isSeveral, setSeveral] = useState(false);
 	const icon = useKindIcon();
 	const [query, setQuery] = useState("");
 	const isInSession = useIsInSession();
@@ -38,42 +52,89 @@ export function ExistingDialog({
 	const Session = icon(SessionWorkspace.name);
 	const pin = ({ thing, kind, name }: (typeof things)[number]) =>
 		run((edit, ctx) => edit.pin({ thing: thing as ThingId, kind, name, sector, ...SIZE, ...at }, ctx));
+	const onto = { which: { workspace, thing: grid as ThingId, name: "", place: project }, sector, at };
 	if (picked !== undefined) {
-		const which = { workspace, thing: grid as ThingId, name: "", place: project };
-		return <PutOn onClose={onClose} onto={{ which, sector, at }} session={picked} />;
+		return <PutOn onClose={onClose} onto={onto} session={picked} />;
 	}
+	if (isSeveral) {
+		return <PutSeveral onClose={onClose} onto={onto} picked={ticked} />;
+	}
+	const found = [...sessions, ...elsewhere].map(
+		({ workspace: id, name }): Picked => ({ session: sessionOf(id), name }),
+	);
+	const isTicked = (session: SessionId) => ticked.some((one) => one.session === session);
+	const tick = (one: Picked) =>
+		setTicked(isTicked(one.session) ? ticked.filter(({ session }) => session !== one.session) : [...ticked, one]);
+	const hasAll = found.every(({ session }) => isTicked(session));
+	const tickAll = () =>
+		setTicked(
+			hasAll
+				? ticked.filter(({ session }) => !found.some((one) => one.session === session))
+				: [...ticked, ...found.filter(({ session }) => !isTicked(session))],
+		);
+	/** One goes on at a press, as long as none is ticked: then a press ticks another. */
+	const row = (id: WorkspaceId, name: string, place?: string) => {
+		const session = sessionOf(id);
+		return (
+			<div className={styles.tickRow} key={id}>
+				<Checkbox.Root
+					aria-label={`Pick ${name}`}
+					checked={isTicked(session)}
+					data-kurowire-tick={name}
+					onCheckedChange={() => tick({ session, name })}
+				>
+					<Checkbox.Indicator />
+				</Checkbox.Root>
+				<PickRow onPick={() => (ticked.length === 0 ? setPicked(session) : tick({ session, name }))}>
+					<Session />
+					<span>{name}</span>
+					{place === undefined ? null : <small>{place}</small>}
+				</PickRow>
+			</div>
+		);
+	};
+	const next = () => {
+		const [first] = ticked;
+		if (ticked.length === 1) {
+			setPicked(first?.session);
+		} else {
+			setSeveral(true);
+		}
+	};
 	return (
 		<Frame name="existing" onClose={onClose} title="Add something already here">
 			<Input
 				aria-label="Search"
 				autoFocus={true}
+				onKeyDown={stepInList}
 				onValueChange={setQuery}
 				placeholder={isInSession ? "Search" : "Search this project, and sessions in others"}
 				value={query}
 			/>
-			<div className={styles.pickList}>
+			{found.length < 2 ? null : (
+				<div className={styles.tickAll}>
+					<span className={shared.muted}>
+						{counted(found.length, "session")}. Tick several to add them together.
+					</span>
+					<button className={shared.textButton} data-kurowire-tick-all="" onClick={tickAll} type="button">
+						{hasAll ? "Untick all" : `Tick all ${found.length}`}
+					</button>
+				</div>
+			)}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows go from one of its rows to the next. */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above. */}
+			<div className={styles.pickList} onKeyDown={stepInList}>
 				{sessions.length === 0 ? null : <h3>Sessions</h3>}
-				{sessions.map((row) => (
-					<PickRow key={row.workspace} onPick={() => setPicked(sessionOf(row.workspace))}>
-						<Session />
-						<span>{row.name}</span>
-					</PickRow>
-				))}
+				{sessions.map(({ workspace: id, name }) => row(id, name))}
 				{elsewhere.length === 0 ? null : <h3>Sessions in other places</h3>}
-				{elsewhere.map(({ workspace: at_, name, path }) => (
-					<PickRow key={at_} onPick={() => setPicked(sessionOf(at_))}>
-						<Session />
-						<span>{name}</span>
-						<small>{path.at(-2)?.name}</small>
-					</PickRow>
-				))}
+				{elsewhere.map(({ workspace: id, name, path }) => row(id, name, path.at(-2)?.name))}
 				{things.length === 0 ? null : <h3>Things</h3>}
-				{things.map((row) => {
-					const Icon = icon(row.kind);
+				{things.map((thing) => {
+					const Icon = icon(thing.kind);
 					return (
-						<PickRow key={row.thing} onPick={() => void pin(row)}>
+						<PickRow key={thing.thing} onPick={() => void pin(thing)}>
 							<Icon />
-							<span>{row.name}</span>
+							<span>{thing.name}</span>
 						</PickRow>
 					);
 				})}
@@ -88,9 +149,29 @@ export function ExistingDialog({
 					</p>
 				)}
 			</div>
-			<Actions error={error} onClose={onClose} />
+			<Actions error={error} onClose={onClose}>
+				{ticked.length === 0 ? null : (
+					<Submit icon={<Does.PutOnGrid />} onClick={next}>
+						{`Put ${ticked.length} on the grid…`}
+					</Submit>
+				)}
+			</Actions>
 		</Frame>
 	);
+}
+
+/** The arrows go to the row above or below, to its box from a box. */
+function stepInList(event: KeyboardEvent<HTMLElement>): void {
+	const step = STEPS[event.key];
+	const from = event.target as HTMLElement;
+	const list = from.closest("[data-kurowire-dialog]");
+	if (step === undefined || list === null) {
+		return;
+	}
+	const kind = from.matches("[data-kurowire-tick]") ? "[data-kurowire-tick]" : `.${styles.pickRow}`;
+	const all = [...list.querySelectorAll<HTMLElement>(kind)];
+	event.preventDefault();
+	all[Math.max(0, all.indexOf(from) + step)]?.focus();
 }
 
 /** Every session of this Pi the person has a role in. */
