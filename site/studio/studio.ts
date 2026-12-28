@@ -14,9 +14,10 @@ import { openPage, owner, targetPath } from "@earendil-works/pi-roam/v1/testing"
 import { pageSession } from "../../node_modules/@earendil-works/pi-roam/dist/src/api/v1/testing/browser.js";
 import { sure } from "../../sure.ts";
 import { modelsNamed, pluginCopy, world } from "../../test/kit.ts";
+import { neon } from "../../themes/neon.ts";
 import { MODELS, PROJECT } from "./cast.ts";
 import { Film, type Frame } from "./film.ts";
-import type { Act } from "./kit.ts";
+import { type Act, wearsNext } from "./kit.ts";
 import { BY_HAND } from "./scenes/byhand.ts";
 import { CONCEPTS } from "./scenes/concepts.ts";
 import { CREW } from "./scenes/crew.ts";
@@ -78,7 +79,7 @@ async function scene(name: string, plugin: string, model: string): Promise<void>
 			as: owner,
 			viewport: VIEW,
 			idleMs: 60_000,
-			colorScheme: name === "neon" ? "light" : "dark",
+			colorScheme: "dark",
 			allowWarnings: "footage",
 		},
 		context,
@@ -92,7 +93,7 @@ async function scene(name: string, plugin: string, model: string): Promise<void>
 			mobile: false,
 		});
 		await page.browser.call("Emulation.setTimezoneOverride", { timezoneId: morning() });
-		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.theme", "neon")`);
+		await wearsNext({ page }, neon);
 		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.rail", "folded")`);
 		await page.open(targetPath([w.pi, w.home], { kind: "thing", workspace: w.home, thing: w.grid }));
 		await page.browser.wait(`document.querySelector("[data-kurowire-stage]") !== null`);

@@ -9,8 +9,11 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { SessionControl, SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { callAnswer, callsAnswer, ids, type openPage, testModelProvider } from "@earendil-works/pi-roam/v1/testing";
+import { KEYS, type Worn } from "../../look-head.ts";
 import { sure } from "../../sure.ts";
 import type { GridRef, World } from "../../test/kit.ts";
+import { sheetOf } from "../../themes/sheet.ts";
+import type { Theme } from "../../themes/theme.ts";
 import { runsOn } from "./cast.ts";
 import { type Film, later } from "./film.ts";
 import { HELD_VIEW } from "./inpage.ts";
@@ -158,7 +161,14 @@ export const opened = (stage: Stage, cards: number) =>
 		),
 	);
 
-// ---- The keys and the view
+// ---- The look, the keys and the view
+
+/** Has the next page wear `theme` from its first frame on, as if somebody had worn it before. */
+export function wearsNext({ page }: Pick<Stage, "page">, theme: Theme): Promise<unknown> {
+	const worn: Worn = { id: theme.id, scheme: theme.day === undefined ? theme.scheme : null, sheet: sheetOf(theme) };
+	const kept = { [KEYS.theme]: theme.id, [KEYS.last]: theme.id, [KEYS.worn]: JSON.stringify(worn) };
+	return page.browser.evaluate(`void Object.assign(localStorage, ${JSON.stringify(kept)})`);
+}
 
 export async function key({ page }: Stage, name: string, code: string, modifiers = 0, keyCode = 0): Promise<void> {
 	await page.browser.evaluate(`document.querySelector("[data-kurowire-stage]").focus()`);

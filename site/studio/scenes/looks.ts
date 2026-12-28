@@ -1,30 +1,113 @@
-// The grid itself: in Pi's own look and in neon, and its panels.
+// The grid itself: in every theme, and its panels.
 import { later } from "../film.ts";
-import { type Act, CARD, card, edits, idOf, item, key, look, many, prompt, type Rule, says, see, sh } from "../kit.ts";
+import {
+	type Act,
+	CARD,
+	card,
+	edits,
+	idOf,
+	item,
+	key,
+	look,
+	many,
+	prompt,
+	type Rule,
+	type Stage,
+	says,
+	see,
+	sh,
+} from "../kit.ts";
 import { loginCrew } from "./login.ts";
 
+const LOGIN_NOTE =
+	"# What login must do\n\n- One email field, no password\n- A link works once, for ten minutes\n- Only in the browser that asked\n- Passwords keep working\n\nOpen: what do we show when mail is slow?\n";
+
+const tile = (id: string) => `[data-kurowire-theme-choice="${id}"]`;
+const settings = many('[data-kurowire-dialog="settings"]');
+
+/** Opens the settings where the themes are. */
+async function atThemes(stage: Stage, ms: number): Promise<void> {
+	await stage.film.click("[data-kurowire-settings]", ms);
+	await see(stage, `${settings} === 1`);
+	await later(ms / 2);
+	await stage.film.click('[data-kurowire-section="look"]', ms);
+	await see(stage, `${many(tile("pi"))} === 1`);
+}
+async function leaves(stage: Stage, ms: number): Promise<void> {
+	await stage.film.click("[data-kurowire-done]", ms);
+	await see(stage, `${settings} === 0`);
+	await stage.film.move({ x: 420, y: 700 }, ms);
+}
+
+/** The pictures the website shows, as `still-theme-<name>`: the theme, and whether Pi is light or dark. */
+const PICTURES = [
+	["pi", "pi", "light"],
+	["neon", "neon", "dark"],
+	["deep-field", "deep-field", "dark"],
+	["deep-field-day", "deep-field", "light"],
+	["flight-plan", "flight-plan", "light"],
+] as const;
+
+/** One moment for all of them: the clocks stand from the first picture on, and what moves is as far along in each. */
+const STOPS_CLOCKS = "(() => { const now = Date.now(); Date.now = () => now; })()";
+const HOLDS = "for (const each of document.getAnimations()) { each.pause(); each.currentTime = 700; }";
+
 export const LOOKS: Readonly<Record<string, Act>> = {
-	/** The same grid in Pi's own look and in neon. */
-	async neon(stage) {
+	/** Themes chosen in the settings, one after the other, from Neon back to Neon; then the same grid in each. */
+	async themes(stage) {
 		const { film, w, page } = stage;
-		await loginCrew(stage);
-		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.theme", "")`);
+		// At work for as long as all of it takes.
+		await loginCrew(stage, {
+			reviewer: [sh("npm test -- replay:150"), "Done."],
+			designer: [sh("npm test -- screen:150"), "Done."],
+		});
+		// A note and a cell stand with them: what else a theme colours.
+		await edits(stage, async (edit, ctx) => {
+			const { id: note } = await edit.addNote({ name: "What login must do", x: 0, y: 390, text: LOGIN_NOTE }, ctx);
+			const { id: cell } = await edit.makeCell({ name: "Launch", hue: "violet", members: [], x: 1140, y: 390 }, ctx);
+			for (const [name, role] of [
+				["Quill", "Writer"],
+				["Lyra", "Editor"],
+			] as const) {
+				await edit.addAgent({ name, role, cell }, ctx);
+			}
+			const nova = (await w.agent("Nova")).id;
+			const boxes = [
+				{ id: nova, x: 0, y: 0, ...CARD },
+				{ id: note, x: 0, y: 390, ...CARD },
+			];
+			await edit.place({ boxes }, ctx);
+			await edit.link({ a: note, b: await idOf(w, "Mika") }, ctx);
+		});
 		await look(stage, -20, -80, 0.78);
 		const operator = await idOf(w, "Nova");
-		await w.scripted(await idOf(w, "Iris"), [sh("npm test -- replay:22"), "Done."]);
-		await w.scripted(await idOf(w, "Mika"), [sh("npm test -- screen:22"), "Done."]);
 		await prompt(w, operator, "Ship passwordless login. Keep passwords working.");
 		await see(stage, `${many("[data-kurowire-flow]")} === 3`);
-		await later(1300);
-		await film.still("still-light");
-		await film.record("neon", async () => {
+		await says(operator, "Mika has the screen", w);
+		await later(1500);
+		await film.record("themes", async () => {
 			await later(900);
-			await key(stage, "N", "KeyN", 8);
-			await film.move({ x: 420, y: 700 }, 700);
-			await film.hideCursor();
-			await later(2600);
+			await atThemes(stage, 600);
+			for (const id of ["deep-field", "flight-plan", "pi", "neon"]) {
+				await later(1100);
+				await film.click(tile(id), 450);
+			}
+			await later(1000);
+			await leaves(stage, 500);
+			await later(1200);
 		});
-		await film.still("still-neon");
+		await page.browser.evaluate(STOPS_CLOCKS);
+		for (const [name, id, scheme] of PICTURES) {
+			await page.browser.colorScheme(scheme);
+			await atThemes(stage, 60);
+			await film.click(tile(id), 60);
+			await leaves(stage, 60);
+			await page.browser.evaluate("document.activeElement.blur()");
+			await later(700);
+			await page.browser.evaluate(HOLDS);
+			await later(150);
+			await film.still(`still-theme-${name}`);
+		}
 	},
 
 	/** The panels: what went by, daemons, a note, the kill switch, an agent large. */
@@ -37,7 +120,7 @@ export const LOOKS: Readonly<Record<string, Act>> = {
 					name: "What login must do",
 					x: 1140,
 					y: 390,
-					text: "# What login must do\n\n- One email field, no password\n- A link works once, for ten minutes\n- Only in the browser that asked\n- Passwords keep working\n\nOpen: what do we show when mail is slow?\n",
+					text: LOGIN_NOTE,
 				},
 				ctx,
 			);
