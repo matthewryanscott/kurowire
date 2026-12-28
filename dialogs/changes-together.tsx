@@ -178,6 +178,8 @@ function gainWords(moving: readonly Move[], to: string): string[] {
 			? `${listed(named)} ${named.length === 1 ? "gets" : "get"} access to them.`
 			: "",
 		open.length + named.length === 0 && hidden.length < moving.length ? "Nobody gets access who has none now." : "",
-		hidden.length > 0 ? `${firstOf(hidden.map(({ name }) => name))} stay private.` : "",
+		hidden.length > 0
+			? `${firstOf(hidden.map(({ name }) => name))} ${hidden.length === 1 ? "stays" : "stay"} private.`
+			: "",
 	].filter((line) => line !== "");
 }

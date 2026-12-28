@@ -74,6 +74,10 @@
 	align-items: center;
 	gap: 10px;
 }
+/* In a row with others it stands in the middle, as they do. */
+.inline > button {
+	align-self: center;
+}
 .chips {
 	margin: 0;
 	padding: 0;
