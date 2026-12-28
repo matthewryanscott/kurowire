@@ -162,6 +162,9 @@ afar, with the name of the script, how long it has run and the last line it wrot
 of sectors names it instead of "Nobody at work", the top right counts it ("2 in the background"), and so does the grid's row
 in Pi's sidebar.
 
+A run is over when the script you see is through, whatever it left behind. A server it started and left running is a run of its
+own from then on. The helper Pi keeps its terminals with is none.
+
 A press opens all of them: the whole command, its folder, the end of what it writes, **Stop…**, and **Don't count it** for a
 server that is there to stay. What ended in the last day stands below. It says "ended", because from outside nobody can tell
 how: open its output, or let the agent say. Those who may not read an agent's conversation see that something runs, not what.

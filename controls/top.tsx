@@ -31,6 +31,7 @@ export function TopControls({
 	const needs = tones.filter(({ tone }) => ASKS.has(tone)).length;
 	const working = tones.filter(({ tone }) => tone === "working").map(({ id }) => id);
 	const behind = data.runs.filter(isRunning).length;
+	const runs = data.runs.filter(({ state }) => state === "running").length;
 	return (
 		<div className={styles.top} data-kurowire-solid="">
 			{data.settings.frozen ? (
@@ -50,16 +51,18 @@ export function TopControls({
 					</Button>
 				</Hint>
 			) : null}
-			{working.length > 0 && mayEdit ? <Running working={working} /> : null}
-			{behind === 0 ? null : (
+			{(working.length > 0 || behind > 0) && mayEdit ? <Running working={working} /> : null}
+			{runs === 0 ? null : (
 				<Hint label="What runs without its agent">
 					<Button
+						aria-label={`${behind} in the background`}
 						data-kurowire-behind={behind}
 						hierarchy="tertiary"
 						iconStart={<RunSign state="running" />}
 						onClick={() => acts.open({ kind: "runs" })}
 					>
-						{behind} in the background
+						{/* What is left out of the count is found by its sign alone. */}
+						{behind === 0 ? null : `${behind} in the background`}
 					</Button>
 				</Hint>
 			)}
@@ -108,16 +111,18 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 	const [also, setAlso] = useState(true);
 	const everybody = data.runs.map(({ session }) => session);
 	const endRuns = useEndRuns(everybody);
+	const isBehindOnly = working.length === 0;
 	return (
 		<Popover.Root>
 			<Popover.Trigger
 				render={
 					<Button
-						data-kurowire-working=""
 						hierarchy="tertiary"
-						iconStart={<span className={shared.dot} data-tone="working" />}
+						{...(isBehindOnly
+							? { "data-kurowire-kill": "", iconStart: <Does.Stop /> }
+							: { "data-kurowire-working": "", iconStart: <span className={shared.dot} data-tone="working" /> })}
 					>
-						{working.length} running
+						{isBehindOnly ? "Kill switch" : `${working.length} running`}
 					</Button>
 				}
 			/>
@@ -131,7 +136,7 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 						<p>
 							The <b>kill switch</b> ends every run on the grid:
 						</p>
-						<StopEnds agents={data.agents.filter(({ id }) => working.includes(id))} />
+						{isBehindOnly ? null : <StopEnds agents={data.agents.filter(({ id }) => working.includes(id))} />}
 						<RunEnds also={also} ids={everybody} onAlso={setAlso} />
 						{data.settings.frozen ? null : (
 							<p>Freeze first, and nobody is told or set to work again until you unfreeze.</p>
@@ -154,11 +159,12 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 							<Popover.Close
 								render={
 									<Button
+										disabled={isBehindOnly && !also}
 										hierarchy="secondary"
 										iconStart={<Does.Stop />}
 										onClick={() =>
 											void acts.run(async (edit, ctx) => {
-												await edit.stop({ ids: [...working] }, ctx);
+												await (isBehindOnly ? undefined : edit.stop({ ids: [...working] }, ctx));
 												await (also ? endRuns(edit, ctx) : undefined);
 											}, "Every run ended")
 										}

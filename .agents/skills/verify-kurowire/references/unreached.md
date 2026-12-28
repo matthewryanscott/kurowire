@@ -27,6 +27,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `ops/ending.ts callOff(off, root).catch()`: an agent in Pi's archive can't be told that who gave its task was dismissed; it does nothing.
 - `queue.ts stopping.catch()`: a stop that failed in the session; whoever asked for it hears so.
 - `server/tasks.ts callOff(task, root).catch()`: a session that can't be told that its task was taken back; whoever took it back reads so.
+- `runs/watching.ts OptionalCallExpression`: Pi's terminals can't be listed, on a machine whose helper is too old to keep any; what runs outside of them is seen all the same.
 - `server/callers.ts notHere`: Pi takes the tools away from an agent off the grid before this could refuse them (proven: "are told so when a person takes them off the grid while they work").
 - `glance/feed.tsx ended.set()`: a conversation Pi stops showing while its card is collapsed keeps what it said last.
 - `grid/guided.ts OptionalCallExpression`: a page answers an operator that no longer waits, or a grid that is gone.
@@ -35,13 +36,9 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 - `former.ts stopped`: the server stops while they are brought over; the next start goes on where it was, by the same keys.
 - `server/roles.ts me.value.host, bringOldRoles, ctx).catch()`: roles of before 0.16 that can't be brought over; it is reported, and the next start tries again.
 - `questions/held.ts ep({ id, reply: now.reply }, ctx)).catch()`: what one filled in can't be kept; it is on the page still, and is kept with the next letter.
-- `runs/book.ts lookAtRuns({}, BACKGROUND_CONTEXT).catch()`: a look at what runs fails; what was seen last stays, and the next look tries again. It happens to run where a page loses its server just then.
-- `runs/watching.ts OptionalCallExpression`: Pi can't list its terminals; what runs outside of them is still seen. By chance too.
-- `runs/book.ts OptionalCallExpression`: what a run wrote can't be read just then; what was read last stays.
 
 ## Never run by how they are made
 
-- `runs/marks.ts tell`: stands there until Pi has the plugin's own parts on, before any agent runs a command.
 - `runs/line.tsx onDoubleClick`: the first press opens the window over the line, so the second isn't on it. On a page that is slow to open it, this keeps the card from opening large.
 - `store.ts migrate`: a stored grid is brought to the newest version in one step, which does the work of the versions between (proven by `verify upgrade`).
 - `store.ts board.cells.map()`: the same, inside the step to version 2.

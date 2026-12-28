@@ -1,17 +1,21 @@
 // What agents leave running, seen on the machine itself, whoever says it or not. No page.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { readdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { Connection, closeTerminal, listTerminals } from "@earendil-works/pi-env";
 import { BACKGROUND_CONTEXT as context, type SessionId, until, Workspace, withTicks } from "@earendil-works/pi-roam/v1";
 import { person } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind } from "../contract.ts";
 import { storyOf } from "../rail/story.ts";
+import { RunBook, runsOfAgent } from "../runs/book.ts";
 import { elapsed, linesOf, seenIn } from "../runs/look.ts";
 import { commandOf, nameOf } from "../runs/naming.ts";
+import type { Run, RunWords } from "../runs/shape.ts";
 import { RunStore } from "../runs/store.ts";
 import { sure } from "../sure.ts";
 import { call, kurowireServer, script, type World, world } from "./kit.ts";
@@ -31,6 +35,7 @@ describe("what a run is called", () => {
 			"while true; do sleep 60; done": "sleep 60",
 			"/Applications/Chrome.app/Contents/MacOS/chrome --headless": "chrome",
 			"npx vite --port 3000": "vite",
+			"/Users/x/Library/Application Support/Pi/node/bin/node /x/far.js": "far.js",
 			"git push origin main": "git push origin",
 			"sleep 600": "sleep 600",
 		};
@@ -46,8 +51,10 @@ describe("what a run is called", () => {
 
 describe("what a machine says", () => {
 	const at = 1_800_000_000_000;
-	const seen = (lines: readonly string[], ...more: [] | [Parameters<typeof seenIn>[2]]) =>
-		seenIn([`T ${at / 1000}`, ...lines].join("\n"), at, ...more);
+	const seen = (
+		lines: readonly string[],
+		...more: Parameters<typeof seenIn> extends [string, number, ...infer More] ? More : never
+	) => seenIn([`T ${at / 1000}`, ...lines].join("\n"), at, ...more);
 	it("tells what goes on alone from a command its agent is at", () => {
 		const { found, under } = seen([
 			`M ${S}.a 100 ${at / 1000 - 60}`,
@@ -84,10 +91,62 @@ describe("what a machine says", () => {
 			],
 		);
 	});
+	it("is over with what it began itself: what that left behind is a run of its own, and Pi's helpers are none", () => {
+		const left = [
+			`M ${S}.a 100 ${at / 1000 - 60}`,
+			`E 120 ${S}.a`,
+			`E 130 ${S}.a`,
+			"P   110     1   100       00:50 node server.js",
+			"P   111   110   100       00:50 node worker.js",
+			"P   120     1   120       00:40 /Users/x/Application Support/Pi/node_modules/pi-env-darwin-arm64/pi-env hold /tmp/a b",
+			"P   130     1   130       00:30 redis-server",
+		];
+		const roots = new Map([[`${S}.a`, [101]]]);
+		const runs = (lines: readonly string[]) =>
+			seen(lines, [], { by: new Map([[`${S}.a`, [110]]]), before: 0, roots }).found.map(({ id, processes }) => [
+				id,
+				...processes.map(({ pid }) => pid),
+			]);
+		assert.deepEqual(runs(["P   101     1   100       01:00 /bin/bash full.sh", ...left]), [
+			[`${S}.a`, 101, 110, 111, 130],
+		]);
+		assert.deepEqual(runs(left), [
+			[`${S}.a.110`, 110, 111],
+			[`${S}.a.130`, 130],
+		]);
+		assert.deepEqual(runs(left.slice(0, 2).concat(left[5] ?? "")), []);
+	});
 	it("reads how long, and lines as a terminal shows them", () => {
 		assert.deepEqual(["00:05", "01:02:03", "2-01:00:00"].map(elapsed), [5000, 3_723_000, 176_400_000]);
 		assert.deepEqual(linesOf("10%\r50%\r99%\n\u001b[32mok\u001b[0m \n\n"), ["99%", "ok"]);
 	});
+});
+
+it("shows what runs before what ended, and nothing that ended before its agent was asked again", () => {
+	const run = (id: string, state: Run["state"], endedAt: number | null, hidden = false) =>
+		({ id, session: "a", at: 1, state, endedAt, progress: null, hidden }) as unknown as Run;
+	const all = [
+		run("over", "ended", 50),
+		run("old", "ended", 5),
+		run("goes", "running", null),
+		run("server", "running", null, true),
+	];
+	assert.deepEqual(
+		runsOfAgent(all, 10, "a").map(({ id }) => id),
+		["goes", "over"],
+	);
+	assert.deepEqual(runsOfAgent(all, 10, "b"), []);
+});
+
+it("keeps what it knows of the runs while the grid can't be asked", async () => {
+	const book = new RunBook();
+	const words: RunWords = { id: "r", name: "x", command: "x", folder: "", log: "", terminal: "", line: "" };
+	const refuses = () => Promise.reject(new Error("gone"));
+	book.use({ lookAtRuns: () => Promise.resolve([words]), readRun: refuses } as never);
+	await book.look();
+	book.use({ lookAtRuns: refuses, readRun: refuses } as never);
+	await book.look();
+	assert.deepEqual([book.of("r"), await book.lastOf("r")], [words, undefined]);
 });
 
 it("is never nobody at work while something runs", () => {
@@ -107,6 +166,48 @@ it("is never nobody at work while something runs", () => {
 	);
 });
 
+/** Seconds that no other run of these tests has something sleep for: it is looked for on the whole machine. */
+const lasts = (seconds: number) => `${seconds}.${process.pid}`;
+const alive = (what: string) =>
+	new Promise<boolean>((done) => execFile("pgrep", ["-f", what], (error) => done(error === null)));
+
+const PI_ENV = fileURLToPath(new URL("../node_modules/@earendil-works/pi-env/", import.meta.url));
+/**
+ * Puts `full.sh` in `folder`: it leaves a terminal of Pi's behind, as a test's Pi does, with the helper that keeps it, a
+ * program of its own group, and one of the script's.
+ */
+async function leftover(folder: string) {
+	const binary = join(PI_ENV, "bin", `pi-env-${process.platform}-${process.arch}`, "pi-env");
+	const connection = new Connection({ command: [binary] });
+	const scope = `kurowire-test-${folder}`;
+	const far = join(folder, "far.js");
+	const files = {
+		"keep.mjs": `import { Connection, openTerminal } from ${JSON.stringify(join(PI_ENV, "dist/index.js"))};
+const connection = new Connection({ command: [${JSON.stringify(binary)}] });
+await openTerminal(connection, { cwd: process.cwd(), cols: 80, rows: 24, keep: { scope: ${JSON.stringify(scope)} }, onData: () => {} });
+connection.close();
+process.exit(0);`,
+		"far.js": "setTimeout(() => {}, 600_000);",
+		"start.mjs": `import { spawn } from "node:child_process";
+spawn(process.execPath, [${JSON.stringify(far)}], { detached: true, stdio: "ignore" }).unref();`,
+		"full.sh": `node keep.mjs\nnode start.mjs\nsleep ${lasts(606)} &\nsleep 6\necho through\n`,
+	};
+	await Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(folder, name), text)));
+	return {
+		far,
+		/** Whether the helper is there still. */
+		helps: async () => (await listTerminals(connection, scope)).some(({ exitCode }) => exitCode === null),
+		close: async () => {
+			execFile("pkill", ["-f", far]);
+			execFile("pkill", ["-f", `sleep ${lasts(606)}`]);
+			await Promise.all(
+				(await listTerminals(connection, scope)).map(({ id }) => closeTerminal(connection, scope, id)),
+			);
+			connection.close();
+		},
+	};
+}
+
 describe("what goes on behind an agent", () => {
 	let server: Awaited<ReturnType<typeof kurowireServer>>;
 	let w: World;
@@ -122,8 +223,6 @@ describe("what goes on behind an agent", () => {
 	const words = () => w.as(({ read }, ctx) => read.lookAtRuns({}, ctx));
 	const marksOf = async (id: string) =>
 		(await readdir(join(homedir(), ".cache/kurowire/runs"))).filter((name) => name.startsWith(id));
-	const alive = (what: string) =>
-		new Promise<boolean>((done) => execFile("pgrep", ["-f", what], (error) => done(error === null)));
 
 	it("is on the grid by itself, with its name, its folder and its last line, and is over once it is", async () => {
 		const id = await w.add("Ann", [
@@ -180,23 +279,23 @@ describe("what goes on behind an agent", () => {
 
 	it("is stopped by a person with all it started, and nobody else's is", async () => {
 		const id = await w.add("Ann", [
-			call("bash", { command: "nohup /bin/bash -c 'sleep 61.25; true' >/dev/null 2>&1 &" }),
-			call("bash", { command: "nohup /bin/bash -c 'sleep 62.25; true' >/dev/null 2>&1 &" }),
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${lasts(61)}; true' >/dev/null 2>&1 &` }),
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${lasts(62)}; true' >/dev/null 2>&1 &` }),
 			"Done.",
 		]);
 		await w.tell(id, "Go");
 		const runs = await w.settled("runs", (all) => all.length === 2);
 		const named = await words();
-		const one = sure(named.find(({ command }) => command.includes("61.25")));
+		const one = sure(named.find(({ command }) => command.includes(`${lasts(61)}`)));
 		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [one.id] }, ctx));
 		assert.equal((await w.settled("runs")).find((each) => each.id === one.id)?.state, "stopped");
-		assert.deepEqual([await alive("sleep 61.25"), await alive("sleep 62.25")], [false, true]);
+		assert.deepEqual([await alive(`sleep ${lasts(61)}`), await alive(`sleep ${lasts(62)}`)], [false, true]);
 		await w.as(({ edit }, ctx) =>
 			edit.hideRun({ id: sure(runs.find((each) => each.id !== one.id)).id, hidden: true }, ctx),
 		);
 		assert.equal((await w.settled("runs", (all) => all.some(({ hidden }) => hidden))).length, 2);
 		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: runs.map((each) => each.id) }, ctx));
-		assert.equal(await alive("sleep 62.25"), false);
+		assert.equal(await alive(`sleep ${lasts(62)}`), false);
 	});
 
 	it("has a better name from its agent, who is told when it ends", async () => {
@@ -217,15 +316,46 @@ describe("what goes on behind an agent", () => {
 		assert.equal(run?.session, id);
 	});
 
+	it("ends and wakes its agent though Pi's own helper stays behind; a server it left goes on as a run of its own", async () => {
+		const left = await leftover(w.folder);
+		try {
+			const id = await w.add("Ann", [
+				call("bash", { command: "nohup bash full.sh >full.log 2>&1 &" }),
+				script(`return await tools.pasevin__kurowire__grid__background({ name: "All of it", wake: true })`),
+				"Waiting.",
+				"It is over.",
+			]);
+			await w.tell(id, "Go");
+			await w.settled("runs", (all) => all.length > 0);
+			assert.match(await w.heard(id, /It is over\./u), /\[Over: All of it\][\s\S]*Its last line: through/u);
+			assert.ok(await left.helps());
+			const runs = await w.settled("runs", (all) => all.length === 3);
+			assert.equal(runs.filter(({ state }) => state === "running").length, 2);
+			const named = await words();
+			assert.deepEqual(named.map(({ name }) => name).sort(), ["All of it", "far.js", `sleep ${lasts(606)}`]);
+			// One of them is stopped, and the other isn't, nor what is Pi's.
+			const one = sure(named.find(({ name }) => name === `sleep ${lasts(606)}`));
+			await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [one.id] }, ctx));
+			assert.deepEqual(
+				[await alive(`sleep ${lasts(606)}`), await alive(left.far), await left.helps()],
+				[false, true, true],
+			);
+			await w.as(({ edit }, ctx) => edit.stopRuns({ ids: runs.map((each) => each.id) }, ctx));
+			assert.equal(await alive(left.far), false);
+		} finally {
+			await left.close();
+		}
+	});
+
 	it("says no more than that something runs to whom Pi doesn't show the agent", async () => {
-		const id = await w.add("Ann", [call("bash", { command: "nohup sleep 63.25 >/dev/null 2>&1 &" }), "Done."]);
+		const id = await w.add("Ann", [call("bash", { command: `nohup sleep ${lasts(63)} >/dev/null 2>&1 &` }), "Done."]);
 		await w.link.root(async (ctx) => {
 			const place = sure(withTicks(await ctx.get(Workspace, { workspace: id as never }), "share"));
 			await place.setPrivate({ private: true }, ctx);
 		}, context);
 		await w.tell(id, "Go");
 		const [run] = await w.settled("runs", (all) => all.length > 0);
-		assert.equal((await words())[0]?.name, "sleep 63.25");
+		assert.equal((await words())[0]?.name, `sleep ${lasts(63)}`);
 		const mo = await person(server.t, { name: "Mo" }, context);
 		await w.share({ kind: "person", person: mo.person }, "viewer");
 		const theirs = await server.t.client(mo, context);
@@ -248,7 +378,7 @@ describe("what goes on behind an agent", () => {
 it("runs on through a restart of Pi, and is known by its name after it", { timeout: 90_000 }, async () => {
 	const own = await kurowireServer();
 	const at = await world(own.t);
-	const id = await at.add("Ann", [call("bash", { command: "nohup sleep 64.25 >/dev/null 2>&1 &" }), "Done."]);
+	const id = await at.add("Ann", [call("bash", { command: `nohup sleep ${lasts(64)} >/dev/null 2>&1 &` }), "Done."]);
 	await at.tell(id, "Go");
 	const [run] = await at.settled("runs", (all) => all.length > 0);
 	const again = await own.t.restart(context);
@@ -260,10 +390,41 @@ it("runs on through a restart of Pi, and is known by its name after it", { timeo
 		}, context);
 		assert.deepEqual(
 			kept.map(({ kept: { run: now, words } }) => [now.id, now.state, now.at, words.name]),
-			[[run?.id, "running", run?.at, "sleep 64.25"]],
+			[[run?.id, "running", run?.at, `sleep ${lasts(64)}`]],
 		);
 	} finally {
-		execFile("pkill", ["-f", "sleep 64.25"]);
+		execFile("pkill", ["-f", `sleep ${lasts(64)}`]);
+		await again.close(context);
+		await at.close();
+	}
+});
+
+it("is over after a restart of Pi too, and what it left behind goes on, by itself and once", {
+	timeout: 90_000,
+}, async () => {
+	const own = await kurowireServer();
+	const at = await world(own.t);
+	const left = await leftover(at.folder);
+	const id = await at.add("Ann", [call("bash", { command: "nohup bash full.sh >full.log 2>&1 &" }), "Done."]);
+	await at.tell(id, "Go");
+	const [run] = await at.settled("runs", (all) => all.length > 0);
+	const again = await own.t.restart(context);
+	try {
+		const kept = async () =>
+			again.host.root(async (ctx) => {
+				const { runs } = await ctx.get(RunStore, {});
+				const { items } = await runs.of.page({ grid: at.grid }, 10, ctx);
+				return items.map(({ kept: { run: now, words } }) => `${words.name} ${now.state}`).sort();
+			}, context);
+		await nap(16_000);
+		const seen = ["far.js running", "full.sh ended", `sleep ${lasts(606)} running`];
+		assert.deepEqual(await kept(), seen);
+		assert.ok(await left.helps());
+		await nap(6000);
+		assert.deepEqual(await kept(), seen);
+		assert.ok(run);
+	} finally {
+		await left.close();
 		await again.close(context);
 		await at.close();
 	}

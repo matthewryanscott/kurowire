@@ -22,10 +22,10 @@ import { kurowirePlugin } from "../plugin.ts";
 import type { PluginHost, Root } from "../root.ts";
 import { boardOf } from "../store.ts";
 import { DAY, HOUR, lasted } from "../time.ts";
-import { type Found, LOOK, linesOf, type Process, seenIn, TAILS, tailsIn, WHERE, type Window } from "./look.ts";
+import { type Found, type Known, LOOK, linesOf, markOf, seenIn, TAILS, tailsIn, WHERE, type Window } from "./look.ts";
 import { commandOf, nameOf } from "./naming.ts";
 import type { Kept, RunWords } from "./shape.ts";
-import { RUNS_LIVE, RunStore, runsOf, serveRunStore } from "./store.ts";
+import { RUNS_LIVE, type RunRow, RunStore, runsOf, serveRunStore } from "./store.ts";
 
 /** How often it is looked while something runs, and how old a look may be that answers for another one. */
 const EVERY = 5000;
@@ -49,14 +49,36 @@ interface Seen {
 	at: number;
 	wideAt: number;
 	readonly lines: Map<string, string>;
+	/** All that ran of each command. */
+	by: Known["by"];
+	found: readonly Found[];
+	/** Something was left behind by what ended just now: it is looked at once more. */
+	isLeft: boolean;
 }
 /** What was seen of each grid's last; nothing of it is lost with a restart but the next look finds it again. */
 const seen = new Map<ThingId, Seen>();
 const seenOf = (grid: ThingId): Seen => {
-	const known = seen.get(grid) ?? { going: undefined, at: 0, wideAt: 0, lines: new Map<string, string>() };
+	const known = seen.get(grid) ?? {
+		going: undefined,
+		at: 0,
+		wideAt: 0,
+		lines: new Map(),
+		by: new Map(),
+		found: [],
+		isLeft: false,
+	};
 	seen.set(grid, known);
 	return known;
 };
+/** What `kill` is given to end run `id` as it was seen last: its groups, or its processes where a group is another's too. */
+export function targetsOf(grid: ThingId, id: string): readonly string[] {
+	const { found } = seenOf(grid);
+	const others = new Set(
+		found.filter((one) => one.id !== id).flatMap(({ processes }) => processes.map(({ group }) => group)),
+	);
+	const own = found.find((one) => one.id === id)?.processes ?? [];
+	return [...new Set(own.map(({ pid, group }) => (others.has(group) ? `${pid}` : `-${group}`)))];
+}
 export const lineOf = (grid: ThingId, id: string): string => seenOf(grid).lines.get(id) ?? "";
 
 /** Brings what is kept of the grid up to what runs now; `anew`: whatever was seen a moment ago. */
@@ -115,22 +137,27 @@ async function look(site: Site, of: Seen, anew: boolean): Promise<void> {
 	const windows = await windowsOf(host, sessions, root);
 	const now = Date.now();
 	const isWide = anew || now - of.wideAt > WIDE;
-	const known = new Map(of.at === 0 ? [] : running.map(({ run, pids }) => [run.id, pids] as const));
 	const said = await ran(
 		shell,
 		folder,
 		LOOK,
 		isWide ? "all" : "",
 		windows.map(({ pid }) => pid).join(" "),
-		[...known.values()].flat().join(" "),
+		[...of.by.values()].flat().join(" "),
 	);
 	// It couldn't be asked: what was known stays.
 	if (said.code !== 0 || !said.out.startsWith("T ")) {
 		return;
 	}
-	const { found, under } = seenIn(said.out, now, windows, { known, before: of.at });
+	const roots = new Map(before.map(({ run, pids }) => [run.id, pids] as const));
+	const { found, under, by } = seenIn(said.out, now, windows, { by: of.by, before: of.at, roots });
+	of.by = by;
+	of.found = found;
 	of.at = now;
-	const isYoung = ({ processes: [first] }: Found) => now - first.at < YOUNG;
+	// What a command leaves behind may be on its way out too, as that ends: it is one of its own from the next look on.
+	const isNew = ({ id }: Found) => running.some(({ run }) => run.id === markOf(id) && run.id !== id);
+	const isYoung = (one: Found) => now - one.processes[0].at < YOUNG || isNew(one);
+	of.isLeft = found.some(isNew);
 	// One that began just now is to be found the next time too.
 	of.wideAt = isWide && !found.some(isYoung) ? now : of.wideAt;
 	const store = await root.get(RunStore, {});
@@ -146,15 +173,14 @@ async function look(site: Site, of: Seen, anew: boolean): Promise<void> {
 				await store.put({ grid, kept }, root);
 				return kept;
 			}
-			const pids = one.processes.map(({ pid }) => pid);
-			if (old.run.state !== "running" || old.pids.join() !== pids.join()) {
-				await store.change({ id: one.id, state: "running", endedAt: null, pids }, root);
+			if (old.run.state !== "running") {
+				await store.change({ id: one.id, state: "running", endedAt: null }, root);
 			}
 			return old;
 		}),
 	);
 	const live = goOn.filter((each) => each !== undefined);
-	const over = running.filter(({ run }) => live.every((each) => each.run.id !== run.id) && !under.has(run.id));
+	const over = running.filter(({ run }) => live.every((each) => each.run.id !== run.id) && !under.has(markOf(run.id)));
 	await tailInto(of, [...live, ...over], project);
 	await inTurn(over, ({ run: { id } }) =>
 		store.change({ id, was: "running", state: "ended", endedAt: epochNow(), line: lineOf(grid, id) }, root),
@@ -168,13 +194,10 @@ async function look(site: Site, of: Seen, anew: boolean): Promise<void> {
 	}
 }
 
-/** What was started first of all, and beside it: what none of the others started. */
-const begun = (processes: readonly Process[]) =>
-	processes.filter(({ parent }) => processes.every(({ pid }) => pid !== parent));
-
-async function newOne({ id, session, processes, terminal }: Found, { shell, folder }: Project): Promise<Kept> {
+async function newOne({ id, session, processes, roots, terminal }: Found, { shell, folder }: Project): Promise<Kept> {
 	const [first] = processes;
-	const command = [...new Set(begun(processes).map(({ args }) => commandOf(args)))].join("\n").slice(0, COMMAND);
+	const own = processes.filter(({ pid }) => roots.includes(pid));
+	const command = [...new Set(own.map(({ args }) => commandOf(args)))].join("\n").slice(0, COMMAND);
 	const { out } = await ran(shell, folder, WHERE, ...processes.slice(0, ASKED).map(({ pid }) => String(pid)));
 	const where = out.split("\n").map((line) => line.split("\t"));
 	return {
@@ -197,7 +220,7 @@ async function newOne({ id, session, processes, terminal }: Found, { shell, fold
 			line: "",
 		},
 		wake: false,
-		pids: processes.map(({ pid }) => pid),
+		pids: [...roots],
 	};
 }
 
@@ -249,6 +272,12 @@ async function wakeFor({ run, words }: Kept, board: Board, root: Root): Promise<
 	);
 }
 
+/** The grids something runs on, or was left behind just now. */
+function toLookAt(rows: readonly RunRow[]): readonly ThingId[] {
+	const left = [...seen].flatMap(([grid, { isLeft }]) => (isLeft ? [grid] : []));
+	return [...new Set([...rows.map(({ grid }) => grid), ...left])];
+}
+
 /** Looks every few seconds while something runs, whoever has the grid open. */
 export function serveRuns(host: PluginHost): void {
 	serveRunStore(host);
@@ -261,7 +290,7 @@ export function serveRuns(host: PluginHost): void {
 			const isOver = () => ctx.abortSignal?.aborted === true;
 			try {
 				while (!isOver()) {
-					const grids = [...new Set(live.value.rows.map(({ grid }) => grid))];
+					const grids = toLookAt(live.value.rows);
 					// biome-ignore lint/performance/noAwaitInLoops: it is a clock.
 					await inTurn(grids, async (grid) => {
 						try {
@@ -275,6 +304,7 @@ export function serveRuns(host: PluginHost): void {
 							);
 							wrong.delete(grid);
 						} catch (error) {
+							seenOf(grid).isLeft = false;
 							// Said once, not each time it is tried again.
 							if (!(isOver() || wrong.has(grid))) {
 								wrong.add(grid);

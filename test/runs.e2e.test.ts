@@ -144,9 +144,23 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		await shot("stop");
 		await h.click("[data-kurowire-stop-run]");
 		await w.settled("runs", (all) => all.some(({ state }) => state === "stopped"));
-		await h.gone("[data-kurowire-behind]");
+		await h.there('[data-kurowire-behind="0"]');
 		await h.key("Escape");
 		await h.says(line("Ann"), "stopped");
+	});
+
+	it("ends by the kill switch while no agent works", async () => {
+		await h.click("[data-kurowire-behind]");
+		await h.click('[data-kurowire-run-row="sleep 301"] [aria-label^="Count it again"]');
+		await h.key("Escape");
+		await h.gone(dialog("runs"));
+		await h.gone("[data-kurowire-working]");
+		await h.click("[data-kurowire-kill]");
+		await h.says("[data-kurowire-run-ends]", "sleep 301 runs in the background and ends too.");
+		await h.click(text("button", "Kill switch"));
+		await w.settled("runs", (all) => all.every(({ state }) => state !== "running"));
+		await h.gone("[data-kurowire-kill]");
+		await h.gone("[data-kurowire-behind]");
 	});
 
 	it("says what an agent at work does this minute, and how long once that is long", async () => {

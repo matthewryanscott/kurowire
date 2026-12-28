@@ -36,6 +36,8 @@ const TOLD = /^(?:-|[\d.]+[smh]?$)/u;
 const QUOTES = /["'`()]/gu;
 const SPACE = /\s+/u;
 const CONTINUED = /\\\n/gu;
+/** A folder every Mac has, with a space in its name, that programs are in. */
+const SPACED = /\/Application Support\//gu;
 /** Between one command and the next. An `&` of `>&` or `2>&1` is none. */
 const NEXT = /\n|;|&&|\|\||(?<![>&\d])&(?![>&\d])/u;
 /** What stands before a command in a loop or a group. */
@@ -49,6 +51,7 @@ const fileOf = (path: string) => path.split("/").findLast((part) => part !== "")
 function wordsOf(command: string): readonly string[] {
 	const steps = command
 		.replaceAll(CONTINUED, " ")
+		.replaceAll(SPACED, "/")
 		.split(NEXT)
 		.map((step) => step.trim().replaceAll(OPENS, "").trim())
 		.filter((step) => step !== "" && !step.startsWith("#"));

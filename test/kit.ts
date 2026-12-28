@@ -47,10 +47,20 @@ import { saidIn } from "../transcript.ts";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const NOT_THE_PLUGIN = /\/(?:node_modules|\.git|\.agents|test|site)$/u;
 
+/** What the page logs of an error says what it was: a browser hands on no more than "Object". */
+const WHOLE = `
+const logged = console.error;
+console.error = (...all: unknown[]) =>
+	logged(...all.map((one) => typeof one === "object"
+		? JSON.stringify(one, (_key, value) => (value instanceof Error ? String(value.stack) : value))
+		: one));
+`;
+
 /** Kurowire without its node_modules: Pi Roam's own plugins in there would be plugins inside this one. */
 export async function pluginCopy(): Promise<string> {
 	const to = await mkdtemp(join(tmpdir(), "kurowire-plugin-"));
 	await cp(ROOT, to, { recursive: true, filter: (path) => !NOT_THE_PLUGIN.test(path) });
+	await appendFile(join(to, "web.tsx"), WHOLE);
 	return to;
 }
 
