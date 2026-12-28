@@ -216,7 +216,12 @@ function RoleForAll({
 					roles={roles}
 				/>
 				{role === undefined ? null : (
-					<button className={shared.textButton} onClick={() => onPick(undefined)} type="button">
+					<button
+						className={shared.textButton}
+						data-kurowire-no-role=""
+						onClick={() => onPick(undefined)}
+						type="button"
+					>
 						No role
 					</button>
 				)}

@@ -15,8 +15,9 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { BROWSER_SKIP, person } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { card, dialog, found, onMessage, SELECTED, submit, text } from "./elements.ts";
@@ -104,6 +105,10 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.there(text(submit("existing"), "Put 2 on the grid"));
 			await h.click("[data-kurowire-tick-all]");
 			await h.there(text(submit("existing"), `Put ${TITLES.length} on the grid`));
+			await h.click(text("[data-kurowire-tick-all]", "Untick all"));
+			await h.gone(submit("existing"));
+			assert.equal(await h.count(`${LIST} [data-kurowire-tick][data-checked]`), 0);
+			await h.click("[data-kurowire-tick-all]");
 			// While some are ticked, a press on a name lets go of it.
 			await h.reach(text(`${LIST} button`, "Hal"));
 			await h.click(text(`${LIST} button`, "Hal"));
@@ -113,6 +118,26 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.says(PUT, "Put 7 sessions on the grid");
 			await h.says(PUT, "Called otherwise on the grid: “Ann 2”. Its session keeps its title.");
 			await h.there(text(submit("put-several"), "Put 7 on grid"));
+			// To the roles and back, and one taken again: this dialog stays as it was.
+			await h.click("[data-kurowire-role-for-all]");
+			await h.click("[data-kurowire-role-menu] [data-kurowire-manage-roles]");
+			await h.there(dialog("roles"));
+			await h.key("Escape");
+			await h.gone(dialog("roles"));
+			await h.click("[data-kurowire-role-for-all]");
+			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Tester"]');
+			await h.says("[data-kurowire-role-for-all]", "Tester");
+			const middle = async (what: string) => {
+				const { top, bottom } = await h.box(what);
+				return (top + bottom) / 2;
+			};
+			const [none, words] = [
+				await middle("[data-kurowire-no-role]"),
+				await middle("[data-kurowire-no-role] + span"),
+			];
+			assert.ok(Math.abs(none - words) <= 1, `${none} beside ${words}`);
+			await h.click("[data-kurowire-no-role]");
+			await h.says("[data-kurowire-role-for-all]", "None");
 			await h.click("[data-kurowire-role-for-all]");
 			await h.click('[data-kurowire-role-menu] [data-kurowire-role="Reviewer"]');
 			await h.says("[data-kurowire-role-for-all]", "Reviewer");
@@ -161,6 +186,26 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			await w.workIn(sure(bea), { machine: await w.machine(), folder: blog.folder });
 			await w.scripted(sure(bea), [call("bash", { command: "sleep 25" }), "Done."]);
 			await w.tell(sure(bea), "Work");
+			// Who has access to the one project and not to the other, what is only there, and one of the two private.
+			await w.asServer(async (ctx) =>
+				makeThing(
+					await ctx.get(Things, {}),
+					DocumentKind,
+					{
+						workspace: blog.workspace,
+						name: "Style guide",
+						input: {},
+						by: { kind: "person", person: w.owner.person },
+					},
+					ctx,
+				),
+			);
+			await person(h.page.server, { name: "Mo", in: [blog.workspace] }, context);
+			await person(h.page.server, { name: "Zoe", in: [w.home] }, context);
+			await w.link.root(async (ctx) => {
+				const place = await ctx.get(Workspace, { workspace: sure(two) as string as WorkspaceId });
+				await sure(withTicks(place, "share")).setPrivate({ private: true }, ctx);
+			}, context);
 			await list();
 			await h.click(tick("Bea"));
 			await h.click(`${LIST} input`);
@@ -169,7 +214,10 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(tick("Post two"));
 			await h.click(submit("existing"));
 			await h.says(CHANGES, "Post one and Post two move from Blog to Shop");
-			await h.says(CHANGES, "Nobody gets access who has none now.");
+			await h.says(CHANGES, "Zoe gets access to them.");
+			await h.says(CHANGES, "Post two stays private.");
+			await h.says(CHANGES, "Lose access: Mo.");
+			await h.says(CHANGES, "Stay behind, out of their reach: Style guide.");
 			await h.says(CHANGES, "All of them work in another folder from the next step");
 			await h.says(CHANGES, "At work now: Bea.");
 			assert.equal(await h.count("[data-kurowire-moves]"), 1);
@@ -211,6 +259,26 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			);
 			const names = (await w.settled("agents", (all) => all.length === 3)).map(({ name }) => name);
 			assert.deepEqual(names.toSorted(), ["Ann", "Cy", "Eli"]);
+		});
+
+		it("says so where those taken back can't go back to their project", async () => {
+			await list();
+			await h.write("post");
+			await h.click(tick("Post one"));
+			await h.click(tick("Post two"));
+			await h.click(submit("existing"));
+			await put();
+			await h.gone(PUT);
+			await w.settled("agents", (all) => all.length === 5);
+			await w.link.root(async (ctx) => {
+				const pi = await ctx.get(Workspace, { workspace: w.pi });
+				await sure(withTicks(pi, "move")).archiveWorkspace({ workspace: blog.workspace, archived: true }, ctx);
+			}, context);
+			await h.gridKey("z", { meta: true });
+			await h.agree("remove");
+			await h.there(text("[data-kurowire-toast]", "Undone, but not all of them moved back to where they were"));
+			await w.settled("agents", (all) => all.length === 3);
+			assert.equal(await parentOf(sure(ids.get("Post one"))), w.home);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
