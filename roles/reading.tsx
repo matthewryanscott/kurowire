@@ -3,6 +3,7 @@
 import { Button } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { Does } from "../action-icons.tsx";
 import { Refusal } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { worded } from "../words.ts";
@@ -70,12 +71,23 @@ export function Reading({
 					</Button>
 				)}
 				{gone ? (
-					<Button data-kurowire-put-back="" hierarchy="primary" onClick={() => void putBack()} pending={pending}>
+					<Button
+						data-kurowire-put-back=""
+						iconStart={<Does.Restore />}
+						hierarchy="primary"
+						onClick={() => void putBack()}
+						pending={pending}
+					>
 						Put it back
 					</Button>
 				) : null}
 				{gone || roles.may.length === 0 ? null : (
-					<Button data-kurowire-copy-role="" hierarchy="primary" onClick={() => onCopy(role, role)}>
+					<Button
+						data-kurowire-copy-role=""
+						iconStart={<Does.Copy />}
+						hierarchy="primary"
+						onClick={() => onCopy(role, role)}
+					>
 						Make a copy
 					</Button>
 				)}

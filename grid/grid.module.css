@@ -7,7 +7,10 @@
 	/* Clipped, not hidden: a focused field must not scroll the stage under the camera. */
 	overflow: clip;
 	background-color: var(--ground);
-	background-image: radial-gradient(color-mix(in srgb, var(--quiet) 26%, transparent) 1px, transparent 1px);
+	background-image: var(
+		--kurowire-grid,
+		radial-gradient(color-mix(in srgb, var(--quiet) 26%, transparent) 1px, transparent 1px)
+	);
 	outline: none;
 	touch-action: none;
 }
@@ -47,7 +50,7 @@
 .ring {
 	position: absolute;
 	z-index: 5;
-	border-radius: 14px;
+	border-radius: var(--kurowire-round-card, 14px);
 	box-shadow: 0 0 0 calc(3px * var(--kurowire-unzoom, 1)) var(--accent);
 	pointer-events: none;
 }
@@ -57,7 +60,7 @@
 	z-index: 8;
 	padding: 9px 16px;
 	border: 1.5px solid var(--accent);
-	border-radius: 13px;
+	border-radius: var(--kurowire-round-card, 13px);
 	background: var(--paper);
 	box-shadow: var(--lift-high);
 	font: var(--semantic-typography-ui-secondary);
@@ -92,7 +95,7 @@
 	gap: 12px;
 	max-inline-size: 560px;
 	padding: 9px 10px 9px 16px;
-	border-radius: 11px;
+	border-radius: var(--kurowire-round-card, 11px);
 	background: var(--semantic-color-background-fill-inverse);
 	box-shadow: var(--lift-high);
 	color: var(--semantic-color-text-on-inverse-fill);
@@ -107,7 +110,7 @@
 .toast button {
 	padding: 3px 7px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--kurowire-round-part, 6px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -156,7 +159,7 @@
 	min-block-size: 0;
 	overflow: hidden;
 	border: 1px solid var(--line);
-	border-radius: 16px;
+	border-radius: var(--kurowire-round-card, 16px);
 	background: var(--ground);
 	box-shadow: var(--lift-high);
 	animation: arrive 200ms var(--ease);
@@ -173,26 +176,5 @@
 @keyframes fade {
 	from {
 		opacity: 0;
-	}
-}
-
-:root[data-kurowire-neon] {
-	.stage {
-		--line-of-grid: rgb(120 180 215 / 7%);
-		--crossing: rgb(140 205 240 / 20%) 0.75px, transparent 1.5px;
-		/* A dot where two lines cross: a quarter of it in each corner of the square that is repeated. */
-		background-image:
-			radial-gradient(circle at 0.5px 0.5px, var(--crossing)),
-			radial-gradient(circle at calc(100% + 0.5px) 0.5px, var(--crossing)),
-			radial-gradient(circle at 0.5px calc(100% + 0.5px), var(--crossing)),
-			radial-gradient(circle at calc(100% + 0.5px) calc(100% + 0.5px), var(--crossing)),
-			linear-gradient(to right, var(--line-of-grid) 1px, transparent 1px),
-			linear-gradient(to bottom, var(--line-of-grid) 1px, transparent 1px);
-	}
-	.ring {
-		border-radius: 3px;
-	}
-	:is(.toast, .largeCard) {
-		border-radius: 2px;
 	}
 }

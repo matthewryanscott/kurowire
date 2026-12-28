@@ -463,7 +463,6 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there(`${DEFAULTS} [aria-expanded="false"]`);
 			assert.equal(await h.count(row("Tester")), 0);
 			await h.click(`${DEFAULTS} [aria-expanded]`);
-			await h.says(DEFAULTS, "Small examples to start from. Change them, or delete them.");
 			await h.reach(row("Tester"));
 			await h.click(row("Tester"));
 			await h.fill(TEXT, "Break it, our way.");
@@ -715,8 +714,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		it("opens by the command, and refuses a name that is taken", async () => {
 			await h.focus("[data-kurowire-stage]");
 			await h.key("k", { meta: true });
-			await h.write("Kurowire: Roles");
-			await h.click(text('[role="option"]', "Kurowire: Roles"));
+			await h.write("Roles of agents");
+			await h.click(text('[role="option"]', "Roles of agents"));
 			await h.there(ROLES);
 			await h.click("[data-kurowire-make-role]");
 			await h.write("builder");

@@ -7,7 +7,7 @@ All of Kurowire's settings are in one window: this grid, roles, protocols, the s
 - `settings-sections` a list of them on the left, above on a phone and in a low or narrow window.
 - `settings-grid` guardrails, limits, frozen, and the way to delete the grid.
 - `settings-prompt` Kurowire's own text to read, and a text of one's own for every agent on the grid.
-- `settings-look` neon, on the grid or in all of Pi, and collapsed, on this device.
+- `settings-look` the theme, on the grid or in all of Pi, and collapsed, on this device.
 - `settings-unsaved` what is written stays from section to section, and isn't lost without a question.
 - `settings-viewer` all of it to read for who may only look.
 
@@ -29,6 +29,8 @@ Preconditions:
 - **What isn't saved.** Run `verify prove "keep what isn't saved from section to section, and ask once for all of it before it is lost"`. One question names all of it.
 - **Little room.** Run `verify prove "have their sections above what is open, on a phone"`. Run `verify prove "have their sections above what is open, in a low window"`. Nothing is wider than the window, and Done is in view.
 - **Who may only look.** Run `verify prove "are all there to read, with nothing to press that would be refused"`. The look alone is theirs to change.
+- **Icons.** Run `verify prove "have an icon for each section and for all one can do, with its name, the same for the same"`. Which icon stands for what is in `action-icons.tsx`.
+- **Icons alone.** Run `verify prove "say what an icon alone does as one points at it or has the focus on it, red only then"`. The name comes at once, by pointer and by focus.
 - **Drawn.** Run `verify prove "are drawn in light, dark and neon"`. Look at the pictures.
 
 [Roles](./roles.md) and [Protocols](./protocols.md) have pages of their own.

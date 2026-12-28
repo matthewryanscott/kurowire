@@ -1,6 +1,7 @@
 // A sector that is closed: what goes with it, and what is kept.
 
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { RunEnds, useEndRuns } from "../runs/ends.tsx";
@@ -90,7 +91,13 @@ function Close({
 				) : null}
 				<p>There is no undo.</p>
 				<Actions error={error} holds={true} onClose={onClose}>
-					<Submit disabled={looking} onClick={() => void close()} pending={pending} semantic="negative">
+					<Submit
+						icon={<Does.TakeOff />}
+						disabled={looking}
+						onClick={() => void close()}
+						pending={pending}
+						semantic="negative"
+					>
 						{unmerged ? "Close without merging" : "Close sector"}
 					</Submit>
 				</Actions>

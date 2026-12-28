@@ -1,5 +1,6 @@
 // A task that is taken back: what that means for who has it, for the work so far and for who gave it.
 
+import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import type { Task } from "../shapes.ts";
 import { listed } from "../words.ts";
@@ -31,6 +32,7 @@ export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonl
 			over={state === "open" ? undefined : OVER[state](taker, result)}
 			pending={pending}
 			title={`Take back “${task.title}”?`}
+			icon={<Does.Undo />}
 			yes="Take back"
 		>
 			<p>

@@ -2,23 +2,20 @@
 
 import { Button, IconButton, Menu } from "@earendil-works/elanor-react";
 import {
-	AddIcon,
-	AutoAwesomeIcon,
 	DescriptionIcon,
 	LayersIcon,
 	LinkIcon,
 	MonitoringIcon,
 	MoreHorizIcon,
-	PersonIcon,
 	SettingsIcon,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
+import { Does } from "../action-icons.tsx";
 import { useAllCollapsed } from "../collapsed.ts";
-import { CollapseIcon, ExpandIcon } from "../icons.tsx";
+import { CollapseIcon, ExpandIcon, ThemeIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type Tool, useKurowire } from "../kurowire.ts";
-import { setNeon, useNeon } from "../look.ts";
 import { KeyItem } from "../menus.tsx";
 import type { RolesHeld } from "../roles/held.ts";
 import { RoleMenu } from "../roles/menu.tsx";
@@ -103,7 +100,7 @@ function SpawnButton() {
 			<Button
 				data-kurowire-add-agent=""
 				hierarchy="primary"
-				iconStart={<AddIcon />}
+				iconStart={<Does.Make />}
 				onClick={() => acts.open({ kind: "agent" })}
 			>
 				Agent
@@ -168,7 +165,6 @@ function Adding({ canLink, onLink }: { readonly canLink: boolean; readonly onLin
 /** What is needed now and then. */
 function MoreMenu({ daemons }: { readonly daemons: number }) {
 	const { acts } = useKurowire();
-	const neon = useNeon();
 	const collapsed = useAllCollapsed();
 	return (
 		<Menu.Root>
@@ -187,14 +183,14 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 						</Menu.Item>
 						<Menu.Item
 							data-kurowire-save-protocol=""
-							icon={<ViewAgendaIcon />}
+							icon={<Does.SavePlan />}
 							onClick={() => acts.open({ kind: "saveProtocol" })}
 						>
 							Save as protocol…
 						</Menu.Item>
 						<Menu.Item
 							data-kurowire-open-roles=""
-							icon={<PersonIcon />}
+							icon={<Does.Roles />}
 							onClick={() => acts.open({ kind: "settings", at: "roles" })}
 						>
 							Roles…
@@ -211,15 +207,13 @@ function MoreMenu({ daemons }: { readonly daemons: number }) {
 						>
 							{collapsed ? "Open every agent" : "Collapse every agent"}
 						</KeyItem>
-						<KeyItem
-							data-kurowire-neon-toggle=""
-							icon={<AutoAwesomeIcon />}
-							keys="neon"
-							menu={Menu}
-							onClick={() => setNeon(!neon)}
+						<Menu.Item
+							data-kurowire-open-themes=""
+							icon={<ThemeIcon />}
+							onClick={() => acts.open({ kind: "settings", at: "look" })}
 						>
-							{neon ? "Neon theme off" : "Neon theme on"}
-						</KeyItem>
+							Theme…
+						</Menu.Item>
 						<Menu.Item icon={<SettingsIcon />} onClick={() => acts.open({ kind: "settings" })}>
 							Settings…
 						</Menu.Item>

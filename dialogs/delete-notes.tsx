@@ -2,6 +2,7 @@
 // nothing brings that back.
 
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { type Edit, useKurowire } from "../kurowire.ts";
 import type { NoteEnd } from "../seen.ts";
 import type { Pin } from "../shapes.ts";
@@ -29,6 +30,7 @@ export function DeleteNotesDialog({ ids, onClose }: { readonly ids: readonly str
 		<Ask
 			error={error}
 			looking={ends === undefined}
+			icon={<Does.Delete />}
 			name="delete-notes"
 			onClose={onClose}
 			onYes={() =>

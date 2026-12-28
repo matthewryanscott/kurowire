@@ -11,10 +11,11 @@
 	--good: var(--semantic-color-text-positive);
 	--warn: var(--semantic-color-text-warning);
 	--bad: var(--semantic-color-text-negative);
-	--lift: 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%);
+	--lift: var(--kurowire-lift, 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%));
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--edge: var(--semantic-dimension-space-padding-xxx-large);
 	inline-size: min(560px, calc(100vw - 32px));
+	letter-spacing: var(--kurowire-tracking, normal);
 	/* A field one tabs to isn't under the foot. */
 	scroll-padding-block-end: 104px;
 }
@@ -84,7 +85,7 @@
 .chip {
 	padding: 5px 12px;
 	border: 1px solid var(--line);
-	border-radius: 99px;
+	border-radius: var(--kurowire-round-part, 99px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -111,7 +112,7 @@
 .counted {
 	display: inline-flex;
 	align-items: center;
-	border-radius: 99px;
+	border-radius: var(--kurowire-round-part, 99px);
 }
 .counted .chip > b {
 	margin-inline-start: 6px;
@@ -171,7 +172,7 @@
 	gap: 10px;
 	padding: 12px;
 	border: 1px solid var(--line);
-	border-radius: 10px;
+	border-radius: var(--kurowire-round-part, 10px);
 }
 .block > :not(button) {
 	inline-size: 100%;
@@ -217,7 +218,7 @@
 	gap: 7px;
 	padding: 10px 6px 9px;
 	border: 1px solid var(--line);
-	border-radius: 11px;
+	border-radius: var(--kurowire-round-part, 11px);
 	cursor: pointer;
 	text-align: center;
 }
@@ -255,7 +256,7 @@
 	inline-size: 43px;
 	block-size: 43px;
 	border: 1.5px dashed color-mix(in srgb, var(--quiet) 60%, transparent);
-	border-radius: 9px;
+	border-radius: var(--kurowire-round-part, 9px);
 	color: var(--quiet);
 	font-size: 20px;
 	place-items: center;
@@ -302,7 +303,7 @@
 	margin: 0;
 	padding: 8px 12px;
 	overflow-y: auto;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: color-mix(in srgb, var(--quiet) 10%, transparent);
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
@@ -329,7 +330,7 @@
 	align-self: start;
 }
 .settings + .settings {
-	margin-block-start: 8px;
+	margin-block-start: 20px;
 	padding-block-start: 20px;
 	border-block-start: 1px solid var(--line);
 }
@@ -348,7 +349,7 @@
 	block-size: 34px;
 	padding: 4px 10px;
 	border: 1px solid var(--line);
-	border-radius: 7px;
+	border-radius: var(--kurowire-round-part, 7px);
 	background: var(--paper);
 	color: inherit;
 	font: inherit;
@@ -372,7 +373,7 @@
 	gap: 11px;
 	padding: 9px 11px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -417,14 +418,4 @@
 }
 .daemons li > button {
 	align-self: center;
-}
-
-:root[data-kurowire-neon] {
-	.dialog,
-	.wide {
-		--line: #26384c;
-	}
-	:is(.chip, .block, .pickRow, .select) {
-		border-radius: 2px;
-	}
 }

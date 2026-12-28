@@ -1,15 +1,18 @@
 // The activity: what is under way between the agents, and what went by, newest first. A press goes to the agent.
 
-import { Button, IconButton, SegmentedControl } from "@earendil-works/elanor-react";
+import { IconButton, SegmentedControl } from "@earendil-works/elanor-react";
 import { CloseIcon, useThing } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
+import { Does } from "./action-icons.tsx";
 import styles from "./activity.module.css";
 import { Since } from "./clock.tsx";
 import { GridKind } from "./contract.ts";
+import { Hint } from "./controls/hint.tsx";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { WORD } from "./links/link-card.tsx";
+import { Sign } from "./parts/sign.tsx";
 import { whoOf } from "./roles/reading.tsx";
 import type { DeletedNote } from "./seen.ts";
 import type { Task, Traffic } from "./shapes.ts";
@@ -34,9 +37,11 @@ export function Activity({ onClose }: { readonly onClose: () => void }) {
 					<SegmentedControl.Item value="tasks">Tasks</SegmentedControl.Item>
 					<SegmentedControl.Item value="all">Everything</SegmentedControl.Item>
 				</SegmentedControl.Root>
-				<IconButton aria-label="Close the activity" onClick={onClose}>
-					<CloseIcon />
-				</IconButton>
+				<Hint label="Close" soon={true}>
+					<IconButton aria-label="Close the activity" onClick={onClose}>
+						<CloseIcon />
+					</IconButton>
+				</Hint>
 			</header>
 			<div className={styles.activityBody}>{shows === "all" ? <Everything /> : <Tasks />}</div>
 		</aside>
@@ -84,8 +89,19 @@ function Row({ task }: { readonly task: Task }) {
 				<span>{task.title}</span>
 			</button>
 			<p className={styles.taskLine}>
-				<Who id={task.from} /> to <Who id={task.to} />
+				<span>
+					<Who id={task.from} /> to <Who id={task.to} />
+				</span>
 				<span>{open ? <Since since={task.at} /> : <TimeAgo at={task.endedAt ?? task.at} />}</span>
+				{open && mayEdit && data.agents.some((agent) => agent.id === task.from) ? (
+					<Sign
+						ends={true}
+						Icon={Does.Undo}
+						label="Take back…"
+						of={task.title}
+						onClick={() => acts.open({ kind: "takeBack", task })}
+					/>
+				) : null}
 			</p>
 			{unfolded ? (
 				<div className={styles.taskBody}>
@@ -96,13 +112,6 @@ function Row({ task }: { readonly task: Task }) {
 							<p>{task.result}</p>
 						</>
 					)}
-				</div>
-			) : null}
-			{open && mayEdit && data.agents.some((agent) => agent.id === task.from) ? (
-				<div className={shared.actions}>
-					<Button hierarchy="secondary" onClick={() => acts.open({ kind: "takeBack", task })}>
-						Take back…
-					</Button>
 				</div>
 			) : null}
 		</article>

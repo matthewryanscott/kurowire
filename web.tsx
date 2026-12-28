@@ -22,7 +22,7 @@ import { PutOnAsked } from "./dialogs/put-on.tsx";
 import { GRID_READ, GridScreen } from "./grid-view.tsx";
 import { QuestionIcon } from "./icons.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
-import { NeonHold } from "./look.ts";
+import { LookHold } from "./look.ts";
 import { messages } from "./messages.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AtEnd, RequestForm, RequestName } from "./questions/dock.tsx";
@@ -63,7 +63,7 @@ export default defineFacet((_host, self) => {
 	for (const each of Object.values(COMMANDS)) {
 		command(self, each);
 	}
-	pageHold(self, NeonHold);
+	pageHold(self, LookHold);
 	pageHold(self, PutOnAsked);
 	self.contribute(Recommended, [{ place: Project, kinds: [GridKind] }]);
 	self.contribute(CodingRailRows, RAIL_ROWS);

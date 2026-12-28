@@ -1,6 +1,7 @@
 // The card of an uplink that is pressed: what went over it last, and the way to cut it.
 
 import { Button } from "@earendil-works/elanor-react";
+import { Does } from "../action-icons.tsx";
 import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -32,6 +33,7 @@ export function LinkCard({
 				{mayEdit ? (
 					<Button
 						data-kurowire-cut=""
+						iconStart={<Does.TakeOff />}
 						hierarchy="secondary"
 						onClick={() => {
 							onClose();

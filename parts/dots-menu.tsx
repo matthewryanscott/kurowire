@@ -3,6 +3,7 @@
 import { IconButton, Menu } from "@earendil-works/elanor-react";
 import { MoreHorizIcon } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
+import { Hint } from "../controls/hint.tsx";
 import styles from "../kurowire.module.css";
 
 export const DotsMenu = ({
@@ -20,13 +21,15 @@ export const DotsMenu = ({
 	readonly children: ReactNode;
 }) => (
 	<Menu.Root>
-		<Menu.Trigger
-			render={
-				<IconButton aria-label={label} {...{ [`data-kurowire-${handle}`]: value }}>
-					<MoreHorizIcon />
-				</IconButton>
-			}
-		/>
+		<Hint label="More" soon={true}>
+			<Menu.Trigger
+				render={
+					<IconButton aria-label={label} {...{ [`data-kurowire-${handle}`]: value }}>
+						<MoreHorizIcon />
+					</IconButton>
+				}
+			/>
+		</Hint>
 		<Menu.Portal>
 			<Menu.Positioner align={align}>
 				<Menu.Popup className={styles.menu} data-kurowire-look="">

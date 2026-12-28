@@ -1,5 +1,6 @@
 // What is asked before a role is deleted, or taken from every project but one.
 
+import { Does } from "../action-icons.tsx";
 import { Ask } from "../dialogs/ask.tsx";
 import type { RolesHeld } from "./held.ts";
 import { named } from "./here.ts";
@@ -33,6 +34,7 @@ export function AskDelete({ role, roles, onYes, onClose }: Given) {
 				onYes();
 			}}
 			title={`Delete the role “${role.name}”?`}
+			icon={<Does.Delete />}
 			yes="Delete role"
 		>
 			<ul>

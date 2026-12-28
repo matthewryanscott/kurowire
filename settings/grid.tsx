@@ -2,6 +2,7 @@
 
 import { Button, Input } from "@earendil-works/elanor-react";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { useDeleteGrid } from "../deleting.ts";
 import { DeleteGrid } from "../dialogs/delete.tsx";
 import styles from "../dialogs/dialogs.module.css";
@@ -24,9 +25,9 @@ export function GridSection() {
 			<Refusal error={error} />
 			{mayDelete ? (
 				<section className={styles.settings}>
-					<h3>The grid itself</h3>
 					<Button
 						data-kurowire-delete-grid=""
+						iconStart={<Does.Delete />}
 						hierarchy="secondary"
 						onClick={() => setDeleting(true)}
 						semantic="negative"
@@ -52,9 +53,7 @@ function Guardrails({
 	return (
 		<section className={styles.settings}>
 			<h3>Guardrails</h3>
-			<p className={shared.muted}>
-				What agents may do without asking you. You can step into any of them at any time, whatever is set here.
-			</p>
+			<p className={shared.muted}>What agents may do without asking you.</p>
 			<Toggle
 				disabled={!mayEdit}
 				checked={settings.operatorsSpawn}

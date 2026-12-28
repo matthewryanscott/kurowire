@@ -3,6 +3,7 @@
 import { IconButton } from "@earendil-works/elanor-react";
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef } from "react";
 import type { Kind } from "../collapsed.ts";
+import { Hint } from "../controls/hint.tsx";
 import type { Box } from "../geometry.ts";
 import glances from "../glance/glance.module.css";
 import { CollapseIcon, ExpandIcon } from "../icons.tsx";
@@ -167,14 +168,15 @@ function HeadActs({
 			onDoubleClick={(event) => event.stopPropagation()}
 			onPointerDown={(event) => event.stopPropagation()}
 		>
-			<IconButton
-				aria-label={collapsed ? `Open ${name}` : `Collapse ${name}`}
-				data-kurowire-collapse=""
-				onClick={() => acts.collapse([id], !collapsed)}
-				title={collapsed ? "Open (C)" : "Collapse (C)"}
-			>
-				{collapsed ? <ExpandIcon /> : <CollapseIcon />}
-			</IconButton>
+			<Hint label={collapsed ? "Open" : "Collapse"} of="collapse" soon={true}>
+				<IconButton
+					aria-label={collapsed ? `Open ${name}` : `Collapse ${name}`}
+					data-kurowire-collapse=""
+					onClick={() => acts.collapse([id], !collapsed)}
+				>
+					{collapsed ? <ExpandIcon /> : <CollapseIcon />}
+				</IconButton>
+			</Hint>
 			{children}
 		</div>
 	);

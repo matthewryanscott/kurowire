@@ -7,6 +7,7 @@ import { Button } from "@earendil-works/elanor-react";
 import { EditIcon, ErrorLine, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
 import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { SuggestedIcon } from "../icons.tsx";
 import { useReply } from "./held.ts";
 import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
@@ -187,7 +188,7 @@ function Foot({
 					{answered === 0 ? "All as suggested" : "Rest as suggested"}
 				</Button>
 			)}
-			<Button data-kurowire-send="" hierarchy="primary" pending={pending} type="submit">
+			<Button data-kurowire-send="" hierarchy="primary" iconStart={<Does.Send />} pending={pending} type="submit">
 				{answered > 0 && answered < all ? `Send ${answered} of ${all}` : "Send"}
 			</Button>
 		</footer>

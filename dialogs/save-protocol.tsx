@@ -2,6 +2,7 @@
 
 import { Field, Input } from "@earendil-works/elanor-react";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -55,7 +56,7 @@ export function SaveProtocolDialog({
 					<Input maxLength={DESCRIPTION_MAX} onValueChange={setDescription} value={description} />
 				</Field.Root>
 				<Actions error={ids.length === 0 ? "There is nothing in this sector to save" : error} onClose={onClose}>
-					<Submit disabled={name === "" || ids.length === 0} pending={pending}>
+					<Submit icon={<Does.SavePlan />} disabled={name === "" || ids.length === 0} pending={pending}>
 						Save
 					</Submit>
 				</Actions>
@@ -66,6 +67,7 @@ export function SaveProtocolDialog({
 					onClose={() => setAsking(false)}
 					onYes={save}
 					title={`Replace the protocol “${twin.name}”?`}
+					icon={<Does.SavePlan />}
 					yes="Replace it"
 				>
 					<ul>

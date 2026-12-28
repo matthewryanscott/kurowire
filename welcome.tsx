@@ -4,6 +4,7 @@
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
+import { Does } from "./action-icons.tsx";
 import { calledFor, takenOn } from "./board/names.ts";
 import { InSession, useIsInSession } from "./in-session.tsx";
 import { KuroWaiting } from "./kuro.tsx";
@@ -149,6 +150,7 @@ export function Welcome({
 					</p>
 					<Button
 						data-kurowire-start-goal=""
+						iconStart={<Does.Run />}
 						disabled={goal.trim() === ""}
 						hierarchy="primary"
 						pending={applying === "goal"}
@@ -191,6 +193,7 @@ export function Welcome({
 						onClick={() => acts.open({ kind: "settings", at: "protocols" })}
 						type="button"
 					>
+						{" "}
 						{offered.length === 0 ? "No protocols to start from yet…" : `All ${offered.length} protocols…`}
 					</button>
 				) : null}

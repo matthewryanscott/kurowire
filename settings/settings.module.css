@@ -8,8 +8,8 @@
 }
 .sides {
 	display: grid;
-	grid-template-columns: 170px minmax(0, 1fr);
-	gap: 28px;
+	grid-template-columns: 196px minmax(0, 1fr);
+	gap: 24px;
 	min-block-size: 100%;
 }
 .sections {
@@ -24,18 +24,24 @@
 .sections > button {
 	display: flex;
 	flex: none;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	padding: 8px 10px;
+	align-items: center;
+	gap: 9px;
+	padding: 8px 10px 8px 8px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
 	font: var(--semantic-typography-ui-secondary);
 	text-align: start;
 	white-space: nowrap;
+}
+/* A letter's middle is above its line's. */
+.sections svg {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+	translate: 0 -1px;
 }
 .sections > button:hover {
 	background: color-mix(in srgb, var(--quiet) 9%, transparent);
@@ -48,6 +54,7 @@
 	outline-offset: -2px;
 }
 .sections small {
+	margin-inline-start: auto;
 	color: var(--warn);
 	font: var(--semantic-typography-ui-tertiary);
 }
@@ -89,8 +96,4 @@
 		align-self: auto;
 		overflow-x: auto;
 	}
-}
-
-:root[data-kurowire-neon] .sections > button {
-	border-radius: 2px;
 }

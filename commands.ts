@@ -11,6 +11,7 @@ type Plain = Omit<Command, "args">;
 const command = (short: string, title: Key, keys: readonly string[] = [], more: Partial<Plain> = {}): Plain => ({
 	id: kurowirePlugin.id(short),
 	title: messages.message(title),
+	searchTerms: [messages.message("kurowire")],
 	keys,
 	...more,
 });
@@ -54,5 +55,7 @@ export const COMMANDS = {
 	collapse: command("collapse", "collapse", ["c"]),
 	collapseAll: command("collapse-all", "collapseAll", ["shift+c"]),
 	freeze: command("freeze", "freeze"),
-	neon: command("neon", "neon", ["shift+n"]),
+	theme: command("theme", "theme"),
+	// Under its former name: a person may have given it other keys.
+	lastTheme: command("neon", "lastTheme", ["shift+n"]),
 } satisfies Record<string, Plain>;

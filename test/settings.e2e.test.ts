@@ -290,6 +290,85 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(plan("My crew"));
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: true }, ctx));
 		});
+		it("have an icon for each section and for all one can do, with its name, the same for the same", async () => {
+			await open();
+			/** What is drawn beside each of `what`, with its words. */
+			const drawn = (what: string) =>
+				h.js<
+					readonly { words: string; path: string; off: number; same: boolean }[]
+				>(`[...document.querySelectorAll(${JSON.stringify(what)})]
+					.filter((each) => each.checkVisibility())
+					.map((each) => {
+						const icon = each.querySelector("svg");
+						const range = document.createRange();
+						range.selectNodeContents(icon?.nextElementSibling ?? each);
+						const middle = (box) => box.top + box.height / 2;
+						return {
+							words: each.textContent.trim() || each.getAttribute("aria-label") || "",
+							path: icon?.querySelector("path")?.getAttribute("d") ?? "",
+							off: icon ? Math.abs(middle(icon.getBoundingClientRect()) - middle(each.getBoundingClientRect())) : 99,
+							same: icon !== null && getComputedStyle(icon).color === getComputedStyle(each).color,
+						};
+					})`);
+			const inWindow = (what: string) => `${dialog("settings")} ${what}`;
+			const sections = await drawn(inWindow('[role="tab"]'));
+			assert.equal(new Set(sections.map(({ path }) => path)).size, NAMES.length);
+			const seen: { words: string; path: string; off: number; same: boolean }[] = [...sections];
+			for (const [name, what] of [
+				["grid", "[data-kurowire-delete-grid]"],
+				[
+					"roles",
+					":is([data-kurowire-make-role], [data-kurowire-delete-role], [data-kurowire-copy-role], [data-kurowire-save-role])",
+				],
+				["protocols", "[data-kurowire-protocol-way]"],
+				["prompt", "[data-kurowire-save-words]"],
+			] as const) {
+				await h.click(section(name));
+				await h.there(panel(name));
+				const those = await drawn(inWindow(what));
+				assert.ok(those.length > 0, name);
+				seen.push(...those);
+			}
+			for (const { words, path, off, same } of seen) {
+				assert.ok(words !== "" && path !== "", `“${words}” has no icon or no words`);
+				// A letter's middle is a pixel above its line's.
+				assert.ok(off < 1.5, `the icon of “${words}” is ${off} off its middle`);
+				assert.ok(same, `the icon of “${words}” is in another colour`);
+			}
+			const does = Map.groupBy(
+				seen.filter(({ words }) => /^(?:Delete|Save)/u.test(words)),
+				({ words }) => words.slice(0, 4),
+			);
+			for (const [word, those] of does) {
+				assert.equal(new Set(those.map(({ path }) => path)).size, 1, word);
+			}
+			await h.click(section("look"));
+			assert.equal(await h.count(inWindow("[data-kurowire-done] svg")), 0);
+			await h.click(DONE);
+			await h.gone(WINDOW);
+		});
+		it("say what an icon alone does as one points at it or has the focus on it, red only then", async () => {
+			await open("protocols");
+			const sign = '[data-kurowire-protocol-way="delete"]';
+			const tip = text("[data-kurowire-look]", "Delete…");
+			const colour = () => h.js<string>(`getComputedStyle(document.querySelector('${sign}')).color`);
+			const calm = await colour();
+			const { width, height } = await h.box(sign);
+			assert.ok(width >= 28 && height >= 28, `${width} by ${height}`);
+			const from = Date.now();
+			await h.hover(await h.at(sign));
+			await h.there(tip);
+			assert.ok(Date.now() - from < 1000);
+			assert.notEqual(await colour(), calm);
+			await h.hover(await h.at(section("protocols")));
+			await h.gone(tip);
+			await h.js(`document.querySelector('[data-kurowire-protocol-way="rename"]').focus()`);
+			await h.key("Tab");
+			await h.there(tip);
+			assert.match(sure(await h.js<string | null>("document.activeElement.ariaLabel")), /^Delete: .+…$/u);
+			await h.click(DONE);
+			await h.gone(WINDOW);
+		});
 		it("are drawn in light, dark and neon", async () => {
 			await w.add("Ann", ["ok"], { x: 0, y: 0 });
 			await h.there(card("Ann"));
@@ -298,7 +377,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 				await h.page.browser.colorScheme(theme === "light" ? "light" : "dark");
 				if (theme === "neon") {
 					await h.click(section("look"));
-					await h.click('[data-kurowire-toggle="neon"]');
+					await h.click('[data-kurowire-theme-choice="neon"]');
 				}
 				for (const name of NAMES) {
 					await h.click(section(name));
@@ -307,7 +386,8 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 					await h.shot(`settings-${theme}-${name}`);
 				}
 			}
-			await h.click('[data-kurowire-toggle="neon"]');
+			await h.click(section("look"));
+			await h.click('[data-kurowire-theme-choice="pi"]');
 			await h.page.browser.colorScheme("light");
 		});
 		it("wrote no error to the page", () => noErrors(h));
@@ -364,9 +444,9 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.there('[data-kurowire-protocol="Build and review"]');
 			assert.equal(await h.count(`${panel("protocols")} button:not([data-kurowire-done], [aria-expanded])`), 0);
 			await h.click(section("look"));
-			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
-			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);
-			await h.click(`${panel("look")} [data-kurowire-toggle="neon"]`);
+			await h.click(`${panel("look")} [data-kurowire-theme-choice="neon"]`);
+			await h.there('html[data-kurowire-theme="neon"]');
+			await h.click(`${panel("look")} [data-kurowire-theme-choice="pi"]`);
 			await h.click(DONE);
 			await h.gone(WINDOW);
 		});

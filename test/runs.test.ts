@@ -412,9 +412,7 @@ it("is over after a restart of Pi too, and what it left behind goes on, by itsel
 				return items.map(({ kept: { run: now, words } }) => `${words.name} ${now.state}`).sort();
 			}, context);
 		await nap(16_000);
-		const seen = ["bash full.sh ended", "far.js running", "sleep 606.5 running"].map((each) =>
-			each.replace("bash ", ""),
-		);
+		const seen = ["far.js running", "full.sh ended", "sleep 606.5 running"];
 		assert.deepEqual(await kept(), seen);
 		assert.ok(await left.helps());
 		await nap(6000);

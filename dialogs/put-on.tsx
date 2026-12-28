@@ -13,6 +13,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
+import { Does } from "../action-icons.tsx";
 import { clashOf, freeName, takenOn } from "../board/names.ts";
 import { GridKind } from "../contract.ts";
 import { folders } from "../folders.ts";
@@ -266,7 +267,7 @@ function PutOnForm({
 				roles={roles}
 			/>
 			<Actions error={error ?? problem} holds={true} onClose={onClose}>
-				<Submit disabled={!ready} pending={pending}>
+				<Submit icon={<Does.PutOnGrid />} disabled={!ready} pending={pending}>
 					{move === undefined ? "Put on grid" : "Move and put on grid"}
 				</Submit>
 			</Actions>

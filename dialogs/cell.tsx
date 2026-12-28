@@ -3,6 +3,7 @@
 import { Field, Input, TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ReactNode, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { calledFor, clashOf, freeName, takenOn } from "../board/names.ts";
 import { notesOf } from "../board.ts";
 import type { Point } from "../geometry.ts";
@@ -82,7 +83,7 @@ function EditCell({ cell, onClose }: { readonly cell: Cell; readonly onClose: ()
 			<Form onSend={() => void save()} ready={name !== "" && clash === undefined}>
 				<Fields draft={draft} onChange={setDraft} sector={cell.sector} />
 				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
-					<Submit disabled={name === "" || clash !== undefined} pending={pending}>
+					<Submit icon={<Does.Save />} disabled={name === "" || clash !== undefined} pending={pending}>
 						Save
 					</Submit>
 				</Actions>
@@ -163,7 +164,7 @@ function NewCell({
 					<JoinPicks joins={joins} onChange={setJoins} sector={sector} />
 				</Fields>
 				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
-					<Submit disabled={name === "" || clash !== undefined} pending={pending}>
+					<Submit icon={<Does.Make />} disabled={name === "" || clash !== undefined} pending={pending}>
 						{count === 0 ? "Make an empty cell" : `Make a cell of ${count}`}
 					</Submit>
 				</Actions>

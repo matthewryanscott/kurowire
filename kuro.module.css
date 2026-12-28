@@ -2,9 +2,12 @@
    have a colour, that of the pill beside it, and bright in every theme: they shine out of a dark face. */
 
 .kuro {
-	--face: light-dark(
-		color-mix(in srgb, var(--semantic-color-text-primary) 90%, var(--semantic-color-background-surface)),
-		color-mix(in srgb, var(--semantic-color-text-primary) 30%, var(--semantic-color-background-surface))
+	--face: var(
+		--kurowire-face,
+		light-dark(
+			color-mix(in srgb, var(--semantic-color-text-primary) 90%, var(--semantic-color-background-surface)),
+			color-mix(in srgb, var(--semantic-color-text-primary) 30%, var(--semantic-color-background-surface))
+		)
 	);
 	--eyes: #c3d3e0;
 
@@ -25,7 +28,7 @@
 	animation: opens 200ms ease-out;
 }
 .kuro:is([data-kurowire-mood="works"], [data-kurowire-mood="waits"]) {
-	--eyes: #35dcff;
+	--eyes: var(--kurowire-eyes, #35dcff);
 }
 .kuro[data-kurowire-mood="hurt"] {
 	--eyes: #ff6680;
@@ -116,10 +119,6 @@
 	fill: light-dark(var(--face), var(--semantic-color-background-canvas));
 	transform: translate(calc(var(--x, 0) * 1.5px), calc(var(--y, 0) * 1.5px));
 	transition: transform 90ms linear;
-}
-
-:root[data-kurowire-neon] .kuro {
-	--face: #40566d;
 }
 
 @media (prefers-reduced-motion: reduce) {

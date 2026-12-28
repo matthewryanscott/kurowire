@@ -39,6 +39,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 
 ## Never run by how they are made
 
+- `runs/line.tsx onDoubleClick`: the first press opens the window over the line, so the second isn't on it. On a page that is slow to open it, this keeps the card from opening large.
 - `store.ts migrate`: a stored grid is brought to the newest version in one step, which does the work of the versions between (proven by `verify upgrade`).
 - `store.ts board.cells.map()`: the same, inside the step to version 2.
 - `former.ts implement`: a grid of before 0.11 answers nobody. It is only there to be read.

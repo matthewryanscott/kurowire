@@ -5,7 +5,7 @@ import { isCollapsed, readIn, useAllCollapsed } from "../collapsed.ts";
 import { COMMANDS } from "../commands.ts";
 import { type Placed, UNIT } from "../geometry.ts";
 import type { Acts, Data, Dialog, Tool } from "../kurowire.ts";
-import { setNeon, useNeon } from "../look.ts";
+import { flipTheme } from "../look.ts";
 import { ZOOM_STEP } from "../stores/camera.ts";
 import { sure } from "../sure.ts";
 import { useWriting } from "../writing.ts";
@@ -202,10 +202,9 @@ function useNudgeKeys({ layout: { nudge } }: Hands, { focused }: KeysNow): void 
 	);
 }
 
-/** How the cards look: collapsed or open, in neon or not. */
-function useLookKeys({ acts }: Hands, { data, focused, selected }: KeysNow): void {
+/** How the cards look: collapsed or open, in which theme. */
+function useLookKeys({ acts }: Hands, { data, dialog, focused, selected }: KeysNow): void {
 	const collapsed = useAllCollapsed();
-	const neon = useNeon();
 	useKey(
 		COMMANDS.collapse,
 		when(focused === undefined && selected.size > 0, () => collapseSelected(acts, data, [...selected])),
@@ -214,7 +213,11 @@ function useLookKeys({ acts }: Hands, { data, focused, selected }: KeysNow): voi
 		COMMANDS.collapseAll,
 		when(focused === undefined, () => acts.collapseAll(!collapsed)),
 	);
-	useKey(COMMANDS.neon, () => setNeon(!neon));
+	useCommand(
+		COMMANDS.theme,
+		when(dialog === undefined, () => acts.open({ kind: "settings", at: "look" })),
+	);
+	useKey(COMMANDS.lastTheme, flipTheme);
 }
 
 /** Collapses what is selected, or opens it where all of it is; a conversation read in a cell goes first. */

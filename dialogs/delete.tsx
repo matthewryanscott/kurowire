@@ -2,6 +2,7 @@
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { useDeleteGrid } from "../deleting.ts";
 import { useKurowire } from "../kurowire.ts";
 import type { Daemon } from "../shapes.ts";
@@ -31,6 +32,7 @@ export function DeleteDaemon({
 			pending={pending}
 			over={data.daemons.some((daemon) => daemon.id === id) ? undefined : "It was deleted meanwhile."}
 			title={`Delete the daemon “${name}”?`}
+			icon={<Does.Delete />}
 			yes="Delete daemon"
 		>
 			<p>{agent} isn't sent this any more:</p>
@@ -60,6 +62,7 @@ export function DeleteGrid({ onClose }: { readonly onClose: () => void }) {
 			onYes={() => void run(async (context) => remove?.(context))}
 			pending={pending}
 			title="Delete this grid?"
+			icon={<Does.Delete />}
 			yes="Delete grid"
 		>
 			<ul>
@@ -121,6 +124,7 @@ export function DeleteSaved({
 			name="delete"
 			over={isThere ? undefined : "It was deleted meanwhile."}
 			title={`Delete the protocol “${name}”?`}
+			icon={<Does.Delete />}
 			yes="Delete protocol"
 			{...ask}
 		>

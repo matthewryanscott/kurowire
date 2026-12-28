@@ -19,6 +19,20 @@ The second line sets up the git hooks, once for each clone. They look for the No
   wrong.
 - **The tests** run on GitHub for each push. `npm test` runs them here, in some minutes.
 
+## A theme
+
+1. Copy one that is there, `themes/neon.ts` for example, and give it an id, a name, a line about it and its colours. The type
+   `Theme` in `themes/theme.ts` says what each thing is for, and TypeScript what is missing.
+2. Name it in `themes/drafts.ts`. Nobody is offered it yet, but the tests hold it to the same as the others:
+   `node --test test/themes.test.ts` says which letters can't be read on which ground.
+3. Look at it: `.agents/skills/verify-kurowire/verify themes <id>` draws the same grid in it, one agent opened large, the
+   settings, and all of Pi.
+4. One that is dark by night and light by day gives its light one as `day`, as `themes/deep-field.ts` does. It goes by Pi then.
+5. Move it to `themes/list.ts`. Settings, keys and menus have it from there.
+
+What a theme can't say yet becomes one more line in `Theme`, given its variable in `themes/sheet.ts`, and read in the part's
+stylesheet with Pi's own look as the fallback: `var(--kurowire-round-card, 14px)`. A stylesheet never names a theme.
+
 ## Changesets
 
 A change that users will notice comes with a changeset:

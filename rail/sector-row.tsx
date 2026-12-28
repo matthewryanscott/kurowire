@@ -1,8 +1,9 @@
 // One sector in the list: a press shows it, a double click names it anew, and its menu does the rest.
 
 import { Menu } from "@earendil-works/elanor-react";
-import { CallSplitIcon, CloseIcon, EditIcon, HomeIcon, PublishedWithChangesIcon } from "@earendil-works/pi-roam/v1/web";
+import { CallSplitIcon, HomeIcon } from "@earendil-works/pi-roam/v1/web";
 import { type MouseEvent, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { Rename } from "../parts/rename.tsx";
@@ -84,16 +85,16 @@ function SectorMenu({
 	return (
 		<div className={styles.sectorMenu}>
 			<DotsMenu align="start" handle="sector-menu" label={`${name}'s menu`} value={name}>
-				<Menu.Item icon={<EditIcon />} onClick={onRename}>
+				<Menu.Item icon={<Does.Edit />} onClick={onRename}>
 					Rename
 				</Menu.Item>
 				{kind === "worktree" ? (
-					<Menu.Item icon={<PublishedWithChangesIcon />} onClick={() => acts.open({ kind: "merge", sector: id })}>
+					<Menu.Item icon={<Does.Merge />} onClick={() => acts.open({ kind: "merge", sector: id })}>
 						Merge…
 					</Menu.Item>
 				) : null}
 				<Menu.Separator />
-				<Menu.Item icon={<CloseIcon />} onClick={() => acts.open({ kind: "close", sector: id })}>
+				<Menu.Item icon={<Does.TakeOff />} onClick={() => acts.open({ kind: "close", sector: id })}>
 					Close sector…
 				</Menu.Item>
 			</DotsMenu>

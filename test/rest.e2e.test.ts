@@ -421,7 +421,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.see(`document.querySelector('${card("Ann")}')?.dataset.tone === "working"`);
 			await due(0);
 			await h.says(dialog("daemons"), "skipped, it was busy");
-			await h.click(text(`${dialog("daemons")} button`, "Run now"));
+			await h.click(`${dialog("daemons")} [aria-label^="Run now"]`);
 			await w.settled("daemons", ([one]) => one?.outcome === "sent");
 			await h.gone(text(`${dialog("daemons")} small`, "skipped"));
 		});
@@ -851,19 +851,15 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Escape");
 		});
 		it("wears and takes off the neon theme and the collapse from its settings", async () => {
-			const toggles = async (name: string) => {
+			for (const theme of ["neon", "pi"]) {
 				await h.click("[data-kurowire-more]");
 				await h.choose("Settings");
 				await h.click(section("look"));
-				await h.click(`${panel("look")} [data-kurowire-toggle="${name}"]`);
+				await h.click(`${panel("look")} [data-kurowire-theme-choice="${theme}"]`);
+				await h.see(`(document.documentElement.dataset.kurowireTheme ?? "pi") === "${theme}"`);
 				await h.key("Escape");
 				await h.gone(dialog("settings"));
-			};
-			await toggles("neon");
-			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);
-			await h.click("[data-kurowire-more]");
-			await h.click("[data-kurowire-neon-toggle]");
-			await h.see(`!document.documentElement.hasAttribute("data-kurowire-neon")`);
+			}
 			await h.click("[data-kurowire-more]");
 			await h.click("[data-kurowire-collapse-all]");
 			await h.thereAre(3, `${CARD}[data-collapsed]`);
@@ -872,13 +868,13 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		});
 		it("keeps what this browser remembered under the plugin's former name", async () => {
 			await h.js(`(() => {
-				localStorage.removeItem("pasevin.kurowire.neon");
+				localStorage.removeItem("pasevin.kurowire.theme");
 				localStorage.setItem("ghost.kurowire.neon", "on");
 				localStorage.setItem("ghost.kurowire.seen.someone", "7");
 				localStorage.setItem("ghost.kurowire.camera.gone.core", "{}");
 			})()`);
 			await h.page.open(addressOf(w));
-			await h.see(`document.documentElement.hasAttribute("data-kurowire-neon")`);
+			await h.see(`document.documentElement.dataset.kurowireTheme === "neon"`);
 			assert.deepEqual(
 				await h.js(`Object.keys(localStorage).filter((key) => key.startsWith("ghost.kurowire"))`),
 				[],
@@ -887,7 +883,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(await h.js(`localStorage.getItem("pasevin.kurowire.camera.gone.core")`), null);
 			await h.there(card("Cy"));
 			await h.gridKey("N", { shift: true });
-			await h.see(`!document.documentElement.hasAttribute("data-kurowire-neon")`);
+			await h.see("document.documentElement.dataset.kurowireTheme === undefined");
 		});
 		it("offers every command in Pi's command menu, and freezes from there", async () => {
 			const row = `js:[...document.querySelectorAll('[data-command-menu] [role="option"]')].find((each) => each.textContent.includes("Freeze or unfreeze"))`;
@@ -908,7 +904,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("k", { meta: true });
 			await h.there("[data-command-menu] input");
 			await h.write("Daemons");
-			await h.there(row.replace("Freeze or unfreeze", "Kurowire: Daemons"));
+			await h.there(row.replace("Freeze or unfreeze", "Daemons of the grid"));
 			await h.key("Enter");
 			await h.there(dialog("daemons"));
 			await h.key("Escape");

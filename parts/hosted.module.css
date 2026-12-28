@@ -19,7 +19,7 @@
 	background: var(--note-paper);
 }
 .hosted :is([data-markdown-documents-edit], [data-markdown-documents-comment]) {
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--note-paper);
 	transition: opacity 140ms;
 }

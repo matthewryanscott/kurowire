@@ -7,12 +7,13 @@
 	position: absolute;
 	display: flex;
 	box-sizing: border-box;
-	border: 1.5px solid color-mix(in srgb, var(--hue) 52%, var(--line));
-	border-radius: 22px;
-	background: color-mix(in srgb, var(--hue) 7%, var(--paper));
+	border: 1.5px solid color-mix(in srgb, var(--hue) var(--kurowire-cell-edge, 52%), var(--line));
+	border-radius: var(--kurowire-round-cell, 22px);
+	background: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--paper));
 	box-shadow:
 		0 1px 2px rgb(0 0 0 / 6%),
-		0 4px 16px rgb(0 0 0 / 6%);
+		0 4px 16px rgb(0 0 0 / 6%),
+		0 0 28px color-mix(in srgb, var(--hue) calc(var(--kurowire-glow, 0%) * 1.1), transparent);
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 400;
 	animation: arrive 260ms var(--ease);
@@ -36,6 +37,7 @@
 	border-color: var(--hue);
 	box-shadow:
 		0 0 0 calc(1.5px * var(--kurowire-unzoom, 1)) var(--hue),
+		0 0 34px color-mix(in srgb, var(--hue) calc(var(--kurowire-glow, 0%) * 1.4), transparent),
 		var(--lift-high);
 }
 /* One of them is read: it lies over its neighbours for as long. */
@@ -68,6 +70,7 @@
 }
 .cell[data-tone="working"] > .membrane {
 	opacity: 0.4;
+	animation: breathe var(--kurowire-breath, 0s) ease-in-out infinite;
 }
 @keyframes breathe {
 	0%,
@@ -110,7 +113,7 @@
 	display: grid;
 	inline-size: 2.35em;
 	block-size: 2.35em;
-	border-radius: 0.72em;
+	border-radius: var(--kurowire-round-part, 0.72em);
 	background: color-mix(in srgb, var(--hue) 18%, transparent);
 	color: var(--hue);
 	place-items: center;
@@ -152,7 +155,7 @@
 	box-sizing: border-box;
 	padding: 0 4px;
 	border: 1px solid var(--hue);
-	border-radius: 5px;
+	border-radius: var(--kurowire-round-part, 5px);
 	background: var(--paper);
 	color: inherit;
 	font: inherit;
@@ -224,6 +227,7 @@
 	block-size: 8px;
 	border-radius: 50%;
 	background: var(--hue);
+	box-shadow: 0 0 12px 3px color-mix(in srgb, var(--hue) calc(var(--kurowire-glow, 0%) * 5), transparent);
 	animation: spark 1.4s var(--ease) both;
 }
 @keyframes spark {
@@ -256,7 +260,7 @@
 	box-sizing: border-box;
 	padding: 0 8px;
 	border: 0;
-	border-radius: 13px;
+	border-radius: var(--kurowire-round-part, 13px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -379,7 +383,7 @@
 	min-block-size: 0;
 	overflow: hidden;
 	border-inline-start: 1px solid color-mix(in srgb, var(--hue) 30%, var(--line));
-	border-radius: 0 20px 20px 0;
+	border-radius: 0 var(--kurowire-round-cell, 20px) var(--kurowire-round-cell, 20px) 0;
 	background: var(--paper);
 }
 .reader[data-far] {
@@ -523,31 +527,6 @@
 .cell[data-far] {
 	box-shadow: none;
 	border-width: calc(1.5px * var(--kurowire-unzoom, 1));
-}
-
-/* In neon it has the grid's sharp edges, and glows in its own hue; it breathes while one of them works. */
-:root[data-kurowire-neon] .cell {
-	border-color: color-mix(in srgb, var(--hue) 75%, transparent);
-	border-radius: 5px;
-	background: color-mix(in srgb, var(--hue) 12%, var(--paper));
-	box-shadow: 0 0 28px color-mix(in srgb, var(--hue) 22%, transparent);
-}
-:root[data-kurowire-neon] .cell[data-tone="working"] > .membrane {
-	animation: breathe 3.4s ease-in-out infinite;
-}
-:root[data-kurowire-neon] .spark {
-	box-shadow: 0 0 12px 3px var(--hue);
-}
-:root[data-kurowire-neon] .cell[data-selected] {
-	box-shadow:
-		0 0 0 calc(1px * var(--kurowire-unzoom, 1)) var(--hue),
-		0 0 34px color-mix(in srgb, var(--hue) 28%, transparent);
-}
-:root[data-kurowire-neon] :is(.press, .mark) {
-	border-radius: 4px;
-}
-:root[data-kurowire-neon] .reader {
-	border-radius: 0 4px 4px 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

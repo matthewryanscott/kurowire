@@ -490,7 +490,7 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		await h.calm();
 		await h.gridKey("i");
 		const takeBack = async (title: string) => {
-			await h.click(text(`[data-kurowire-task="${title}"] button`, "Take back"));
+			await h.click(`[data-kurowire-task="${title}"] [aria-label^="Take back"]`);
 			await h.there(dialog("takeBack"));
 		};
 		await takeBack("Look");

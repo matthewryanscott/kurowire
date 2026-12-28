@@ -581,16 +581,16 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.fill(`${dialog("daemons")} [aria-label="Minutes"]`, "30");
 			await h.click(submit("daemons"));
 			await w.settled("daemons", ([daemon]) => daemon?.rule.kind === "every" && daemon.rule.minutes === 30);
-			await h.click(text(`${dialog("daemons")} button`, "Run now"));
+			await h.click(`${dialog("daemons")} [aria-label^="Run now"]`);
 			await w.settled("daemons", ([daemon]) => daemon?.outcome === "sent");
 			await h.click(`${dialog("daemons")} [aria-label="Tick on"]`);
 			await w.settled("daemons", ([daemon]) => daemon?.on === false);
-			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.click(`${dialog("daemons")} [aria-label^="Delete"]`);
 			await h.says(dialog("delete"), "Tick");
 			await h.key("Escape");
 			await h.gone(dialog("delete"));
 			assert.equal((await w.settled("daemons")).length, 1);
-			await h.click(text(`${dialog("daemons")} button`, "Delete"));
+			await h.click(`${dialog("daemons")} [aria-label^="Delete"]`);
 			await h.click(submit("delete"));
 			await w.settled("daemons", (daemons) => daemons.length === 0);
 		});
@@ -811,7 +811,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("i");
 			await h.there('[data-kurowire-task="Long job"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
-			const takeBack = text("[data-kurowire-activity-panel] button", "Take back");
+			const takeBack = '[data-kurowire-activity-panel] [aria-label^="Take back"]';
 			// Every way out leaves the task as it is: Enter too, which stands on Cancel.
 			for (const key of ["Escape", "Enter"]) {
 				await h.click(takeBack);

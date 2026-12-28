@@ -9,7 +9,7 @@
 	align-items: center;
 	gap: 4px;
 	padding: 0 7px;
-	border-radius: 5px;
+	border-radius: var(--kurowire-round-part, 5px);
 	background: color-mix(in srgb, var(--quiet) 14%, transparent);
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
@@ -32,8 +32,9 @@
 	font-weight: 600;
 }
 
-/* The list. */
+/* The list. Its rows reach a little further than their words, and what stands between them is in line with those. */
 .list {
+	--inset: 10px;
 	overflow-y: auto;
 }
 .list:focus-visible {
@@ -66,7 +67,7 @@
 	flex-direction: column;
 	gap: 1px;
 	padding: 6px 10px 7px;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	cursor: pointer;
 }
 .row:hover {
@@ -195,7 +196,7 @@
 	display: flex;
 	flex-direction: column;
 	border: 1px solid var(--line);
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--ground);
 	box-shadow:
 		0 2px 4px rgb(0 0 0 / 10%),
@@ -215,11 +216,14 @@
 .popupFoot > button {
 	overflow: hidden;
 	min-inline-size: 0;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .popupFoot > button:last-child {
 	flex: none;
+}
+.cut {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 /* The same list beside a button. It is drawn outside the grid: what it uses of its colours is named again. */
 .menu {
@@ -249,7 +253,7 @@
 	margin-inline: -6px;
 	padding: 6px 10px 7px;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -287,7 +291,7 @@
 }
 .side > .list {
 	block-size: clamp(220px, 492px, calc(100dvh - 300px));
-	margin-inline: -6px;
+	margin-inline: -10px;
 }
 /* There is room for all of a name. */
 .side .name {
@@ -373,8 +377,4 @@
 		block-size: auto;
 		max-block-size: 220px;
 	}
-}
-
-:root[data-kurowire-neon] :is(.popup, .row, .words, .box, .tag, .operator, .changed) {
-	border-radius: 2px;
 }

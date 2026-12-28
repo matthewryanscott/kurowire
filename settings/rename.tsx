@@ -3,6 +3,7 @@
 import { Field, Input } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
 import { Actions, type Context, Form, Frame, Submit } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
@@ -69,7 +70,7 @@ export function RenameProtocol({
 					error={twin === undefined ? refused : `There is a protocol named ${twin.name} already`}
 					onClose={() => leave()}
 				>
-					<Submit disabled={!isReady} pending={pending}>
+					<Submit icon={<Does.Save />} disabled={!isReady} pending={pending}>
 						Save
 					</Submit>
 				</Actions>

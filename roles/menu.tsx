@@ -2,6 +2,7 @@
 
 import { Popover, Search } from "@earendil-works/elanor-react";
 import { type ReactElement, useId, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { OPERATOR_HINT } from "../words.ts";
 import type { RolesHeld } from "./held.ts";
@@ -170,7 +171,8 @@ export function Foot({
 					tabIndex={tabIndex}
 					type="button"
 				>
-					{name === "" ? "New role…" : `New role “${name}”…`}
+					<Does.Make />
+					<span className={styles.cut}>{name === "" ? "New role…" : `New role “${name}”…`}</span>
 				</button>
 			)}
 			<button

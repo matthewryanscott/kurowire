@@ -2,9 +2,11 @@
 
 import { IconButton, Menu } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AddIcon, CheckIcon, DescriptionIcon, ForumIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, DescriptionIcon, ForumIcon } from "@earendil-works/pi-roam/v1/web";
 import type { PointerEvent } from "react";
+import { Does } from "../action-icons.tsx";
 import { Since } from "../clock.tsx";
+import { Hint } from "../controls/hint.tsx";
 import { Money } from "../glance/foot.tsx";
 import { useSpent } from "../glance/spent.ts";
 import { AgentIcon, NotesIcon } from "../icons.tsx";
@@ -112,24 +114,26 @@ function Tools({
 	const { acts } = useStill();
 	return (
 		<div className={styles.tools} onPointerDown={(event) => event.stopPropagation()}>
-			<IconButton
-				aria-label={`Spawn an agent in ${cell.name}`}
-				data-kurowire-cell-add=""
-				onClick={() => acts.open({ kind: "agent", cell: cell.id })}
-				title="Spawn an agent in it…"
-			>
-				<AgentIcon />
-			</IconButton>
+			<Hint label="Spawn an agent in it…" soon={true}>
+				<IconButton
+					aria-label={`Spawn an agent in ${cell.name}`}
+					data-kurowire-cell-add=""
+					onClick={() => acts.open({ kind: "agent", cell: cell.id })}
+				>
+					<AgentIcon />
+				</IconButton>
+			</Hint>
 			<NotesMenu cell={cell} notes={notes} />
-			<IconButton
-				aria-label={`Give ${cell.name} something to do`}
-				data-kurowire-cell-write=""
-				disabled={ids.length === 0}
-				onClick={() => acts.open({ kind: "write", ids, cell: cell.id })}
-				title="Give it something to do…"
-			>
-				<ForumIcon />
-			</IconButton>
+			<Hint label="Give it something to do…" soon={true}>
+				<IconButton
+					aria-label={`Give ${cell.name} something to do`}
+					data-kurowire-cell-write=""
+					disabled={ids.length === 0}
+					onClick={() => acts.open({ kind: "write", ids, cell: cell.id })}
+				>
+					<ForumIcon />
+				</IconButton>
+			</Hint>
 		</div>
 	);
 }
@@ -141,17 +145,15 @@ function NotesMenu({ cell, notes }: { readonly cell: Cell; readonly notes: reado
 	const all = here.filter((pin) => pin.sector === cell.sector);
 	return (
 		<Menu.Root>
-			<Menu.Trigger
-				render={
-					<IconButton
-						aria-label={`Notes for ${cell.name}`}
-						data-kurowire-cell-notes=""
-						title="Notes it reads and edits"
-					>
-						<NotesIcon />
-					</IconButton>
-				}
-			/>
+			<Hint label="Notes it reads and edits" soon={true}>
+				<Menu.Trigger
+					render={
+						<IconButton aria-label={`Notes for ${cell.name}`} data-kurowire-cell-notes="">
+							<NotesIcon />
+						</IconButton>
+					}
+				/>
+			</Hint>
 			<Menu.Portal>
 				<Menu.Positioner align="end">
 					<Menu.Popup className={shared.menu} data-kurowire-look="">
@@ -172,7 +174,7 @@ function NotesMenu({ cell, notes }: { readonly cell: Cell; readonly notes: reado
 								})}
 							</Menu.Group>
 						)}
-						<Menu.Item icon={<AddIcon />} onClick={() => acts.open({ kind: "note", linkTo: cell.id })}>
+						<Menu.Item icon={<Does.Make />} onClick={() => acts.open({ kind: "note", linkTo: cell.id })}>
 							New note for it…
 						</Menu.Item>
 					</Menu.Popup>

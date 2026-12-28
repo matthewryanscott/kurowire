@@ -2,25 +2,18 @@
 
 import type { ContextMenu, Menu } from "@earendil-works/elanor-react";
 import {
-	AddIcon,
-	CallSplitIcon,
-	CloseIcon,
-	DeleteIcon,
 	DescriptionIcon,
-	EditIcon,
 	ForumIcon,
 	HistoryIcon,
 	InboxIcon,
 	LanIcon,
 	LayersIcon,
-	OpenInFullIcon,
-	OpenInNewIcon,
-	StopCircleIcon,
 	useCommandKeys,
 	useLinks,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
+import { Does } from "./action-icons.tsx";
 import { crewsOf } from "./board/crews.ts";
 import { foldedCrews, isCollapsed, type Kind } from "./collapsed.ts";
 import { COMMANDS } from "./commands.ts";
@@ -113,16 +106,16 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 				</M.Item>
 			) : (
 				<>
-					<KeyItem menu={M} keys="focus" icon={<OpenInFullIcon />} onClick={() => acts.focus(agent.id)}>
+					<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(agent.id)}>
 						Open large
 					</KeyItem>
-					<M.Item icon={<EditIcon />} onClick={() => acts.open({ kind: "agent", id: agent.id })}>
+					<M.Item icon={<Does.Edit />} onClick={() => acts.open({ kind: "agent", id: agent.id })}>
 						Edit role and name…
 					</M.Item>
 					<M.Item icon={<HistoryIcon />} onClick={() => acts.open({ kind: "daemons", to: agent.id })}>
 						Start a daemon…
 					</M.Item>
-					<M.Item icon={<OpenInNewIcon />} onClick={() => links.open({ kind: "workspace", workspace: agent.id })}>
+					<M.Item icon={<Does.GoTo />} onClick={() => links.open({ kind: "workspace", workspace: agent.id })}>
 						Go to its session
 					</M.Item>
 				</>
@@ -134,7 +127,7 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 				</M.Item>
 			)}
 			{ids.some((id) => isAtWork(statuses, id)) ? (
-				<M.Item icon={<StopCircleIcon />} onClick={() => acts.stop(ids)}>
+				<M.Item icon={<Does.Stop />} onClick={() => acts.stop(ids)}>
 					Stop {what}…
 				</M.Item>
 			) : null}
@@ -145,7 +138,7 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 				</KeyItem>
 			) : null}
 			{inCell ? (
-				<M.Item icon={<CloseIcon />} onClick={() => acts.letOut(ids)}>
+				<M.Item icon={<Does.TakeOff />} onClick={() => acts.letOut(ids)}>
 					Take out of its cell
 				</M.Item>
 			) : null}
@@ -153,7 +146,7 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 				<M.Group>
 					<M.GroupLabel>Move to sector</M.GroupLabel>
 					{others.slice(0, SECTORS).map((sector) => (
-						<M.Item icon={<CallSplitIcon />} key={sector.id} onClick={() => acts.move(ids, sector.id)}>
+						<M.Item icon={<Does.Move />} key={sector.id} onClick={() => acts.move(ids, sector.id)}>
 							{sector.name}
 							{asking(movedAtWork({ data, statuses }, ids, sector.id).length > 0)}
 						</M.Item>
@@ -161,10 +154,10 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 				</M.Group>
 			)}
 			<M.Separator />
-			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove(ids)}>
+			<KeyItem menu={M} keys="remove" icon={<Does.Delete />} onClick={() => acts.remove(ids)}>
 				Remove {what}…
 			</KeyItem>
-			<M.Item icon={<CloseIcon />} onClick={() => acts.remove(ids, false)}>
+			<M.Item icon={<Does.TakeOff />} onClick={() => acts.remove(ids, false)}>
 				Take off the grid, keep {many ? "the sessions" : "the session"}…
 			</M.Item>
 		</>
@@ -178,23 +171,23 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const those = selected.has(pin.id) ? data.pins.filter(({ id }) => selected.has(id)) : [pin];
 	return (
 		<>
-			<KeyItem menu={M} keys="focus" icon={<OpenInFullIcon />} onClick={() => acts.focus(pin.id)}>
+			<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(pin.id)}>
 				Open large
 			</KeyItem>
-			<M.Item icon={<OpenInNewIcon />} onClick={() => links.open({ kind: "thing", workspace, thing: pin.thing })}>
+			<M.Item icon={<Does.GoTo />} onClick={() => links.open({ kind: "thing", workspace, thing: pin.thing })}>
 				Go to it
 			</M.Item>
 			<CollapseItem ids={[pin.id]} kind="pin" menu={M} />
 			<M.Separator />
 			<ScopeItems menu={M} pin={pin} />
 			<M.Separator />
-			<KeyItem menu={M} keys="remove" icon={<CloseIcon />} onClick={() => acts.remove([pin.id])}>
+			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([pin.id])}>
 				Take off the grid…
 			</KeyItem>
 			<M.Item
 				className={styles.ends}
 				data-kurowire-delete-note=""
-				icon={<DeleteIcon />}
+				icon={<Does.Delete />}
 				onClick={() => acts.open({ kind: "deleteNotes", ids: those.map(({ id }) => id) })}
 			>
 				Delete {those.length === 1 ? wordFor(those) : counted(those.length, wordFor(those))}…
@@ -206,7 +199,7 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 export function LinkItems({ link, menu: M }: Of<{ readonly link: Link }>) {
 	const { acts } = useKurowire();
 	return (
-		<M.Item icon={<CloseIcon />} onClick={() => acts.unlink(link.a, link.b)}>
+		<M.Item icon={<Does.TakeOff />} onClick={() => acts.unlink(link.a, link.b)}>
 			Cut the uplink
 		</M.Item>
 	);
@@ -228,22 +221,22 @@ export function CellItems({ cell, menu: M }: Of<{ readonly cell: Cell }>) {
 					Give it something to do…
 				</KeyItem>
 			)}
-			<M.Item icon={<EditIcon />} onClick={() => acts.open({ kind: "cell", id: cell.id })}>
+			<M.Item icon={<Does.Edit />} onClick={() => acts.open({ kind: "cell", id: cell.id })}>
 				Edit goal, lead and notes…
 			</M.Item>
-			<M.Item icon={<AddIcon />} onClick={() => acts.open({ kind: "agent", cell: cell.id })}>
+			<M.Item icon={<Does.Make />} onClick={() => acts.open({ kind: "agent", cell: cell.id })}>
 				Spawn an agent in it…
 			</M.Item>
 			{running.length === 0 ? null : (
-				<M.Item icon={<StopCircleIcon />} onClick={() => acts.stop(running)}>
+				<M.Item icon={<Does.Stop />} onClick={() => acts.stop(running)}>
 					Stop the cell…
 				</M.Item>
 			)}
 			<M.Separator />
-			<KeyItem menu={M} keys="ungroup" icon={<CloseIcon />} onClick={() => acts.ungroup(cell.id)}>
+			<KeyItem menu={M} keys="ungroup" icon={<Does.TakeOff />} onClick={() => acts.ungroup(cell.id)}>
 				Dissolve it, keep the agents…
 			</KeyItem>
-			<KeyItem menu={M} keys="remove" icon={<DeleteIcon />} onClick={() => acts.remove([cell.id])}>
+			<KeyItem menu={M} keys="remove" icon={<Does.Delete />} onClick={() => acts.remove([cell.id])}>
 				Remove it{members.length === 0 ? "" : " and its agents"}…
 			</KeyItem>
 		</>
@@ -255,7 +248,7 @@ export function GridItems({ at, menu: M, extra }: Of<{ readonly at: Point; reado
 	const { acts } = useKurowire();
 	return (
 		<>
-			<KeyItem menu={M} keys="addAgent" icon={<AddIcon />} onClick={() => acts.open({ kind: "agent", at })}>
+			<KeyItem menu={M} keys="addAgent" icon={<Does.Make />} onClick={() => acts.open({ kind: "agent", at })}>
 				Spawn agent…
 			</KeyItem>
 			<KeyItem menu={M} keys="addNote" icon={<DescriptionIcon />} onClick={() => acts.open({ kind: "note", at })}>

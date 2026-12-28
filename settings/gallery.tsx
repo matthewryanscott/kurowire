@@ -3,6 +3,7 @@
 
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { changeOf } from "../defaults.ts";
 import { Ask } from "../dialogs/ask.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
@@ -10,6 +11,7 @@ import { DeleteSaved } from "../dialogs/delete.tsx";
 import type { Context } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { isBuiltIn, ownFirst } from "../library.ts";
+import { Sign } from "../parts/sign.tsx";
 import styles from "../protocols.module.css";
 import type { Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
@@ -59,8 +61,7 @@ export function Gallery({ library, ...plans }: Given) {
 		<>
 			{own.length === 0 ? (
 				<p className={shared.muted} data-kurowire-no-own="protocols">
-					No protocol of your own yet. Arrange a crew on a grid, then press “Save this sector as one…” in its
-					settings.
+					No protocol of your own yet. Arrange a crew on a grid, and save it.
 				</p>
 			) : (
 				<Plans {...plans} onDo={onDo} plans={own} />
@@ -126,6 +127,7 @@ function Do({
 			onYes={() => void does((ctx) => edit.putProtocol(original, ctx))}
 			over={isThere ? undefined : "It was deleted meanwhile."}
 			title={`Set “${plan.name}” back?`}
+			icon={<Does.SetBack />}
 			yes="Set it back"
 		>
 			<p>
@@ -191,22 +193,24 @@ function Plans({
 
 function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: Doing) => void }) {
 	const ways = [
-		["rename", "Rename…"],
-		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined ? ([["reset", "Set back…"]] as const) : []),
-		["delete", "Delete…"],
+		["rename", "Rename…", Does.Edit],
+		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined
+			? ([["reset", "Set back…", Does.SetBack]] as const)
+			: []),
+		["delete", "Delete…", Does.Delete],
 	] as const;
 	return (
 		<div className={styles.ways}>
-			{ways.map(([what, words]) => (
-				<button
-					className={shared.textButton}
+			{ways.map(([what, words, Icon]) => (
+				<Sign
 					data-kurowire-protocol-way={what}
+					ends={what === "delete"}
+					Icon={Icon}
 					key={what}
+					label={words}
+					of={plan.name}
 					onClick={() => onDo({ plan, what })}
-					type="button"
-				>
-					{words}
-				</button>
+				/>
 			))}
 		</div>
 	);

@@ -1,0 +1,144 @@
+// Quiet greys in many close shades, one violet blue, and a grid one feels more than sees. By night and by day.
+
+import { type Theme, UI } from "./theme.ts";
+
+const dots = (colour: string) => `radial-gradient(${colour} 1px, transparent 1px)`;
+
+const night: Theme = {
+	id: "deep-field",
+	name: "Deep Field",
+	hint: "Quiet greys, fine edges, one violet blue. Light or dark, as Pi is.",
+	scheme: "dark",
+	grounds: {
+		ground: "#0e0f12",
+		paper: "#17181c",
+		side: "#121316",
+		skeleton: "#23252b",
+		soft: ["#202228", "#272930", "#2f3139"],
+		inverse: ["#e9eaee", "#ffffff", "#cfd1d8"],
+	},
+	letters: { strong: "#e9eaee", quiet: "#9498a3", onFill: "#ffffff", onSoft: "#cbced6", onInverse: "#16171b" },
+	lines: { strong: "#484b56", quiet: "#25272d", card: "#25272d", wire: "#3b3e47", bar: "#2b2d34" },
+	accent: {
+		letters: "#a09bff",
+		fill: ["#6459dc", "#6d63e2", "#554bc6"],
+		soft: ["#23223c", "#2a2948", "#323055"],
+		onSoft: "#bdb8ff",
+	},
+	bad: {
+		letters: "#f28b8f",
+		fill: ["#c93f4b", "#cd4550", "#b23340"],
+		soft: ["#33201f", "#3f2627", "#4b2c2e"],
+		onSoft: "#f5a3a6",
+	},
+	good: {
+		letters: "#74cda0",
+		fill: ["#2a7d56", "#2e845c", "#236b49"],
+		soft: ["#182b23", "#1d352b", "#224033"],
+		onSoft: "#8ad8b0",
+	},
+	warn: {
+		letters: "#e2b769",
+		fill: ["#92660f", "#976b14", "#7e570a"],
+		soft: ["#2f2718", "#3a301d", "#463a22"],
+		onSoft: "#e9c684",
+	},
+	switch: { track: "#3a3d46", knob: "#ffffff" },
+	hues: ["#7fa9ee", "#ec8f8f", "#7cc89d", "#b39ff0", "#74c3c8", "#d8b46e"],
+	operator: "#a99cff",
+	code: {
+		text: "#cdd0d8",
+		comment: "#858995",
+		function: "#d8b46e",
+		keyword: "#a09bff",
+		number: "#7cc89d",
+		punctuation: "#8f939e",
+		string: "#ec9f97",
+		type: "#74c3c8",
+		variable: "#9dbcf0",
+	},
+	kuro: { face: "#454853", eyes: "#bdb8ff" },
+	large: { ground: "#121317", paper: "#1a1b20", strong: "#cdd0d7", quiet: "#9195a0", code: "#c2c5ce" },
+	corners: { cell: "8px", card: "8px", part: "6px", pi: ["4px", "6px", "8px"] },
+	grid: dots("rgb(225 228 240 / 9%)"),
+	sights: null,
+	light: {
+		glow: "0%",
+		breath: "0s",
+		lift: "0 1px 1px rgb(0 0 0 / 22%), 0 3px 8px rgb(0 0 0 / 22%)",
+		liftHigh: "0 1px 2px rgb(0 0 0 / 30%), 0 8px 28px rgb(0 0 0 / 42%)",
+	},
+	uplink: { glows: false, pace: "1.2s steps(24)", wide: [2, 3], fills: false },
+	tint: { edge: "26%", cell: "4%", operator: "5%" },
+	words: {
+		spacing: "-0.011em",
+		heading: { font: `500 12px/1.5 ${UI}`, colour: "#9498a3", spacing: "-0.005em", case: "none" },
+		uplink: `500 12px/1.4 ${UI}`,
+		foot: `400 12px/1.4 ${UI}`,
+	},
+};
+
+const day: Theme = {
+	...night,
+	id: "deep-field-day",
+	scheme: "light",
+	grounds: {
+		ground: "#f6f6f8",
+		paper: "#ffffff",
+		side: "#f1f1f4",
+		skeleton: "#e6e6eb",
+		soft: ["#ededf1", "#e5e5ea", "#dcdce3"],
+		inverse: ["#24252b", "#33353d", "#16171b"],
+	},
+	letters: { strong: "#1d1e23", quiet: "#5f626d", onFill: "#ffffff", onSoft: "#41434c", onInverse: "#f6f6f8" },
+	lines: { strong: "#b4b6c0", quiet: "#e4e4e9", card: "#e1e1e7", wire: "#c3c5ce", bar: "#dcdce3" },
+	accent: {
+		letters: "#5a4fd0",
+		fill: ["#6459dc", "#594ed0", "#4d43b9"],
+		soft: ["#eceafd", "#e2dffb", "#d7d3f8"],
+		onSoft: "#4a40b4",
+	},
+	bad: {
+		letters: "#b92f3c",
+		fill: ["#c93f4b", "#b93440", "#a32a36"],
+		soft: ["#fbe9ea", "#f7dcde", "#f2ced1"],
+		onSoft: "#9f2632",
+	},
+	good: {
+		letters: "#207048",
+		fill: ["#2a7d56", "#246f4c", "#1d5f40"],
+		soft: ["#e3f3ea", "#d5ebdf", "#c5e2d2"],
+		onSoft: "#1a5c3b",
+	},
+	warn: {
+		letters: "#845a08",
+		fill: ["#92660f", "#83590a", "#704b06"],
+		soft: ["#f8efdb", "#f2e5c7", "#ead9b1"],
+		onSoft: "#6f4a05",
+	},
+	switch: { track: "#8d909c", knob: "#ffffff" },
+	hues: ["#2f62b8", "#b8393f", "#23734a", "#6a4cc4", "#1a6e76", "#86590b"],
+	operator: "#5f4fd4",
+	code: {
+		text: "#33353d",
+		comment: "#676a75",
+		function: "#845a08",
+		keyword: "#5a4fd0",
+		number: "#207048",
+		punctuation: "#646772",
+		string: "#ad3a34",
+		type: "#1a6e76",
+		variable: "#2f62b8",
+	},
+	kuro: { face: "#3a3c46", eyes: "#bdb8ff" },
+	large: { ground: "#fbfbfc", paper: "#ffffff", strong: "#2b2d34", quiet: "#5f626d", code: "#33353d" },
+	grid: dots("rgb(30 32 45 / 13%)"),
+	light: {
+		...night.light,
+		lift: "0 1px 1px rgb(24 25 35 / 4%), 0 2px 6px rgb(24 25 35 / 5%)",
+		liftHigh: "0 1px 2px rgb(24 25 35 / 6%), 0 8px 28px rgb(24 25 35 / 13%)",
+	},
+	words: { ...night.words, heading: { ...night.words.heading, colour: "#5f626d" } },
+};
+
+export const deepField: Theme = { ...night, day };

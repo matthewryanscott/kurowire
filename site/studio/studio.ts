@@ -92,7 +92,7 @@ async function scene(name: string, plugin: string, model: string): Promise<void>
 			mobile: false,
 		});
 		await page.browser.call("Emulation.setTimezoneOverride", { timezoneId: morning() });
-		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.neon", "on")`);
+		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.theme", "neon")`);
 		await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.rail", "folded")`);
 		await page.open(targetPath([w.pi, w.home], { kind: "thing", workspace: w.home, thing: w.grid }));
 		await page.browser.wait(`document.querySelector("[data-kurowire-stage]") !== null`);

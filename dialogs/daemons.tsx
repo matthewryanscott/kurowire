@@ -4,9 +4,11 @@ import { Button, Input, Switch, TextArea } from "@earendil-works/elanor-react";
 import type { EpochMs, SessionId } from "@earendil-works/pi-roam/v1";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { cameOf, DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { Sign } from "../parts/sign.tsx";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
 import { DeleteDaemon } from "./delete.tsx";
 import styles from "./dialogs.module.css";
@@ -28,7 +30,7 @@ export function DaemonsDialog({ onClose, to }: { readonly onClose: () => void; r
 			) : null}
 			{making ? null : (
 				<Actions onClose={onClose}>
-					<Button disabled={none} hierarchy="secondary" onClick={() => setMaking(true)}>
+					<Button disabled={none} iconStart={<Does.Make />} hierarchy="secondary" onClick={() => setMaking(true)}>
 						New daemon
 					</Button>
 				</Actions>
@@ -89,12 +91,10 @@ function Row({
 					{CAME[cameOf(daemon)]}
 				</small>
 			</div>
-			<button className={shared.textButton} onClick={() => void send()} type="button">
-				Run now
-			</button>
-			<button className={shared.textButton} onClick={onDelete} type="button">
-				Delete…
-			</button>
+			<span>
+				<Sign Icon={Does.Run} label="Run now" of={name} onClick={() => void send()} />
+				<Sign ends={true} Icon={Does.Delete} label="Delete…" of={name} onClick={onDelete} />
+			</span>
 			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>
 				<Switch.Thumb />
 			</Switch.Root>
@@ -168,7 +168,7 @@ function NewDaemon({
 			<WhenFields onChange={setWhen} when={when} />
 			<p className={shared.muted}>Runs while Pi does, and skips a turn while its agent is busy.</p>
 			<Actions error={error} onClose={onClose}>
-				<Submit disabled={!ready} pending={pending}>
+				<Submit icon={<Does.Make />} disabled={!ready} pending={pending}>
 					Start daemon
 				</Submit>
 			</Actions>

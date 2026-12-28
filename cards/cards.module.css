@@ -1,14 +1,20 @@
 /* The cards: a head to drag one by, and what it holds. What one says in a glance is in `glance/glance.module.css`. */
 
+/* `--shine`: the colour of the light around one that does something, in a theme that glows. `--sight`: that of the two
+   corners a sight on a screen has, in a theme with those. */
 .card {
+	--shine: transparent;
+	--sight: var(--kurowire-sight-rest);
 	position: absolute;
 	display: flex;
 	flex-direction: column;
 	box-sizing: border-box;
 	border: 1px solid var(--line);
-	border-radius: 14px;
+	border-radius: var(--kurowire-round-card, 14px);
 	background: var(--paper);
-	box-shadow: var(--lift);
+	box-shadow:
+		var(--lift),
+		0 0 26px color-mix(in srgb, var(--shine) var(--kurowire-glow, 0%), transparent);
 	cursor: default;
 	transition:
 		box-shadow 160ms,
@@ -22,27 +28,63 @@
 	}
 }
 
+.card::before {
+	position: absolute;
+	z-index: 1;
+	inset: -1px;
+	border-radius: inherit;
+	background:
+		linear-gradient(var(--sight), var(--sight)) 0 0 / 22px 2px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 0 0 / 2px 22px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 100% 100% / 22px 2px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 100% 100% / 2px 22px no-repeat;
+	content: var(--kurowire-sight, none);
+	pointer-events: none;
+}
+.card:is([data-tone="working"], [data-tone="waiting"], [data-selected]) {
+	--sight: var(--accent);
+}
+
 /* An operator's card is on paper of its own colour, whatever it does: all that is drawn on it takes that paper, the field
    one writes in too. How it does stays its edge's and its pill's to say, so those come after. */
 .card[data-operator] {
-	--operator-tint: 11%;
+	--operator-tint: var(--kurowire-operator-tint, 11%);
+	--sight: var(--operator);
+	--shine: var(--operator);
 	--paper: color-mix(in srgb, var(--operator) var(--operator-tint), var(--semantic-color-background-surface));
 	--line: color-mix(in srgb, var(--operator) 30%, var(--semantic-color-border-secondary));
 	--line-strong: color-mix(in srgb, var(--operator) 30%, var(--semantic-color-border-primary));
-	--field: color-mix(in srgb, var(--operator) 13%, var(--semantic-color-background-fill-secondary));
-	--field-hover: color-mix(in srgb, var(--operator) 17%, var(--semantic-color-background-fill-secondary-hover));
-	--field-active: color-mix(in srgb, var(--operator) 20%, var(--semantic-color-background-fill-secondary-active));
+	--field: color-mix(
+		in srgb,
+		var(--operator) calc(var(--operator-tint) + 2%),
+		var(--semantic-color-background-fill-secondary)
+	);
+	--field-hover: color-mix(
+		in srgb,
+		var(--operator) calc(var(--operator-tint) + 6%),
+		var(--semantic-color-background-fill-secondary-hover)
+	);
+	--field-active: color-mix(
+		in srgb,
+		var(--operator) calc(var(--operator-tint) + 9%),
+		var(--semantic-color-background-fill-secondary-active)
+	);
 }
 .card[data-tone="working"] {
+	--shine: var(--accent);
 	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 .card[data-tone="needs"] {
+	--sight: var(--warn);
+	--shine: var(--warn);
 	border-color: var(--warn);
 }
 .card[data-tone="failed"] {
+	--sight: var(--bad);
 	border-color: var(--bad);
 }
 .card[data-tone="answered"] {
+	--sight: var(--good);
 	border-color: color-mix(in srgb, var(--good) 70%, var(--line));
 }
 .card[data-selected] {
@@ -52,18 +94,23 @@
 		0 0 0 calc(1.5px * var(--kurowire-unzoom, 1)) var(--accent),
 		var(--lift-high);
 }
+.card[data-operator][data-tone="working"] {
+	--shine: var(--operator);
+}
 /* A note is paper of its own tint. */
 .card[data-kind="pin"] {
 	--paper: var(--note-paper);
+	--sight: color-mix(in srgb, var(--note) 75%, transparent);
 	border-color: color-mix(in srgb, var(--note) 26%, var(--line));
 }
 /* Collapsed, a card is a quiet tile: its pill says how it does, so its edge says only whether it is selected. What it
    offers comes in over the pill's word while it is pointed at. */
 .card[data-collapsed] {
-	border-radius: 12px;
+	border-radius: var(--kurowire-round-card, 12px);
 	box-shadow:
 		0 1px 2px rgb(0 0 0 / 5%),
-		0 2px 8px rgb(0 0 0 / 4%);
+		0 2px 8px rgb(0 0 0 / 4%),
+		0 0 26px color-mix(in srgb, var(--shine) var(--kurowire-glow, 0%), transparent);
 }
 /* What a press on the fold button would put away, while that is pointed at. */
 .card[data-hint] {
@@ -159,7 +206,7 @@
 	inset-block-start: 8px;
 	inset-inline-end: 8px;
 	padding-inline-start: 6px;
-	border-radius: 8px;
+	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--paper);
 }
 @media (hover: hover) {
@@ -187,7 +234,7 @@
 	flex-direction: column;
 	min-block-size: 0;
 	overflow: hidden;
-	border-radius: 0 0 14px 14px;
+	border-radius: 0 0 var(--kurowire-round-card, 14px) var(--kurowire-round-card, 14px);
 }
 .body:not([data-shows="shown"]) {
 	content-visibility: hidden;
@@ -249,7 +296,7 @@
 .placeholder {
 	flex: 1;
 	margin: 18px;
-	border-radius: 10px;
+	border-radius: var(--kurowire-round-part, 10px);
 	background: var(--semantic-color-background-skeleton);
 	opacity: 0.35;
 }
@@ -368,69 +415,4 @@
 	border-inline-end: 2px solid var(--quiet);
 	content: "";
 	opacity: 0.6;
-}
-
-/* ---- In neon: the two corners a sight on a screen has, in the colour of how it does ---- */
-
-:root[data-kurowire-neon] {
-	.card {
-		--edge: #3a516a;
-		border-radius: 3px;
-	}
-	.card::before {
-		position: absolute;
-		z-index: 1;
-		inset: -1px;
-		border-radius: inherit;
-		background:
-			linear-gradient(var(--edge), var(--edge)) 0 0 / 22px 2px no-repeat,
-			linear-gradient(var(--edge), var(--edge)) 0 0 / 2px 22px no-repeat,
-			linear-gradient(var(--edge), var(--edge)) 100% 100% / 22px 2px no-repeat,
-			linear-gradient(var(--edge), var(--edge)) 100% 100% / 2px 22px no-repeat;
-		content: "";
-		pointer-events: none;
-	}
-	.card:is([data-tone="working"], [data-tone="waiting"], [data-selected]) {
-		--edge: var(--accent);
-	}
-	.card[data-tone="needs"] {
-		--edge: var(--warn);
-	}
-	.card[data-tone="failed"] {
-		--edge: var(--bad);
-	}
-	.card[data-tone="answered"] {
-		--edge: var(--good);
-	}
-	.card[data-selected] {
-		box-shadow:
-			0 0 0 calc(1px * var(--kurowire-unzoom, 1)) var(--accent),
-			var(--lift-high);
-	}
-	.card[data-operator] {
-		--edge: var(--operator);
-		--operator-tint: 14%;
-	}
-	.card[data-kind="pin"] {
-		--edge: color-mix(in srgb, var(--note) 75%, transparent);
-	}
-	/* From afar its edge says it, in the width it has on the screen. */
-	.card[data-tone="working"]:not([data-far]) {
-		box-shadow:
-			var(--lift),
-			0 0 26px color-mix(in srgb, var(--accent) 17%, transparent);
-	}
-	.card[data-tone="needs"]:not([data-far]) {
-		box-shadow:
-			var(--lift),
-			0 0 26px color-mix(in srgb, var(--warn) 20%, transparent);
-	}
-	.card[data-operator]:not([data-selected], [data-far]) {
-		box-shadow:
-			var(--lift),
-			0 0 30px color-mix(in srgb, var(--operator) 24%, transparent);
-	}
-	.body {
-		border-radius: 0 0 3px 3px;
-	}
 }

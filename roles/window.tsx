@@ -3,6 +3,7 @@
 
 import { Button, Search } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, useId, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
@@ -103,8 +104,7 @@ export function RolesPanel({
 		<>
 			<p className={shared.muted}>
 				A role says what an agent does and how it goes about it. The agent has it before it at every step, however
-				long it runs, while what is only said in a conversation is cut short in time. It gets a copy as it is
-				spawned: what you change here is for those to come.
+				long it runs. It gets a copy as it is spawned: what you change here is for those to come.
 			</p>
 			<div className={styles.window} data-kurowire-roles-window="">
 				<div className={styles.side}>
@@ -118,16 +118,14 @@ export function RolesPanel({
 							value={query}
 						/>
 						{may.length === 0 ? null : (
-							<Button data-kurowire-make-role="" hierarchy="secondary" onClick={make}>
+							<Button data-kurowire-make-role="" iconStart={<Does.Make />} hierarchy="secondary" onClick={make}>
 								New role
 							</Button>
 						)}
 					</div>
 					<RoleList
 						above={
-							isReady && !hasOwn && begun.length === 0 && query === "" ? (
-								<NoOwn onMake={may.length === 0 ? undefined : make} />
-							) : null
+							isReady && !hasOwn && begun.length === 0 && query === "" ? <NoOwn may={may.length > 0} /> : null
 						}
 						active={open}
 						begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
@@ -233,17 +231,14 @@ function useFold(all: readonly SeenRole[], query: string, start: Start | undefin
 	};
 }
 
-/** Stands where one's own roles come. */
-const NoOwn = ({ onMake }: { readonly onMake: (() => void) | undefined }) =>
-	onMake === undefined ? (
-		<p className={styles.none}>Nobody made a role here yet.</p>
-	) : (
+/** Stands where one's own roles come, below the way to make one. */
+const NoOwn = ({ may }: { readonly may: boolean }) =>
+	may ? (
 		<p className={styles.none} data-kurowire-no-own="roles">
-			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.{" "}
-			<button className={shared.textButton} onClick={onMake} type="button">
-				Make your first role
-			</button>
+			No role of your own yet. Say in your own words what an agent should do, and give it to as many as you like.
 		</p>
+	) : (
+		<p className={styles.none}>Nobody made a role here yet.</p>
 	);
 
 /** Beside a list with nothing in it. */

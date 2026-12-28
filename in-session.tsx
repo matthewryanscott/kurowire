@@ -5,6 +5,7 @@ import type { ThingId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { ConfirmSheet, useLocate } from "@earendil-works/pi-roam/v1/web";
 import { useMemo, useState } from "react";
+import { Does } from "./action-icons.tsx";
 import { useDeleteGrid } from "./deleting.ts";
 import { KuroWaiting } from "./kuro.tsx";
 import { useKurowire } from "./kurowire.ts";
@@ -37,7 +38,13 @@ function Delete() {
 	const [asking, setAsking] = useState(false);
 	return remove === undefined ? null : (
 		<>
-			<Button data-kurowire-delete-grid="" hierarchy="secondary" onClick={() => setAsking(true)} semantic="negative">
+			<Button
+				data-kurowire-delete-grid=""
+				iconStart={<Does.Delete />}
+				hierarchy="secondary"
+				onClick={() => setAsking(true)}
+				semantic="negative"
+			>
 				Delete this grid…
 			</Button>
 			{asking ? (

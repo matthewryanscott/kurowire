@@ -77,7 +77,7 @@ Eight **protocols** come with Kurowire as ideas. Start from one, change what you
 | Research desk | Three agents dig into a question and compare notes. One writes it up. | Operator, cell |
 | Parallel sectors | Several features at the same time, each on its own branch. | Operator, git worktrees |
 
-A **daemon** sends an agent a prompt on a schedule. **⇧N** turns the neon theme on and off.
+A **daemon** sends an agent a prompt on a schedule. The grid looks as Pi does, or wears a [theme](docs/guide.md#themes): **⇧N**.
 
 When an agent needs a decision of yours, it **asks**: its card turns amber and shows a form with choices, and what it would
 take itself. Answer there or in Pi's Inbox. The gear at the top right opens all **settings**: guardrails, roles, protocols,

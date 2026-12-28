@@ -2,8 +2,7 @@
    so it follows the reader's theme; one accent of its own, and a hue per sector and cell. Here is what all of it shares;
    what only one part of it needs is beside that part. */
 
-/* Kurowire: a quiet grid, cards that lift, uplinks that light up while work goes over them. Elanor's tokens throughout,
-   so it follows the reader's theme; one accent of its own, and a hue per sector and cell. */
+/* What reads `--kurowire-…` has from the theme one chose (`themes/`), or else looks as Pi does. */
 /* An operator's own colour: its card's, its role's, and its icon's in Pi's sidebar, outside the grid. */
 :root {
 	--kurowire-operator: var(--semantic-color-text-message-sender-5);
@@ -15,14 +14,14 @@
 	--warn: var(--semantic-color-text-warning);
 	--bad: var(--semantic-color-text-negative);
 	--quiet: var(--semantic-color-text-secondary);
-	--line: var(--semantic-color-border-secondary);
+	--line: var(--kurowire-line, var(--semantic-color-border-secondary));
 	--paper: var(--semantic-color-background-surface);
 	--ground: var(--semantic-color-background-canvas);
 	--operator: var(--kurowire-operator);
 	--note: var(--semantic-color-text-message-sender-6);
 	--note-paper: color-mix(in srgb, var(--note) 5%, var(--paper));
-	--lift: 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%);
-	--lift-high: 0 2px 4px rgb(0 0 0 / 10%), 0 16px 44px rgb(0 0 0 / 20%);
+	--lift: var(--kurowire-lift, 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%));
+	--lift-high: var(--kurowire-lift-high, 0 2px 4px rgb(0 0 0 / 10%), 0 16px 44px rgb(0 0 0 / 20%));
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
 	display: flex;
@@ -32,6 +31,7 @@
 	overflow: hidden;
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-primary);
+	letter-spacing: var(--kurowire-tracking, normal);
 }
 
 /* The grid's own words only: what it hosts (conversations, notes) keeps its lists and its space. */
@@ -98,7 +98,7 @@
 	margin: 0;
 }
 
-/* What an agent does, as a dot: still but for work. */
+/* What an agent does, as a dot: still, but for work in a theme that breathes. */
 .dot {
 	--tone: var(--line);
 	flex: none;
@@ -112,6 +112,7 @@
 }
 .dot[data-tone="working"] {
 	--tone: var(--accent);
+	animation: breathe calc(var(--kurowire-breath, 0s) * 0.47) steps(10) infinite;
 }
 .dot[data-tone="waiting"] {
 	border: 2px solid var(--accent);
@@ -149,14 +150,13 @@
 	justify-content: flex-end;
 	gap: 8px;
 }
-/* A button that reads as a link. */
-/* An item that ends something for good. */
-.ends,
-.ends svg {
-	color: var(--semantic-color-text-negative);
-}
+/* A button that reads as a link. An icon keeps some room around itself: it stands a little out, so that what is drawn of
+   it is in line with the letters above. */
 .textButton {
+	display: inline-flex;
+	align-items: center;
 	align-self: flex-start;
+	gap: 5px;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -165,8 +165,22 @@
 	font: var(--semantic-typography-ui-secondary);
 	text-align: start;
 }
+.textButton > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+	margin-inline-start: -2px;
+}
 .textButton:hover {
 	text-decoration: underline;
+}
+/* What ends something for good: red as one is about to press it, so that a list isn't full of red. */
+.ends {
+	color: inherit;
+}
+.ends:is(:hover, :focus-visible, [data-highlighted]),
+.ends:is(:hover, :focus-visible, [data-highlighted]) svg {
+	color: var(--semantic-color-text-negative);
 }
 
 /* biome-ignore-start lint/complexity/noImportantStyles: a person's wish for less motion is over every rule here. */
@@ -178,18 +192,3 @@
 	}
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: a person's wish for less motion. */
-
-:root[data-kurowire-neon] {
-	--kurowire-operator: light-dark(#b3128f, #ff5fd7);
-
-	.kurowire {
-		--operator: #ff4fd2;
-		--line: #1b2838;
-		--lift: 0 0 0 1px rgb(0 0 0 / 60%), 0 10px 30px rgb(0 0 0 / 55%);
-		--lift-high: 0 0 34px color-mix(in srgb, var(--accent) 22%, transparent), 0 20px 60px rgb(0 0 0 / 70%);
-	}
-	/* What the page's own theme keeps still moves here. */
-	.dot[data-tone="working"] {
-		animation: breathe 1.6s steps(10) infinite;
-	}
-}

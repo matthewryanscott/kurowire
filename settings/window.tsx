@@ -2,10 +2,13 @@
 // that is open.
 
 import { Button } from "@earendil-works/elanor-react";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { LanIcon, TerminalIcon } from "@earendil-works/pi-roam/v1/web";
+import { type ComponentType, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useHaving } from "../dialogs/having.ts";
 import { useLeaving } from "../dialogs/leaving.tsx";
+import { ThemeIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type SettingsSection, useKurowire } from "../kurowire.ts";
 import { asNew, startNew, useDrafts } from "../roles/drafts.ts";
@@ -21,15 +24,21 @@ import styles from "./settings.module.css";
 interface Section {
 	readonly id: SettingsSection;
 	readonly name: string;
+	readonly Icon: ComponentType;
 	/** Whom it applies to. */
 	readonly to: string;
 }
 const SECTIONS: readonly Section[] = [
-	{ id: "grid", name: "This grid", to: "For this grid alone, whoever opens it." },
-	{ id: "roles", name: "Roles", to: "Each is for this project or for every project. It says which." },
-	{ id: "protocols", name: "Protocols", to: "For every project: each grid offers them." },
-	{ id: "prompt", name: "System prompt", to: "For every agent on this grid, and no other grid." },
-	{ id: "look", name: "Look", to: "Only for you, on this device." },
+	{ id: "grid", name: "This grid", Icon: LanIcon, to: "For this grid alone, whoever opens it." },
+	{
+		id: "roles",
+		name: "Roles",
+		Icon: Does.Roles,
+		to: "Each is for this project or for every project. It says which.",
+	},
+	{ id: "protocols", name: "Protocols", Icon: Does.Protocols, to: "For every project: each grid offers them." },
+	{ id: "prompt", name: "System prompt", Icon: TerminalIcon, to: "For every agent on this grid, and no other grid." },
+	{ id: "look", name: "Look", Icon: ThemeIcon, to: "Only for you, on this device." },
 ];
 /** What a key does in the list of sections. */
 const STEPS: Readonly<Record<string, (at: number) => number>> = {
@@ -141,7 +150,7 @@ function Sections({
 	};
 	return (
 		<div aria-label="Sections" className={styles.sections} onKeyDown={onKeyDown} role="tablist" tabIndex={-1}>
-			{SECTIONS.map(({ id, name }) => (
+			{SECTIONS.map(({ id, name, Icon }) => (
 				<button
 					aria-controls={panel}
 					aria-selected={id === section}
@@ -154,7 +163,8 @@ function Sections({
 					tabIndex={id === section ? 0 : -1}
 					type="button"
 				>
-					{name}
+					<Icon />
+					<span>{name}</span>
 					{unsaved.has(id) ? <small>Not saved</small> : null}
 				</button>
 			))}

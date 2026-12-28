@@ -2,6 +2,7 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import type { Sector } from "../shapes.ts";
 import { movedAtWork } from "../stake.ts";
@@ -49,6 +50,7 @@ export function MoveDialog({
 			}}
 			over={over}
 			title={`Move ${whom} to ${target}?`}
+			icon={<Does.Move />}
 			yes={`Move ${whom}`}
 		>
 			<ul>

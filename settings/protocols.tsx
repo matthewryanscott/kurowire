@@ -2,6 +2,7 @@
 
 import { Button } from "@earendil-works/elanor-react";
 import { useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
@@ -41,12 +42,13 @@ export function ProtocolsSection({
 		<>
 			<p className={shared.muted}>
 				{mayEdit
-					? "A press puts one in this sector, beside what is there, and Undo takes it off again. Its agents wait until you write to one of them."
+					? "Press one to put it in this sector. Its agents wait until you write to one of them."
 					: "Crews to start from. Who may change this grid can put one on it."}
 			</p>
 			{mayEdit ? (
 				<Button
 					className={styles.start}
+					iconStart={<Does.SavePlan />}
 					disabled={isEmpty}
 					hierarchy="secondary"
 					onClick={() => leave(() => acts.open({ kind: "saveProtocol" }))}

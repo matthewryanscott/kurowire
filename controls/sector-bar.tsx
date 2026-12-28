@@ -1,7 +1,7 @@
 // Top left, in a sector with a branch of its own: how it stands, and its merging.
 
 import { Button } from "@earendil-works/elanor-react";
-import { PublishedWithChangesIcon } from "@earendil-works/pi-roam/v1/web";
+import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import type { GitState } from "../shapes.ts";
@@ -32,7 +32,7 @@ export function SectorBar() {
 				<Button
 					data-kurowire-merge=""
 					hierarchy={state.ahead > 0 ? "primary" : "secondary"}
-					iconStart={<PublishedWithChangesIcon />}
+					iconStart={<Does.Merge />}
 					onClick={() => acts.open({ kind: "merge", sector: sector.id })}
 					title="Shows what would be merged, and where to. Nothing is merged until you say so there"
 				>
