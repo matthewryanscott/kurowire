@@ -30,6 +30,8 @@
 		"plugin.json",
 		"tsconfig.json",
 		"docs",
+		"!docs/media",
+		"!docs/articles",
 		"CHANGELOG.md",
 		"!.agents",
 		"!scripts",

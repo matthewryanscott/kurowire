@@ -10,3 +10,5 @@ site/press/gif/
 site/press/screenshots/
 site/press/kuro/*.png
 __pycache__/
+site/docs/dist/
+site/docs/.blume/

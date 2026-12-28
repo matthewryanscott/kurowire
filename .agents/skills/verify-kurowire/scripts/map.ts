@@ -1,12 +1,12 @@
 // The feature map, held against the plugin: each test it names is there, and everything there is, a test, a command,
-// a tool of the agents', is on it. So a feature nobody mapped is found by `verify doctor`, not by a person. The same for
+// a tool of the agents', is on it, and on a page of the documentation too (`docs.ts`). So a feature nobody mapped is found by `verify doctor`, not by a person. The same for
 // what a person's press changes (`references/actions.md`): a new one says there whether it asks first.
 import { globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { TOOLS } from "../../../../briefing.ts";
 import { sure } from "../../../../sure.ts";
 import { REPO, SKILL } from "./bench.ts";
 import { sources } from "./count.ts";
+import { toolNames, undocumented } from "./docs.ts";
 
 export interface Feature {
 	readonly id: string;
@@ -151,20 +151,14 @@ export function gaps(): readonly string[] {
 		.map((file) => read(REPO, file))
 		.join("\n");
 	const commands = namesIn(plugin, /\bcommand\("(?<name>[^"]+)"/gu);
-	const tools = [
-		...Object.values(TOOLS),
-		...namesIn(plugin, /\.\.\.scripted\("(?<name>[a-z_]+)"/gu),
-		"make",
-		"begin",
-		"rename",
-	];
 	const unsaid = (kind: string, names: readonly string[]) =>
 		names.filter((name) => !pages.includes(`\`${name}\``)).map((name) => `on no feature: ${kind}: ${name}`);
 	return [
 		...mapped.flatMap((feature) => wrongOn(feature, there)),
 		...[...there.keys()].filter((name) => !proven.has(name)).map((name) => `on no feature: test: ${name}`),
 		...unsaid("command", commands),
-		...unsaid("agents' tool", tools),
+		...unsaid("agents' tool", toolNames()),
 		...wrongActions(there),
+		...undocumented(),
 	];
 }

@@ -12,5 +12,6 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true
 	},
-	"include": ["**/*", ".agents/skills/verify-kurowire/scripts/**/*"]
+	"include": ["**/*", ".agents/skills/verify-kurowire/scripts/**/*"],
+	"exclude": ["node_modules", "site/docs"]
 }

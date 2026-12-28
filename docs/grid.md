@@ -1,0 +1,57 @@
+---
+title: The grid
+description: "Move, select, zoom and undo on the grid, and what asks before it takes something away."
+---
+
+![The grid from afar: groups of cards side by side, each with its name and state in large letters.](media/scale.webp)
+
+The grid is a surface without edges. A project can have several grids.
+
+## Look around
+
+- Scroll, hold Space and drag, or use the hand (H).
+- Hold Ctrl or ⌘ and scroll, or pinch, to zoom.
+- The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
+- **/** finds an agent by its name. **.** goes to the next one that needs you.
+- **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as
+  they are all in it, and if you had zoomed in on one card, you find that card again. Lost? Press the row of the sector you
+  are in.
+
+## Select and move
+
+- **Select:** drag over empty space, or Shift-click. ⌘A selects everything in the sector.
+- **Move:** drag a card's head. It aligns with its neighbours; hold Alt to move freely. Drop it on a sector to move the
+  agent there, or on a cell to join it.
+- **Tidy up** (⇧T) lays the whole sector out anew.
+- **Names:** agents call agents and cells by their names, so each name is on a grid once, whichever of the two has it. Type one
+  that is taken, and the dialog says so before anything is saved. A cell nobody named, or one that comes with a protocol or
+  back by Undo, gets one that is free. A grid from before may have two cells of one name: agents are told so when they use
+  it, until you rename one.
+
+## Uplinks
+
+Drag from a dot on a card's edge to another card. Let go over empty space to spawn an agent, uplinked. Click any uplink for
+what went over it, or to cut it. More in [Uplinks and tasks](tasks.md).
+
+## What asks first
+
+A press that takes anything off the grid, ends work under way, or reaches other projects. The question
+says by name what goes, what ends and what stays, and Escape or Cancel leaves all as it is. The keys start on Cancel, so a
+key pressed by accident, held or pressed twice, takes nothing off. Cutting an uplink, moving and tidying up are done at once,
+with an Undo. A name that ends in "…" opens something first and changes nothing by itself. Undo and redo ask too, where
+something leaves the grid by them.
+
+## Undo
+
+For what you took off the grid. An agent comes back with its role, its uplinks, its rights as an
+operator and the cells it led. Tasks it had, its daemons and a run that ended don't. Put on again by hand it has none of
+that. Undo is there as long as the page is open.
+
+**Undo** beside a message takes back what that message says, whatever you did to others since. Once something else was done
+to the same card it goes, and ⌘Z goes back step by step. It takes a protocol off again, too.
+
+## How it uses Pi
+
+- **From Pi:** the page it is on, its command menu (⌘K) and its editor for keys.
+- **Kurowire adds:** the canvas, its map and its own Undo, which is there as long as the page is open.
+- **Without Kurowire:** the sessions, notes and folders are where Pi keeps them. Only their places on the grid are gone.

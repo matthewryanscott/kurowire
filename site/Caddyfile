@@ -14,8 +14,10 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Strict-Transport-Security "max-age=31536000"
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	}
+	# The documentation has its own, below.
+	@site not path /docs /docs/*
+	header @site Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	@kept path /assets/* /press/* /favicon.ico
 	header @kept Cache-Control "public, max-age=86400"
 	header /fonts/* Cache-Control "public, max-age=2592000"
@@ -52,7 +54,7 @@
 			method POST
 			header Origin https://www.kurowire.com
 			header Fly-Client-IP *
-			vars_regexp {query.event} ^(install-git|install-npm|github|guide|pi-docs|press-kit)?$
+			vars_regexp {query.event} ^(install-git|install-npm|github|docs|pi-docs|press-kit)?$
 		}
 		map {query.event} {event} {
 			~.+ `,"name":"${0}"`
@@ -91,9 +93,49 @@
 		}
 	}
 
+	# The documentation: docs/dist, as docs/build.ts made it.
+	@docs path /docs /docs/*
+	handle @docs {
+		# Its few scripts that are in its pages are allowed one by one, by what is in them.
+		header Content-Security-Policy "default-src 'none'; script-src 'self' {file./srv/docs/scripts.txt}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		header Cache-Control "no-cache"
+		# A file's content is in its name there.
+		header /docs/_astro/* Cache-Control "public, max-age=31536000, immutable"
+
+		# Each page has one address: without a slash at its end.
+		@slash path_regexp slash ^(/docs(?:/.*)?)/$
+		redir @slash {re.slash.1} permanent
+
+		# Who asks for Markdown gets it, here too. A page's name has no dot in it.
+		@docs_page not path_regexp \.[a-z0-9]+$
+		header @docs_page Vary Accept
+		@docs_start {
+			path /docs
+			header Accept *text/markdown*
+		}
+		rewrite @docs_start /docs/index.md
+		@docs_plain {
+			not path_regexp \.[a-z0-9]+$
+			header Accept *text/markdown*
+		}
+		rewrite @docs_plain {path}.md
+		@docs_copy path *.md *.mdx
+		header @docs_copy Content-Type "text/markdown; charset=utf-8"
+		header @docs_copy X-Robots-Tag noindex
+		header /docs/llms*.txt Content-Type "text/markdown; charset=utf-8"
+
+		try_files {path} {path}/index.html
+		file_server
+	}
+
 	file_server
 	handle_errors {
-		rewrite * /404.html
+		@lost_copy path /docs/*.md
+		rewrite @lost_copy /docs/404.md
+		@lost path /docs/*
+		rewrite @lost /docs/404.html
+		@lost_else not path /docs/*
+		rewrite @lost_else /404.html
 		file_server
 	}
 }

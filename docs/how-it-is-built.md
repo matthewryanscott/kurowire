@@ -1,0 +1,37 @@
+---
+title: How it is built
+description: "Which file of the plugin does what, for people who want to change it."
+---
+
+A file is about one thing, and says in its first lines which.
+
+- **What a grid is**: `contract.ts` and `shapes.ts`, with its rules in `board.ts` and `board/`, all of it pure.
+- **Roles**: `roles/`, what counts where (`here.ts`), the box, the list and the window. `role-store.ts` keeps them,
+  `ops/roles.ts` changes them.
+- **On the server**: `server.ts` and `server/` answer each call. `ops/` does it, `git.ts` for sectors on git. `engine.ts` has
+  agents go on, `ops/turns.ts` with their tasks and the answers to those they gave, and sends daemons. `runs/` finds what goes on
+  behind the agents. `deliver.ts` puts the
+  words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
+- **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
+  notes.
+- **The grid on the page**: `grid-view.tsx` and `grid/`. On it stand `cards/` and `cells/`, each in short in `glance/`, with
+  Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
+- **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
+  has what moves without rendering.
+- **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
+  its value where there is no theme. No part names a theme.
+- **Icons**: `action-icons.tsx` says which one stands for what one does. Those that Pi hasn't are drawn in `icons.tsx`. Where one stands
+  alone, in rows and for signs everybody knows, it is a `Sign` (`parts/sign.tsx`): its name comes as it is pointed at. What is the
+  main thing to do, and what a question asks, keeps its words.
+- **Themes**: `themes/`, a file for each. `theme.ts` says what one is made of, `sheet.ts` makes a stylesheet of it, and `look.ts`
+  has the page wear it. [To add one](https://github.com/pasevin/kurowire/blob/main/CONTRIBUTING.md#a-theme)
+- **Beside the plugin**: `test/`, `.agents/skills/verify-kurowire/` to drive the real page, and `site/` for the website
+  (how to deploy it: CONTRIBUTING.md).
+
+How to run and check changes is in the [README](https://github.com/pasevin/kurowire#work-on-it).
+
+## How these pages are built
+
+The pages are the Markdown files in `docs/`. `site/docs/` has a package of its own that builds them with
+[Blume](https://useblume.dev) as plain files, for www.kurowire.com/docs. The changelog page is made from `CHANGELOG.md`. A command, a
+setting, a tool or a theme that is on no page fails `verify doctor`.

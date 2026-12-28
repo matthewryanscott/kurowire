@@ -28,7 +28,7 @@ export function doctor(): boolean {
 	const wrong = gaps();
 	const isMapped = check(
 		wrong.length === 0,
-		`feature map: ${wrong.length === 0 ? `all ${tests().size} tests, every command and tool on it` : ""}`,
+		`feature map: ${wrong.length === 0 ? `all ${tests().size} tests, every command and tool on it, and all of it in docs/` : ""}`,
 	);
 	for (const each of wrong) {
 		console.log(`       ${each}`);
