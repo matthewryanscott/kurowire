@@ -87,6 +87,18 @@ Come back after a night or three weeks. Agents, tasks and notes are where they w
 
 (Film) Four notes, Roadmap, Tasks, Ideas and Context, beside two agents. A person adds an idea. Kaito ticks off a task and writes down that a seat is held for ten minutes. Iris, who is new, is asked what it should know, and answers from what is written there.
 
+## Make it look like yours.
+
+Pick a theme, and all of Pi wears it: the grid, the sidebar, the inbox, sessions and settings. Choose “Only the grid” to keep it to the grid. It is only for you, on your device. Here is one grid, at one moment, in each of them.
+
+**Pi’s own.** Light or dark, as Pi is. This is how it starts.
+
+**Neon.** A dark grid with sharp edges. Uplinks glow while work goes over them.
+
+**Deep Field.** Quiet greys and one violet blue. It is light or dark as Pi is, or you hold it at one.
+
+**Flight Plan.** A chart on warm paper. Work is drawn in magenta.
+
 ## Ideas.
 
 Eight protocols come with it. These are four of them. Start from one and change what you like.
@@ -263,6 +275,12 @@ Kuro. That is Japanese for black, and 黒 is how it is written. Here the charact
 - Limits on agents and on messages an hour
 - Freeze and kill switch
 - Read-only access for viewers
+
+#### Look
+
+- Four themes: Pi’s own, Neon, Deep Field and Flight Plan
+- In all of Pi, or only on the grid
+- For you alone, on each device
 
 ## Get started.
 

@@ -77,14 +77,19 @@ Eight **protocols** come with Kurowire as ideas. Start from one, change what you
 | Research desk | Three agents dig into a question and compare notes. One writes it up. | Operator, cell |
 | Parallel sectors | Several features at the same time, each on its own branch. | Operator, git worktrees |
 
-A **daemon** sends an agent a prompt on a schedule. The grid looks as Pi does, or wears a [theme](docs/guide.md#themes): **⇧N**.
+A **daemon** sends an agent a prompt on a schedule.
+It starts in Pi's own look. Pick a [theme](docs/guide.md#themes) in **Settings → Look**, and all of Pi wears it, or **Only the
+grid**. **⇧N** goes between Pi's own look and the theme you had last.
 
 When an agent needs a decision of yours, it **asks**: its card turns amber and shows a form with choices, and what it would
 take itself. Answer there or in Pi's Inbox. The gear at the top right opens all **settings**: guardrails, roles, protocols,
 your own part of the system prompt, and the look.
 
-![The grid in the light theme.](.github/media/light.webp)
-![The same grid in the neon theme.](.github/media/neon.webp)
+| ![A grid at work in Pi's own light look: an operator, three agents, a note and a cell.](.github/media/theme-pi.webp) | ![The same grid in Neon: dark, with uplinks that glow.](.github/media/theme-neon.webp) |
+| --- | --- |
+| **Pi's own.** Light or dark, as Pi is. | **Neon.** A dark grid, and uplinks that glow. |
+| ![The same grid in Deep Field: dark greys and a violet blue.](.github/media/theme-deep-field.webp) | ![The same grid in Flight Plan: a chart on warm paper with magenta lines.](.github/media/theme-flight-plan.webp) |
+| **Deep Field.** Quiet greys, light or dark as Pi is. | **Flight Plan.** A chart on warm paper. |
 
 ## Install
 

@@ -1,10 +1,11 @@
 // The page's few moving parts: the wire, the chat that comes apart, films that play while they are seen or take turns, the
-// promo, Kuro, and the addresses to copy. And what is counted of it.
+// themes, the promo, Kuro, and the addresses to copy. And what is counted of it.
 import { sure } from "../../sure.ts";
 import { cinema, film } from "./films.ts";
 import { insights } from "./insights.ts";
 import { install } from "./install.ts";
 import { kuro } from "./kuro.ts";
+import { looks } from "./looks.ts";
 import { relay } from "./relay.ts";
 import { untie } from "./untie.ts";
 import { wire } from "./wire.ts";
@@ -18,6 +19,7 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-film]")) {
 for (const box of document.querySelectorAll<HTMLElement>("[data-relay]")) {
 	relay(box, still);
 }
+looks(sure(document.querySelector("[data-looks]")), still);
 wire(still);
 untie(still);
 

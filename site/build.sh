@@ -16,6 +16,8 @@ short() {
 	ffmpeg -y -loglevel error -sseof -0.3 -i "assets/$1.mp4" -update 1 /tmp/poster.png && cwebp -quiet -q 84 /tmp/poster.png -o "assets/$1.webp"
 }
 for each in idea-attempts idea-opinions idea-watch idea-room is-agent is-operator is-uplink is-cell is-sector is-note is-protocol is-daemon; do short "$each"; done
+# The same grid in each theme.
+for each in pi neon deep-field deep-field-day flight-plan; do cwebp -quiet -q 86 -resize 1600 0 "footage/still-theme-$each.png" -o "assets/theme-$each.webp"; done
 # promo/render.ts, promo/score.py and promo/takes.py make the film. The page has a lighter one than the press folder.
 if [ -f promo/out/opening-day.mp4 ]; then
 	ffmpeg -y -loglevel error -i promo/out/opening-day.mp4 -c:v libx264 -preset slow -crf 25 -aq-mode 3 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart -c:a aac -b:a 192k assets/promo.mp4
@@ -30,7 +32,7 @@ for film in opening-day opening-day-4k; do if [ -f "promo/out/$film.mp4" ]; then
 cp footage/still-*.png press/screenshots/
 # The README's pictures.
 readme() { cwebp -quiet -q 80 -resize "$2" 0 "footage/still-$1.png" -o "../.github/media/$1.webp"; }
-readme map 1280; readme light 1280; readme neon 1280; readme cell 1000; readme guardrails 1000; readme memory 1000; readme sectors 1000
+readme map 1280; for each in pi neon deep-field flight-plan; do readme "theme-$each" 1000; done; readme cell 1000; readme guardrails 1000; readme memory 1000; readme sectors 1000
 moves="$(mktemp -d)"
 ffmpeg -y -loglevel error -i footage/crew.mp4 -vf "fps=12,scale=1280:-1:flags=lanczos" "$moves/%04d.png"
 img2webp -loop 0 -min_size -lossy -q 62 -m 6 -d 83 "$moves"/*.png -o ../.github/media/crew.webp >/dev/null
@@ -42,7 +44,7 @@ node press/kuro.ts
 # The press folder: films as GIFs, the social card, the icon.
 mkdir -p press/gif
 gif() { ffmpeg -y -loglevel error -ss "$2" -t "$3" -i "footage/$1.mp4" -vf "fps=${4:-12},scale=${5:-960}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=${6:-128}:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" "press/gif/$1.gif"; }
-gif map 0.6 11; gif draw 0.5 18; gif build 0.5 16; gif shape 0.5 16; gif guardrails 0.5 13; gif crew 0.8 14; gif research 0.8 14; gif memory 0 13; gif notes 0 15; gif cell 0 14; gif sectors 4 14; gif uplink 0 13; gif merge 0 8; gif protocol 0 6; gif scale 0 10 10 800 64; gif neon 0 6
+gif map 0.6 11; gif draw 0.5 18; gif build 0.5 16; gif shape 0.5 16; gif guardrails 0.5 13; gif crew 0.8 14; gif research 0.8 14; gif memory 0 13; gif notes 0 15; gif cell 0 14; gif sectors 4 14; gif uplink 0 13; gif merge 0 8; gif protocol 0 6; gif scale 0 10 10 800 64; gif themes 0 14 10 800
 if [ -n "${CHROMIUM_BIN:-}" ]; then
 	"$CHROMIUM_BIN" --headless --virtual-time-budget=2500 --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 --screenshot="$PWD/press/social-card.png" "file://$PWD/press/social-card.html" 2>/dev/null
 	"$CHROMIUM_BIN" --headless --hide-scrollbars --window-size=512,512 --screenshot="$PWD/press/kurowire-icon.png" "file://$PWD/press/kurowire-icon.svg" 2>/dev/null
