@@ -9,7 +9,7 @@ film() {
 	ffmpeg -y -loglevel error -i "footage/$1.mp4" -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart -an "assets/$1.mp4"
 	ffmpeg -y -loglevel error -ss "$2" -i "footage/$1.mp4" -frames:v 1 /tmp/poster.png && cwebp -quiet -q 86 -resize 1600 0 /tmp/poster.png -o "assets/$1.webp"
 }
-film map 6.4; film scale 6.5; film draw 17.5; film shape 11.5; film sectors 17; film cell 9; film guardrails 7.6; film memory 10.5; film notes 3.4
+film map 6.4; film scale 6.5; film draw 17.5; film shape 11.5; film sectors 17; film cell 9; film guardrails 5.4; film memory 10.5; film notes 3.4
 # The short ones beside the ideas and the concepts (studio/scenes/short.ts) end on the picture that stands there before and after.
 short() {
 	ffmpeg -y -loglevel error -i "footage/$1.mp4" -c:v libx264 -preset slower -crf 26 -aq-mode 3 -pix_fmt yuv420p -movflags +faststart -an "assets/$1.mp4"
