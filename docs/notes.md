@@ -14,27 +14,51 @@ tools, all at the same time. The tag beside its name says which agents are told 
 | **Grid** | Every agent on this grid, in all its sectors | A roadmap, tasks, decisions |
 | **Linked** | Agents with an uplink to it, or whose cell has one, and operators | A draft, the notes of one investigation |
 
-- **Change it:** press the tag, or right-click the note. Agents are told from their next step. A new note is for the whole
-  grid, one you make from a cell's menu for that cell.
-- **How large it is:** one an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
-  card scrolls. As agents write more in it, it grows as far as there is room around it. Drag its corner, and it stays the
-  size you gave it; undo that, and it grows again. An agent can choose a size too.
-- **A global note** lives in Pi's own Global place, so it also stands at the top of Pi's sidebar. Another grid can show it:
-  **N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
-- **Back to one grid:** its document moves back into this project. If grids of other projects show it, Kurowire asks first,
-  because they lose it.
-- **One the project has already:** an operator can put a document, a board or a widget on the grid too, if you can open it, give
-  a note another name and take it off again.
-- **Who may choose:** making a note global is for a person who may put things in Pi's Global place. An operator can choose
-  between Grid and Linked.
-- **Who may edit:** every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
-  so it is yours to change. **Settings → This grid → Agents may edit global notes** lets the agents of that one grid do it
-  too. Everybody else's edits are refused, those of sessions on no grid as well.
-- **Delete it:** right-click the note, **Delete note…**. Its document goes too, for everyone and from every grid, and Pi can't bring
-  it back. It asks first and says where else the note is shown. **Take off the grid…** only removes the card. You can delete what
-  Pi lets you delete where it lives. An operator can do it if you ask, on its own grid; a global note only where you allow
-  agents to edit those. The activity, under **Everything**, says who deleted what.
-- An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
+## Change who sees it
+
+Press the tag, or right-click the note. Agents are told from their next step. A new note is for the whole
+grid, one you make from a cell's menu for that cell.
+
+## How large it is
+
+One an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
+card scrolls. As agents write more in it, it grows as far as there is room around it. Drag its corner, and it stays the
+size you gave it; undo that, and it grows again. An agent can choose a size too.
+
+## A global note
+
+A global note lives in Pi's own Global place, so it also stands at the top of Pi's sidebar. Another grid can show it:
+**N** lists the global notes that aren't there yet. Agents see them whether or not a grid shows them.
+
+## Back to one grid
+
+Its document moves back into this project. If grids of other projects show it, Kurowire asks first,
+because they lose it.
+
+## One the project has already
+
+An operator can put a document, a board or a widget on the grid too, if you can open it, give
+a note another name and take it off again.
+
+## Who may choose
+
+Making a note global is for a person who may put things in Pi's Global place. An operator can choose
+between Grid and Linked.
+
+## Who may edit
+
+Every agent that sees a note can edit it, but not a global one. What stands there holds in every project,
+so it is yours to change. **Settings → This grid → Agents may edit global notes** lets the agents of that one grid do it
+too. Everybody else's edits are refused, those of sessions on no grid as well.
+
+## Delete it
+
+Right-click the note, **Delete note…**. Its document goes too, for everyone and from every grid, and Pi can't bring
+it back. It asks first and says where else the note is shown. **Take off the grid…** only removes the card. You can delete what
+Pi lets you delete where it lives. An operator can do it if you ask, on its own grid; a global note only where you allow
+agents to edit those. The activity, under **Everything**, says who deleted what.
+
+An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
 An agent is told a note's name, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**
 in that project's Settings in Pi.

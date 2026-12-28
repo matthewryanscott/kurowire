@@ -7,10 +7,11 @@
 	--blume-code-background: #0a1018;
 	--blume-content-width: 46rem;
 }
-:root .prose {
-	--tw-prose-body: var(--blume-foreground);
-	--tw-prose-links: var(--blume-accent);
-	--tw-prose-bullets: var(--blume-muted-foreground);
+:root .prose :is(p, li, td) {
+	color: var(--blume-foreground);
+}
+:root .prose :is(p, li, td) a {
+	color: var(--blume-accent);
 }
 :root h1,
 :root h2 {

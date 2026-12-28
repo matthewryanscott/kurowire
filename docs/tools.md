@@ -16,7 +16,7 @@ Four of them for every agent, and two more for operators, are there by themselve
 `report_status`, `spawn_agent` and `open_sector`. All others are called in a script, in Pi's code mode. There each has the
 namespace before its name, for example `tools.pasevin__kurowire__grid__overview()`.
 
-A name of an agent, a cell, a note or a sector is what the tools go by. None takes an id where a name does.
+Agents, cells, notes and sectors are called by their names. Tasks, protocols and daemons have an id, which a tool answers.
 
 ## Every agent
 

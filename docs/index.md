@@ -52,6 +52,9 @@ Any Pi session with Editor in the project can start one too: "Start a Kurowire g
 
 ## For AI agents
 
+An agent in your Pi reads these pages with Pi's own documentation tools once Kurowire is installed: ask it something about
+Kurowire.
+
 Each page here is there as Markdown too: add `.md` to its address. The list of all pages is
 [llms.txt](https://www.kurowire.com/docs/llms.txt), and all of them in one file are
 [llms-full.txt](https://www.kurowire.com/docs/llms-full.txt).

@@ -9,15 +9,29 @@ A cell is one card for a group of agents: a row for each, with its face, whose m
 does and for how long. The line through the rows sparks when two of them talk. At the foot: what all of it cost, how long the
 work took, a note it reads, with the others behind "+2", and three buttons: a new agent, its notes, and a task for it.
 
-- **Make one:** right-click the grid, **New cell…**. Say what it is for, who leads it, which roles to spawn in it and which
-  notes it reads, or leave any of that out. Or select agents and press ⌘G; an operator among them leads it.
-- **Give it a task:** press Enter with it selected. One of the agents answers for all. They can talk it over or split it
-  among them, and don't have to. **Tell everyone** sends the same words to each.
-- **Read one of them:** press its row. Its conversation opens beside the rows; press again, or C, to close it.
-- **In and out:** drop a card on a cell to join it, drag a row out to leave. Drop a note on it and all of it reads and edits
-  that note; drop an operator on it and that one leads it.
-- **Who leads it** reaches every agent in it, and each of them reaches who leads. An operator can make a cell, give it a
-  goal, notes and tasks, and spawn agents into it. Nobody in a cell spawns agents, in it or outside.
+## Make one
+
+Right-click the grid, **New cell…**. Say what it is for, who leads it, which roles to spawn in it and which
+notes it reads, or leave any of that out. Or select agents and press ⌘G; an operator among them leads it.
+
+## Give it a task
+
+Press Enter with it selected. One of the agents answers for all. They can talk it over or split it
+among them, and don't have to. **Tell everyone** sends the same words to each.
+
+## Read one of them
+
+Press its row. Its conversation opens beside the rows; press again, or C, to close it.
+
+## In and out
+
+Drop a card on a cell to join it, drag a row out to leave. Drop a note on it and all of it reads and edits
+that note; drop an operator on it and that one leads it.
+
+## Who leads it
+
+Who leads it reaches every agent in it, and each of them reaches who leads. An operator can make a cell, give it a
+goal, notes and tasks, and spawn agents into it. Nobody in a cell spawns agents, in it or outside.
 
 A cell isn't a [sector](sectors.md): a cell says who can talk to whom, a sector on which files they work. All agents of a cell are
 in one sector.

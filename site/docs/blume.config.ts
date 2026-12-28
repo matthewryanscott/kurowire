@@ -97,7 +97,7 @@ export default defineConfig({
 			{ label: "For AI agents", href: "/llms.txt" },
 		],
 	},
-	github: { owner: "pasevin", repo: "kurowire", branch: "main" },
+	github: { owner: "pasevin", repo: "kurowire", branch: "main", dir: "site/docs" },
 	// Its answers would go to an analytics service, and there is none.
 	feedback: false,
 	ai: { openInChat: false },

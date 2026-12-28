@@ -7,20 +7,32 @@ A role is one thing: its name, such as Reviewer, and what it says. An agent has 
 it runs, while what is only said in the conversation is cut short in time. So what an agent should always hold to belongs in its
 role.
 
-- **Pick one** where you spawn or edit an agent: press the role, or write a few letters of it, then Enter. The arrow beside
-  **Agent** in the dock and a new cell have the same list. It says what each role is for and where it is from.
-- **Change it for one agent:** write in it right there. The line below says that only this agent has it so, and that the saved
-  role stays as it is. **Back to the saved one** undoes that, and what you wrote can be brought back. It also says when the saved
-  role was changed or deleted since. A name nobody saved is a role of that agent's own, and an empty field means no role: such an
-  agent does what you ask of it.
-- **Save it** with **Save as a role…** or **Save to the role…** below it: over a default it becomes a role of your own. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
-  open all of them, to make, edit, rename, copy, move and delete.
+## Pick one
+
+Pick one where you spawn or edit an agent: press the role, or write a few letters of it, then Enter. The arrow beside
+**Agent** in the dock and a new cell have the same list. It says what each role is for and where it is from.
+
+## Change it for one agent
+
+Write in it right there. The line below says that only this agent has it so, and that the saved
+role stays as it is. **Back to the saved one** undoes that, and what you wrote can be brought back. It also says when the saved
+role was changed or deleted since. A name nobody saved is a role of that agent's own, and an empty field means no role: such an
+agent does what you ask of it.
+
+## Save it
+
+Save it with **Save as a role…** or **Save to the role…** below it: over a default it becomes a role of your own. **Manage roles…**, **⋯ → Roles…** and "Roles" in ⌘K
+open all of them, to make, edit, rename, copy, move and delete.
+
+## Where a role is offered
 
 | Offered in | Which grids offer it | Who may change it |
 | --- | --- | --- |
 | **Project** | Those of one project. A new role starts here | Who has Editor in that project |
 | **Global** | Every one, in every project | Who has Editor in Pi's Global place |
 | **Defaults** | Every one, in every project: these come with Kurowire | Who has Editor in Pi's Global place |
+
+## Good to know
 
 - **Two of one name:** the nearest counts. A project's goes before a global one, and both before a default.
 - **Defaults are only a suggestion.** They are small examples, folded below your own roles. Change one like any other:
