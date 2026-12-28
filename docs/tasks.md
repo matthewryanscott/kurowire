@@ -42,7 +42,7 @@ also hears when the agent was stopped, or its run failed.
 
 ## The activity
 
-Press **I**. **Tasks** lists what was given, to whom, and how it ended. **Everything** has messages and changes too.
+Press **I**. **Tasks** lists what was given, to whom, and how it ended. **Everything** has each thing that went between agents, and who deleted a note.
 
 ![The activity beside the grid: tasks, each with who gave it to whom.](media/activity.webp)
 
