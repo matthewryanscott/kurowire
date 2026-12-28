@@ -23,10 +23,11 @@ const before = (mark: string) => `{ [ -d ${MARKS} ] || mkdir -p ${MARKS}; echo $
 
 /**
  * The command is over: its mark goes, unless something of it runs on. Then it says since when, and what it began itself, by
- * their numbers: whatever those begin is something else.
+ * their numbers: whatever those begin is something else. No `--` before a group's number, here or elsewhere: the shell of
+ * Debian and Ubuntu takes that for a number too.
  */
 const AFTER = `f=${MARKS}/$1; read p <"$f" || exit 0
-if kill -0 -- "-$p"; then
+if kill -0 "-$p"; then
 	own=$(ps -Ao pid=,ppid=,pgid= | awk -v g="$p" '$3 == g { up[$1] = $2 } END { for (i in up) if (!(up[i] in up)) print i }')
 	echo "$p $(date +%s)" $own >"$f"; echo left; else rm -f "$f"; fi`;
 

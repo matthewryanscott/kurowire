@@ -24,7 +24,7 @@ if cd ${MARKS} 2>/dev/null; then
 	for f in *-*-*-*-*.*; do
 		p= t=; read p t 2>/dev/null <"$f"
 		[ -n "$p" ] || continue
-		if kill -0 -- "-$p" 2>/dev/null; then echo "M $f $p $t"; groups="$groups $p"; else rm -f "$f"; fi
+		if kill -0 "-$p" 2>/dev/null; then echo "M $f $p $t"; groups="$groups $p"; else rm -f "$f"; fi
 	done
 fi
 pids=

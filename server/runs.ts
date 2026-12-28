@@ -14,12 +14,12 @@ import type { Calls, Members } from "./calls.ts";
 
 /** Asks `$@`, processes and groups of them, to end; whatever hasn't after a moment is ended. */
 const END = `[ $# -gt 0 ] || exit 0
-kill -TERM -- "$@" 2>/dev/null
+kill -TERM "$@" 2>/dev/null
 for i in 1 2 3 4 5 6 7 8 9 10; do
-	left=; for t; do kill -0 -- "$t" 2>/dev/null && left=1; done
+	left=; for t; do kill -0 "$t" 2>/dev/null && left=1; done
 	[ -n "$left" ] || exit 0; sleep 0.3
 done
-kill -KILL -- "$@" 2>/dev/null; exit 0`;
+kill -KILL "$@" 2>/dev/null; exit 0`;
 
 const known = async ({ grid, root }: Site, id: string): Promise<Kept> => {
 	const kept = (await runsOf(grid, root)).find(({ run }) => run.id === id);
