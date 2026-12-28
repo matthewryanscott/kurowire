@@ -67,7 +67,7 @@ export const flightPlan: Theme = {
 		liftHigh: "6px 6px 0 rgb(26 39 71 / 14%)",
 	},
 	uplink: { glows: false, pace: "1.5s steps(30)", wide: [2.5, 5], fills: true },
-	tint: { edge: "70%", cell: "8%", operator: "6%" },
+	tint: { edge: "70%", cell: "8%", operator: "12%" },
 	words: {
 		spacing: "normal",
 		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#1f55a5", spacing: "0.12em", case: "uppercase" },
