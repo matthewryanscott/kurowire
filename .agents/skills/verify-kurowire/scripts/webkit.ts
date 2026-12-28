@@ -215,6 +215,8 @@ await step("answers what an agent asks, at the end of what scrolls", async () =>
 	await w.tell(gil, "Work");
 	await w.heard(gil, WORKED);
 	await w.tell(gil, "Go");
+	// Before that nobody needs one, and the key goes nowhere.
+	await page.locator("[data-kurowire-next]").waitFor();
 	await press(".");
 	const form = page.locator(`${card("Gil")} [data-kurowire-questions]`);
 	await form.locator("input:focus").waitFor();
