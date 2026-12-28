@@ -166,6 +166,8 @@ it("is never nobody at work while something runs", () => {
 	);
 });
 
+/** Seconds that no other run of these tests has something sleep for: it is looked for on the whole machine. */
+const lasts = (seconds: number) => `${seconds}.${process.pid}`;
 const alive = (what: string) =>
 	new Promise<boolean>((done) => execFile("pgrep", ["-f", what], (error) => done(error === null)));
 
@@ -188,7 +190,7 @@ process.exit(0);`,
 		"far.js": "setTimeout(() => {}, 600_000);",
 		"start.mjs": `import { spawn } from "node:child_process";
 spawn(process.execPath, [${JSON.stringify(far)}], { detached: true, stdio: "ignore" }).unref();`,
-		"full.sh": "node keep.mjs\nnode start.mjs\nsleep 606.5 &\nsleep 6\necho through\n",
+		"full.sh": `node keep.mjs\nnode start.mjs\nsleep ${lasts(606)} &\nsleep 6\necho through\n`,
 	};
 	await Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(folder, name), text)));
 	return {
@@ -197,7 +199,7 @@ spawn(process.execPath, [${JSON.stringify(far)}], { detached: true, stdio: "igno
 		helps: async () => (await listTerminals(connection, scope)).some(({ exitCode }) => exitCode === null),
 		close: async () => {
 			execFile("pkill", ["-f", far]);
-			execFile("pkill", ["-f", "sleep 606.5"]);
+			execFile("pkill", ["-f", `sleep ${lasts(606)}`]);
 			await Promise.all(
 				(await listTerminals(connection, scope)).map(({ id }) => closeTerminal(connection, scope, id)),
 			);
@@ -277,23 +279,23 @@ describe("what goes on behind an agent", () => {
 
 	it("is stopped by a person with all it started, and nobody else's is", async () => {
 		const id = await w.add("Ann", [
-			call("bash", { command: "nohup /bin/bash -c 'sleep 61.25; true' >/dev/null 2>&1 &" }),
-			call("bash", { command: "nohup /bin/bash -c 'sleep 62.25; true' >/dev/null 2>&1 &" }),
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${lasts(61)}; true' >/dev/null 2>&1 &` }),
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${lasts(62)}; true' >/dev/null 2>&1 &` }),
 			"Done.",
 		]);
 		await w.tell(id, "Go");
 		const runs = await w.settled("runs", (all) => all.length === 2);
 		const named = await words();
-		const one = sure(named.find(({ command }) => command.includes("61.25")));
+		const one = sure(named.find(({ command }) => command.includes(`${lasts(61)}`)));
 		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [one.id] }, ctx));
 		assert.equal((await w.settled("runs")).find((each) => each.id === one.id)?.state, "stopped");
-		assert.deepEqual([await alive("sleep 61.25"), await alive("sleep 62.25")], [false, true]);
+		assert.deepEqual([await alive(`sleep ${lasts(61)}`), await alive(`sleep ${lasts(62)}`)], [false, true]);
 		await w.as(({ edit }, ctx) =>
 			edit.hideRun({ id: sure(runs.find((each) => each.id !== one.id)).id, hidden: true }, ctx),
 		);
 		assert.equal((await w.settled("runs", (all) => all.some(({ hidden }) => hidden))).length, 2);
 		await w.as(({ edit }, ctx) => edit.stopRuns({ ids: runs.map((each) => each.id) }, ctx));
-		assert.equal(await alive("sleep 62.25"), false);
+		assert.equal(await alive(`sleep ${lasts(62)}`), false);
 	});
 
 	it("has a better name from its agent, who is told when it ends", async () => {
@@ -330,11 +332,14 @@ describe("what goes on behind an agent", () => {
 			const runs = await w.settled("runs", (all) => all.length === 3);
 			assert.equal(runs.filter(({ state }) => state === "running").length, 2);
 			const named = await words();
-			assert.deepEqual(named.map(({ name }) => name).sort(), ["All of it", "far.js", "sleep 606.5"]);
+			assert.deepEqual(named.map(({ name }) => name).sort(), ["All of it", "far.js", `sleep ${lasts(606)}`]);
 			// One of them is stopped, and the other isn't, nor what is Pi's.
-			const one = sure(named.find(({ name }) => name === "sleep 606.5"));
+			const one = sure(named.find(({ name }) => name === `sleep ${lasts(606)}`));
 			await w.as(({ edit }, ctx) => edit.stopRuns({ ids: [one.id] }, ctx));
-			assert.deepEqual([await alive("sleep 606.5"), await alive(left.far), await left.helps()], [false, true, true]);
+			assert.deepEqual(
+				[await alive(`sleep ${lasts(606)}`), await alive(left.far), await left.helps()],
+				[false, true, true],
+			);
 			await w.as(({ edit }, ctx) => edit.stopRuns({ ids: runs.map((each) => each.id) }, ctx));
 			assert.equal(await alive(left.far), false);
 		} finally {
@@ -343,14 +348,14 @@ describe("what goes on behind an agent", () => {
 	});
 
 	it("says no more than that something runs to whom Pi doesn't show the agent", async () => {
-		const id = await w.add("Ann", [call("bash", { command: "nohup sleep 63.25 >/dev/null 2>&1 &" }), "Done."]);
+		const id = await w.add("Ann", [call("bash", { command: `nohup sleep ${lasts(63)} >/dev/null 2>&1 &` }), "Done."]);
 		await w.link.root(async (ctx) => {
 			const place = sure(withTicks(await ctx.get(Workspace, { workspace: id as never }), "share"));
 			await place.setPrivate({ private: true }, ctx);
 		}, context);
 		await w.tell(id, "Go");
 		const [run] = await w.settled("runs", (all) => all.length > 0);
-		assert.equal((await words())[0]?.name, "sleep 63.25");
+		assert.equal((await words())[0]?.name, `sleep ${lasts(63)}`);
 		const mo = await person(server.t, { name: "Mo" }, context);
 		await w.share({ kind: "person", person: mo.person }, "viewer");
 		const theirs = await server.t.client(mo, context);
@@ -373,7 +378,7 @@ describe("what goes on behind an agent", () => {
 it("runs on through a restart of Pi, and is known by its name after it", { timeout: 90_000 }, async () => {
 	const own = await kurowireServer();
 	const at = await world(own.t);
-	const id = await at.add("Ann", [call("bash", { command: "nohup sleep 64.25 >/dev/null 2>&1 &" }), "Done."]);
+	const id = await at.add("Ann", [call("bash", { command: `nohup sleep ${lasts(64)} >/dev/null 2>&1 &` }), "Done."]);
 	await at.tell(id, "Go");
 	const [run] = await at.settled("runs", (all) => all.length > 0);
 	const again = await own.t.restart(context);
@@ -385,10 +390,10 @@ it("runs on through a restart of Pi, and is known by its name after it", { timeo
 		}, context);
 		assert.deepEqual(
 			kept.map(({ kept: { run: now, words } }) => [now.id, now.state, now.at, words.name]),
-			[[run?.id, "running", run?.at, "sleep 64.25"]],
+			[[run?.id, "running", run?.at, `sleep ${lasts(64)}`]],
 		);
 	} finally {
-		execFile("pkill", ["-f", "sleep 64.25"]);
+		execFile("pkill", ["-f", `sleep ${lasts(64)}`]);
 		await again.close(context);
 		await at.close();
 	}
@@ -412,7 +417,7 @@ it("is over after a restart of Pi too, and what it left behind goes on, by itsel
 				return items.map(({ kept: { run: now, words } }) => `${words.name} ${now.state}`).sort();
 			}, context);
 		await nap(16_000);
-		const seen = ["far.js running", "full.sh ended", "sleep 606.5 running"];
+		const seen = ["far.js running", "full.sh ended", `sleep ${lasts(606)} running`];
 		assert.deepEqual(await kept(), seen);
 		assert.ok(await left.helps());
 		await nap(6000);
