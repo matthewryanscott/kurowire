@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.16.0]
+
+**Whatever runs can be seen, as it runs.** An agent that starts two hours of tests and ends its turn is at rest, its work
+isn't. The run now stands on its card with its name, a clock and the last line it wrote: open, collapsed, from afar, in a cell
+and in the list of sectors. The top right counts it, and Pi's sidebar has a mark. Nobody has to report it.
+
+- **Press it** for the whole command, its folder and what it wrote. Stop it there, after a question. Leave a server that stays
+  on out of the count.
+- **Whatever ends an agent's work names what still runs**, and can end it too: Stop, Remove, Close sector, Merge and the kill
+  switch. The kill switch is there while only such runs go on.
+- **An agent** can name what it left running, say how far it is, and be told when it ends.
+- **A card says what its agent does this minute**, and how long a step has taken once that is over a minute. One that hangs is
+  seen.
+
+**Themes.** Neon has company. **Settings → Look** shows each on a small piece of grid: pick one, and you see it at once.
+
+- **Deep Field**: quiet greys and one violet blue, light or dark as Pi is, or held at one.
+- **Flight Plan**: a chart on warm paper, with work drawn in magenta.
+- **A theme is in all of Pi now**, with its sidebar, inbox, sessions and settings. If you had Neon on and never said where it
+  goes, it is in all of Pi too. **Only the grid** keeps a theme to the grid. What you chose before stays.
+- **⇧N** goes between Pi's own look and the theme you had last. A theme is only for you, on this device.
+
+**Icons, and fewer words.** Each section of the settings has an icon, and the same action has the same one everywhere. What
+repeats on every card is an icon alone, and says its name as you point at it. Main actions and questions keep their words.
+Commands no longer begin with "Kurowire:"; Pi's command menu still finds them all by that word.
+
+**Documentation**, with a page for each thing: every key, setting, tool, limit and theme, and how each part uses Pi. It is at
+[www.kurowire.com/docs](https://www.kurowire.com/docs/) and in the plugin's `docs` folder. Each page is there as Markdown too,
+for your agents.
+
 ## [0.15.0]
 
 **Agents ask you, and one press answers.** An agent with a decision that is yours puts a form on its card: choices, a light
