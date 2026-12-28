@@ -1,11 +1,14 @@
 // What the studio puts into the page it films: programs of the page's own, as text.
 
-/** `studioKept(is)`: what the grid's page keeps in React, the first of it for which `is` says so. */
+/** `studioKept(is)`: what the grid's page keeps in React, or a field of that: the first for which `is` says so. */
 export const KEPT = `window.studioKept = (is) => {
 	const stage = document.querySelector("[data-kurowire-stage]");
+	const kept = (one) => one && typeof one === "object";
 	for (let at = stage[Object.keys(stage).find((key) => key.startsWith("__reactFiber$"))]; at; at = at.return)
-		for (let hook = at.memoizedState; hook && typeof hook === "object" && "next" in hook; hook = hook.next)
-			if (hook.memoizedState && typeof hook.memoizedState === "object" && is(hook.memoizedState)) return hook.memoizedState;
+		for (let hook = at.memoizedState; kept(hook) && "next" in hook; hook = hook.next) {
+			const found = kept(hook.memoizedState) && [hook.memoizedState, ...Object.values(hook.memoizedState)].find((one) => kept(one) && is(one));
+			if (found) return found;
+		}
 	throw new Error("studio: not found in the page");
 };`;
 
@@ -23,6 +26,13 @@ export const CURSOR = `(() => {
 	}, true);
 	addEventListener("pointerdown", () => { cursor.firstChild.style.scale = "0.84"; cursor.firstChild.style.transition = "scale 90ms"; }, true);
 	addEventListener("pointerup", () => { cursor.firstChild.style.scale = "1"; }, true);
+})()`;
+
+/** Has a window no higher than the picture, and in its middle: the camera leaves out Pi's bar above, the page doesn't. */
+export const WINDOWS = `(() => {
+	const sheet = new CSSStyleSheet();
+	sheet.replaceSync("[data-kurowire-dialog] { max-block-size: 656px !important; translate: 0 20px; }");
+	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 })()`;
 
 /** Zooms the grid's own camera at `at`, `by` in all, in `ms`: as far with each picture painted as it should be by then. */

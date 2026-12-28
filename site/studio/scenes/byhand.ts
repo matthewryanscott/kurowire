@@ -50,7 +50,10 @@ export const BY_HAND: Readonly<Record<string, Act>> = {
 			await film.drag(below, [{ x: below.x - 210, y: below.y + 150 }], 800, 350);
 			await see(stage, `${many('[data-kurowire-dialog="agent"]')} === 1`);
 			await later(700);
-			await film.click('[data-kurowire-role="Tester"]', 600);
+			await film.click('[data-kurowire-dialog="agent"] [data-kurowire-field="role"]', 500);
+			await see(stage, `${many('[data-kurowire-dialog="agent"] [data-kurowire-role="Tester"]')} === 1`);
+			await later(500);
+			await film.click('[data-kurowire-dialog="agent"] [data-kurowire-role="Tester"]', 600);
 			await later(700);
 			await film.still("still-spawn");
 			await film.click('[data-kurowire-dialog="agent"] [data-kurowire-submit]', 700);
@@ -60,7 +63,10 @@ export const BY_HAND: Readonly<Record<string, Act>> = {
 			await film.move({ x: 1120, y: 700 }, 900);
 			await film.hideCursor();
 			await opened(stage, 3);
-			await later(2000);
+			await later(900);
+			// All of them again: the grid went to the new one.
+			await key(stage, "!", "Digit1", 8, 49);
+			await later(2400);
 		});
 	},
 
@@ -102,7 +108,7 @@ export const BY_HAND: Readonly<Record<string, Act>> = {
 			w: 340,
 			h: 290,
 		});
-		await look(stage, -190, -180, 0.78);
+		await look(stage, -113, -226, 0.74);
 		await awake(stage);
 		const noteCard = `[data-kurowire-card="${note}"]`;
 		await film.record("draw", async () => {

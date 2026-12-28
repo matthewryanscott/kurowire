@@ -87,7 +87,7 @@ export const CONCEPTS: Readonly<Record<string, Short>> = {
 				],
 				{ role: "Operator", operator: true, x: 0, y: 0, w: 440, h: 400 },
 			);
-			await frames(stage, SMALL, -677, -360, 0.214);
+			await frames(stage, SMALL, -790, -432, 0.19);
 			await awake(stage);
 			await film.record("is-operator", async () => {
 				await later(500);
@@ -287,24 +287,29 @@ export const CONCEPTS: Readonly<Record<string, Short>> = {
 
 	/** Its picture pressed, and the crew is there. */
 	"is-protocol": {
-		frame: { ...SMALL, left: 756, top: 312 },
+		frame: { width: 432, height: 270, left: 836, top: 194, wide: 768 },
 		async act(stage) {
 			const { film, page } = stage;
 			await see(stage, `${many("[data-kurowire-start]")} === 4`);
 			await holdsView(stage);
 			await key(stage, "b", "KeyB", 0, 66);
 			await see(stage, `${many("[data-kurowire-protocol]")} === 8`);
+			await page.browser.evaluate(
+				`document.querySelector('[data-kurowire-protocol="Second opinions"]').scrollIntoView({ block: "center" })`,
+			);
 			await later(700);
 			await film.record("is-protocol", async () => {
 				await later(500);
 				await film.click('[data-kurowire-protocol="Second opinions"]', 600);
 				await film.skipping(async () => {
 					await see(stage, `${many("[data-kurowire-card]")} === 4`);
+					// Off the crew: an uplink the mouse is over is lit.
+					await film.move({ x: 1300, y: 740 }, 50);
 					// The grid goes to what is new by itself, first.
 					await later(1100);
-					const zoom = 0.195;
+					const zoom = 0.22;
 					const { x, y } = await stage.w.agent("Echo");
-					const at = { x: x + 210 - (756 + 192 - FOLDED) / zoom, y: y + 570 - (312 + 120 - 40) / zoom, zoom };
+					const at = { x: x + 210 - (836 + 216 - FOLDED) / zoom, y: y + 570 - (194 + 135 - 40) / zoom, zoom };
 					await page.browser.evaluate(`studioView.at(${JSON.stringify(at)}, "far")`);
 					await film.hideCursor();
 					await later(1500);

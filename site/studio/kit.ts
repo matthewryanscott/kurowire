@@ -123,7 +123,16 @@ export const composer = (name: string) => `${card(name)} [data-composer-field] [
 export const item = (words: string) =>
 	`[...document.querySelectorAll('[role="menuitem"]')].find((each) => each.textContent.startsWith(${JSON.stringify(words)}))`;
 export const many = (selector: string) => `document.querySelectorAll(${JSON.stringify(selector)}).length`;
-export const see = ({ page }: Stage, expression: string) => page.browser.wait(expression);
+/** Until `expression` is true in the page. What never comes is said: the driver would wait for it for ever. */
+export async function see({ page }: Stage, expression: string): Promise<void> {
+	const patience = performance.now() + 60_000;
+	while (!(await page.browser.evaluate(`Boolean(${expression})`))) {
+		if (performance.now() > patience) {
+			throw new Error(`never seen: ${expression}`);
+		}
+		await later(30);
+	}
+}
 
 /** Until agent `id` has said `words`. */
 export async function says(id: SessionId, words: string, w: World): Promise<void> {
@@ -192,14 +201,16 @@ export async function look(
 	shown = `[data-kurowire-card]${zoom < 0.5 ? "" : " [data-composer-field]"}`,
 ): Promise<void> {
 	const { page, w, film } = stage;
-	const [camera, last] = [`pasevin.kurowire.camera.${w.grid}.${sector}`, `pasevin.kurowire.sector.${w.grid}`];
 	await later(500);
-	await page.browser.evaluate(
-		`localStorage.setItem(${JSON.stringify(camera)}, ${JSON.stringify(JSON.stringify({ x, y, zoom }))}); localStorage.setItem(${JSON.stringify(last)}, ${JSON.stringify(sector)})`,
-	);
+	await page.browser.evaluate(`localStorage.setItem("pasevin.kurowire.sector.${w.grid}", ${JSON.stringify(sector)})`);
 	await page.browser.reload();
-	await see(stage, `document.querySelector(${JSON.stringify(shown)}) !== null`);
+	await see(stage, `document.querySelector("[data-kurowire-card], [data-kurowire-member]") !== null`);
 	await film.cursor();
+	// By the grid's own camera, which keeps it: a view written down from here says too little, and is none to the grid.
+	await page.browser.evaluate(
+		`studioKept((one) => typeof one.zoomBy === "function").jump(${JSON.stringify({ x, y, zoom })})`,
+	);
+	await see(stage, `document.querySelector(${JSON.stringify(shown)}) !== null`);
 	await later(1400);
 }
 /** Holds the grid's view: from then on `studioView` in the page puts it exactly where a picture wants it (inpage.ts). */

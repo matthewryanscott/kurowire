@@ -291,6 +291,8 @@ export const SHOP: Readonly<Record<string, Act>> = {
 	map: mapped(({ film }) =>
 		film.record("map", async () => {
 			await later(1100);
+			// A little below Nova: so the top row ends up under the buttons of the grid, not behind them.
+			film.at = { x: 648, y: 440 };
 			await film.zoom(0.2, 3000);
 			await film.hideCursor();
 			await later(2700);

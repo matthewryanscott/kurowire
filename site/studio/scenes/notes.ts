@@ -155,6 +155,9 @@ export const NOTES: Readonly<Record<string, Act>> = {
 				await see(stage, `${many("[data-kurowire-scope-of]")} === 3`);
 				await later(1300);
 				await film.click('[data-kurowire-scope-of="global"]', 450);
+				await see(stage, `${many('[data-kurowire-dialog="scope"]')} === 1`);
+				await later(1900);
+				await film.click('[data-kurowire-dialog="scope"] [data-kurowire-submit]', 700);
 				await see(stage, `document.querySelector('${tag}').dataset.kurowireScope === "global"`);
 				await later(500);
 				await film.still("still-notes");

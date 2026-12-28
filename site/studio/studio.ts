@@ -102,6 +102,8 @@ async function scene(name: string, plugin: string, model: string): Promise<void>
 		await film.cursor();
 		await act({ w, film, page });
 	} catch (error) {
+		// Now: as the page closes, whoever still waits for it ends this program with an error of its own.
+		console.error(error);
 		await page.browser.screenshot(join(OUT, `failed-${name}.png`)).catch(() => undefined);
 		throw error;
 	} finally {

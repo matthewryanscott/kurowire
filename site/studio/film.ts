@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { OpenedPage } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../../sure.ts";
 import { clip, RATE, reel, WIDE } from "./ffmpeg.ts";
-import { CURSOR, clockFrom, KEPT, zoom } from "./inpage.ts";
+import { CURSOR, clockFrom, KEPT, WINDOWS, zoom } from "./inpage.ts";
 
 interface Session {
 	call: (method: string, params: object) => Promise<unknown>;
@@ -77,7 +77,7 @@ export class Film {
 		this.#pageWide = pageWide;
 	}
 
-	cursor = () => this.#page.browser.evaluate(`${KEPT} ${CURSOR}`);
+	cursor = () => this.#page.browser.evaluate(`${KEPT} ${this.#frame.wide === undefined ? WINDOWS : ""}; ${CURSOR}`);
 	hideCursor = () =>
 		this.#page.browser.evaluate(`void (document.getElementById("studio-cursor").style.opacity = "0")`);
 

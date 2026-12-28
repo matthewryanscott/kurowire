@@ -254,7 +254,7 @@ export const TOGETHER: Readonly<Record<string, Act>> = {
 			const id = await put(stage, name, [sh(command), words], { role, x: 560, y: at * 290 - 170, w: 370, h: 250 });
 			await uplink(stage, [nova, id]);
 		}
-		await look(stage, -120, -205, 0.82);
+		await look(stage, -196, -205, 0.76);
 		await awake(stage);
 		await film.record("research", async () => {
 			await later(300);

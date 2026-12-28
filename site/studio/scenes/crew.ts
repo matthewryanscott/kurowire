@@ -129,7 +129,7 @@ export const CREW: Readonly<Record<string, Act>> = {
 			await says(nova, "Every grid offers it now", w);
 			await later(1500);
 			await film.click("[data-kurowire-protocols]", 800);
-			await see(stage, `${many("[data-kurowire-protocol]")} === 9`);
+			await see(stage, `${many("[data-kurowire-protocol]")} === 1`);
 			await later(500);
 			await film.move(await film.middle('[data-kurowire-protocol="Billing crew"]'), 800);
 			await later(2200);
