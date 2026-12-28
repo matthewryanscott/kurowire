@@ -1,7 +1,7 @@
 // A session that is there already, put on a grid in one step: which grid, who it is there, and what that changes for it.
 // From the session's menu in the sidebar one picks the grid, from a grid the session (`existing.tsx`).
 
-import { type SessionId, type ThingId, Workspace, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
+import type { SessionId, ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	useAction,
 	useHost,
@@ -18,12 +18,11 @@ import { clashOf, freeName, takenOn } from "../board/names.ts";
 import { GridKind } from "../contract.ts";
 import { folders } from "../folders.ts";
 import type { Point } from "../geometry.ts";
+import { type As, bring, NOT_YOURS } from "../grid/bring.ts";
 import shared from "../kurowire.module.css";
-import type { Edit } from "../kurowire.ts";
 import { puttingOn } from "../putting-on.ts";
 import { useRoles } from "../roles/held.ts";
 import { CORE, NAME_MAX, type Sector } from "../shapes.ts";
-import { sure } from "../sure.ts";
 import { capital, onGridWords, shortened, worded } from "../words.ts";
 import { Actions, Form, Frame, Submit } from "./frame.tsx";
 import { useOnGrid } from "./on-grid.ts";
@@ -55,7 +54,7 @@ interface Asked {
 const FACTS = ["info", "activity"] as const;
 
 /** What the page knows of a session: its name, the places it is in, from Pi down, and whether it works. */
-function useSession(session: SessionId) {
+export function useSession(session: SessionId) {
 	const workspace = session as string as WorkspaceId;
 	const hold = useWorkspace(workspace, FACTS);
 	const at = useLocate(useMemo(() => ({ kind: "workspace", workspace }) as const, [workspace]));
@@ -134,7 +133,7 @@ const NUMBERED = 4;
 const NEW_GRID = "Kurowire";
 
 /** What the page knows of the grid picked; one to be made has nobody on it. */
-function useGrid({ workspace, thing }: Which) {
+export function useGrid({ workspace, thing }: Which) {
 	const hold = useThing(GridKind, workspace, thing as never, GRID);
 	const grid = hold.kind === "ready" ? hold.held : undefined;
 	return {
@@ -173,7 +172,7 @@ function noteOf(title: string, name: string, renames: boolean): string | undefin
 }
 
 /** The name offered for a session with title `title`: as much of it as a card's may have, and nobody's there yet. */
-function nameFor(title: string, taken: readonly string[]): string {
+export function nameFor(title: string, taken: readonly string[]): string {
 	const most = NAME_MAX - NUMBERED;
 	const short = title.length > most ? title.slice(0, most).replace(CUT_WORD, "") : title;
 	return freeName(taken, short.trim() || "Session");
@@ -181,7 +180,7 @@ function nameFor(title: string, taken: readonly string[]): string {
 const CUT_WORD = /\s\S*$/u;
 
 /** The sector it goes to: the one picked, on the grid it was picked on, though it is closed by now. */
-function useSector({ thing }: Which, sectors: readonly Sector[], first = CORE) {
+export function useSector({ thing }: Which, sectors: readonly Sector[], first = CORE) {
 	const [picked, setPicked] = useState({ thing, sector: first });
 	const into = picked.thing === thing ? picked.sector : CORE;
 	return {
@@ -192,7 +191,7 @@ function useSector({ thing }: Which, sectors: readonly Sector[], first = CORE) {
 }
 
 /** Why it can't go to `sector`; `undefined`: it can, or the grid isn't known yet. */
-function sectorProblem({ sectors }: ReturnType<typeof useGrid>, sector: Sector | undefined): string | undefined {
+export function sectorProblem({ sectors }: ReturnType<typeof useGrid>, sector: Sector | undefined): string | undefined {
 	if (sectors.length === 0 || sector?.state === "ready") {
 		return undefined;
 	}
@@ -286,9 +285,6 @@ function problemWith(grid: ReturnType<typeof useGrid>, session: SessionId, name:
 	const clash = clashOf(grid, name);
 	return clash && capital(clash);
 }
-const NOT_YOURS = "You can look at this grid, not change it";
-
-type Adopt = Omit<Parameters<Edit["adopt"]>[0], "session" | "sector"> & { readonly sector: string };
 
 /** Does it: a grid made where there is none, the session moved where it is elsewhere, and then put on. */
 function usePutOn(session: SessionId, { thing, workspace, place }: Which, move: Move | undefined) {
@@ -297,25 +293,14 @@ function usePutOn(session: SessionId, { thing, workspace, place }: Which, move: 
 	const makeIn = useMakeIn();
 	const [hasMoved, setMoved] = useState(false);
 	/** The grid it is on then; `undefined`: it was refused, and `error` says why. `onMade`: with a grid made for it. */
-	const send = async (as: Adopt, onMade: (grid: ThingId) => void): Promise<ThingId | undefined> => {
+	const send = async (as: As, onMade: (grid: ThingId) => void): Promise<ThingId | undefined> => {
 		const done = await action.run((context) =>
 			host.root(async (ctx) => {
 				const grid = thing ?? (await makeIn(workspace, GridKind, { name: NEW_GRID, input: {} }, ctx)).thing;
 				if (thing === undefined) {
 					onMade(grid);
 				}
-				// All there is to refuse is asked for before the move, which changes who has access to it.
-				const edit = withTicks(await ctx.get(GridKind.contract, { workspace, thing: grid as never }), "edit");
-				if (edit === undefined) {
-					throw new Error(NOT_YOURS);
-				}
-				await edit.checkAdopt({ session, sector: as.sector }, ctx);
-				if (move !== undefined) {
-					const from = withTicks(await ctx.get(Workspace, { workspace: move.parent }), "move");
-					await sure(from).moveWorkspace({ workspace: session as string as WorkspaceId, to: workspace }, ctx);
-					setMoved(true);
-				}
-				await edit.adopt({ session, ...as }, ctx);
+				await bring({ session, grid, workspace, from: move?.parent }, as, ctx, () => setMoved(true));
 				return grid;
 			}, context),
 		);

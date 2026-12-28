@@ -56,6 +56,7 @@ Preconditions:
 - **Not an operator.** Run `verify prove "an agent that is no operator has none of its tools, and one taken off the grid none at all"`. Run `verify prove "is refused by the server to an agent that is no operator, and changes nothing while the grid is frozen"`. They aren't in its list, and the server refuses each.
 - **What it is told.** Run `verify prove "leave an operator told of each tool it has by its name, and of none that it hasn't"`. With and without what a person keeps to themselves.
 - **From outside.** Run `verify prove "makes a grid of its own and starts a crew it describes: make, begin"`. Run `verify prove "is started by an agent only where it may make sessions itself"`. Run `verify prove "is refused to an agent that makes it in its session, which is told where to make it"`. Run `verify prove "is started by an agent with a crew it describes, each on the model it says"`. The grid is there, its operator told.
+- **Sessions off the grid.** Run `verify prove "tell every agent that a session off the grid is out of its reach, and how the person puts it there"`. A piece of its own: what agents were told before isn't sent again.
 
 ## Gotchas
 

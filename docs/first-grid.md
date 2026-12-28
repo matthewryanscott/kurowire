@@ -19,6 +19,18 @@ A session you have already can go on a grid too, with all that was said in it: [
 
 Save an arrangement you want to use again as a protocol, or ask the operator to. Every grid offers it from then on.
 
+## You have sessions already
+
+Ten sessions in a project, and you want to know what came of them:
+
+1. Right-click the grid, **Add something already here…**, **Tick all**, and put them on. They keep all that was said and stay at
+   rest until somebody writes to them.
+2. Add an [operator](operators.md): the arrow beside **Agent**, **Operator, without a role**. It reaches every agent on the grid at
+   once. Any other agent needs an uplink.
+3. Ask it, for example: *Ask everyone here what was done and what is still open, and collect it in one note.*
+
+Each session that is asked does one run for its answer, on your model quota. An agent can't read a session that isn't on the grid.
+
 ## The first five minutes
 
 1. **Say what you want.** Write a small task in the field and press **Start**. That spawns an operator with your words as its

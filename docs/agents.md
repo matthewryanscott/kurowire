@@ -30,6 +30,10 @@ Each name is on a grid once.
   it is an operator. Where its project has no grid yet, one is made for it.
 - **From the grid:** right-click it, or **⋯** in the dock, and **Add something already here…**. It lists the project's sessions,
   and those of other projects as you search. Who is on a grid already isn't listed.
+- **Several at once:** tick them in that list, or **Tick all**, then **Put … on the grid**. They go to one sector, side by side,
+  each by its own title, without a role unless you pick one for all. None of them is an operator, and none starts working by it.
+  The dialog says once what changes for all of them, and names whoever can't come, and why. One Undo takes all of them off,
+  and moves back those that came from another project.
 
 The dialog says what changes for the session before you do it, and refuses what can't be done before anything moves:
 

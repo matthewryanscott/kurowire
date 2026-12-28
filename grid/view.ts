@@ -106,6 +106,22 @@ export function viewOf(scene: Scene) {
 		requestAnimationFrame(() => bringIntoView(to, at, PATIENCE));
 	};
 
+	/** Shows cards `ids` of sector `to`, all in one view, once they are there. */
+	const showThese = (to: string, ids: readonly string[]): void => {
+		setFocused(undefined);
+		setSector(to);
+		setSelected(new Set(ids));
+		const look = (frames: number): void => {
+			const isThere = now().sector === to && camera.size.width > 0 && ids.every((id) => boxes.of(id) !== undefined);
+			if (isThere) {
+				showAll(ids);
+			} else if (frames > 0) {
+				requestAnimationFrame(() => look(frames - 1));
+			}
+		};
+		requestAnimationFrame(() => look(PATIENCE));
+	};
+
 	/** Shows a cell, with the crews unfolded that its agents went out of sight with. */
 	const showCell = ({ id, sector }: Data["cells"][number]): void => {
 		unfold(membersOf(now().data, id).map((agent) => agent.id));
@@ -154,5 +170,5 @@ export function viewOf(scene: Scene) {
 		putCaret(scene, id);
 	};
 
-	return { showAll, open, unfold, show, showCell, read, write };
+	return { showAll, showThese, open, unfold, show, showCell, read, write };
 }

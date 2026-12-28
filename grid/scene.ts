@@ -2,7 +2,7 @@
 // set. It is one object for the grid's life. What uses it is made once and reads what is there as it runs, so nothing is
 // drawn again only because something else changed.
 
-import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT, type Context, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { useHost } from "@earendil-works/pi-roam/v1/web";
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { inside, type Point, toGrid } from "../geometry.ts";
@@ -33,6 +33,9 @@ export interface Now {
 	readonly data: Data;
 	readonly edit: Edit | undefined;
 	readonly host: ReturnType<typeof useHost>;
+	readonly grid: ThingId;
+	/** The project it is in. */
+	readonly workspace: WorkspaceId;
 	/** The sector shown. */
 	readonly sector: string;
 	readonly selected: ReadonlySet<string>;

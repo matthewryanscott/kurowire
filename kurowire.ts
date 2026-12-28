@@ -21,6 +21,7 @@ import type {
 	NoteScope,
 	Pin,
 	Protocol,
+	Role,
 	Sector,
 	Settings,
 	Task,
@@ -61,7 +62,13 @@ export interface Data {
 /** What is asked before a step that takes something off the grid, or would end something under way. */
 export type Question =
 	/** `back`: what brings them back, where that isn't Undo: they go by an undo themselves. */
-	| { readonly kind: "remove"; readonly ids: readonly string[]; readonly archive: boolean; readonly back?: "Redo" }
+	| {
+			readonly kind: "remove";
+			readonly ids: readonly string[];
+			readonly archive: boolean;
+			readonly back?: "Redo";
+			readonly goesBack?: boolean;
+	  }
 	/** Cells whose agents stay on the grid, in the words of `stay`. */
 	| { readonly kind: "dissolve"; readonly ids: readonly string[]; readonly stay: string; readonly back?: "Redo" }
 	| { readonly kind: "move"; readonly ids: readonly SessionId[]; readonly to: string }
@@ -117,6 +124,13 @@ export type Grab =
 	/** An agent's row, out of its cell. */
 	| { readonly kind: "pull"; readonly id: SessionId };
 
+/** A session on its way to the grid; `from`: the place it moves from, where that isn't in the grid's project. */
+export interface Coming {
+	readonly session: SessionId;
+	readonly name: string;
+	readonly from: WorkspaceId | undefined;
+}
+
 /** What the grid does: one object for its life, each reading what is there when it is called. */
 export interface Acts {
 	readonly grab: (grab: Grab, event: PointerEvent) => void;
@@ -129,6 +143,14 @@ export interface Acts {
 	readonly remove: (ids: readonly string[], archive?: boolean) => void;
 	/** Puts protocol `plan` in a sector, by `run`; its first agent, `undefined` where that was refused. */
 	readonly putOn: (plan: Protocol, sector: string, run: Acts["run"]) => Promise<SessionId | undefined>;
+	/**
+	 * Puts sessions that are there already on the grid, each as it is called, with room around them, and shows them. Why none
+	 * came; `undefined`: some did, and it was said who didn't.
+	 */
+	readonly putSessions: (
+		coming: readonly Coming[],
+		to: { readonly sector: string; readonly at: Point | undefined; readonly role: Role | undefined },
+	) => Promise<string | undefined>;
 	readonly link: (a: string, b: string) => void;
 	readonly unlink: (a: string, b: string) => void;
 	/** Says who sees note `id`; asks first where that concerns other projects. */

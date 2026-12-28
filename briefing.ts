@@ -48,6 +48,7 @@ export const PIECES: readonly Piece[] = [
 	{ key: "kurowire_operator", text: (desk, space) => when(desk.me.operator, operatorText(desk.may, space)) },
 	{ key: "kurowire_place", text: (desk) => together([ownCell(desk), sectorText(desk)]) },
 	{ key: "kurowire_agents", text: (desk) => together([roomText(desk), peersText(desk)]) },
+	{ key: "kurowire_elsewhere", text: () => ELSEWHERE },
 	{ key: "kurowire_notes", text: (desk) => when(desk.notes.length > 0, notesText(desk)) },
 	{ key: "kurowire_sectors", text: (desk) => when(desk.me.operator, sectorsText(desk)) },
 	{ key: "kurowire_roles", text: (desk) => when(desk.roles.length > 0, rolesText(desk)) },
@@ -85,6 +86,13 @@ export const COMMON = together([
 	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
 	`What you leave running as you end your turn (nohup, &) shows on the grid by itself. In scripts ${agentTool(GridKind.name, "background")} gives it a better name, says how far it is, and with \`wake\` you are told when it ends, so nobody has to wait or poll for it.`,
 ]);
+
+/**
+ * What it can't do itself, and what the person can: they ask about their other sessions. A piece of its own, so that who
+ * was told the rest before isn't told that again.
+ */
+export const ELSEWHERE =
+	"You can't reach or read a session that isn't on this grid. The person can put it here: right-click the grid, \"Add something already here…\". Then an operator reaches it at once, any other agent over an uplink.";
 
 /** The cell an agent is in, with whom, and what being in one means. */
 function ownCell({ me, cells }: Desk): string {

@@ -31,7 +31,7 @@ const REPORT = ["report"] as const;
 const SWITCHES = ["disabled"] as const;
 
 /** Whether session `session` can write to other sessions by itself now: on a grid, it can only there. */
-function useWritesToOthers(session: SessionId): boolean {
+export function useWritesToOthers(session: SessionId): boolean {
 	const workspace = session as string as WorkspaceId;
 	const things = useThings(workspace, { kind: MessagesKind });
 	const nearest = things.kind === "ready" ? things.rows.findLast(({ hidden }) => !hidden) : undefined;
@@ -73,26 +73,41 @@ export function useMove(
 /** The most who get access that are named: of more it is said what they have in common. */
 const NAMED = 4;
 
-/** Who gets access to session `session` by its move to the project of `move`, in words. */
-function useGains(session: SessionId, { workspace, to }: Move, isPrivate: boolean): string {
+/** Who gets access to a session by its move: nobody by the place it goes to, everyone there, or those named. */
+export type Gains =
+	{ readonly kind: "private" | "all" } | { readonly kind: "named"; readonly names: readonly string[] };
+
+export function useGains(session: SessionId, workspace: WorkspaceId, isPrivate: boolean): Gains {
 	const there = usePeople(workspace);
 	const here = usePeople(session as string as WorkspaceId);
 	if (isPrivate) {
-		return `It is private, so nobody gets access to it because they have access to ${to}.`;
+		return { kind: "private" };
 	}
-	const all = `Everyone who has access to ${to} gets access to it.`;
 	if (there.kind !== "ready" || here.kind !== "ready") {
-		return all;
+		return { kind: "all" };
 	}
 	const has = new Set(here.rows.map(({ partyKey }) => partyKey));
 	const gain = there.rows.filter(({ partyKey }) => !has.has(partyKey));
-	if (gain.length === 0) {
-		return "Nobody gets access to it who has none now.";
-	}
 	return gain.length > NAMED || gain.some(({ unnamed }) => unnamed)
-		? all
-		: `${listed(gain.map(({ name }) => name))} ${gain.length === 1 ? "gets" : "get"} access to it.`;
+		? { kind: "all" }
+		: { kind: "named", names: gain.map(({ name }) => name) };
 }
+
+/** The same in words, of one that moves to `to`. */
+function gainsOf(gains: Gains, to: string): string {
+	if (gains.kind === "private") {
+		return `It is private, so nobody gets access to it because they have access to ${to}.`;
+	}
+	if (gains.kind !== "named") {
+		return `Everyone who has access to ${to} gets access to it.`;
+	}
+	return gains.names.length === 0
+		? "Nobody gets access to it who has none now."
+		: `${listed(gains.names)} ${gains.names.length === 1 ? "gets" : "get"} access to it.`;
+}
+
+/** Why one can't be moved that Pi doesn't say more of. */
+export const NO_MOVE = "You can't move this session: that takes Admin in it, and Editor in both places";
 
 /** Whether all a move changes is on the page: nobody moves a session without having seen it. */
 export const isSaid = (move: Move | undefined) => move === undefined || move.hold.kind === "ready";
@@ -169,7 +184,7 @@ function Moves({
 	readonly isPrivate: boolean;
 }) {
 	const { from, to, hold } = move;
-	const gains = useGains(session, move, isPrivate);
+	const gains = gainsOf(useGains(session, move.workspace, isPrivate), to);
 	return (
 		<div className={styles.explained} data-kurowire-moves="">
 			<b>
@@ -178,9 +193,7 @@ function Moves({
 			<p>{gains}</p>
 			{hold.kind === "ready" ? <Taken from={from} report={hold.held.data.report} /> : null}
 			{hold.kind === "failed" ? <ErrorLine text={hold.error} /> : null}
-			{hold.kind === "unavailable" ? (
-				<ErrorLine text="You can't move this session: that takes Admin in it, and Editor in both places" />
-			) : null}
+			{hold.kind === "unavailable" ? <ErrorLine text={NO_MOVE} /> : null}
 		</div>
 	);
 }

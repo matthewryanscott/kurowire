@@ -6,6 +6,7 @@ import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/session
 import { type Acts, type Doing, doing } from "../kurowire.ts";
 import { pressUndrawn, putOnQuestion } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
+import { putSessionsOf } from "./coming.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
 import { leavingStepsOf } from "./leaving-steps.ts";
 import { Pointer, select } from "./pointer.ts";
@@ -31,6 +32,7 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		show: view.show,
 		remove: leaving.remove,
 		putOn: leaving.putOn,
+		putSessions: putSessionsOf(scene, view, steps, leaving),
 		link: (a, b) => void steps.link(a, b),
 		unlink: (a, b) => void steps.unlink(a, b),
 		scope: steps.setScope,

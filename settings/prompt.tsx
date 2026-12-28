@@ -7,7 +7,7 @@ import { useThing } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { mayOf } from "../board/desk.ts";
-import { COMMON, operatorText } from "../briefing.ts";
+import { COMMON, ELSEWHERE, operatorText } from "../briefing.ts";
 import { GridKind } from "../contract.ts";
 import { Ask } from "../dialogs/ask.tsx";
 import { Refusal, useCalls } from "../dialogs/frame.tsx";
@@ -76,7 +76,7 @@ function KurowireText() {
 			<summary>Read it</summary>
 			<div className={styles.text}>
 				<h4>Every agent</h4>
-				{COMMON}
+				{`${COMMON}\n\n${ELSEWHERE}`}
 				<h4>Only operators</h4>
 				{operatorText(mayOf(data.settings), agentKind(GridKind.name))}
 			</div>

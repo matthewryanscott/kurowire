@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { type EpochMs, type KindName, sessionOf, type ThingId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { gaps } from "../.agents/skills/verify-kurowire/scripts/map.ts";
 import { agentOf, type Board, checkRoom, emptyBoard, joined, notesOf, reached, voiceOf } from "../board.ts";
-import { askedOf, asOne, briefing, PIECES } from "../briefing.ts";
+import { askedOf, asOne, briefing, COMMON, PIECES } from "../briefing.ts";
 import { planOf } from "../crew.ts";
 import { newId } from "../deliver.ts";
 import { overlapping } from "../geometry.ts";
@@ -846,6 +846,19 @@ describe("what comes with it", () => {
 	const shapeOf = ({ agents, cells, notes }: Plan) =>
 		JSON.stringify([agents.length, agents.some(({ operator }) => operator), cells.length, notes.length]);
 
+	it("tell every agent that a session off the grid is out of its reach, and how the person puts it there", () => {
+		const on = board(agent("Boss", { operator: true }), agent("Ann"));
+		for (const name of ["Boss", "Ann"]) {
+			const desk = sure(deskOf(on, id(name)));
+			assert.match(
+				briefing(desk, "grid"),
+				/can't reach or read a session that isn't on this grid.*Add something already here…/u,
+			);
+			// Apart from all else, so that nothing else is sent anew by it.
+			assert.equal(PIECES.filter(({ text }) => /Add something already here/u.test(text(desk, "grid"))).length, 1);
+		}
+		assert.doesNotMatch(COMMON, /already here/u);
+	});
 	it("leaves an operator's work to its brief: it needs no role, and the ability is told as one", () => {
 		const on = board(agent("Boss", { operator: true, role: "", brief: "" }), agent("Ann", { role: "Poet" }));
 		const boss = briefing(sure(deskOf(on, id("Boss"))), "grid");
