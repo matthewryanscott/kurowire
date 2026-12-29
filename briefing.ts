@@ -92,7 +92,7 @@ export const COMMON = together([
  * was told the rest before isn't told that again.
  */
 export const ELSEWHERE =
-	"You can't reach or read a session that isn't on this grid. The person can put it here: right-click the grid, \"Add something already here…\". Then an operator reaches it at once, any other agent over an uplink.";
+	"You can't read other sessions of this project. If what you are asked needs one, tell the person so, and how to get you to it: one that isn't on this grid they put here (right-click the grid, \"Add something already here…\"); then an operator can ask it at once, any other agent once it has an uplink to it.";
 
 /** The cell an agent is in, with whom, and what being in one means. */
 function ownCell({ me, cells }: Desk): string {

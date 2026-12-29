@@ -852,7 +852,7 @@ describe("what comes with it", () => {
 			const desk = sure(deskOf(on, id(name)));
 			assert.match(
 				briefing(desk, "grid"),
-				/can't reach or read a session that isn't on this grid.*Add something already here…/u,
+				/can't read other sessions of this project.*Add something already here…/u,
 			);
 			// Apart from all else, so that nothing else is sent anew by it.
 			assert.equal(PIECES.filter(({ text }) => /Add something already here/u.test(text(desk, "grid"))).length, 1);
