@@ -239,15 +239,15 @@ describe("a report with a count", () => {
 		}
 	});
 	it("is stored, and a grid from before it opens as it was", () => {
-		const { sectors, ...rest } = emptyBoard(at(0));
+		const { sectors, groups, ...rest } = emptyBoard(at(0));
 		const before = {
 			...rest,
 			sectors: sectors.map((each) => ({ ...each, report: report("working", { over: true }) })),
 		};
 		assert.equal(checkValue(BoardV8, before), undefined);
-		assert.equal(checkValue(Board, before), undefined);
-		const now = said(before, "working", 3);
-		assert.equal(checkValue(Board, now), undefined);
+		assert.equal(checkValue(Board, { ...before, groups }), undefined);
+		const { groups: _none, ...now } = said({ ...before, groups }, "working", 3);
+		assert.equal(checkValue(Board, { ...now, groups }), undefined);
 		assert.notEqual(checkValue(BoardV8, now), undefined);
 	});
 });

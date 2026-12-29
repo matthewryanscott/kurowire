@@ -169,8 +169,9 @@ if (isAsking) {
 	await before.heard(cid, /Asked\./u);
 }
 
-// What Bob said of his work, with the steps he counted, since those are.
-const counts = (await readFile(join(helpers, "shapes.ts"), "utf8")).includes("export const Count =");
+// What Bob said of his work, with the steps he counted, since those are. The first versions had no such file.
+const shapes = join(helpers, "shapes.ts");
+const counts = existsSync(shapes) && (await readFile(shapes, "utf8")).includes("export const Count =");
 /** Has Bob say how his work stands, as its own session does. */
 const says = (on: TestServer, kind: typeof GridKind, thing: unknown, said: object) =>
 	on.host.root(
