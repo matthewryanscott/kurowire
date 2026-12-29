@@ -27,8 +27,8 @@ An agent with work of several steps says its plan as it begins, and ticks the st
 of its card: a line with the step it is at, a bar in as many parts as there are steps, and how many are done. Press it for
 all of them; press again for the line. Each card stays as you left it, on your device.
 
-- **It says what the agent said, and no more.** The ring turns while the agent works on that step. If it stops before the end,
-  or begins something else, the plan turns grey, and after a minute says how long ago it was.
+- **It says what the agent said, and no more.** The step it is at is marked, and nothing in it moves: that the agent works,
+  the card says at its head. If it stops before the end, or begins something else, the plan turns grey, and after a minute says how long ago it was.
 - **Done, it goes** a few seconds after the agent is through. For small things there is no plan, and nothing in its place.
 - **Elsewhere it is shorter:** a bar on a collapsed card and on one seen from afar, in an agent's row in a [cell](cells.md), and
   on the card of its [sector](sectors.md). Point at the row or at the bar for the steps.

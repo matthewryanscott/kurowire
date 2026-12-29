@@ -12,6 +12,10 @@
 .sign[data-state="running"] {
 	animation: go 1.8s steps(12) infinite alternate;
 }
+/* On a card only how its agent does moves. */
+:is(.line, .mark) > .sign {
+	animation: none;
+}
 .sign[data-state="ended"] {
 	--tone: var(--quiet);
 }
@@ -86,9 +90,18 @@
 /* Over an open card's conversation. */
 .bar {
 	flex: none;
-	padding: 5px 14px;
+	padding: 5px 12px;
 	border-block-end: 1px solid var(--line);
 	font: var(--semantic-typography-ui-secondary);
+}
+/* As the plan over it: as high, and its words begin where that one's do. */
+.bar > .line {
+	inline-size: 100%;
+	font-size: inherit;
+	line-height: 18px;
+}
+.bar .name {
+	font-weight: 400;
 }
 .bar:empty {
 	display: none;
