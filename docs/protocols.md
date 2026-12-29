@@ -3,7 +3,7 @@ title: Protocols
 description: "Save a crew and use it again, and the eight protocols that come with Kurowire."
 ---
 
-A protocol is a saved arrangement: agents with their roles and models, cells, notes and uplinks. It has no conversations in it.
+A protocol is a saved arrangement: agents with their roles and models, cells, notes with their groups and tints, and uplinks. It has no conversations in it.
 Every grid offers it.
 
 ![The list of protocols, each with a small picture of its agents and what it is for.](media/protocols.webp)

@@ -228,9 +228,9 @@ describe("the themes", () => {
 			assert.deepEqual(weak, []);
 		});
 	}
-	for (const scheme of ["light", "dark"] as const) {
-		it(`leave a tinted note as readable in Pi's own look: ${scheme}`, async () => {
-			const css = await readFile("kurowire.module.css", "utf8");
+	it("leave a tinted note as readable in Pi's own look, light and dark", async () => {
+		const css = await readFile("kurowire.module.css", "utf8");
+		for (const scheme of ["light", "dark"] as const) {
 			const colour = await piColours(scheme);
 			const percent = sure(/--kurowire-note-tint, (?<percent>\d+%)/u.exec(css)?.groups?.percent);
 			const paper = colour("--semantic-color-background-surface");
@@ -246,9 +246,9 @@ describe("the themes", () => {
 					.filter(([, by]) => by < READABLE)
 					.map(([what, by]) => `${what}: ${by.toFixed(2)}`);
 			});
-			assert.deepEqual(weak, []);
-		});
-	}
+			assert.deepEqual(weak, [], scheme);
+		}
+	});
 	it("say all of it under the root's mark, so that nothing is left without it", () => {
 		for (const theme of EACH) {
 			for (const selector of sheetOf(theme)

@@ -21,8 +21,8 @@ While you write in a card or a note, the keys are that field's: Undo and Select 
 | Select on the grid | `select` | `V` |
 | Move around the grid | `hand` | `H` |
 | Uplink selected agents | `link` | `L` |
-| Group into a cell | `cell` | `⌘/Ctrl` `G` |
-| Dissolve the cell | `ungroup` | `⌘/Ctrl` `⇧` `G` |
+| Group into a cell, or notes on one card | `cell` | `⌘/Ctrl` `G` |
+| Dissolve the cell, or ungroup the notes | `ungroup` | `⌘/Ctrl` `⇧` `G` |
 | Undo on the grid | `undo` | `⌘/Ctrl` `Z` |
 | Redo on the grid | `redo` | `⌘/Ctrl` `⇧` `Z`, `⌘/Ctrl` `Y` |
 | Select everything in the sector | `select-all` | `⌘/Ctrl` `A` |

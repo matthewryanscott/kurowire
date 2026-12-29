@@ -106,6 +106,13 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gridKey("z", { meta: true });
 		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x === 480));
 		await h.fit();
+		// Laid over it and let go at once, it lies there: only a rest means the note under it.
+		await h.drag(await h.at(head("Draft")), [await on("Plan")]);
+		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x < 400));
+		assert.equal((await w.settled("groups")).length, 0);
+		await h.gridKey("z", { meta: true });
+		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x === 480));
+		await h.fit();
 		const again = await h.at(head("Draft"));
 		const plan = await on("Plan");
 		await h.hover(again);

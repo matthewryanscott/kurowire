@@ -10,6 +10,9 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - `note-size` as large as its text needs, until somebody sizes it; an undo of that lets it grow again.
 - `note-off` off the grid once one says so, still in the project.
 - `thing-add` what the project has already.
+- `note-group` several on one card, linked and seen as one.
+- `note-tint` one of eight, as the theme has it.
+- `note-export` as Markdown files.
 - `note-delete` with what it shows, for everyone and for good.
 
 ## How to get to it (user POV)
@@ -19,7 +22,9 @@ Documents, and other things of the project, stand on the grid beside the agents 
 - The tag beside a note's name: Global, Grid or Linked.
 - Dock ⋯ "Add something already here".
 - "Visible to" as one is made, and the global notes offered there.
-- Agents: `add_note`, `change_note`, `show_note`, `take_off_note`, `delete_note`. None makes one global.
+- A note dragged on another or on a group, its row dragged out; `cell` (⌘G) and `ungroup` (⇧⌘G) with notes selected; a note's and a group's menu; in the list the arrows, Enter, and Alt with the arrows.
+- "Tint" in both menus, for all that are selected. "Export…" there too.
+- Agents: `add_note`, `change_note`, `group_notes`, `ungroup_notes`, `show_note`, `take_off_note`, `delete_note`. None makes one global.
 
 ## Driving it with verify
 
@@ -40,6 +45,15 @@ Preconditions:
 - **Global.** Run `verify prove "made global is read by agents of other projects, and written where a person lets them, until it is one grid's again"`. An agent of another project reads it, edits it once its grid allows that, and is refused before and after. Whether agents may change one is among the [guardrails](guardrails.md): run `verify prove "says that a global one is the person's to edit, until the grid's settings let its agents"`. Run `verify prove "is every grid when it is global: another project's shows it from its own list of them"`. Run `verify prove "asks before other projects' grids lose it"`. Run `verify prove "asks as it is undone and done again, too"`. Run `verify prove "is made global by who may put things in Global, and by nobody else"`. Run `verify prove "is the grid's again when it was global as it was taken off, and isn't when it is put back"`.
 - **In a protocol.** Run `verify prove "goes into a protocol with who sees it, a global one as the one it is"`. The same document, not a copy.
 - **From before.** Run `verify prove "stays with those it was linked to on a grid from before notes had a scope"`, and `verify upgrade`. An update shows a note to nobody new.
+- **On one card, by a drag.** Run `verify prove "groups a note with the one it rests on, which it says before one lets go, and one undo brings all back"`. Run `verify prove "groups nothing that is only moved past a note, laid partly over it, or let go after Escape"`. Run `verify prove "takes a note into a group at once, orders it there, and lets it out where it is dropped"`. The group on the grid has those notes in that order, and after an undo each stands where it did.
+- **By keys and menus.** Run `verify prove "does all of it by the keys alone: with a note, up and down, open, out and apart"`. Run `verify prove "is renamed and seen as one, by its menu, and goes off the grid only once one says so, and back whole"`. No press of the mouse is needed for any of it.
+- **How a group looks.** Run `verify prove "shows its list alone where it is narrow, a note over it with a way back, and from afar its name and how many"`. Run `verify prove "are opened one by one, and neither moved nor changed"`. Run `verify prove "keeps what one writes in it while a note is put beside it"`. The caret stays.
+- **Who sees it in a group.** Run `verify prove "are seen by whom that is seen by which they are put onto, and bring their uplinks along"`. Run `verify prove "come into a group that is there under its rule, and before the one they are dropped at"`. Run `verify prove "have their own back once they are out, and one that is left alone is no group"`. Run `verify prove "go back to what they were and forth again, whatever else was done meanwhile"`. Run `verify prove "don't bring back for an operator an uplink that a person cut"`. Run `verify prove "are told an agent by the group's name with theirs, and only to who sees it"`. Run `verify prove "has a group of a single note no more once the other was deleted"`.
+- **Another sector.** Run `verify prove "go to another sector all together, one of them alone out of its group"`. Run `verify prove "goes to another sector by a drag on its row, with all in it, and an undo brings it back where it stood"`. All its notes are there.
+- **An operator's groups.** Run `verify prove "groups notes, changes the group, orders it and takes it apart, and is told who sees more by it"`. Run `verify prove "is refused what a note's own rules forbid, and nobody else has any of it"`. Run `verify prove "moves a group to another sector with all in it, and takes one off with its notes"`. Run `verify prove "saves a group in a protocol, and has it again where that is put on"`.
+- **Tinted.** Run `verify prove "tints one, several and a group by a row of dots, with a name for each, and takes it back"`. Run `verify prove "leave a tinted note as readable in Pi's own look, light and dark"`; the themes are held to it in [Looks](looks.md).
+- **As files.** Run `verify prove "writes a group out as a folder of files, and names what is there before that is replaced"`. Run `verify prove "are called what a disk takes, no two alike, a group being a folder"`. Run `verify prove "writes a note out as a file in one script, past the model"`. The files have the notes' words, and one that was there keeps its own until one says so.
+- **From before there were groups.** Run `verify prove "are none on a grid from before there were groups: each note keeps its card, untinted"`, and `verify upgrade`.
 - **Deleted.** Run `verify prove "asks before a note is deleted with its document, says where else it is, and offers no undo"`. Run `verify prove "is gone for good from every grid that showed it, which each says in its activity, and no undo puts it back"`. Run `verify prove "isn't for who may not delete it where it lives, who is told why"`. Run `verify prove "is an operator's on its own grid, once it was told where else it is, a global one only where a person lets it"`. The document is gone in Pi, the card on every grid, and the activity says who did it.
 - **Not one's own to delete.** Run `verify prove "says why, and is named as the one that stays where another goes"`. The reason stands there, and no button that fails.
 
