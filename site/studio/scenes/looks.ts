@@ -9,6 +9,7 @@ import {
 	item,
 	key,
 	look,
+	looksFrom,
 	many,
 	prompt,
 	type Rule,
@@ -162,9 +163,13 @@ export const LOOKS: Readonly<Record<string, Act>> = {
 		await later(3200);
 		await film.still("still-note");
 		await key(stage, "i", "KeyI", 0, 73);
+		await later(500);
+		// All of the crew beside it.
+		await looksFrom(stage, -30, -100, 0.57);
 		await later(900);
 		await film.still("still-activity");
 		await key(stage, "i", "KeyI", 0, 73);
+		await looksFrom(stage, -40, -70, 0.7);
 		await film.click("[data-kurowire-more]", 200);
 		await page.browser.evaluate(`${item("Daemons")}.click()`);
 		await see(stage, `${many('[data-kurowire-dialog="daemons"]')} === 1`);

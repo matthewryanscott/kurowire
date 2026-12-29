@@ -10,7 +10,8 @@ project. Every agent is a regular Pi session.
 ![A project on the grid: agents and notes placed by hand, with lines between those that belong together.](media/map.webp)
 
 The grid has no edges and no order of its own. Where something stands is up to you, and it stays there. Zoom out and every
-card says in large letters how it does. Zoom in and it is a conversation again.
+card says in large letters how it does. Zoom in and it is a conversation again,
+under the plan of its agent if that has one.
 
 ## Start here
 
@@ -23,13 +24,13 @@ card says in large letters how it does. Zoom in and it is a conversation again.
 | You want to | Read |
 | --- | --- |
 | Move about, select, undo | [The grid](grid.md) and [Keys and commands](keys.md) |
-| See how an agent is doing | [Cards and faces](cards.md) |
+| See how an agent is doing, its plan, and the files it names | [Cards and faces](cards.md) |
 | Add agents, or bring in a session you have | [Agents](agents.md) and [Roles](roles.md) |
 | Have agents work together | [Uplinks and tasks](tasks.md) and [Cells](cells.md) |
 | Have an agent put a crew together | [Operators](operators.md) and [Protocols](protocols.md) |
 | Answer an agent that needs a decision | [Questions](questions.md) |
-| Keep what the project knows | [Notes](notes.md) |
-| Work on several branches at once | [Sectors, worktrees and merging](sectors.md) |
+| Keep what the project knows, group notes on one card, tint or export them | [Notes](notes.md) |
+| Work on several branches at once, and see which are merged | [Sectors, worktrees and merging](sectors.md) |
 | Send a prompt every night | [Daemons](daemons.md) |
 | Decide what agents may do without you | [Guardrails](guardrails.md) |
 | Change how it looks | [Themes](themes.md) |

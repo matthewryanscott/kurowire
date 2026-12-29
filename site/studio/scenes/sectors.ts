@@ -15,6 +15,7 @@ import {
 	idOf,
 	look,
 	many,
+	plans,
 	prompt,
 	put,
 	rail,
@@ -22,6 +23,7 @@ import {
 	says,
 	see,
 	sh,
+	ticks,
 	uplink,
 	working,
 } from "../kit.ts";
@@ -99,9 +101,9 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 					const id = await w.add(
 						agent,
 						[
-							report(`Building ${name.toLowerCase()}`, "working", [1, 3]),
+							plans(`Build ${name.toLowerCase()}`, "Run the tests", "Commit it"),
 							sh(`echo "export const ${file} = {};" > src/${file}.js && npm test -- ${file}:${seconds}`),
-							report("Tests pass, committing", "working", [2, 3]),
+							ticks(2),
 							sh(`git add -A && git commit -qm "Add ${name.toLowerCase()}" && npm test -- all:0.8`),
 							report(done, "review"),
 							`${done}. Committed, tests pass.`,
@@ -113,7 +115,6 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 			);
 			await see(stage, `${many("[data-kurowire-stub][data-open]")} === 3`);
 			await later(1200);
-			await film.still("still-sectors");
 			await says(operator, "ready to merge", w);
 			await later(1300);
 			await film.click('[data-kurowire-show-sector="Search"]', 900);
@@ -129,8 +130,9 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 			stage,
 			"Kaito",
 			[
-				report("Writing the magic-link endpoint", "working", [1, 3]),
+				plans("Write the endpoint", "Run the tests", "Commit it"),
 				sh("npm test -- login:0.6"),
+				ticks(3),
 				report("Magic links work, reviewed, 24 tests pass", "review"),
 				"Passwordless login is in: magic links that work once, and a sign-in screen with three states. Three commits, 24 tests pass.",
 			],
