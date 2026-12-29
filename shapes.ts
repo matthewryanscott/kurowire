@@ -457,8 +457,19 @@ export type RolePlace = Static<typeof RolePlace>;
 export const ModelWish = obj({ model: opt(str({ min: 1, max: 200 })), effort: opt(ThinkingLevel) });
 export type ModelWish = Static<typeof ModelWish>;
 
-/** A saved arrangement of agents, cells, notes and links, by keys of its own. */
-export const Protocol = obj({
+const SAVED_NOTE = {
+	key: Id,
+	name: Name,
+	text: str({ max: NOTE_MAX }),
+	/** Left out, in one saved before notes had a scope: whom its links name, else everyone. */
+	scope: opt(NoteScope),
+	/** The document a global one is: put on a grid it is that one again, as long as it is global. */
+	thing: opt(ThingId),
+	/** Whether it gets larger with its text. */
+	grows: opt(bool()),
+	...BOX,
+};
+const PROTOCOL_V1 = {
 	id: Id,
 	name: Name,
 	description: str({ max: 400 }),
@@ -479,22 +490,15 @@ export const Protocol = obj({
 	cells: arr(obj({ key: Id, name: Name, hue: Hue, goal: opt(Goal), x: opt(Coordinate), y: opt(Coordinate) }), {
 		max: 100,
 	}),
-	notes: arr(
-		obj({
-			key: Id,
-			name: Name,
-			text: str({ max: NOTE_MAX }),
-			/** Left out, in one saved before notes had a scope: whom its links name, else everyone. */
-			scope: opt(NoteScope),
-			/** The document a global one is: put on a grid it is that one again, as long as it is global. */
-			thing: opt(ThingId),
-			/** Whether it gets larger with its text. */
-			grows: opt(bool()),
-			tint: opt(Tint),
-			...BOX,
-		}),
-		{ max: 100 },
-	),
+	notes: arr(obj(SAVED_NOTE), { max: 100 }),
+	links: arr(Link, { max: 2000 }),
+};
+/** As one was saved before notes were grouped and tinted. */
+export const ProtocolV1 = obj(PROTOCOL_V1);
+/** A saved arrangement of agents, cells, notes and links, by keys of its own. */
+export const Protocol = obj({
+	...PROTOCOL_V1,
+	notes: arr(obj({ ...SAVED_NOTE, tint: opt(Tint) }), { max: 100 }),
 	/** Which of the notes stand on one card. */
 	groups: opt(
 		arr(
@@ -509,7 +513,6 @@ export const Protocol = obj({
 			{ max: 50 },
 		),
 	),
-	links: arr(Link, { max: 2000 }),
 });
 export type Protocol = Static<typeof Protocol>;
 

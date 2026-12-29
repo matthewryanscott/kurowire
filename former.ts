@@ -83,7 +83,7 @@ const FormerLibrary = former.thing("library", {
 });
 /** Its version goes up with that of the library's own (`server/library.ts`): both hold the same shapes. */
 const FormerSaved = former.thingValue(FormerLibrary, "saved", {
-	version: 5,
+	version: 6,
 	schema: Saved,
 	empty: { roles: [], protocols: [] },
 	migrate: (old) => old as { roles: Role[]; protocols: Protocol[] },

@@ -24,19 +24,20 @@ import { pastOf } from "./role-store.ts";
 import { freeRoleName } from "./roles/here.ts";
 import { Changer } from "./roles/kept.ts";
 import type { PluginHost } from "./root.ts";
-import { Id, orNull, Protocol, Role } from "./shapes.ts";
+import { Id, orNull, Protocol, ProtocolV1, Role } from "./shapes.ts";
 import { sure } from "./sure.ts";
 
-const Kept = obj({
+const KEPT_V1 = {
 	role: orNull(Role),
-	protocol: orNull(Protocol),
+	protocol: orNull(ProtocolV1),
 	by: orNull(Changer),
 	before: orNull(obj({ role: orNull(Role) })),
 	past: arr(str()),
-});
+};
+const Kept = obj({ ...KEPT_V1, protocol: orNull(Protocol) });
 const DefaultsV1 = kurowirePlugin.table("defaults", {
 	version: 1,
-	columns: { id: str(), kind: str(), saved: EpochMs, gone: bool(), kept: json(Kept, { version: 1 }) },
+	columns: { id: str(), kind: str(), saved: EpochMs, gone: bool(), kept: json(obj(KEPT_V1), { version: 1 }) },
 	key: ["id"],
 	indexes: { by_saved: ["saved"] },
 });
