@@ -9,7 +9,7 @@ import { StepsBar } from "../parts/steps-bar.tsx";
 import type { Agent } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import { useStatus } from "../stores/statuses.ts";
-import { lasted, MINUTE } from "../time.ts";
+import { HOUR, lasted, MINUTE } from "../time.ts";
 import glances from "./glance.module.css";
 import styles from "./plan.module.css";
 import { type Standing, standingOf } from "./plans.ts";
@@ -74,7 +74,7 @@ const Steps = ({ plan }: { readonly plan: Standing }) => (
 );
 
 /** When it last said so. */
-const ago = (ms: number) => `${lasted(ms)} ago`;
+const ago = (ms: number) => `${ms < HOUR ? `${Math.floor(ms / MINUTE)}m` : lasted(ms)} ago`;
 
 /** In a card, and over what is read in a cell: one line; a press opens all of it. */
 export const PlanLine = memo(function PlanLineView({ agent }: { readonly agent: Agent }) {
