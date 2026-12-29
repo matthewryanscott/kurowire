@@ -27,7 +27,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
-import { GROUP_BACK, NOTE_METHODS } from "./note-methods.ts";
+import { GROUP_BACK, NOTE_METHODS, NoteChange } from "./note-methods.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
@@ -202,22 +202,6 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ id: Id, name: opt(Name), hue: opt(Hue), goal: opt(Goal), spawner: opt(orNull(SessionId)) }),
 		),
 		dissolveCell: method(obj({ id: Id })),
-		addNote: method(
-			obj({
-				name: Name,
-				text: opt(str({ max: 200_000 })),
-				sector: opt(Id),
-				/** Left out: the whole grid. */
-				scope: opt(NoteScope),
-				x: opt(Coordinate),
-				y: opt(Coordinate),
-				beside: opt(Beside),
-				/** Left out: as large as its text needs, and larger as agents write more in it. */
-				w: opt(Width),
-				h: opt(Height),
-			}),
-			obj({ id: Id, thing: ThingId }),
-		),
 		...NOTE_METHODS,
 		openSector: method(
 			obj({
@@ -345,6 +329,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({
 				agents: arr(Agent, { max: 500 }),
 				pins: arr(Pin, { max: 500 }),
+				/** Groups as they were, their notes there again. */
+				groups: opt(arr(Group, { max: 500 })),
 				links: arr(Link, { max: 5000 }),
 				/** Cells dissolved, each with who was in it and is on the grid still. */
 				cells: opt(arr(obj({ cell: Cell, members: arr(SessionId, { max: 500 }) }), { max: 100 })),
@@ -459,8 +445,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			}),
 			obj({ id: Id }),
 		),
-		/** Gives a note another name, says who sees it, or both; nothing where one of them may not be. */
-		changeNote: method(obj({ id: Id, name: opt(Name), scope: opt(oneOf("linked", "grid")) })),
+		/** Changes what is given of a note or a group: all of it, or nothing where one part may not be. */
+		changeNote: method(NoteChange),
 		/** Brings back who was taken off the grid and archived, each by the name it had. */
 		bringBack: method(
 			obj({ names: arr(Name, { min: 1, max: 100 }) }),
@@ -542,6 +528,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"ungroupNotes",
 				"renameGroup",
 				"tint",
+				"moveNotes",
 				"setScope",
 				"noteEnds",
 				"deleteNotes",
@@ -579,6 +566,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"ungroupNotes",
 				"renameGroup",
 				"tint",
+				"moveNotes",
 				"setScope",
 				"noteEnds",
 				"deleteNotes",

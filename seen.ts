@@ -2,7 +2,7 @@
 
 import { arr, bool, EpochMs, int, KindName, obj, oneOf, opt, type Static, str } from "@earendil-works/pi-roam/v1";
 import { Changer, OwnPlace } from "./roles/kept.ts";
-import { Brief, DaemonRule, Hue, Name, NoteScope, RolePlace } from "./shapes.ts";
+import { Brief, DaemonRule, Hue, Name, NoteScope, RolePlace, Tint } from "./shapes.ts";
 
 /** A task between any two agents. Times are written as `2026-01-31T09:00:00.000Z`; `""`: not yet. */
 export const SeenTask = obj({
@@ -19,13 +19,22 @@ export const SeenTask = obj({
 	answer: str(),
 });
 
-const End = obj({ name: str(), kind: oneOf("agent", "cell", "note") });
+const End = obj({ name: str(), kind: oneOf("agent", "cell", "note", "group") });
 
 export const Overview = obj({
 	uplinks: arr(obj({ a: End, b: End })),
 	cells: arr(obj({ name: str(), hue: Hue, goal: str(), lead: str(), sector: str(), agents: arr(str()) })),
 	/** Those the operator may open. `sector`: `""` for a global one that isn't on this grid. */
-	notes: arr(obj({ name: str(), document: str(), kind: str(), scope: NoteScope, sector: str() })),
+	notes: arr(
+		obj({
+			...{ name: str(), document: str(), kind: str(), scope: NoteScope, sector: str() },
+			/** The group it is in; `""`: none. */
+			group: str(),
+			tint: opt(Tint),
+		}),
+	),
+	/** Notes on one card, linked and seen as one, in this order. */
+	groups: arr(obj({ name: str(), scope: oneOf("linked", "grid"), sector: str(), tint: opt(Tint), notes: arr(str()) })),
 	daemons: arr(
 		obj({
 			id: str(),

@@ -5,7 +5,7 @@ import { placed } from "../board/arranging.ts";
 import { signedAnew, toldAnew, withChanged, withLink, withoutLink } from "../board/changes.ts";
 import { checkName, folded } from "../board/names.ts";
 import { CARD, CREW_CARD, type Size } from "../board/spots.ts";
-import { agentOf, type Board, cellOf } from "../board.ts";
+import { agentOf, type Board, cellOf, linkedAs } from "../board.ts";
 import { inTurn } from "../lists.ts";
 import { changeModel, modelForNew } from "../models.ts";
 import { addAgent, adopt, checkCanAdopt, moveAgents, putBack, remove } from "../ops/agents.ts";
@@ -51,8 +51,10 @@ export const agentCalls = ({ grid, caller, roleNamed, asked, changed, onGrid }: 
 				await moveAgents(site, actor, ids, sector);
 				return null;
 			}),
-		remove: ({ ids, archive }, ctx) =>
+		remove: ({ ids: named, archive }, ctx) =>
 			asked(ctx, async (site, actor, board) => {
+				// A group goes with all in it.
+				const ids = [...named, ...board.groups.flatMap(({ id, notes }) => (named.includes(id) ? notes : []))];
 				if (actor.operator !== null && ids.includes(actor.operator.id)) {
 					throw forbidden("kurowire: you can't take yourself off the grid");
 				}
@@ -94,8 +96,10 @@ export const agentCalls = ({ grid, caller, roleNamed, asked, changed, onGrid }: 
 			}),
 		place: ({ boxes }, ctx) =>
 			changed(ctx, (board) => placed(board, new Map(boxes.map(({ id, ...to }) => [id, to])))),
-		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, a, b, by)),
-		unlink: ({ a, b }, ctx) => changed(ctx, (board, by) => withoutLink(board, a, b, by)),
+		// An uplink to a note in a group is one to the group: it has one for all in it.
+		link: ({ a, b }, ctx) => changed(ctx, (board, by) => withLink(board, linkedAs(board, a), linkedAs(board, b), by)),
+		unlink: ({ a, b }, ctx) =>
+			changed(ctx, (board, by) => withoutLink(board, linkedAs(board, a), linkedAs(board, b), by)),
 		setOwnWords: ({ text }, ctx) =>
 			asked(ctx, async ({ root }) => {
 				await (await root.get(OwnWordsStore, {})).write({ grid, text: text.trim() }, root);

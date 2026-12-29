@@ -11,6 +11,7 @@ import { DeleteNotesDialog } from "./dialogs/delete-notes.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
 import { ExportDialog } from "./dialogs/export.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
+import { GroupWithDialog } from "./dialogs/group-with.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
 import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
@@ -70,6 +71,8 @@ export function Dialogs({
 			return <BackDialog {...dialog} onClose={onClose} />;
 		case "deleteNotes":
 			return <DeleteNotesDialog ids={dialog.ids} onClose={onClose} />;
+		case "groupWith":
+			return <GroupWithDialog ids={dialog.ids} onClose={onClose} />;
 		case "renameGroup":
 			return <RenameGroupDialog id={dialog.id} onClose={onClose} />;
 		case "export":

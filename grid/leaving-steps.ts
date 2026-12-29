@@ -213,33 +213,50 @@ export async function settle(edit: Edit, ctx: Context, was: Data, ids: readonly 
 
 /** What goes off the grid with the cards `ids`, what it is called, and how it is put back. */
 export function removal(data: Data, ids: readonly string[]) {
-	const { cells, links, pins } = data;
+	const { cells, groups, links, pins } = data;
 	const goes = ({ id }: { readonly id: string }) => ids.includes(id);
 	const goneCells = cells.filter(goes);
 	const inCell = ({ cell }: Data["agents"][number]) => goneCells.some(({ id }) => id === cell);
 	const goneAgents = agentsIn(data, ids);
-	const gonePins = pins.filter(goes);
+	const goneGroups = groups.filter(goes);
+	const gonePins = pins.filter((pin) => goes(pin) || goneGroups.some(({ notes }) => notes.includes(pin.id)));
+	const single = gonePins.filter((pin) => !goneGroups.some(({ notes }) => notes.includes(pin.id)));
+	/** Those that lose a note, too: with a single one left they are none. */
+	const touched = groups.filter(({ notes }) => gonePins.some(({ id }) => notes.includes(id)));
 	const gone = [...goneAgents, ...gonePins, ...goneCells].map(({ id }): string => id);
-	const cards = [...goneCells, ...goneAgents.filter((agent) => !inCell(agent)), ...gonePins];
+	const cards = [...goneCells, ...goneAgents.filter((agent) => !inCell(agent)), ...goneGroups, ...single];
 	const [only] = cards;
 	return {
 		gone,
 		name:
-			only === undefined || cards.length > 1 ? manyOf(goneAgents, gonePins, goneCells) : aloneOf(only, goneAgents),
+			only === undefined || cards.length > 1
+				? manyOf(goneAgents, gonePins, goneCells)
+				: aloneOf(only, goneAgents, goneGroups),
 		cards: cards.length,
 		/** Whether only notes go: they have no session that would be put away. */
 		notesOnly: gonePins.length === gone.length,
 		back: {
 			agents: goneAgents,
 			pins: gonePins,
-			links: links.filter(({ a, b }) => gone.includes(a) || gone.includes(b)),
+			groups: touched,
+			links: links.filter((link) =>
+				[link.a, link.b].some((end) => gone.includes(end) || touched.some(({ id }) => id === end)),
+			),
 			cells: goneCells.map((cell) => ({ cell, members: [] })),
 		},
 	};
 }
 
-/** One card that goes, by its name; a cell goes with who is in it. */
-function aloneOf({ id, name }: { readonly id: string; readonly name: string }, agents: Data["agents"]): string {
+/** One card that goes, by its name; a cell goes with who is in it, a group with its notes. */
+function aloneOf(
+	{ id, name }: { readonly id: string; readonly name: string },
+	agents: Data["agents"],
+	groups: Data["groups"],
+): string {
+	const group = groups.find((each) => each.id === id);
+	if (group !== undefined) {
+		return `${name} and its ${counted(group.notes.length, "note")}`;
+	}
 	const inside = agents.filter(({ cell }) => cell === id).length;
 	return inside === 0 ? name : `${name} and its ${inside === 1 ? "agent" : counted(inside, "agent")}`;
 }

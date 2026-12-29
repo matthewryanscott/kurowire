@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { glob, readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { TINTS } from "../shapes.ts";
+import { sure } from "../sure.ts";
 import { DRAFTS } from "../themes/drafts.ts";
 import { THEMES } from "../themes/list.ts";
 import { partsOf, sheetOf, tokensOf } from "../themes/sheet.ts";
@@ -106,6 +108,59 @@ function* pairs(theme: Theme): Generator<readonly [what: string, letters: Light,
 	yield ["a heading on a panel", light(theme.words.heading.colour), light(grounds.side)];
 }
 
+const TOKENS = "node_modules/@earendil-works/design-tokens/dist/pi/tokens.css";
+const OKLCH = /^oklch\((?<l>[\d.]+)% (?<c>[\d.]+) (?<h>[\d.]+)\)$/u;
+const NAMED = /^var\((?<name>--[\w-]+)\)$/u;
+
+/** Pi's own colours, by night or by day, as a screen shows them. */
+async function piColours(scheme: "dark" | "light"): Promise<(token: string) => Light> {
+	const css = await readFile(TOKENS, "utf8");
+	const blockOf = (selector: string) => {
+		const from = css.indexOf(`\n${selector} {`);
+		assert.notEqual(from, -1, selector);
+		return css.slice(from, css.indexOf("\n}", from));
+	};
+	const said = [blockOf(":root"), ...(scheme === "dark" ? [blockOf(':root[data-color-scheme="dark"]')] : [])];
+	const all = new Map(
+		said.flatMap((block) =>
+			[...block.matchAll(/(?<name>--[\w-]+):\s*(?<value>[^;]+);/gu)].map(({ groups }) => [
+				groups?.name,
+				groups?.value,
+			]),
+		),
+	);
+	const of = (token: string): Light => {
+		const value = all.get(token) ?? "";
+		const other = NAMED.exec(value)?.groups?.name;
+		return other === undefined ? shown(value) : of(other);
+	};
+	return of;
+}
+
+/** `oklch(…)` in red, green and blue (https://bottosson.github.io/posts/oklab). */
+function shown(value: string): Light {
+	if (value.startsWith("#")) {
+		return light(value);
+	}
+	const { l, c, h } = OKLCH.exec(value)?.groups ?? {};
+	assert.ok(l !== undefined, value);
+	const [bright, much, turn] = [Number(l) / 100, Number(c), (Number(h) * Math.PI) / 180];
+	const [a, b] = [much * Math.cos(turn), much * Math.sin(turn)];
+	const [long, middle, short] = [
+		bright + 0.396_337_777_4 * a + 0.215_803_757_3 * b,
+		bright - 0.105_561_345_8 * a - 0.063_854_172_8 * b,
+		bright - 0.089_484_177_5 * a - 1.291_485_548 * b,
+	].map((part) => part ** 3) as [number, number, number];
+	return [
+		4.076_741_662_1 * long - 3.307_711_591_3 * middle + 0.230_969_929_2 * short,
+		-1.268_438_004_6 * long + 2.609_757_401_1 * middle - 0.341_319_396_5 * short,
+		-0.004_196_086_3 * long - 0.703_418_614_7 * middle + 1.707_614_701 * short,
+	].map((part) => {
+		const lit = Math.min(1, Math.max(0, part));
+		return 255 * (lit <= 0.003_130_8 ? 12.92 * lit : 1.055 * lit ** (1 / 2.4) - 0.055);
+	}) as unknown as Light;
+}
+
 const stylesheets = async (): Promise<readonly (readonly [string, string])[]> => {
 	const files: string[] = [];
 	for await (const file of glob("**/*.css", { exclude: (name) => name === "node_modules" || name === "site" })) {
@@ -170,6 +225,27 @@ describe("the themes", () => {
 				.map(([what, letters, ground]) => [what, contrast(letters, ground)] as const)
 				.filter(([, by]) => by < READABLE)
 				.map(([what, by]) => `${what}: ${by.toFixed(2)}`);
+			assert.deepEqual(weak, []);
+		});
+	}
+	for (const scheme of ["light", "dark"] as const) {
+		it(`leave a tinted note as readable in Pi's own look: ${scheme}`, async () => {
+			const css = await readFile("kurowire.module.css", "utf8");
+			const colour = await piColours(scheme);
+			const percent = sure(/--kurowire-note-tint, (?<percent>\d+%)/u.exec(css)?.groups?.percent);
+			const paper = colour("--semantic-color-background-surface");
+			const text = "--semantic-color-text-";
+			const code = ["function", "keyword", "number", "string", "type", "variable"].map((name) => `code-${name}`);
+			const weak = TINTS.flatMap((tint) => {
+				const token = sure(
+					new RegExp(`--kurowire-tint-${tint}, var\\((?<token>[^)]+)`, "u").exec(css)?.groups?.token,
+				);
+				const ground = over(colour(token), percent, paper);
+				return ["primary", "secondary", "link", "positive", "negative", "warning", "code", ...code]
+					.map((name) => [`${name} on ${tint}`, contrast(colour(`${text}${name}`), ground)] as const)
+					.filter(([, by]) => by < READABLE)
+					.map(([what, by]) => `${what}: ${by.toFixed(2)}`);
+			});
 			assert.deepEqual(weak, []);
 		});
 	}

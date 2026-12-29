@@ -164,7 +164,7 @@ export const SeenAnew = obj({
 });
 export type SeenAnew = Static<typeof SeenAnew>;
 /** What came of notes being grouped: the group it is about (`""`: none is left), and the way back and forth again. */
-export const Regrouped = obj({ id: str(), seen: arr(SeenAnew), back: Grouping, forth: Grouping });
+export const Regrouped = obj({ id: str(), name: str(), seen: arr(SeenAnew), back: Grouping, forth: Grouping });
 export type Regrouped = Static<typeof Regrouped>;
 
 /**
@@ -490,9 +490,24 @@ export const Protocol = obj({
 			thing: opt(ThingId),
 			/** Whether it gets larger with its text. */
 			grows: opt(bool()),
+			tint: opt(Tint),
 			...BOX,
 		}),
 		{ max: 100 },
+	),
+	/** Which of the notes stand on one card. */
+	groups: opt(
+		arr(
+			obj({
+				key: Id,
+				name: Name,
+				scope: oneOf("linked", "grid"),
+				tint: opt(Tint),
+				notes: arr(Id, { max: 100 }),
+				...BOX,
+			}),
+			{ max: 50 },
+		),
 	),
 	links: arr(Link, { max: 2000 }),
 });
@@ -565,8 +580,13 @@ export const Desk = obj({
 			linked: bool(),
 			/** For an operator: who else knows of a linked one. */
 			knownTo: arr(str()),
+			/** The group it is in, by its name; `""`: none. */
+			group: str(),
+			tint: opt(Tint),
 		}),
 	),
+	/** The groups of those it sees, by the names they go by. */
+	groups: arr(obj({ id: str(), name: str(), scope: oneOf("linked", "grid"), tint: opt(Tint), sector: str() })),
 	/** Its own cell, and those it reaches; for an operator, every one. */
 	cells: arr(obj({ id: str(), name: str(), goal: str(), agents: arr(str()), mine: bool(), lead: str() })),
 	/** For an operator: the roles there are, by name, and where each is kept. */

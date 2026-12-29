@@ -65,7 +65,25 @@ export function endNamed(desk: Desk, name: string): string {
 	if (folded(name) === folded(desk.me.name)) {
 		return desk.me.id;
 	}
-	return cell?.id ?? noteNamed(desk, name)?.id ?? peerNamed(desk, name);
+	return cell?.id ?? groupNamed(desk, name)?.id ?? noteNamed(desk, name)?.id ?? peerNamed(desk, name);
+}
+
+/** The group of notes named `name`; `undefined`: none is. */
+export const groupNamed = (desk: Desk, name: string) => desk.groups.find((each) => folded(each.name) === folded(name));
+
+/** A note, or a group of them, by its name. */
+export const noteOrGroup = (desk: Desk, name: string): string => groupNamed(desk, name)?.id ?? noteOf(desk, name);
+
+/** A group by its name; refused, with those there are. */
+export function groupIn(desk: Desk, name: string): string {
+	const group = groupNamed(desk, name);
+	if (group === undefined) {
+		throw invalid(
+			"args",
+			`kurowire: there is no group named ${name}. There are: ${names(desk.groups)}. group_notes makes one of notes`,
+		);
+	}
+	return group.id;
 }
 
 /** The note named `name` on this grid; `undefined`: none is, by that name. */
@@ -106,9 +124,11 @@ export const AgentName = described(Name, "The agent's name, as you were told it.
 
 export const Target = described(Name, "An agent's name, or a cell's: then one of it answers for all.");
 
-export const EndName = described(Name, "An agent's, a cell's or a note's name.");
+export const EndName = described(Name, "The name of an agent, a cell, a note or a group of notes.");
 
 export const CellName = described(Name, "The cell's name.");
+
+export const NoteOrGroup = described(Name, "The name of a note, or of a group of them.");
 
 export const NoteName = described(Name, "The note's name.");
 

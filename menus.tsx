@@ -87,6 +87,33 @@ const asking = (asks: boolean): string => (asks ? "…" : "");
 /** The most sectors a menu has room for. */
 const SECTORS = 8;
 
+/** The other sectors there are to move something to that is in `from`. */
+function SectorItems({
+	from,
+	asks,
+	onMove,
+	menu: M,
+}: Of<{
+	readonly from: string;
+	/** Whether moving it there asks first. */
+	readonly asks?: (sector: string) => boolean;
+	readonly onMove: (sector: string) => void;
+}>) {
+	const { data } = useKurowire();
+	const others = data.sectors.filter((sector) => sector.id !== from && sector.state === "ready");
+	return others.length === 0 ? null : (
+		<M.Group>
+			<M.GroupLabel>Move to sector</M.GroupLabel>
+			{others.slice(0, SECTORS).map((sector) => (
+				<M.Item icon={<Does.Move />} key={sector.id} onClick={() => onMove(sector.id)}>
+					{sector.name}
+					{asking(asks?.(sector.id) === true)}
+				</M.Item>
+			))}
+		</M.Group>
+	);
+}
+
 export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 	const { acts, data, statuses, selected } = useKurowire();
 	const links = useLinks();
@@ -98,7 +125,6 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 		: [agent.id];
 	const many = ids.length > 1;
 	const inCell = agent.cell !== null;
-	const others = data.sectors.filter((sector) => sector.id !== agent.sector && sector.state === "ready");
 	const what = many ? `${ids.length} agents` : agent.name;
 	return (
 		<>
@@ -144,17 +170,12 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 					Take out of its cell
 				</M.Item>
 			) : null}
-			{others.length === 0 ? null : (
-				<M.Group>
-					<M.GroupLabel>Move to sector</M.GroupLabel>
-					{others.slice(0, SECTORS).map((sector) => (
-						<M.Item icon={<Does.Move />} key={sector.id} onClick={() => acts.move(ids, sector.id)}>
-							{sector.name}
-							{asking(movedAtWork({ data, statuses }, ids, sector.id).length > 0)}
-						</M.Item>
-					))}
-				</M.Group>
-			)}
+			<SectorItems
+				asks={(sector) => movedAtWork({ data, statuses }, ids, sector).length > 0}
+				from={agent.sector}
+				menu={M}
+				onMove={(sector) => acts.move(ids, sector)}
+			/>
 			<M.Separator />
 			<KeyItem menu={M} keys="remove" icon={<Does.Delete />} onClick={() => acts.remove(ids)}>
 				Remove {what}…
@@ -183,24 +204,17 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			</M.Item>
 			{group === undefined ? <CollapseItem ids={[pin.id]} kind="pin" menu={M} /> : null}
 			<M.Separator />
-			{ids.length > 1 ? (
-				<KeyItem menu={M} keys="cell" icon={<NotesIcon />} onClick={() => acts.groupNotes(ids)}>
-					Group {counted(ids.length, wordFor(those))}
-				</KeyItem>
-			) : null}
-			{group === undefined ? null : (
-				<M.Item icon={<Does.TakeOff />} onClick={() => acts.takeOutNotes(ids)}>
-					Take out of {group.name}
-				</M.Item>
-			)}
+			<KeepItems group={group} menu={M} those={those} />
 			<TintItems menu={M} of={those} />
 			<M.Separator />
-			{group === undefined ? (
+			{/* In a group that says who sees it, but for a global one. */}
+			{group === undefined || pin.scope === "global" ? (
 				<>
 					<ScopeItems menu={M} pin={pin} />
 					<M.Separator />
 				</>
 			) : null}
+			<SectorItems from={pin.sector} menu={M} onMove={(sector) => acts.moveNotes(ids, sector)} />
 			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
 				Export{ids.length > 1 ? ` ${counted(ids.length, wordFor(those))}` : ""}…
 			</M.Item>
@@ -219,6 +233,33 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	);
 }
 
+/** Notes put on one card, or on one that is there; and out of it. */
+function KeepItems({
+	those,
+	group,
+	menu: M,
+}: Of<{ readonly those: readonly Pin[]; readonly group: Group | undefined }>) {
+	const { acts } = useKurowire();
+	const ids = those.map(({ id }) => id);
+	return (
+		<>
+			{ids.length > 1 ? (
+				<KeyItem menu={M} keys="cell" icon={<NotesIcon />} onClick={() => acts.groupNotes(ids)}>
+					Group {counted(ids.length, wordFor(those))}
+				</KeyItem>
+			) : null}
+			<M.Item icon={<NotesIcon />} onClick={() => acts.open({ kind: "groupWith", ids })}>
+				{group === undefined ? "Add to a group…" : "Move to another group…"}
+			</M.Item>
+			{group === undefined ? null : (
+				<M.Item icon={<Does.Ungroup />} onClick={() => acts.takeOutNotes(ids)}>
+					Take out of the group
+				</M.Item>
+			)}
+		</>
+	);
+}
+
 export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 	const { acts, data } = useKurowire();
 	const notes = data.pins.filter(({ id }) => group.notes.includes(id));
@@ -231,6 +272,7 @@ export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 			<M.Separator />
 			<ScopeItems menu={M} pin={group} />
 			<M.Separator />
+			<SectorItems from={group.sector} menu={M} onMove={(sector) => acts.moveNotes([group.id], sector)} />
 			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids: [group.id] })}>
 				Export…
 			</M.Item>

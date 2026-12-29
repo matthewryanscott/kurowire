@@ -53,20 +53,22 @@ export const sizeOf = ({
 
 const Item = obj({
 	name: str(),
-	kind: oneOf("agent", "note", "cell"),
+	kind: oneOf("agent", "note", "cell", "group"),
 	x: num(),
 	y: num(),
 	width: num(),
 	height: num(),
 	/** Who is in a cell. */
 	agents: arr(str()),
+	/** Which notes are in a group. */
+	notes: arr(str()),
 });
 const Overlaps = arr(arr(str()));
 
 /** What each thing is called: a note by its document, as the agent is told it. */
 function namesOn(desk: Desk): (one: Pick<Standing, "id" | "name">) => string {
 	const names = new Map<string, string>(
-		[desk.me, ...desk.peers, ...desk.cells, ...desk.notes].map(({ id, name }) => [id, name]),
+		[desk.me, ...desk.peers, ...desk.cells, ...desk.notes, ...desk.groups].map(({ id, name }) => [id, name]),
 	);
 	return ({ id, name }) => names.get(id) ?? name;
 }
@@ -75,6 +77,7 @@ function namesOn(desk: Desk): (one: Pick<Standing, "id" | "name">) => string {
 function told(desk: Desk, all: readonly Standing[], ids = all.map(({ id }) => id)) {
 	const nameOf = namesOn(desk);
 	const called = (id: string) => nameOf(all.find((each) => each.id === id) ?? { id, name: "?" });
+	const notes = new Map<string, string>(desk.notes.map(({ id, name }) => [id, name]));
 	const agents = new Map<string, string>([desk.me, ...desk.peers].map(({ id, name }) => [id, name]));
 	return {
 		items: all
@@ -87,6 +90,7 @@ function told(desk: Desk, all: readonly Standing[], ids = all.map(({ id }) => id
 				width: each.w,
 				height: each.h,
 				agents: each.holds.flatMap((id) => agents.get(id) ?? []),
+				notes: (each.notes ?? []).flatMap((id) => notes.get(id) ?? []),
 			})),
 		overlaps: overlapsOf(all)
 			.filter((pair) => pair.some((id) => ids.includes(id)))
@@ -102,8 +106,8 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("layout"),
 		description:
-			`Where everything in a sector stands (yours when left out): each agent, note and cell with its place and size, what lies over what, and what all of it takes. x and y are its upper left corner. ${UNITS} ` +
-			"An agent in a cell is a row of it: the cell has the place, and is as large as what is in it. What is joined to what is in `overview`.",
+			`Where everything in a sector stands (yours when left out): each agent, note, cell and group of notes with its place and size, what lies over what, and what all of it takes. x and y are its upper left corner. ${UNITS} ` +
+			"An agent in a cell is a row of it, and so is a note in a group: the cell or the group has the place. A cell is as large as what is in it. What is joined to what is in `overview`.",
 		parameters: obj({ sector: opt(SectorName) }),
 		answers: obj({
 			sector: str(),
@@ -126,7 +130,7 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("place"),
 		description:
-			"Moves and sizes agents, notes and cells, one or many, one after the other: each `at` x and y (its upper left corner), or `beside` another by its name, " +
+			"Moves and sizes agents, notes, groups and cells, one or many, one after the other: each `at` x and y (its upper left corner), or `beside` another by its name, " +
 			`where there is room: right of it where no \`side\` is said, and with room for uplinks where no \`gap\` is. What you leave out stays. ${UNITS} ` +
 			"Answers where they stand now and what they lie over. A person can take it back, as anything you arrange.",
 		parameters: obj({
@@ -154,7 +158,7 @@ export const arrangingTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("line_up"),
 		description:
-			"Puts agents, notes and cells of one sector in a `row`, a `column` or a `grid`, in the order you name them, from where the first stands or from x and y.",
+			"Puts agents, notes, groups and cells of one sector in a `row`, a `column` or a `grid`, in the order you name them, from where the first stands or from x and y.",
 		parameters: obj({
 			names: arr(EndName, { min: 2, max: 200 }),
 			as: oneOf("row", "column", "grid"),

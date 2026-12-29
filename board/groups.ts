@@ -293,6 +293,35 @@ export function regrouped(board: Board, { groups, gone, spots, links, cut }: Gro
 	return links.reduce((now, { a, b }) => withLink(now, a, b, "person"), next);
 }
 
+/** `board` with notes and groups in sector `to`, a group with all in it; a note that leaves its group is out of it. */
+export function notesMoved(board: Board, ids: readonly string[], to: string): Board {
+	const groups = board.groups.filter(({ id, sector }) => ids.includes(id) && sector !== to);
+	const along = new Map(groups.flatMap(({ notes }) => notes.map((id) => [id, to] as const)));
+	let next: Board = {
+		...board,
+		groups: board.groups.filter((group) => !groups.includes(group)),
+		pins: board.pins.map((pin) => (along.has(pin.id) ? { ...pin, sector: to } : pin)),
+	};
+	// None of them stands in the way of another, or of where the group goes.
+	const pins = next.pins.filter((pin) => !along.has(pin.id));
+	for (const group of groups) {
+		const spot = freeSpot({ ...next, pins }, to, group);
+		next = { ...next, groups: [...next.groups, { ...group, ...spot, sector: to }] };
+	}
+	for (const pin of next.pins.filter(({ id, sector }) => ids.includes(id) && sector !== to)) {
+		if (next.pins.some((each) => each.thing === pin.thing && each.sector === to)) {
+			throw invalid("args", `kurowire: ${pin.name} is in that sector already`);
+		}
+		const spot = freeSpot(next, to, pin);
+		next = {
+			...next,
+			groups: leaving(next.groups, [pin.id]),
+			pins: next.pins.map((each) => (each.id === pin.id ? { ...pin, ...spot, sector: to } : each)),
+		};
+	}
+	return next;
+}
+
 /** `board` with notes and groups tinted as `of` says; `null`: not at all. */
 export function tinted(board: Board, of: readonly { readonly id: string; readonly tint: Tint | null }[]): Board {
 	const wanted = new Map(of.map(({ id, tint }) => [id, tint]));

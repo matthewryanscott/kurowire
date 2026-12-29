@@ -83,12 +83,12 @@ function whyNot(operator: SessionId, { at, card }: Touched, isBusy: boolean, isL
 
 /** What `show` is about, in a few words. */
 function whatOf({ ids, sector, spot }: Show, { now }: Scene): string {
-	const { agents, cells, pins, sectors } = now().data;
+	const { agents, cells, groups, pins, sectors } = now().data;
 	const [only] = ids;
 	if (ids.length > 1) {
 		return `${ids.length} cards`;
 	}
-	const one = [...agents, ...cells, ...pins].find(({ id }) => id === only)?.name;
+	const one = [...agents, ...cells, ...pins, ...groups].find(({ id }) => id === only)?.name;
 	return (
 		one ?? (spot === undefined ? (sectors.find(({ id }) => id === sector)?.name ?? "a sector") : "a spot on the grid")
 	);

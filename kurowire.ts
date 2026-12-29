@@ -107,6 +107,8 @@ export type Dialog =
 	| (Question & { readonly yes: () => void })
 	/** Notes, with what they show. */
 	| { readonly kind: "deleteNotes"; readonly ids: readonly string[] }
+	/** What notes are to be on one card with. */
+	| { readonly kind: "groupWith"; readonly ids: readonly string[] }
 	| { readonly kind: "renameGroup"; readonly id: string }
 	/** Notes and groups, as files. */
 	| { readonly kind: "export"; readonly ids: readonly string[] }
@@ -174,6 +176,8 @@ export interface Acts {
 	readonly orderNote: (id: string, by: 1 | -1) => void;
 	readonly ungroupNotes: (group: string) => void;
 	readonly renameGroup: (group: string, name: string) => void;
+	/** Moves notes, and groups with all in them, to another sector. */
+	readonly moveNotes: (ids: readonly string[], sector: string) => void;
 	/** Tints notes and groups; `undefined`: not at all. */
 	readonly tint: (ids: readonly string[], tint: Tint | undefined) => void;
 	/** Lets agents out of their cell, beside it. */

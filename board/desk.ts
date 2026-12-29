@@ -73,6 +73,7 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 		return null;
 	}
 	const sector = sectorOf(board, me.sector) ?? sure(board.sectors[0]);
+	const notes = notesFor(board, me, globals, known);
 	const sectorName = (of: string) => sectorOf(board, of)?.name ?? "";
 	return {
 		me: {
@@ -105,7 +106,13 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 			// Who said it, and that it was said: what goes on there now isn't known here.
 			report: each.report === null ? "" : `${each.report.by} last said ${each.report.state}: ${each.report.text}`,
 		})),
-		notes: notesFor(board, me, globals, known),
+		notes,
+		groups: board.groups
+			.filter((group) => notes.some(({ id: note }) => group.notes.includes(note)))
+			.map(({ id: of, name, scope, tint, sector: at }) => ({
+				...{ id: of, name, scope, sector: sectorName(at) },
+				...(tint === undefined ? {} : { tint }),
+			})),
 		cells: cellsFor(board, me),
 		// Put there where they are known (`server/state.ts`).
 		roles: [],
@@ -137,7 +144,7 @@ function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: K
 		.map((pin) => ({ ...pin, scope: scopeIn(board, pin) }))
 		.map((pin) => ({ pin, linked: pinJoined(board, pin.id, me.id) }))
 		.filter(({ pin, linked }) => me.operator || linked || pin.scope !== "linked")
-		.map(({ pin: { id, thing, name, kind, scope }, linked }) => ({
+		.map(({ pin: { id, thing, name, kind, scope, tint }, linked }) => ({
 			id,
 			thing,
 			name,
@@ -145,6 +152,8 @@ function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: K
 			scope,
 			linked,
 			knownTo: me.operator && scope === "linked" ? readersOf(board, id, me.id) : [],
+			group: groupWith(board, id)?.name ?? "",
+			...(tint === undefined ? {} : { tint }),
 		}));
 	const elsewhere = globalsOf(globals, known ?? {})
 		.filter(({ thing }) => !board.pins.some((pin) => pin.thing === thing))
@@ -156,6 +165,7 @@ function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: K
 			scope: "global" as const,
 			linked: false,
 			knownTo: [],
+			group: "",
 		}));
 	return [...here, ...elsewhere];
 }

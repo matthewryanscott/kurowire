@@ -46,6 +46,7 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		orderNote: groups.orderNote,
 		ungroupNotes: (group) => void groups.ungroupNotes(group),
 		renameGroup: (group, name) => void groups.renameGroup(group, name),
+		moveNotes: (ids, to) => void groups.moveNotes(ids, to),
 		tint: (ids, tint) => void groups.tint(ids, tint),
 		letOut: (ids) => void cells.leave(scene.now().data.agents.filter(({ id }) => ids.includes(id))),
 		stop: (ids) => scene.setDialog({ kind: "stop", ids }),

@@ -305,6 +305,12 @@ await as(async ({ read, edit }, ctx) => {
 			["Old note", scope],
 		],
 	);
+	// Each stands by itself, untinted, and can be put on one card now.
+	assert.deepEqual([read.groups.value, notes.map(({ tint }) => tint)], [[], [undefined, undefined]]);
+	const { back } = await edit.groupNotes({ notes: notes.map(({ id }) => id) }, ctx);
+	await until(read.groups, (all) => all.length === 1, within("the group", ctx));
+	await edit.regroup(back, ctx);
+	await until(read.groups, (all) => all.length === 0, within("the notes apart", ctx));
 });
 
 // It comes over once: another start finds it as it was left, and one deleted stays deleted.

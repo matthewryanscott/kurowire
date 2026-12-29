@@ -6,7 +6,7 @@ import { groupWith } from "../board.ts";
 import { readCell } from "../collapsed.ts";
 import type { Point } from "../geometry.ts";
 import type { Edit } from "../kurowire.ts";
-import type { SeenAnew, Tint } from "../shapes.ts";
+import type { Grouping, SeenAnew, Tint } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { counted, firstOf, listed } from "../words.ts";
 import type { Joining } from "./joining.ts";
@@ -47,7 +47,6 @@ async function regroupBy(
 }
 
 export function groupStepsOf({ now, setSelected }: Scene, steps: Steps) {
-	const { call, step } = steps;
 	const groupAt = (id: string) => now().data.groups.find((group) => group.id === id);
 	const nameOf = (ids: readonly string[]): string => {
 		const [only] = ids;
@@ -135,13 +134,50 @@ export function groupStepsOf({ now, setSelected }: Scene, steps: Steps) {
 		void groupNotes([id], { into: group.id, ...(before === undefined ? {} : { before }) });
 	};
 
+	return { groupNotes, takeOutNotes, ungroupNotes, orderNote, ...changingOf(now, steps) };
+}
+
+/** What else is changed of notes and groups: a name, a sector, a tint. */
+function changingOf(now: Scene["now"], { call, step }: Steps) {
 	const renameGroup = async (id: string, name: string): Promise<void> => {
-		const was = groupAt(id)?.name;
+		const was = now().data.groups.find((group) => group.id === id)?.name;
 		if (was === undefined || was === name) {
 			return;
 		}
 		const put = (to: string) => () => call((edit, ctx) => edit.renameGroup({ id, name: to }, ctx));
 		await step({ label: "Rename the group", on: () => [id], undo: put(was), redo: put(name) });
+	};
+
+	/** Moves notes and groups to sector `to`; taken back, each is where and in what it was. */
+	const moveNotes = async (ids: readonly string[], to: string): Promise<void> => {
+		const { groups, links, pins } = now().data;
+		const all = [...groups, ...pins].filter(({ id, sector }) => ids.includes(id) && sector !== to);
+		const [first] = all;
+		if (first === undefined) {
+			return;
+		}
+		const touched = groups.filter(({ id, notes }) => ids.includes(id) || notes.some((note) => ids.includes(note)));
+		const isOf = (end: string) => touched.some(({ id }) => id === end);
+		const go = (sector: string) => call((edit, ctx) => edit.moveNotes({ ids: [...ids], sector }, ctx));
+		const back: Grouping = {
+			groups: touched.map((group) => ({ ...group, notes: [...group.notes] })),
+			gone: [],
+			spots: all.flatMap(({ id, x, y }) => (isOf(id) ? [] : [{ id, x, y }])),
+			links: links.filter(({ a, b }) => isOf(a) || isOf(b)).map(({ a, b }) => ({ a, b })),
+			cut: [],
+		};
+		await step(
+			{
+				label: "Move to sector",
+				on: () => all.flatMap(({ id }) => [id, `at ${id}`]),
+				redo: () => go(to),
+				undo: async () => (await go(first.sector)) && call((edit, ctx) => edit.regroup(back, ctx)),
+			},
+			() => {
+				const name = now().data.sectors.find(({ id }) => id === to)?.name ?? "the sector";
+				return `${all.length === 1 ? first.name : `${all.length} cards`} moved to ${name}`;
+			},
+		);
 	};
 
 	/** Tints notes and groups `ids`; `undefined`: takes that off. */
@@ -159,7 +195,7 @@ export function groupStepsOf({ now, setSelected }: Scene, steps: Steps) {
 		});
 	};
 
-	return { groupNotes, takeOutNotes, ungroupNotes, orderNote, renameGroup, tint };
+	return { renameGroup, moveNotes, tint };
 }
 
 /** `what` was done, and whose sight of which notes changed by it. */

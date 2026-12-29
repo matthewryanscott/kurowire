@@ -2,7 +2,7 @@
 // nothing changes.
 
 import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
-import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
+import { agentOf, type Board, cellOf, linkedAs, membersOf, sameLink, sectorOf } from "../board.ts";
 import {
 	type Agent,
 	BRIEF_MAX,
@@ -165,7 +165,11 @@ export function withCell(board: Board, wanted: NewCell, by: "person" | "operator
 	const spawner = agentOf(board, cell.spawner ?? "")?.id ?? leads[0]?.id ?? null;
 	const made: Cell = { ...cell, spawner, x: 0, y: 0 };
 	let next = withMembers(board, made, joins);
-	for (const end of new Set([...(spawner === null ? [] : [spawner]), ...leads.map(({ id }) => id), ...notes])) {
+	for (const end of new Set([
+		...(spawner === null ? [] : [spawner]),
+		...leads.map(({ id }) => id),
+		...notes.map((id) => linkedAs(board, id)),
+	])) {
 		next = withLink(next, end, cell.id, by);
 	}
 	const others = { ...next, cells: next.cells.filter((each) => each.id !== cell.id) };

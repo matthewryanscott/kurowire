@@ -142,13 +142,13 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 	};
 	/** Uplinks an operator or a note dropped on cell `into` to it. */
 	const give = (id: string, into: string): void => {
-		const { agents, cells, links, pins } = now().data;
+		const { agents, cells, groups, links, pins } = now().data;
 		const cell = cells.find((each) => each.id === into)?.name ?? "the cell";
 		const agent = agents.find((each) => each.id === id);
 		if (!links.some((each) => sameLink(each, id, into))) {
 			void link(id, into);
 		}
-		const note = pins.find((pin) => pin.id === id)?.name ?? "";
+		const note = [...pins, ...groups].find((each) => each.id === id)?.name ?? "";
 		say(
 			agent === undefined
 				? `All of ${cell} reads and edits ${note} now`

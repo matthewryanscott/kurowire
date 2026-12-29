@@ -6,6 +6,7 @@ import {
 	bool,
 	EpochMs,
 	epochNow,
+	evolveTable,
 	invalid,
 	json,
 	method,
@@ -13,6 +14,7 @@ import {
 	opt,
 	queries,
 	query,
+	type Static,
 	str,
 } from "@earendil-works/pi-roam/v1";
 import { folded } from "./board/names.ts";
@@ -32,12 +34,16 @@ const Kept = obj({
 	before: orNull(obj({ role: orNull(Role) })),
 	past: arr(str()),
 });
-const Defaults = kurowirePlugin.table("defaults", {
+const DefaultsV1 = kurowirePlugin.table("defaults", {
 	version: 1,
 	columns: { id: str(), kind: str(), saved: EpochMs, gone: bool(), kept: json(Kept, { version: 1 }) },
 	key: ["id"],
 	indexes: { by_saved: ["saved"] },
 });
+/** Version 2: a protocol's notes may stand on one card, and be tinted. */
+const Defaults = evolveTable(DefaultsV1, (t) =>
+	t.json("kept", json(Kept, { version: 2, migrate: (old) => old as unknown as Static<typeof Kept> })),
+);
 
 export const DefaultStore = kurowirePlugin.local("default-store", {
 	version: 1,

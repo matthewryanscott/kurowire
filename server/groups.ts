@@ -1,11 +1,22 @@
 // Notes grouped on one card, and tinted.
 
-import { grouped, groupingTo, groupThere, regrouped, seenAnew, takenOut, tinted, ungrouped } from "../board/groups.ts";
+import {
+	grouped,
+	groupingTo,
+	groupThere,
+	notesMoved,
+	regrouped,
+	seenAnew,
+	takenOut,
+	tinted,
+	ungrouped,
+} from "../board/groups.ts";
 import { checkName } from "../board/names.ts";
 import { groupWith } from "../board.ts";
 import { newId } from "../deliver.ts";
-import { actorKind } from "../ops/site.ts";
+import { actorKind, readySector } from "../ops/site.ts";
 import type { Root } from "../root.ts";
+import type { Group } from "../shapes.ts";
 import { edit, GLOBALS_MAX, KurowireStore } from "../store.ts";
 import { type Calls, type Members, placeOf } from "./calls.ts";
 
@@ -16,7 +27,7 @@ export const groupCalls = ({ grid, asked, changed }: Calls) => {
 	const regroups = (
 		ctx: Root,
 		change: (board: Parameters<typeof grouped>[0], by: By) => Parameters<typeof grouped>[0],
-		about: (board: Parameters<typeof grouped>[0]) => string | undefined,
+		about: (board: Parameters<typeof grouped>[0]) => Group | undefined,
 	) =>
 		asked(ctx, async ({ root }, actor, board) => {
 			const { items } = await (await root.get(KurowireStore, {})).globals.all.page({}, GLOBALS_MAX, root);
@@ -31,7 +42,8 @@ export const groupCalls = ({ grid, asked, changed }: Calls) => {
 				root,
 			);
 			return {
-				id: about(now) ?? "",
+				id: about(now)?.id ?? "",
+				name: about(now)?.name ?? "",
 				seen: seenAnew(before, now, globals),
 				back: groupingTo(now, before),
 				forth: groupingTo(before, now),
@@ -48,7 +60,7 @@ export const groupCalls = ({ grid, asked, changed }: Calls) => {
 					}
 					return grouped(board, { id, notes, into, before, name, at: placeOf(at) }, by);
 				},
-				(board) => groupWith(board, notes[0] ?? "")?.id,
+				(board) => groupWith(board, notes[0] ?? ""),
 			);
 		},
 		takeOutNotes: ({ notes, ...at }, ctx) =>
@@ -68,6 +80,11 @@ export const groupCalls = ({ grid, asked, changed }: Calls) => {
 				groupThere(board, id);
 				checkName(board, name, id);
 				return { ...board, groups: board.groups.map((group) => (group.id === id ? { ...group, name } : group)) };
+			}),
+		moveNotes: ({ ids, sector }, ctx) =>
+			changed(ctx, (board) => {
+				readySector(board, sector);
+				return notesMoved(board, ids, sector);
 			}),
 		tint: ({ of }, ctx) => changed(ctx, (board) => tinted(board, of)),
 		regroup: (grouping, ctx) => changed(ctx, (board) => regrouped(board, grouping)),

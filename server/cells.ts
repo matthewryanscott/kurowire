@@ -2,6 +2,7 @@
 
 import { invalid, type SessionId } from "@earendil-works/pi-roam/v1";
 import { ledBy, withCell, withoutCells } from "../board/changes.ts";
+import { groupThere } from "../board/groups.ts";
 import { checkName, freeCell } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { freeSpot } from "../board/spots.ts";
@@ -61,14 +62,18 @@ export const cellCalls = ({ grid, asked, changed, looks }: Calls) =>
 				return withoutCells(board, [id]);
 			}),
 		addNote: (args, ctx) =>
-			asked(ctx, async (site, actor) => {
+			asked(ctx, async (site, actor, board) => {
+				// In a group it is where that is; refused before there is a document.
+				const group = args.group === undefined ? undefined : groupThere(board, args.group);
 				const { id, thing } = await addNote(site, actor, {
 					name: args.name,
 					text: args.text ?? "",
-					sector: args.sector ?? actor.operator?.sector ?? CORE,
+					sector: group?.sector ?? args.sector ?? actor.operator?.sector ?? CORE,
 					scope: args.scope ?? "grid",
 					at: placeOf(args),
 					...sizeOf(args),
+					tint: args.tint,
+					group: args.group,
 				});
 				return { id, thing };
 			}),

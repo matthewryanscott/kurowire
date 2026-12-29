@@ -130,6 +130,11 @@ export function moveCards(
 	const others = boxes.all().filter((box) => !ids.includes(box.id));
 	const which = new Set(moving.map(({ id }) => id));
 	const agents = () => now().data.agents.filter(({ id }) => which.has(id));
+	/** Whether only notes and groups are moved. What isn't agents alone, or that, stays in its sector. */
+	const areNotes = () => {
+		const { groups, pins } = now().data;
+		return moving.every(({ id }) => [...pins, ...groups].some((each) => each.id === id));
+	};
 	const joins = new JoinTarget(scene, which);
 	return drag(scene, event, {
 		drop: joins.drop,
@@ -153,8 +158,7 @@ export function moveCards(
 				})),
 			);
 			const row = sectorUnder(moved);
-			// Only agents go to another sector.
-			const goes = row !== now().sector && agents().length === which.size;
+			const goes = row !== now().sector && (agents().length === which.size || areNotes());
 			joins.follow(moved, at);
 			mark({
 				guides: joins.now === undefined ? near.guides : [],
@@ -172,6 +176,12 @@ export function moveCards(
 					chosen.map(({ id }) => id),
 					row,
 				);
+				return;
+			}
+			if (row !== undefined && row !== now().sector && areNotes()) {
+				joins.drop();
+				boxes.drop();
+				void steps.moveNotes([...which], row);
 				return;
 			}
 			const group = joins.end(released, pointAt(scene, released));
@@ -277,9 +287,11 @@ export function takeOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 				return;
 			}
 			joins.follow(moved, at);
+			const row = sectorUnder(moved);
 			const inside = scene.boxes.of(group.id);
-			const stays = joins.now !== undefined || (inside !== undefined && isIn(inside, at));
+			const stays = row !== undefined || joins.now !== undefined || (inside !== undefined && isIn(inside, at));
 			mark({
+				overSector: row === now().sector ? undefined : row,
 				pulled: { name: note.name, at },
 				landing: stays ? undefined : { ...landingAt(at), w: note.w, h: note.h },
 			});
@@ -288,6 +300,12 @@ export function takeOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 			swallowClick();
 			const { note, group } = itself();
 			if (note === undefined || group === undefined) {
+				return;
+			}
+			const row = sectorUnder(released);
+			if (row !== undefined) {
+				joins.drop();
+				void (row === now().sector ? undefined : steps.moveNotes([id], row));
 				return;
 			}
 			const at = pointAt(scene, released);
