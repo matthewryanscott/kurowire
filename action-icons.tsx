@@ -4,7 +4,6 @@
 import {
 	AddIcon,
 	ArrowUpwardIcon,
-	CallSplitIcon,
 	CloseIcon,
 	DeleteIcon,
 	EditIcon,
@@ -22,7 +21,7 @@ import {
 	VisibilityOffIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComponentType } from "react";
-import { CopyIcon, FreezeIcon, PlayIcon, RestoreIcon, SaveIcon, SavePlanIcon } from "./icons.tsx";
+import { CopyIcon, FreezeIcon, PlayIcon, RestoreIcon, SaveIcon, SavePlanIcon, SectorIcon } from "./icons.tsx";
 
 export const Does = {
 	/** Something new: an agent, a role, a sector. */
@@ -44,7 +43,7 @@ export const Does = {
 	/** What one did last, or gave to somebody. */
 	Undo: UndoIcon,
 	/** To another sector. */
-	Move: CallSplitIcon,
+	Move: SectorIcon,
 	/** For every project. */
 	MakeGlobal: PublicIcon,
 	Merge: PublishedWithChangesIcon,

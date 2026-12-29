@@ -41,7 +41,7 @@ const PLAIN = new Set(["Running", "Done", "Ready", "New answer", "Needs you", "S
 /** What an agent does beyond what its pill says: whom it waits on, why it failed. */
 export const detailOf = ({ words }: Doing): string => (PLAIN.has(words) ? "" : words);
 
-/** One word in its colour; `brief`: its sign alone, where a row has no room and nothing asks for the person. */
+/** One word in its colour; `brief`: its sign alone, where a row has no room. */
 export const PillView = ({
 	pill: { word, look, Icon },
 	fresh,
@@ -56,7 +56,7 @@ export const PillView = ({
 }) => (
 	<span
 		className={styles.pill}
-		data-brief={brief && look !== "needs" && look !== "failed" ? "" : undefined}
+		data-brief={brief ? "" : undefined}
 		data-kurowire-pill={word}
 		data-look={look}
 		data-new={fresh ? "" : undefined}

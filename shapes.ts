@@ -280,8 +280,14 @@ const SECTOR = {
 };
 /** A sector as grids had it before a report could be over. */
 export const SectorV1 = obj(SECTOR);
+/** As they had it before its steps were counted. */
+export const SectorV2 = obj({ ...SECTOR, report: orNull(Report) });
+
+/** How many steps of a sector's work are done, of how many, as the agent at it counted them. */
+export const Count = obj({ done: int({ min: 0 }), of: int({ min: 1 }), by: SessionId, at: EpochMs });
+export type Count = Static<typeof Count>;
 /** A line of work with a grid of its own: on a git worktree and branch of its own, or in the project's folder. */
-export const Sector = obj({ ...SECTOR, report: orNull(Report) });
+export const Sector = obj({ ...SECTOR, report: orNull(Report), count: opt(Count) });
 export type Sector = Static<typeof Sector>;
 
 /** A link between two ends, each an agent, a cell or a pin: either way round. */
@@ -459,6 +465,11 @@ export const GitState = obj({
 	removed: int({ min: 0 }),
 	/** Files that would conflict in a merge. */
 	conflicts: arr(str()),
+	/**
+	 * Its work is in the project's branch, and nothing was added since: the commit it is in with, and when it came there;
+	 * `at`: `null` where git doesn't say. `null`: it isn't, or nothing was committed yet. Merged, nothing of it is `ahead`.
+	 */
+	merged: orNull(obj({ commit: str(), at: orNull(EpochMs) })),
 	problem: str(),
 });
 export type GitState = Static<typeof GitState>;

@@ -1,6 +1,6 @@
 // The tools every agent on a grid has at hand.
 
-import { arr, bool, described, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, described, int, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import { askTool, takeBackTool } from "../questions/tool.ts";
@@ -60,11 +60,15 @@ export const sharedTools = (held: Held): HarnessTool[] => [
 		direct: true,
 		description:
 			"Says where the work in your sector stands, in one short line the person reads at a glance. `blocked` when you need " +
-			"the person, `review` when it is ready to look at, `done` when nothing is left.",
+			"the person, `review` when it is ready to look at, `done` when nothing is left. Where the work has steps, count them: " +
+			"`done` of `of`, such as 3 of 7 files or 12 of 40 tests, shows as a bar until the work is through. Never estimate; leave " +
+			"both out where nothing can be counted.",
 		parameters: obj({
 			text: str({ min: 1, max: 160 }),
 			state: ReportState,
-			progress: opt(described(num({ min: 0, max: 1 }), "How far it is, 0 to 1, where that means something.")),
+			done: opt(described(int({ min: 0 }), "Steps that are done, counted. With `of`.")),
+			of: opt(described(int({ min: 1 }), "Steps there are in all.")),
+			progress: opt(described(num({ min: 0, max: 1 }), "A guess, 0 to 1: it draws no bar. Count instead.")),
 		}),
 		answers: NOTHING,
 		run: (args, { use, ctx }) => done(use.report(args, ctx)),

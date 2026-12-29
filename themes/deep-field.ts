@@ -74,7 +74,6 @@ const night: Theme = {
 		spacing: "-0.011em",
 		heading: { font: `500 12px/1.5 ${UI}`, colour: "#9498a3", spacing: "-0.005em", case: "none" },
 		uplink: `500 12px/1.4 ${UI}`,
-		foot: `400 12px/1.4 ${UI}`,
 	},
 };
 

@@ -41,7 +41,7 @@ const LAST_SLASH = /\/$/u;
 
 const refused = (words: string) => invalid("args", `kurowire: ${words}`);
 
-const git = (shell: Shell, cwd: string, args: readonly string[], timeoutMs?: number) =>
+export const git = (shell: Shell, cwd: string, args: readonly string[], timeoutMs?: number) =>
 	shell(["git", "-c", "core.quotepath=off", ...args], cwd, timeoutMs === undefined ? {} : { timeoutMs });
 
 /** What git answers, to the letter; refused with its words when it fails. */
@@ -263,7 +263,7 @@ export async function merge(
 		message,
 		squash,
 	}: { root: string; folder: string; branch: string; message: string; squash: boolean },
-): Promise<{ readonly commit: string; readonly into: string }> {
+): Promise<{ readonly commit: string; readonly into: string; readonly tip: string }> {
 	const into = await branchIn(shell, root);
 	if (into === "") {
 		throw refused("the project has no branch checked out to merge in");
@@ -281,7 +281,8 @@ export async function merge(
 	if (there.length > 0) {
 		throw refused(`the project has uncommitted changes on ${into} (${named(there)}); commit or stash them first`);
 	}
-	const ahead = await must(shell, root, ["rev-list", "--count", `HEAD..${branch}`]);
+	const tip = await must(shell, root, ["rev-parse", branch]);
+	const ahead = await must(shell, root, ["rev-list", "--count", `HEAD..${tip}`]);
 	if (ahead === "0") {
 		throw refused(`${into} has everything on ${branch} already; there is nothing to merge`);
 	}
@@ -293,8 +294,8 @@ export async function merge(
 		);
 	}
 	const merged = squash
-		? await git(shell, root, ["merge", "--squash", branch], SLOW)
-		: await git(shell, root, ["merge", "--no-ff", "-m", message, branch], SLOW);
+		? await git(shell, root, ["merge", "--squash", tip], SLOW)
+		: await git(shell, root, ["merge", "--no-ff", "-m", message, tip], SLOW);
 	if (merged.code !== 0) {
 		// An untracked file in the way, a hook: back to where it was.
 		if (squash) {
@@ -307,7 +308,7 @@ export async function merge(
 	if (squash) {
 		await must(shell, root, ["commit", "-m", message], SLOW);
 	}
-	return { commit: await must(shell, root, ["rev-parse", "--short", "HEAD"]), into };
+	return { commit: await must(shell, root, ["rev-parse", "--short", "HEAD"]), into, tip };
 }
 
 /** What closing a worktree would lose: commits no other branch has, and uncommitted files. */
@@ -375,7 +376,18 @@ export async function stateOf(
 	shell: Shell,
 	{ sector, root, folder, branch }: { sector: string; root: string; folder: string; branch: string },
 ): Promise<GitState> {
-	const none = { sector, repo: true, base: "", ahead: 0, behind: 0, added: 0, removed: 0, conflicts: [], problem: "" };
+	const none = {
+		sector,
+		repo: true,
+		base: "",
+		ahead: 0,
+		behind: 0,
+		added: 0,
+		removed: 0,
+		conflicts: [],
+		merged: null,
+		problem: "",
+	};
 	const own = branch === "" || folder === root;
 	const [files, base] = await Promise.all([changesIn(shell, folder), branchIn(shell, root)]);
 	const shown = { dirty: files.length, files: files.slice(0, LISTED) };

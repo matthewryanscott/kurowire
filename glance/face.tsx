@@ -11,7 +11,7 @@ import { useGlimpse } from "./ended.ts";
 import styles from "./glance.module.css";
 import { detailOf, StatusPill } from "./pill.tsx";
 import { MakerMark, useRuns } from "./runs.tsx";
-import { StepTime } from "./step.tsx";
+import { LongStep } from "./step.tsx";
 
 /** An agent's face. */
 export const FaceOf = memo(function FaceOfView({ id, tone }: { readonly id: SessionId; readonly tone: Doing["tone"] }) {
@@ -51,7 +51,7 @@ export const Face = memo(function FaceView({
 				<span className={styles.under} data-kurowire-under="" data-open={open ? "" : undefined}>
 					<RoleTag agent={agent} />
 					<span className={styles.on}>{under}</span>
-					{open && does.tone === "working" ? <StepTime id={agent.id} /> : null}
+					{open && does.tone === "working" ? <LongStep id={agent.id} /> : null}
 				</span>
 			</div>
 			<StatusPill does={does} id={agent.id} now={now} />

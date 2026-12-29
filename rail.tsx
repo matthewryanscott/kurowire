@@ -1,10 +1,9 @@
 // The sectors, down the grid's side: each with where its work stands, who is on it and how its branch does. A press
 // shows one; a card dropped on one moves there, and a link held over one goes on there.
 
-import { Button, IconButton } from "@earendil-works/elanor-react";
+import { IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { Does } from "./action-icons.tsx";
 import { Hint } from "./controls/hint.tsx";
 import { keyOf } from "./kept-key.ts";
 import { useKurowire } from "./kurowire.ts";
@@ -32,8 +31,8 @@ export function Rail({ over }: { readonly over: string | undefined }) {
 		<nav aria-label="Sectors" className={styles.rail} data-folded={folded ? "" : undefined} data-kurowire-rail="">
 			<header className={styles.railHead}>
 				{folded ? null : (
-					<h2 title="Each is a grid of its own in this project. It can have a git worktree, a branch in a folder of its own: what agents change there touches nothing of yours until you merge">
-						Sectors<small>git worktrees</small>
+					<h2 title="Each is a grid of its own in this project. It can have a git worktree: a branch in a folder of its own: what agents change there touches nothing of yours until you merge">
+						Sectors
 					</h2>
 				)}
 				<Hint label={folded ? "Show the sectors" : "Fold the sectors"} soon={true}>
@@ -66,14 +65,12 @@ function NewSector({ folded }: { readonly folded: boolean }) {
 			</IconButton>
 		</Hint>
 	) : (
-		<Button
-			className={styles.newSector}
-			data-kurowire-new-sector=""
-			hierarchy="tertiary"
-			iconStart={<Does.Make />}
-			onClick={onClick}
-		>
-			New sector… <Keys of="openSector" />
-		</Button>
+		<button className={styles.newRow} data-kurowire-new-sector="" onClick={onClick} type="button">
+			<span className={styles.sectorIcon}>
+				<AddIcon />
+			</span>
+			<span className={styles.goes}>New sector…</span>
+			<Keys of="openSector" />
+		</button>
 	);
 }

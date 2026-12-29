@@ -20,6 +20,7 @@ import {
 	type Shell,
 	stateOf,
 } from "../git.ts";
+import { keepMerged, standingOf } from "../merged.ts";
 import { sure } from "../sure.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
@@ -161,6 +162,92 @@ describe("merging a sector", () => {
 		await write(at("app", "b.txt"), "untracked, mine\n");
 		await assert.rejects(merged("feature", folder), /couldn't merge/u);
 		assert.equal(await readFile(at("app", "b.txt"), "utf8"), "untracked, mine\n");
+	});
+});
+
+describe("whether a sector's work is merged", () => {
+	let folder: string;
+	let workdir: string;
+	const stands = (where = folder, branch = "feature") =>
+		standingOf(shell, { sector: "t", root, folder: where, branch });
+	const adds = async (name: string, text = `${name}\n`) => {
+		await writeFile(join(workdir, name), text);
+		await commitAll(shell, folder, `Add ${name}`);
+	};
+	/** Changes the project itself. */
+	const moves = async (path: string, text: string) => {
+		await write(at("app", path), text);
+		await git("add", "-A");
+		await git("commit", "-qm", `Change ${path}`);
+	};
+	const now = () => Math.floor(Date.now() / 1000) * 1000;
+	beforeEach(async () => {
+		({ folder, workdir } = await open("feature"));
+	});
+
+	it("isn't where nothing was committed, though it was brought up to date", async () => {
+		assert.equal((await stands()).merged, null);
+		await moves("m.txt", "m\n");
+		assert.deepEqual([(await stands()).merged, (await stands()).behind], [null, 1]);
+		await shell(["git", "merge", "-q", "main"], folder);
+		assert.equal((await stands()).merged, null);
+		await shell(["git", "rebase", "-q", "main"], folder);
+		assert.equal((await stands()).merged, null);
+	});
+	it("isn't where its commits were dropped, or came to nothing", async () => {
+		await adds("b.txt");
+		assert.deepEqual([(await stands()).merged, (await stands()).ahead], [null, 1]);
+		await shell(["git", "revert", "--no-edit", "HEAD"], folder);
+		assert.equal((await stands()).merged, null);
+		await shell(["git", "reset", "-q", "--hard", "main"], folder);
+		assert.equal((await stands()).merged, null);
+	});
+	const mergedByHand = async (...how: readonly string[]) => {
+		await adds("b.txt");
+		const from = now();
+		await git("merge", "-q", ...how, "feature");
+		const { merged, ahead } = await stands();
+		assert.ok((merged?.at ?? 0) >= from && (merged?.at ?? 0) <= Date.now(), `at ${merged?.at}`);
+		assert.equal(ahead, 0);
+		await moves("m.txt", "m\n");
+		assert.deepEqual((await stands()).merged, merged);
+		await shell(["git", "merge", "-q", "main"], folder);
+		assert.deepEqual((await stands()).merged, merged, "brought up to date it is merged still");
+		await writeFile(join(workdir, "c.txt"), "c\n");
+		assert.equal((await stands()).merged, null);
+		await commitAll(shell, folder, "Add c");
+		assert.deepEqual([(await stands()).merged, (await stands()).ahead], [null, 1]);
+	};
+	it("is by a merge by hand, and since when, until there is more", () => mergedByHand("--no-ff", "--no-edit"));
+	it("is where the project was moved on to it by hand, too", () => mergedByHand("--ff-only"));
+	it("is after a rebase, by its commits as they are then", async () => {
+		await adds("b.txt");
+		await moves("m.txt", "m\n");
+		await shell(["git", "rebase", "-q", "main"], folder);
+		assert.equal((await stands()).merged, null);
+		await git("merge", "-q", "--ff-only", "feature");
+		assert.ok((await stands()).merged);
+	});
+	it("is as one commit made by hand, and stays so as the project goes on, not once that is taken back", async () => {
+		await adds("b.txt");
+		await adds("c.txt");
+		await git("merge", "-q", "--squash", "feature");
+		await git("commit", "-qm", "Both");
+		const { merged, ahead } = await stands();
+		assert.deepEqual([merged?.commit, ahead], [await git("rev-parse", "HEAD"), 0]);
+		assert.ok(merged?.at);
+		await moves("b.txt", "another\n");
+		assert.deepEqual((await stands()).merged, merged);
+		await git("reset", "-q", "--hard", "HEAD~2");
+		assert.deepEqual([(await stands()).merged, (await stands()).ahead], [null, 2]);
+	});
+	it("is known of a branch Kurowire merged as one commit, and forgotten with the branch", async () => {
+		await adds("b.txt");
+		const { tip, commit } = await merge(shell, { root, folder, branch: "feature", message: "One", squash: true });
+		await keepMerged(shell, { root, branch: "feature", tip, commit, at: 5 as never });
+		assert.deepEqual((await stands()).merged, { commit, at: 5 });
+		await removeWorktree(shell, { root, folder, branch: "feature", squashed: true });
+		assert.equal(await git("config", "--get-regexp", "kurowire"), "");
 	});
 });
 

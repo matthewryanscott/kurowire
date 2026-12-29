@@ -151,19 +151,17 @@ it("keeps what it knows of the runs while the grid can't be asked", async () => 
 
 it("is never nobody at work while something runs", () => {
 	const rests = { id: "a", name: "Ann", tone: "idle", words: "Done", task: "", askedAt: 0, answeredAt: 1 } as const;
-	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf(null, [rests], [], runs);
-	assert.deepEqual([story([]).now, story([]).behind], ["Nobody at work", 0]);
-	assert.deepEqual(
-		[story([{ name: "film.sh", at: 5 }]).now, story([{ name: "film.sh", at: 5 }]).behind],
-		["film.sh runs", 5],
-	);
-	assert.equal(
-		story([
-			{ name: "film.sh", at: 5 },
-			{ name: "b", at: 3 },
-		]).now,
-		"2 run in the background",
-	);
+	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf({ report: null }, [rests], [], runs);
+	const film = { name: "film.sh", at: 5 };
+	const said = ({ mark, lines }: ReturnType<typeof story>) => [
+		mark,
+		...lines.map(({ lead, text, since }) => `${lead} ${text} ${since}`.trim()),
+	];
+	assert.deepEqual(said(story([])), ["", "Nobody at work 0"]);
+	assert.deepEqual(said(story([film])), ["running", "film.sh 5"]);
+	assert.deepEqual(said(story([film, { name: "b", at: 3 }])), ["running", "2 run: b 3"]);
+	const waits = { ...rests, tone: "waiting", words: "Waiting on Bob" } as const;
+	assert.deepEqual(said(storyOf({ report: null }, [waits], [], [film])), ["running", "film.sh 5", "Waiting on Bob 0"]);
 });
 
 /** Seconds that no other run of these tests has something sleep for: it is looked for on the whole machine. */
@@ -314,6 +312,35 @@ describe("what goes on behind an agent", () => {
 		assert.match(said, /\[Over: The proof\] What you left running ended after \d+s/u);
 		assert.match(said, /Its last line: all good/u);
 		assert.equal(run?.session, id);
+	});
+
+	it("is the one that runs where an earlier one was called the same, and the earlier one once its agent says how it ended", async () => {
+		const starts = (sleeps: number) =>
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${sleeps}; echo proof' >/dev/null 2>&1 &` });
+		const tells = (more: string) =>
+			script(`return await tools.pasevin__kurowire__grid__background({ run: "echo proof", ${more} })`);
+		const id = await w.add("Ann", [
+			starts(24),
+			starts(5),
+			call("bash", { command: "sleep 9" }),
+			tells(`name: "The long one", wake: true`),
+			"Asked for.",
+			"Woken.",
+			tells(`name: "Both over", state: "failed"`),
+			"Said.",
+		]);
+		await w.tell(id, "Go");
+		// The other one was over already as it asked to be woken.
+		const said = /\[Over: The long one\] What you left running ended after (?<seconds>\d+)s/u.exec(
+			await w.heard(id, /Woken\./u),
+		);
+		const seconds = said?.groups?.seconds;
+		assert.ok(Number(seconds) >= 20, `after ${seconds} seconds`);
+		await w.tell(id, "And now?");
+		await w.heard(id, /Said\./u);
+		const runs = await w.settled("runs", (all) => all.some(({ state }) => state === "failed"));
+		assert.equal(runs.length, 2);
+		assert.ok((await words()).some(({ name }) => name === "Both over"));
 	});
 
 	it("ends and wakes its agent though Pi's own helper stays behind; a server it left goes on as a run of its own", async () => {

@@ -9,11 +9,12 @@ import { counted } from "../words.ts";
 import styles from "./controls.module.css";
 
 /** What of a branch is worth saying, in a few words each. */
-const factsOf = ({ ahead, base, behind, dirty }: GitState): readonly string[] => [
-	...(ahead + dirty === 0 ? ["nothing to merge yet"] : []),
+const factsOf = ({ ahead, base, behind, dirty, merged }: GitState): readonly string[] => [
+	...(merged === null ? [] : [`merged into ${base}`]),
+	...(merged === null && ahead + dirty === 0 ? ["nothing to merge yet"] : []),
 	...(ahead === 0 ? [] : [`${counted(ahead, "commit")} to merge`]),
 	...(dirty === 0 ? [] : [`${counted(dirty, "file")} to commit first`]),
-	...(behind === 0 ? [] : [`${behind} behind ${base}`]),
+	...(behind === 0 || merged !== null ? [] : [`${behind} behind ${base}`]),
 ];
 
 export function SectorBar() {

@@ -3,7 +3,17 @@
 
 import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
 import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
-import { type Agent, BRIEF_MAX, type Cell, CORE, type Link, type Sector, type Sponsor } from "../shapes.ts";
+import {
+	type Agent,
+	BRIEF_MAX,
+	type Cell,
+	CORE,
+	type Count,
+	type Link,
+	type Report,
+	type Sector,
+	type Sponsor,
+} from "../shapes.ts";
 import { type Place, spotAt } from "./arranging.ts";
 import { checkName, folded, freeName, recalled, takenOn } from "./names.ts";
 import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
@@ -271,6 +281,16 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 			each.id === id && brief !== undefined ? each : toldAnew(each, agent.name, next.name),
 		),
 	};
+}
+
+/** `board` once `me` reported on its sector. What was counted stays until that work is through, or it is counted anew. */
+export function withReport(board: Board, me: Agent, report: Report, counted: Count | undefined): Board {
+	const isThrough = report.state === "done" || report.state === "review";
+	const told = ({ count: before, ...sector }: Sector): Sector => {
+		const count = isThrough ? undefined : (counted ?? before);
+		return { ...sector, report, ...(count === undefined ? {} : { count }) };
+	};
+	return { ...board, sectors: board.sectors.map((sector) => (sector.id === me.sector ? told(sector) : sector)) };
 }
 
 /** `board` once agent `id` has begun something else since it reported at `at`; the same one where it said more since. */
