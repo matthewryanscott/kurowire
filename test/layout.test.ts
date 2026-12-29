@@ -17,6 +17,7 @@ import {
 	viewOf,
 	zoomedTo,
 } from "../geometry.ts";
+import { pinched } from "../grid/pinch.ts";
 import { type Route, routed } from "../routing.ts";
 import { foundAgain, framed, framedOne, leftAt, NEAR } from "../stores/framing.ts";
 import "./proof.ts";
@@ -236,4 +237,49 @@ it("tidies into columns from the operator, nothing overlapping", () => {
 	}
 	const x = (id: string) => centreOf(sure(placed.find((each) => each.id === id))).x;
 	assert.ok(x("operator") < x("a") && x("a") === x("b") && x("a") < x("c"));
+});
+
+describe("two fingers on the grid", () => {
+	const camera: Camera = { x: 100, y: -40, zoom: 0.8 };
+	const from = [
+		{ x: 200, y: 300 },
+		{ x: 400, y: 300 },
+	] as const;
+	const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} isn't ${b}`);
+
+	it("keep under them what was there, moved, spread, turned and all at once", () => {
+		for (const to of [
+			[
+				{ x: 250, y: 360 },
+				{ x: 450, y: 360 },
+			],
+			[
+				{ x: 150, y: 300 },
+				{ x: 450, y: 300 },
+			],
+			[
+				{ x: 500, y: 100 },
+				{ x: 760, y: 100 },
+			],
+		] as const) {
+			const now = pinched(camera, from, to);
+			for (const at of [0, 1] as const) {
+				const [was, is] = [toGrid(camera, from[at]), toGrid(now, to[at])];
+				near(was.x, is.x);
+				near(was.y, is.y);
+			}
+		}
+	});
+	it("go no nearer and no further than the grid does, and what is between them stays there", () => {
+		const middle = { x: 300, y: 300 };
+		for (const half of [4000, 0]) {
+			const now = pinched(camera, from, [
+				{ x: 300 - half, y: 300 },
+				{ x: 300 + half, y: 300 },
+			]);
+			assert.equal(now.zoom, zoomedTo(camera, half === 0 ? 0 : 99, middle).zoom);
+			near(toGrid(now, middle).x, toGrid(camera, middle).x);
+			near(toGrid(now, middle).y, toGrid(camera, middle).y);
+		}
+	});
 });

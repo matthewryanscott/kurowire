@@ -5,6 +5,7 @@ Pan, zoom, fit, find, tidy, select, and go to whoever needs the person, all by m
 ## Sub-features
 
 - `view-zoom` buttons, keys, wheel, 100%.
+- `view-pinch` two fingers, on a trackpad and on a screen.
 - `view-pan` hand, Space, map, wheel.
 - `view-find` by name or role.
 - `view-come` a sector one comes to, its agents well placed.
@@ -15,7 +16,7 @@ Pan, zoom, fit, find, tidy, select, and go to whoever needs the person, all by m
 ## How to get to it (user POV)
 
 - Bottom right: the map, tidy, collapse all, −, the number, +, Fit. `zoom-in` (`=`), `zoom-out` (`-`), `zoom-reset` (`0`), `fit` (Shift+1), `fit-selection` (Shift+2).
-- `select` (`V`), `hand` (`H`), Space held, the wheel.
+- `select` (`V`), `hand` (`H`), Space held, the wheel, two fingers.
 - `find-agent` (`/`), `next-waiting` (`.`), "N for you" at the top right.
 - `tidy` (Shift+T), `select-all`, `clear` (Escape).
 - A sector's row, `next-sector` (`]`), `previous-sector` (`[`), a line in Pi's sidebar, the finder, the page opened anew.
@@ -29,6 +30,8 @@ Preconditions:
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.
 
 - **Zoom.** Run `verify prove "zooms by its buttons and by the keys, to the same steps"`. Run `verify prove "zooms by the wheel with a key held, at the cursor"`. Run `verify prove "zooms about the pointer, and fits clear of the controls"`. The number changes and comes back.
+- **Two fingers.** Run `verify prove "zoom in and out about the point between them"`. Run `verify prove "move it at the same time: what is under them stays there"`. Run `verify prove "do so over a card's text, a cell and a note, which scroll and select nothing"`. Run `verify prove "zoom the grid over a board too, which neither draws nor zooms by them"`. Run `verify prove "leave scrolling a card to one finger"`. Run `verify prove "zoom by a trackpad too, about the pointer, and what rolls on after it moves nothing"`. Run `verify prove "do nothing to it from a file that is open over it"`. Run `verify prove "keep under them what was there, moved, spread, turned and all at once"`. Run `verify prove "go no nearer and no further than the grid does, and what is between them stays there"`. What was under them is under them still. What WebKit says of a trackpad: `verify webkit`.
+- **A second finger.** Run `verify prove "drop what the first began: a card stands where it stood, with nothing to undo"`. Run `verify prove "drop a frame that selects, and what was selected is again"`. As if the first had never been down.
 - **Move.** Run `verify prove "moves about by the map, the wheel and the hand"`. Run `verify prove "moves the grid on, whatever comes under the pointer"`. Run `verify prove "scrolls what is in a card, and stops at its end"`. Run `verify prove "moves the grid from a card where nothing scrolls that way"`. Run `verify prove "leaves a widget's button to the first press"`. Run `verify prove "takes the hand and the arrow by their keys"`. Run `verify prove "fits what is selected, and moves about while Space is held"`. The view moves, nothing gets selected.
 - **Find.** Run `verify prove "finds an agent by its name"`. Run `verify prove "finds with the arrows, and by a press, and says when there is nobody"`. Its card is selected and in view.
 - **Always somebody there.** Run `verify prove "always has a card in it, whatever became of the cards, and of the window"`. Run `verify prove "still shows somebody where the activity was opened meanwhile, and there is less room"`. 20,000 layouts, and the page.
@@ -44,6 +47,7 @@ Preconditions:
 
 ## Gotchas
 
+- Touches and pinches here are the browser's own input in Chromium, and events made by a script in WebKit. How a real trackpad and a real screen feel, only those tell.
 - A card can be on the screen and still not be seen: the dock, the map and the bars lie over the grid. Compare with their boxes, not with the window.
 - The command menu's own field must not count as writing on the grid, or it lists none of the commands.
 - Space is let go by a key up: a run that forgets it leaves the hand on.

@@ -1,8 +1,8 @@
-// The stage: the endless plane the cards stand on. It follows the camera without React, takes the wheel and the space bar,
+// The stage: the endless plane the cards stand on. It follows the camera without React, takes the wheel, a trackpad's pinch and the space bar,
 // reaches the edges of its pane, and opens each sector with its cards well placed.
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { UNIT } from "../geometry.ts";
+import { type Camera, type Point, UNIT, zoomedTo } from "../geometry.ts";
 import { keyOf } from "../kept-key.ts";
 import { useCamera } from "../stores/camera.ts";
 import { sure } from "../sure.ts";
@@ -75,8 +75,18 @@ const WHEEL = { most: 60, by: 0.01 };
 /** How long the wheel is still before a swipe is over: a trackpad's momentum has shorter pauses. */
 const SWIPE_ENDS_MS = 200;
 
-/** The wheel over the stage: a listener of its own, as React's is passive and the page must neither zoom nor go back. */
-export function useWheel({ stage, camera }: Scene): void {
+/** What WebKit says of two fingers on a trackpad, which the others tell as a wheel turned with Ctrl. */
+interface TrackpadPinch extends UIEvent {
+	readonly scale: number;
+	readonly clientX: number;
+	readonly clientY: number;
+}
+
+/** What a swipe that moves nothing belongs to: what still rolls out of a pinch. */
+const NOTHING = new EventTarget();
+
+/** The wheel and a trackpad's pinch over the stage: listeners of its own, as React's are passive and the page must neither zoom nor go back. */
+export function useWheel({ stage, camera, pinching }: Scene): void {
 	useEffect(() => {
 		const element = stage.current;
 		if (element === null) {
@@ -84,14 +94,15 @@ export function useWheel({ stage, camera }: Scene): void {
 		}
 		// A swipe stays with what it began on: the grid, or what scrolls in a card.
 		let owner: EventTarget | undefined;
+		let last = 0;
 		let ending: ReturnType<typeof setTimeout> | undefined;
-		const end = () => {
-			owner = undefined;
-			element.removeAttribute("data-swiping");
-		};
-		const goOn = (by: EventTarget) => {
+		const end = () => element.removeAttribute("data-swiping");
+		/** Whose `event` is that goes on with a swipe: by when it was done, as a page that draws hears of it late. */
+		const ownerOf = ({ timeStamp }: Event) => (timeStamp - last > SWIPE_ENDS_MS ? undefined : owner);
+		const goOn = (by: EventTarget, { timeStamp }: Event) => {
 			owner = by;
-			element.toggleAttribute("data-swiping", by === element);
+			last = timeStamp;
+			element.toggleAttribute("data-swiping", by === element || by === NOTHING);
 			clearTimeout(ending);
 			ending = setTimeout(end, SWIPE_ENDS_MS);
 		};
@@ -100,40 +111,88 @@ export function useWheel({ stage, camera }: Scene): void {
 			const [dx, dy] = wayOf(event);
 			camera.panBy(-dx, -dy);
 		};
+		const pointOf = ({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }) => {
+			const view = element.getBoundingClientRect();
+			return { x: clientX - view.left, y: clientY - view.top };
+		};
+		/** Where WebKit's pinch began: all it says after is how far the fingers are apart since. */
+		let began: { readonly camera: Camera; readonly at: Point } | undefined;
+		const zoom = (event: WheelEvent) => {
+			event.preventDefault();
+			if (began !== undefined) {
+				return;
+			}
+			const step = Math.max(-WHEEL.most, Math.min(WHEEL.most, event.deltaY));
+			camera.zoomBy(Math.exp(-step * WHEEL.by), pointOf(event));
+			// A mouse with the key held goes in larger steps, and has nothing that rolls on.
+			if (event.ctrlKey && Math.abs(event.deltaY) < WHEEL.most) {
+				goOn(NOTHING, event);
+			}
+		};
 		// On the way down, before a board that passes under the pointer takes it.
 		const onPassing = (event: WheelEvent) => {
-			if (owner === element && !zooms(event)) {
+			const whose = ownerOf(event);
+			if (zooms(event)) {
 				event.stopPropagation();
-				goOn(element);
+				zoom(event);
+			} else if (whose === NOTHING) {
+				event.stopPropagation();
+				event.preventDefault();
+				goOn(NOTHING, event);
+			} else if (whose === element) {
+				event.stopPropagation();
+				goOn(element, event);
 				pan(event);
 			}
 		};
 		const onWheel = (event: WheelEvent) => {
-			if (zooms(event)) {
-				event.preventDefault();
-				const view = element.getBoundingClientRect();
-				const step = Math.max(-WHEEL.most, Math.min(WHEEL.most, event.deltaY));
-				camera.zoomBy(Math.exp(-step * WHEEL.by), { x: event.clientX - view.left, y: event.clientY - view.top });
-				return;
-			}
-			goOn(owner ?? takerOf(event) ?? element);
-			if (owner === element) {
+			const whose = ownerOf(event) ?? takerOf(event) ?? element;
+			goOn(whose, event);
+			if (whose === element) {
 				pan(event);
-			} else if (owner !== undefined && !event.composedPath().includes(owner)) {
+			} else if (!event.composedPath().includes(whose)) {
 				// The pointer left what the swipe scrolls: nothing else is to move by it.
 				event.preventDefault();
 			}
 		};
+		const onPinch = (event: Event) => {
+			event.preventDefault();
+			const { type, scale, ...at } = pinchOf(event as TrackpadPinch);
+			// On a screen it says the same of fingers, which are heard themselves.
+			if (pinching.current) {
+				began = undefined;
+				return;
+			}
+			goOn(NOTHING, event);
+			if (type === "gesturestart") {
+				began = { camera: camera.value, at: pointOf(at) };
+			}
+			if (began !== undefined) {
+				camera.set(zoomedTo(began.camera, began.camera.zoom * scale, began.at));
+			}
+			if (type === "gestureend") {
+				began = undefined;
+			}
+		};
 		element.addEventListener("wheel", onPassing, { capture: true, passive: false });
 		element.addEventListener("wheel", onWheel, { passive: false });
+		for (const kind of PINCH) {
+			element.addEventListener(kind, onPinch, { capture: true, passive: false });
+		}
 		return () => {
 			element.removeEventListener("wheel", onPassing, { capture: true });
 			element.removeEventListener("wheel", onWheel);
+			for (const kind of PINCH) {
+				element.removeEventListener(kind, onPinch, { capture: true });
+			}
 			clearTimeout(ending);
 			end();
 		};
-	}, [stage, camera]);
+	}, [stage, camera, pinching]);
 }
+
+const PINCH = ["gesturestart", "gesturechange", "gestureend"] as const;
+const pinchOf = ({ type, scale, clientX, clientY }: TrackpadPinch) => ({ type, scale, clientX, clientY });
 
 const zooms = ({ ctrlKey, metaKey }: WheelEvent): boolean => ctrlKey || metaKey;
 
@@ -267,11 +326,14 @@ export function useFollowing({ stage }: Scene, many: number, onMore: () => void)
 		const stop = () => {
 			following.current = undefined;
 		};
-		element?.addEventListener("wheel", stop, { passive: true });
-		element?.addEventListener("pointerdown", stop);
+		// On the way down: what the grid takes for itself comes no further.
+		for (const kind of ["wheel", "gesturestart", "pointerdown"]) {
+			element?.addEventListener(kind, stop, { capture: true, passive: true });
+		}
 		return () => {
-			element?.removeEventListener("wheel", stop);
-			element?.removeEventListener("pointerdown", stop);
+			for (const kind of ["wheel", "gesturestart", "pointerdown"]) {
+				element?.removeEventListener(kind, stop, { capture: true });
+			}
 		};
 	}, [stage]);
 	return useCallback(() => {

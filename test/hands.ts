@@ -237,6 +237,23 @@ export class Hands {
 	wheel = (at: Point, { right = 0, down = 0 }: { right?: number; down?: number }, keys: Keys = {}) =>
 		this.#mouseEvent("mouseWheel", at, { deltaX: right, deltaY: down, modifiers: bitsOf(keys) });
 
+	/** Fingers on the screen, as the browser gets them: `on` is where each is that is down now, none once all are lifted. */
+	async fingers(type: "touchStart" | "touchMove" | "touchEnd", ...on: readonly Point[]): Promise<void> {
+		this.trace.push(`${type} ${on.map(spot).join(" and ")}`);
+		const touchPoints = on.map(({ x, y }, id) => ({ x, y, id }));
+		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints });
+	}
+	/** Goes with two fingers from one place each to another, in `steps`; they are still down after it. */
+	async spread(from: readonly [Point, Point], to: readonly [Point, Point], steps = 8): Promise<void> {
+		for (let step = 1; step <= steps; step++) {
+			const between = (a: Point, b: Point) => ({
+				x: a.x + ((b.x - a.x) * step) / steps,
+				y: a.y + ((b.y - a.y) * step) / steps,
+			});
+			await this.fingers("touchMove", between(from[0], to[0]), between(from[1], to[1]));
+		}
+	}
+
 	/** Presses the button at `at` and keeps it down. */
 	grab = (at: Point) => this.#mouseEvent("mousePressed", at, { ...HELD, clickCount: 1 });
 	/** Moves what is grabbed from `from` to `to`, in `steps`. */
