@@ -147,7 +147,7 @@ export function SectorWords({
 	readonly sector: Sector;
 	readonly told: Told;
 	readonly naming: boolean;
-	/** What kind of sector it is, where its name is pointed at. */
+	/** Its name, which may be cut, and what kind of sector it is, where that is pointed at. */
 	readonly title: string;
 }) {
 	const { doers, git, lines, mark, steps } = told;

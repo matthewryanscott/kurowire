@@ -11,7 +11,7 @@ import { useStatuses } from "../stores/statuses.ts";
 import { counted, plainWords } from "../words.ts";
 import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
-import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
+import { LeaveEnds, NotesEnd, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
 
 /** How often the sectors' git state is read again while a dialog about it is open. */
@@ -185,6 +185,7 @@ function Closing({ sector }: { readonly sector: string }) {
 					{namesOf(agents)}: {wordsFor(agents).archived}
 				</li>
 			)}
+			<NotesEnd sector={sector} />
 		</ul>
 	);
 }

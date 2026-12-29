@@ -146,6 +146,8 @@ describe("its words", () => {
 			["`__init__` and `a * b * c` are code", "__init__ and a * b * c are code"],
 			["src/**/*.ts, my__name, 2 ** 3 and _private_name", "src/**/*.ts, my__name, 2 ** 3 and _private_name"],
 			["[x] is no link, and `this never ends", "[x] is no link, and `this never ends"],
+			["See [the wiki](https://en.wikipedia.org/wiki/Swift_(bird)), please", "See the wiki, please"],
+			["Rename my\\_name to \\*name\\*, not `\\_name`", "Rename my_name to *name*, not \\_name"],
 			["", ""],
 		] as const) {
 			assert.equal(plainWords(markdown), words);

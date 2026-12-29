@@ -9,7 +9,7 @@ import { CORE, type Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
 import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
-import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
+import { LeaveEnds, NotesEnd, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, useCalls } from "./frame.tsx";
 import { useFreshGit } from "./merge.tsx";
 
@@ -77,9 +77,7 @@ function Close({
 							{namesOf(agents)}: {wordsFor(agents).archived}
 						</li>
 					)}
-					{data.pins.some((pin) => pin.sector === id) ? (
-						<li>Its notes go off the grid, and stay in the project.</li>
-					) : null}
+					<NotesEnd sector={id} />
 				</ul>
 				<RunEnds also={also} ids={ids} lost={own ? "without that folder" : ""} onAlso={setAlso} />
 				{looking ? <p className={shared.muted}>Looking for work that isn't merged…</p> : null}

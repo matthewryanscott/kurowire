@@ -55,7 +55,7 @@ $V stop
 
 One at a time; it ends itself after half an hour of silence. `launch phone`, `launch dark` and `launch viewer` (somebody who may only look) open it that way, together too.
 
-Two more seeds: `$V do session Solo` makes a session that is on no grid. An agent's answer may be a tool it calls, by its name, and is followed by one for what comes back; one of the grid's own is called in a script, as a real model does:
+More seeds: `$V do session Solo` makes a session that is on no grid, `$V do note Plan "# Plan" '{"x":600,"y":0}'` a note. An agent's answer may be a tool it calls, by its name, and is followed by one for what comes back; one of the grid's own is called in a script, as a real model does:
 
 ```sh
 $V do agent Boss '[{"place":{"items":[{"name":"Ann","at":{"beside":"Bob","side":"left"}}]}},"Moved."]' '{"operator":true}'
@@ -72,12 +72,17 @@ An agent that the page or another agent spawns has no answers there: it fails wi
 
 `verify do <step> …`, as the browser gets it; a control under something else can't be pressed:
 
-- `click`, `double`, `menu` (right click) on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu; `drag <from> <to> …`
+- `click`, `double`, `menu` (right click), `hover` on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu
+- `drag <from> <to> …`; with `rest` at its end it stays there before it lets go, as one note put on another needs
+- `swipe <on> <right>,<down> [times]`: the wheel in small turns, one after the other; `swipe <on> 0,-4 10 ctrl` is a trackpad's pinch, as Chromium tells it
+- `pinch <on> <from> <to>`: two fingers on a screen, so many pixels to each side of it at first, and then; `touch start|move|end [<spot> …]` for fingers by themselves
 - `type <words>`, `fill <field> <words>`, `key <key>` where the focus is, `gridkey <key>` on the grid. Keys: `Enter`, `Escape`, `mod+z`, `shift+!`
 - `there`, `gone`, `read`, `errors`, `shot`, `eval <javascript>`
+- `reload`; `size <width> <height>` for a narrow window; `wear neon`, `pi`, `pi-dark` or another theme, until the page is loaded again
+- `other <step> …`: the same as another person, Mo, who may edit the project, on a page of his own. It opens with his first step; what one does the other sees, and each has an undo of their own
 - `state [agents|cells|links|sectors|tasks|pins|settings|daemons]`, `folder` (the project's, to look in with git)
 
-A step that says "it isn't there" did nothing, and won't later. From afar a card's head can't be pressed: `gridkey 0`, or `click card:Ann`.
+A step that says "it isn't there" did nothing, and won't later. From afar a card's head and its message box can't be pressed: `gridkey /`, `type Ann`, `key Enter` goes to an agent, `gridkey shift+@` to what is selected. `key Escape` in a message box stops its agent; `gridkey Escape` doesn't.
 
 Targets: `card:Ann`, `head:Ann`, `write:Ann`, `item:Merge` (a menu's), `button:Done`, `dialog:agent`, `submit:agent`, `120,340`, or a selector. Good handles: `[data-kurowire-field="name"]`, `[data-kurowire-cell]`, `[data-kurowire-member="Bob"]`, `[data-kurowire-show-sector="Core"]`, `[data-kurowire-more]`, `[data-kurowire-toast]`.
 
@@ -104,7 +109,7 @@ Each run removes its own copies and processes. `verify stop` ends the one driven
 ## What this can't prove
 
 - **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, and after it, run a small crew in a real Pi on a cheap model: `references/real-crew.md` has what to ask it, so that each tool is needed once, and what tells right from wrong.
-- **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things; it is no full run.
+- **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things, groups, plans and files with them; it is no full run.
 - **Taste, sound and speed on a slow machine.** Look, listen, and `node --import @earendil-works/pi-roam/v1/testing/register test/perf.ts` for the numbers.
 - **Windows, and projects on another machine.** Sectors say they need macOS or Linux. The second machine of the tests is this one under another name; one over SSH was never driven.
 

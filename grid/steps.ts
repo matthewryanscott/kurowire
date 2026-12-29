@@ -8,6 +8,14 @@ import type { NoteScope } from "../shapes.ts";
 import { pairOf, type Step } from "../stores/undo.ts";
 import { NONE, run, type Scene } from "./scene.ts";
 
+/** Whether none of `ids` is on the grid any more: closed with their sector, or taken off by somebody else. */
+export const areGone =
+	({ now }: Scene, ids: readonly string[]) =>
+	(): boolean => {
+		const { agents, cells, groups, pins } = now().data;
+		return ![...agents, ...cells, ...groups, ...pins].some(({ id }) => ids.includes(id));
+	};
+
 export type Steps = ReturnType<typeof stepsOf>;
 
 export function stepsOf(scene: Scene) {
@@ -81,31 +89,12 @@ export function stepsOf(scene: Scene) {
 			on: () => to.map(({ id }) => `at ${id}`),
 			redo: () => put(to),
 			undo: () => put(from, growing),
+			isOver: areGone(
+				scene,
+				to.map(({ id }) => id),
+			),
 		});
 		boxes.drop(to.map(({ id }) => id));
-	};
-
-	const joining = (a: string, b: string) => ({
-		on: () => [pairOf(a, b)],
-		needs: [a, b],
-		join: () => call((edit, ctx) => edit.link({ a, b }, ctx)),
-		cut: () => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
-	});
-	const link = (a: string, b: string) => {
-		const { join, cut, ...uplink } = joining(a, b);
-		return step({ label: "Uplink", ...uplink, redo: join, undo: cut });
-	};
-	const unlink = (a: string, b: string) => {
-		const { join, cut, ...uplink } = joining(a, b);
-		return step({ label: "Cut uplink", ...uplink, redo: cut, undo: join }, () => "Uplink cut");
-	};
-	/** Uplinks all of `ids` with each other. */
-	const linkAll = (ids: readonly string[]): void => {
-		for (const [index, a] of ids.entries()) {
-			for (const b of ids.slice(index + 1)) {
-				void link(a, b);
-			}
-		}
 	};
 
 	/**
@@ -148,6 +137,7 @@ export function stepsOf(scene: Scene) {
 			undo: () => put(from, () => go("undo", one)),
 			redo: () => put(to, () => go("redo", one)),
 			asks: { undo: asks(from), redo: asks(to) },
+			isOver: areGone(scene, [id]),
 		};
 		const start = (): Promise<boolean> =>
 			step(
@@ -158,7 +148,40 @@ export function stepsOf(scene: Scene) {
 		whenSure(asks(to)(), start);
 	};
 
-	return { undo, redo, call, step, whenSure, place, link, unlink, linkAll, setScope };
+	return { undo, redo, call, step, whenSure, place, ...uplinksOf({ call, step }), setScope };
+}
+
+/** Uplinks drawn and cut. */
+function uplinksOf({
+	call,
+	step,
+}: {
+	readonly call: (doIt: Parameters<typeof run>[1]) => ReturnType<typeof run>;
+	readonly step: (one: Step, said?: () => string) => Promise<boolean>;
+}) {
+	const joining = (a: string, b: string) => ({
+		on: () => [pairOf(a, b)],
+		needs: [a, b],
+		join: () => call((edit, ctx) => edit.link({ a, b }, ctx)),
+		cut: () => call((edit, ctx) => edit.unlink({ a, b }, ctx)),
+	});
+	const link = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Uplink", ...uplink, redo: join, undo: cut });
+	};
+	const unlink = (a: string, b: string) => {
+		const { join, cut, ...uplink } = joining(a, b);
+		return step({ label: "Cut uplink", ...uplink, redo: cut, undo: join }, () => "Uplink cut");
+	};
+	/** Uplinks all of `ids` with each other. */
+	const linkAll = (ids: readonly string[]): void => {
+		for (const [index, a] of ids.entries()) {
+			for (const b of ids.slice(index + 1)) {
+				void link(a, b);
+			}
+		}
+	};
+	return { link, unlink, linkAll };
 }
 
 /** What is said of a note once others see it. */
