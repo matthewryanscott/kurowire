@@ -26,7 +26,7 @@ Agents, cells, notes and sectors are called by their names. Tasks, protocols and
 | `message_agent` | Tells an agent, or everyone in a cell, something now. No answer comes of it. Called directly. |
 | `ask_person` | Asks you for a decision, as a form with one to six questions. Called directly. See [Questions](questions.md). |
 | `withdraw_question` | Takes back a question that is still open, and tells you why. |
-| `report_status` | One short line on how the work in its sector stands: `working`, `blocked`, `review` or `done`, with how far it is if that means something. Called directly. |
+| `report_status` | One short line on how the work in its sector stands: `working`, `blocked`, `review` or `done`. With work of several steps, its plan too: `steps` once, then only `done`, how many of them are; the line and the state can be left out then. `steps` anew is another plan, and an empty list none. Steps that aren't a plan are counted with `done` and `of`. Called directly. See [its plan on the card](cards.md#what-it-means-to-do-step-by-step). |
 | `background` | Says more of something it left running: a better name, how far it is, how it ended. With `wake: true` it is told when that ends. See [What runs in the background](background.md). |
 
 ## Operators

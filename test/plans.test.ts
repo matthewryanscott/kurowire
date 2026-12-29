@@ -1,8 +1,10 @@
 // What an agent says of its plan, and how long that is true.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { EpochMs } from "@earendil-works/pi-roam/v1";
+import { checkValue, type EpochMs, type SessionId } from "@earendil-works/pi-roam/v1";
 import { saidBy, type Telling } from "../board/plans.ts";
+import { Board, BoardV9, emptyBoard } from "../board.ts";
+import { cardOf } from "../dismissed.ts";
 import { standingOf } from "../glance/plans.ts";
 import type { Doing } from "../kurowire.ts";
 import type { Agent, Plan } from "../shapes.ts";
@@ -40,6 +42,25 @@ describe("the plan an agent says", () => {
 		assert.throws(() => says({ done: 1 }), /`text`/u);
 		assert.throws(() => says({ text: "x", done: 1 }), /you have none/u);
 		assert.throws(() => says({ text: "x", done: 3, of: 2 }), /no more done/u);
+	});
+});
+
+describe("a grid stored before there were plans", () => {
+	const id = "00000000-0000-7000-8000-000000000001" as SessionId;
+	const box = { x: 0, y: 0, w: 420, h: 520 };
+	const who = { id, name: "Ann", role: "", brief: "", operator: false, sector: "core", cell: null, ...box };
+	const ann = { ...who, spawner: null, sponsor: null, fence: null };
+	const board = (agent: object) => ({ ...emptyBoard(at(1)), agents: [agent] });
+
+	it("is one as it is, and what was stored then never had one", () => {
+		assert.equal(checkValue(BoardV9, board(ann)), undefined);
+		assert.equal(checkValue(Board, board(ann)), undefined);
+		assert.equal(checkValue(Board, board({ ...ann, plan: planAt(1) })), undefined);
+		assert.notEqual(checkValue(BoardV9, board({ ...ann, plan: planAt(1) })), undefined);
+	});
+	it("is what one who is dismissed is kept as: without a plan", () => {
+		const agent = { ...ann, plan: planAt(1) } as unknown as Agent;
+		assert.ok(!("plan" in cardOf(emptyBoard(at(1)), agent, id).agent));
 	});
 });
 

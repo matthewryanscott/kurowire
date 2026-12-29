@@ -23,11 +23,12 @@ Preconditions:
 - `verify doctor` is good. Models are scripted: that a real one gives a plan where it should is for a real crew.
 
 - **Read it.** Run `verify prove "is one line in its card, with the step it is at, and all of them by a press"`. Open or closed, it is so after the page is loaded again.
-- **In short.** Run `verify prove "is told of on the sector's bar, and in a small card"`. Run `verify prove "is a bar in a cell's row, and a line over what is read there"`. The same number everywhere.
+- **In short.** Run `verify prove "is told of on the sector's bar, and in a small card"`. Run `verify prove "is a bar in a cell's row, and a line over what is read there"`. The same number everywhere. Run `verify prove "is a bar on the card from afar, whether that is small or not"`. No words there.
 - **It ends.** Run `verify prove "goes a moment after it is done, not before its agent is"`. Run `verify prove "ends a moment after the work: all of it done, its task answered, or left for something else"`. Six seconds after the answer it is gone.
 - **It gets old.** Run `verify prove "turns grey where its agent stopped before the end, says since when, and goes on as it does"`. Run `verify prove "goes only while its agent works on it"`. No ring turns.
 - **What agents say.** Run `verify prove "is given once, then only how much of it is done, and says the rest itself"`. Run `verify prove "is all done once the work is, is another one as it is given anew, and none by an empty list"`. Run `verify prove "stays as it was while something else is said or counted"`. Run `verify prove "is refused where it makes no sense, with what would"`. A refusal says what to do.
-- **An update.** Run `verify upgrade`. Grids of before are there as they were, and can have plans.
+- **It changes.** Run `verify prove "is another one as its agent gives it anew"`. The steps of before are gone.
+- **An update.** Run `verify prove "is one as it is, and what was stored then never had one"`. Run `verify prove "is what one who is dismissed is kept as: without a plan"`. Run `verify upgrade`. Grids of before are there as they were, and can have plans.
 
 ## Gotchas
 

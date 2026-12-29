@@ -96,6 +96,34 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.there(plan("Bob", "old"));
 		await h.says(plan("Bob", "goes"), "2 of 3");
 	});
+	it("is another one as its agent gives it anew", async () => {
+		await at(
+			"Eve",
+			[says({ steps: STEPS, done: 2 }), runs(6), says({ steps: ["Ask first", "Begin again"] }), runs(90)],
+			{
+				x: 1440,
+				y: 0,
+			},
+		);
+		await h.fit();
+		await h.says(plan("Eve"), "2 of 3");
+		await h.says(plan("Eve", "goes"), "Ask first");
+		await h.says(plan("Eve"), "0 of 2");
+	});
+	it("is a bar on the card from afar, whether that is small or not", async () => {
+		await h.fit();
+		for (let step = 0; step < 6; step++) {
+			await h.gridKey("-");
+		}
+		for (const name of ["Ann", "Eve"]) {
+			const bar = `${card(name)}[data-far] > div > div > [data-kurowire-plan="goes"]`;
+			await h.there(bar);
+			const [inside, all] = [await h.box(bar), await h.box(card(name))];
+			assert.ok(inside.width > all.width / 2 && inside.height > 0.5, JSON.stringify([inside, all]));
+			assert.ok(inside.top >= all.top && inside.bottom <= all.bottom, JSON.stringify([inside, all]));
+			assert.equal(await h.words(bar), "");
+		}
+	});
 	it("is a bar in a cell's row, and a line over what is read there", async () => {
 		await w.as(async ({ edit }, ctx) => {
 			await edit.makeCell({ name: "Pair", members: [], x: 0, y: 700 }, ctx);
