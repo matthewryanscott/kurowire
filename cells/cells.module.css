@@ -326,42 +326,25 @@
 .job[data-none] {
 	opacity: 0.75;
 }
-/* What stands beside a name is there whole or not at all: where there is less room than it needs, it goes to a second
-   line, which isn't shown. It shrinks so much sooner than what is to stay longer that one is gone before the next begins. */
-.yields {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	min-inline-size: 0;
-	overflow: hidden;
-	block-size: 20px;
-}
-.yields::before {
-	block-size: 100%;
-	content: "";
-}
-.yields > * {
-	flex: none;
-	margin-inline-start: 8px;
-}
-.yields[data-yields="first"] {
+/* Each shrinks so much sooner than what is to stay longer that it is gone before the next begins. */
+.called > [data-yields="first"] {
 	flex-shrink: 1e24;
 }
-.yields[data-yields="second"] {
+.called > [data-yields="second"] {
 	flex-shrink: 1e18;
 }
-.yields[data-yields="third"] {
+.called > [data-yields="third"] {
 	flex-shrink: 1e12;
 	margin-inline-start: auto;
 }
-.yields[data-yields="last"] {
+.called > [data-yields="last"] {
 	flex-shrink: 1e6;
 	color: var(--quiet);
 	font-size: 0.93em;
 	font-variant-numeric: tabular-nums;
 }
 /* A long role is cut before it goes. */
-.yields > [data-kurowire-role-of] {
+.called [data-kurowire-role-of] {
 	flex: 1 1 5em;
 	max-inline-size: max-content;
 }

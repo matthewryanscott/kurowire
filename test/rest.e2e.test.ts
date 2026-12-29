@@ -1272,7 +1272,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await w.tell(fay, "Go");
 			await h.there(`[data-kurowire-to-sector="${far}"] [data-tone="answered"]`);
 			await h.click('[aria-label="Show the sectors"]');
-			await h.says(`[data-kurowire-to-sector="${far}"] b`, "1");
+			await h.says(`[data-kurowire-to-sector="${far}"]`, "New answer from Fay");
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
 		});
 		it("tells of a refusal where it was asked, and changes nothing", async () => {

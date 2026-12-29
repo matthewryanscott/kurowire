@@ -98,7 +98,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 			"slugify is written and reviewed:\n\n- one function\n- seven tests",
 		]);
 		await w.scripted(await id("Kaito"), [
-			call("report_status", { text: "Writing slugify", state: "working", progress: 0.4 }),
+			call("report_status", { text: "Writing slugify", state: "working", done: 2, of: 5 }),
 			assign([{ to: "Iris", title: "Review slugify", details: "Look at slugify." }]),
 			"Waiting for the review.",
 			"slugify is done. The review found nothing.",
@@ -114,7 +114,7 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 		await nap(700);
 		await shot("03-working");
 		assert.match(await h.words(`${card("Kaito")} header`), /Waiting on Iris/u);
-		assert.match(await h.words(sectorRow("Core")), /Writing slugify.*40%/u);
+		assert.match(await h.words(sectorRow("Core")), /Iris · Review slugify.*2 of 5/u);
 		await h.thereAre(0, "[data-kurowire-flow]");
 		await h.says(card("Nova"), "seven tests");
 		// What a card hosts keeps its own look: its lists have their marks.

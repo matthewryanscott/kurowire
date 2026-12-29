@@ -40,10 +40,26 @@ Good to know:
 
 ## See how it goes
 
-- The list of sectors says what goes on in each, from what its agents do: a ring and who works, on which task; whom they wait
-  for; who needs you, before both. Below that is what an agent last reported. While that is true it says so ("Ready to
-  review"). Once work has begun again it is only what was said "Last:", also when that work is over. "Blocked" stays until
-  who said so goes on, or somebody reports anew. A sector folded in Pi's sidebar has its mark too.
+Each sector is a card in the list at the left. From top to bottom:
+
+- **Its name**, and a dot for each agent: filled while it works, open while it waits, amber when it needs you, green when it has
+  an answer you haven't seen.
+- **What goes on**, what needs you first: who asks or is blocked, then who works, on which task (a ring), then what
+  [runs in the background](background.md) (a square, with its clock), then whom they wait for. "Ready to review" and "Done"
+  stand there until somebody begins something. While nothing goes on, "Last:" says what was reported last.
+- **How far it is**, as a bar with "3 of 7". It is only drawn from what was counted: the steps an agent counts
+  ([`report_status`](tools.md#every-agent)), or else how many of the tasks given there are answered ("2 of 4 tasks"). It stays
+  between two turns and while the agent waits, and goes once the work is through.
+- **How its branch stands**: an arrow up for commits to merge (red if they would conflict), an arrow down for commits your
+  branch has and it hasn't, a pencil for changed files that aren't committed. Point at one for the whole sentence; with the keys,
+  the card says all of them.
+
+**Merged** comes with a tick and when that was, and the card steps back: nothing in it needs you any more. It is read from
+git, so it holds for a merge by hand and for a single commit too, and never for a branch nobody has committed on. A new
+change brings the card back. If you squash by hand and those lines change again before Kurowire has looked, it can't tell, and
+goes on saying that there are commits to merge.
+
+A folded list has each sector's icon with one mark for how it does. A sector folded in Pi's sidebar has its mark too.
 
 ## Merge
 
@@ -75,6 +91,7 @@ Good to know:
 
 - **From Pi:** the project and its folder, the connection to its machine, and the folder a session works in.
 - **Kurowire adds:** the git commands. It runs `git worktree`, `git merge` and a few more on the project's machine, and
-  never `git push`.
+  never `git push`. That a branch was merged it writes into git's own settings of that branch (`branch.<name>.kurowire-merged`);
+  they go when the branch does.
 - **Without Kurowire:** the branches and worktrees are ordinary git. `git worktree list` shows them, and you can merge and
   remove them by hand.
