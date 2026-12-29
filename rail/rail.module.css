@@ -170,6 +170,30 @@
 .now:not(:has(> .ring, > .since), [data-needs]) {
 	color: var(--quiet);
 }
+/* Its work is in the project's branch: nothing in it needs anybody, and it steps back. */
+.merged {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-inline-size: 0;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.merged > svg {
+	flex: none;
+	/* What is drawn of it begins where the dots of the others do. */
+	margin-inline-start: -2px;
+	inline-size: 14px;
+	block-size: 14px;
+	color: var(--good);
+}
+.merged > .since {
+	margin-inline-start: auto;
+}
+.sector:has(.merged) :is(.sectorIcon, .sectorName) {
+	color: var(--quiet);
+	font-weight: 500;
+}
 .goes,
 .said {
 	min-inline-size: 0;

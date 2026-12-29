@@ -153,17 +153,12 @@ it("is never nobody at work while something runs", () => {
 	const rests = { id: "a", name: "Ann", tone: "idle", words: "Done", task: "", askedAt: 0, answeredAt: 1 } as const;
 	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf(null, [rests], [], runs);
 	assert.deepEqual([story([]).now, story([]).behind], ["Nobody at work", 0]);
-	assert.deepEqual(
-		[story([{ name: "film.sh", at: 5 }]).now, story([{ name: "film.sh", at: 5 }]).behind],
-		["film.sh runs", 5],
-	);
-	assert.equal(
-		story([
-			{ name: "film.sh", at: 5 },
-			{ name: "b", at: 3 },
-		]).now,
-		"2 run in the background",
-	);
+	const film = { name: "film.sh", at: 5 };
+	const said = ({ now, runs, behind }: ReturnType<typeof story>) => [now, runs, behind];
+	assert.deepEqual(said(story([film])), ["", "film.sh", 5]);
+	assert.deepEqual(said(story([film, { name: "b", at: 3 }])), ["", "b +1", 3]);
+	const waits = { ...rests, tone: "waiting", words: "Waiting on Bob" } as const;
+	assert.deepEqual(said(storyOf(null, [waits], [], [film])), ["Waiting on Bob", "film.sh", 5]);
 });
 
 /** Seconds that no other run of these tests has something sleep for: it is looked for on the whole machine. */
@@ -314,6 +309,33 @@ describe("what goes on behind an agent", () => {
 		assert.match(said, /\[Over: The proof\] What you left running ended after \d+s/u);
 		assert.match(said, /Its last line: all good/u);
 		assert.equal(run?.session, id);
+	});
+
+	it("is the one that runs where an earlier one was called the same, and the earlier one once its agent says how it ended", async () => {
+		const start = (seconds: number) =>
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${seconds}; echo proof' >/dev/null 2>&1 &` });
+		const tells = (more: string) =>
+			script(`return await tools.pasevin__kurowire__grid__background({ run: "echo proof", ${more} })`);
+		const id = await w.add("Ann", [
+			start(6),
+			"First.",
+			start(9),
+			tells(`name: "The second", wake: true`),
+			"Second.",
+			"Woken.",
+			tells(`name: "Both over", state: "failed"`),
+			"Third.",
+		]);
+		await w.tell(id, "Go");
+		await w.heard(id, /First\./u);
+		await w.settled("runs", ([one]) => one?.state === "ended");
+		await w.tell(id, "Again");
+		assert.match(await w.heard(id, /Woken\./u), /\[Over: The second\] What you left running ended after \d+s/u);
+		await w.tell(id, "And now?");
+		await w.heard(id, /Third\./u);
+		const runs = await w.settled("runs", (all) => all.some(({ state }) => state === "failed"));
+		assert.equal(runs.length, 2);
+		assert.ok((await words()).some(({ name }) => name === "Both over"));
 	});
 
 	it("ends and wakes its agent though Pi's own helper stays behind; a server it left goes on as a run of its own", async () => {

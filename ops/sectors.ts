@@ -16,10 +16,10 @@ import {
 	removeWorktree,
 	repositoryOf,
 	type Shell,
-	stateOf,
 	unmergedIn,
 } from "../git.ts";
 import { type Project, projectAt } from "../machine.ts";
+import { keepMerged, standingOf } from "../merged.ts";
 import { CORE, type GitState, type Sector } from "../shapes.ts";
 import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
@@ -141,7 +141,7 @@ export async function closeSector(
 	site: Site,
 	actor: Actor,
 	id: string,
-	{ discard, squashed = false }: { readonly discard: boolean; readonly squashed?: boolean },
+	{ discard }: { readonly discard: boolean },
 ): Promise<string> {
 	const { grid, root } = site;
 	if (id === CORE) {
@@ -156,6 +156,8 @@ export async function closeSector(
 		sector.kind === "worktree" && sector.folder !== "" && project !== undefined && repository !== undefined
 			? { shell: project.shell, worktree: { ...sector, root: repository.root } }
 			: undefined;
+	// As one commit its work is in the project's branch, though its commits aren't.
+	const squashed = own !== undefined && (await standingOf(own.shell, { ...own.worktree, sector: id })).merged !== null;
 	if (own !== undefined && !discard && !squashed) {
 		await checkMerged(own.shell, own.worktree);
 	}
@@ -232,11 +234,14 @@ export async function mergeSector(
 		await checkAway(site, actor, id);
 	}
 	const words = message === undefined || message.trim() === "" ? `Merge ${sector.name}` : message;
-	const merged = await merge(project.shell, { ...sector, root: repository.root, message: words, squash });
+	const { shell } = project;
+	const { root } = repository;
+	const { commit, into, tip } = await merge(shell, { ...sector, root, message: words, squash });
+	await keepMerged(shell, { root, branch: sector.branch, tip, commit, at: epochNow() });
 	if (close) {
-		await closeSector(site, actor, id, { discard: false, squashed: squash });
+		await closeSector(site, actor, id, { discard: false });
 	}
-	return { ...merged, closed: close };
+	return { commit, into, closed: close };
 }
 
 export async function commitSector(site: Site, actor: Actor, id: string, message: string): Promise<string> {
@@ -258,6 +263,7 @@ const BLANK = {
 	added: 0,
 	removed: 0,
 	conflicts: [],
+	merged: null,
 };
 
 /** How the sectors that are ready stand in git; `only`: these. */
@@ -275,7 +281,12 @@ export async function inspect(site: Site, actor: Actor, only: readonly string[] 
 		sectors.map(async ({ id, kind, folder, branch }) => {
 			const own = kind === "worktree";
 			try {
-				return await stateOf(shell, { sector: id, root, folder: own ? folder : root, branch: own ? branch : "" });
+				return await standingOf(shell, {
+					sector: id,
+					root,
+					folder: own ? folder : root,
+					branch: own ? branch : "",
+				});
 			} catch (error) {
 				return { ...BLANK, sector: id, repo: true, problem: problemOf(error) };
 			}

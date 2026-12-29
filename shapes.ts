@@ -459,6 +459,11 @@ export const GitState = obj({
 	removed: int({ min: 0 }),
 	/** Files that would conflict in a merge. */
 	conflicts: arr(str()),
+	/**
+	 * Its work is in the project's branch, and nothing was added since: the commit it is in with, and when it came there;
+	 * `at`: `null` where git doesn't say. `null`: it isn't, or nothing was committed yet. Merged, nothing of it is `ahead`.
+	 */
+	merged: orNull(obj({ commit: str(), at: orNull(EpochMs) })),
 	problem: str(),
 });
 export type GitState = Static<typeof GitState>;

@@ -1,5 +1,7 @@
 // What the list says of a sector: who in it asks for a look, what goes on there, who is on it and how its branch does.
 
+import { CheckIcon } from "@earendil-works/pi-roam/v1/web";
+import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Since } from "../clock.tsx";
 import glances from "../glance/glance.module.css";
@@ -62,19 +64,46 @@ function useLingering(story: Story, doers: readonly Doer[]): Story {
 
 const Ring = () => <span aria-hidden="true" className={`${glances.spinner} ${styles.ring}`} data-kurowire-ring="" />;
 
+/** How the branch of `sector` stands, once its work is merged and nothing there needs anybody or goes on any more. */
+function useMerged({ id, state, report }: Sector, story: Story): GitState | undefined {
+	const { git } = useKurowire();
+	const { needs, fresh, stands, working, waiting, behind } = story;
+	const rests = !(working || waiting || (stands && report?.state === "blocked")) && needs + fresh + behind === 0;
+	const now = git.get(id);
+	return rests && state === "ready" && now?.merged ? now : undefined;
+}
+
+/** All there is to say of a sector whose work is in the project's branch. */
+const MergedLine = ({ state: { base, merged } }: { readonly state: GitState }) => (
+	<span className={styles.merged} data-kurowire-merged="" title={`Everything committed here is in ${base}`}>
+		<CheckIcon />
+		<span className={styles.goes}>Merged into {base}</span>
+		{merged?.at ? <TimeAgo at={merged.at} className={styles.since} /> : null}
+	</span>
+);
+
 /** In a folded list: whether anybody there works, and whether something asks for a look. */
 export function SectorMarks({ sector }: { readonly sector: Sector }) {
 	const { doers, known, story } = useStory(sector);
-	const { needs, fresh, stands, now, working, waiting, behind } = useLingering(story, doers);
+	const shown = useLingering(story, doers);
+	const { needs, fresh, stands, now, runs, working, waiting, behind } = shown;
+	const merged = useMerged(sector, shown);
 	const state = stands && known ? sector.report?.state : undefined;
 	const blocked = state === "blocked" ? `Blocked: ${sector.report?.text}` : "";
+	if (merged !== undefined) {
+		return (
+			<span className={`${styles.marks} ${styles.merged}`} title={`Merged into ${merged.base}`}>
+				<CheckIcon />
+			</span>
+		);
+	}
 	const [tone] = [
 		...(needs > 0 || state === "blocked" ? ["needs"] : []),
 		...(fresh > 0 || state === "review" || state === "done" ? ["answered"] : []),
 		...(waiting && !working ? ["waiting"] : []),
 	];
 	return (
-		<span className={styles.marks} title={[blocked, now].filter((words) => words !== "").join(" · ")}>
+		<span className={styles.marks} title={[blocked, now, runs].filter((words) => words !== "").join(" · ")}>
 			{tone === undefined ? null : <StatusDot tone={tone} />}
 			{working ? <Ring /> : null}
 			{!working && behind > 0 ? <RunSign state="running" /> : null}
@@ -91,6 +120,8 @@ export function SectorWords({ sector, naming }: { readonly sector: Sector; reado
 	const { id, kind } = sector;
 	const { doers, known, story } = useStory(sector);
 	const { needs, fresh } = story;
+	const shown = useLingering(story, doers);
+	const merged = useMerged(sector, shown);
 	return (
 		<span className={styles.sectorWords}>
 			<span className={styles.sectorName}>
@@ -98,24 +129,29 @@ export function SectorWords({ sector, naming }: { readonly sector: Sector; reado
 				{needs > 0 ? <b data-tone="needs">{needs}</b> : null}
 				{needs === 0 && fresh > 0 ? <b data-tone="answered">{fresh}</b> : null}
 			</span>
-			<Goings doers={doers} known={known} sector={sector} story={story} />
-			<span className={styles.sectorFoot}>
-				<span className={styles.dots}>
-					{doers.slice(0, DOTS).map((agent) => (
-						<span
-							className={shared.dot}
-							data-tone={agent.tone}
-							key={agent.id}
-							title={`${agent.name}: ${agent.words}`}
-						/>
-					))}
-					{doers.length === 0 ? <span className={shared.muted}>No agents</span> : null}
-				</span>
-				<GitLine kind={kind} state={git.get(id)} />
-			</span>
+			{merged === undefined ? (
+				<>
+					<Goings doers={doers} known={known} sector={sector} story={shown} />
+					<span className={styles.sectorFoot}>
+						<Dots doers={doers} />
+						<GitLine kind={kind} state={git.get(id)} />
+					</span>
+				</>
+			) : (
+				<MergedLine state={merged} />
+			)}
 		</span>
 	);
 }
+
+const Dots = ({ doers }: { readonly doers: readonly Doer[] }) => (
+	<span className={styles.dots}>
+		{doers.slice(0, DOTS).map((agent) => (
+			<span className={shared.dot} data-tone={agent.tone} key={agent.id} title={`${agent.name}: ${agent.words}`} />
+		))}
+		{doers.length === 0 ? <span className={shared.muted}>No agents</span> : null}
+	</span>
+);
 
 /**
  * What goes on in a sector, and what was reported there. It has as many lines while somebody works as while nobody does, so
@@ -133,17 +169,16 @@ function Goings({
 	/** Whether all their sessions said how they stand: until then the page doesn't know what is true. */
 	readonly known: boolean;
 }) {
-	const shown = useLingering(story, doers);
 	if (state !== "ready") {
 		return <span className={styles.report}>{state === "preparing" ? "Preparing its folder…" : "Closing…"}</span>;
 	}
 	if (report === null) {
-		return doers.length === 0 && shown.behind === 0 ? null : <Now story={shown} />;
+		return doers.length === 0 && story.behind === 0 ? null : <Now story={story} />;
 	}
 	if (!known) {
 		return <span className={styles.goings} />;
 	}
-	const { working, needs, stands, behind } = shown;
+	const { now, working, needs, stands, behind } = story;
 	const alone = stands && report.state !== "working" && !working && needs === 0 && behind === 0;
 	if (alone) {
 		return (
@@ -157,20 +192,30 @@ function Goings({
 	return (
 		<span className={styles.goings}>
 			{isFirst ? <Said report={report} stands={true} /> : null}
-			<Now story={shown} />
-			{isFirst ? null : <Said report={report} stands={stands} />}
+			<Now story={story} />
+			{/* What was said last makes room where somebody waits or works and something runs. */}
+			{isFirst || (!stands && now !== "" && behind > 0) ? null : <Said report={report} stands={stands} />}
 		</span>
 	);
 }
 
-/** What goes on there now. */
-const Now = ({ story: { now, working, needs, behind } }: { readonly story: Story }) => (
-	<span className={styles.now} data-kurowire-now="" data-needs={needs > 0 ? "" : undefined} title={now}>
-		{working ? <Ring /> : null}
-		{!working && behind > 0 ? <RunSign state="running" /> : null}
-		<span className={styles.goes}>{now}</span>
-		{behind > 0 ? <Since className={styles.since} since={behind} /> : null}
-	</span>
+/** What goes on there now: what its agents do, and what runs without them in a line of its own. */
+const Now = ({ story: { now, runs, working, needs, behind } }: { readonly story: Story }) => (
+	<>
+		{now === "" ? null : (
+			<span className={styles.now} data-kurowire-now="" data-needs={needs > 0 ? "" : undefined} title={now}>
+				{working ? <Ring /> : null}
+				<span className={styles.goes}>{now}</span>
+			</span>
+		)}
+		{behind === 0 ? null : (
+			<span className={styles.now} data-kurowire-now-runs="" title={`${runs} in the background`}>
+				<RunSign state="running" />
+				<span className={styles.goes}>{runs}</span>
+				<Since className={styles.since} since={behind} />
+			</span>
+		)}
+	</>
 );
 
 const STATE_WORDS = { working: "Working", blocked: "Blocked", review: "Ready to review", done: "Done" } as const;
@@ -214,17 +259,27 @@ function GitLine({ state, kind }: { readonly state: GitState | undefined; readon
 	if (state === undefined || !state.repo) {
 		return null;
 	}
-	const { ahead, base, behind, branch, conflicts, dirty } = state;
+	const { ahead, base, behind, branch, conflicts, dirty, merged } = state;
+	if (merged !== null) {
+		return <span className={styles.gitLine}>merged into {base}</span>;
+	}
+	const late = `${counted(behind, "commit")} behind ${base}`;
+	if (kind === "worktree" && ahead + dirty === 0) {
+		return (
+			<span className={styles.gitLine} title={behind === 0 ? undefined : late}>
+				nothing to merge yet
+			</span>
+		);
+	}
 	const parts = [
 		...(ahead > 0 ? [{ text: `↑${ahead}`, title: `${counted(ahead, "commit")} to merge` }] : []),
-		...(behind > 0 ? [{ text: `↓${behind}`, title: `${counted(behind, "commit")} behind ${base}` }] : []),
+		...(behind > 0 ? [{ text: `↓${behind}`, title: late }] : []),
 		...(dirty > 0 ? [{ text: `●${dirty}`, title: `${counted(dirty, "file")} not committed` }] : []),
 	];
-	const nothing = kind === "core" ? branch : "up to date";
 	return (
 		<span className={styles.gitLine} data-conflict={conflicts.length > 0 ? "" : undefined}>
 			{parts.length === 0
-				? nothing
+				? branch
 				: parts.map(({ text, title }) => (
 						<span key={text} title={title}>
 							{text}
