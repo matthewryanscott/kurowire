@@ -1,13 +1,13 @@
 // An open folder: the grid's sectors, each with its cells and agents, then its notes.
 
 import { SideNavigation } from "@earendil-works/elanor-react";
-import { CallSplitIcon, HomeIcon, useLinks, useThing } from "@earendil-works/pi-roam/v1/web";
+import { HomeIcon, useLinks, useThing } from "@earendil-works/pi-roam/v1/web";
 import { type RailModel, RailRowView } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useMemo, useSyncExternalStore } from "react";
 import { GridKind } from "../contract.ts";
 import { type Ask, arranged, folders, type GridRow, lookOf, mostUrgent, needing } from "../folders.ts";
-import { CellIcon, NotesIcon } from "../icons.tsx";
+import { CellIcon, NotesIcon, SectorIcon } from "../icons.tsx";
 import { isRunning } from "../runs/book.ts";
 import type { Agent } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -96,7 +96,7 @@ export function Contents({
 			<Below depth={depth}>
 				{there.map(({ sector, cells: inIt, agents: loose }) => (
 					<Group
-						Icon={sector.kind === "core" ? HomeIcon : CallSplitIcon}
+						Icon={sector.kind === "core" ? HomeIcon : SectorIcon}
 						add={mayEdit && sector.state === "ready" ? () => ask({ sector: sector.id, add: "agent" }) : undefined}
 						count={loose.length + inIt.reduce((sum, cell) => sum + cell.agents.length, 0)}
 						depth={depth}

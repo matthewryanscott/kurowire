@@ -1,11 +1,20 @@
 // What the list says of a sector: its icon with one mark for how it does, what goes on there, and how its branch stands.
 
 import type { EpochMs } from "@earendil-works/pi-roam/v1";
-import { CallSplitIcon, CheckIcon, HomeIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, HomeIcon } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type CSSProperties, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { Since } from "../clock.tsx";
 import glances from "../glance/glance.module.css";
+import { SectorIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { doing, taskOf, useKurowire } from "../kurowire.ts";
 import { StatusDot } from "../parts/status-dot.tsx";
@@ -13,7 +22,7 @@ import { isRunning, nameIn, sectorOfRun } from "../runs/book.ts";
 import { RunSign } from "../runs/line.tsx";
 import type { GitState, Sector } from "../shapes.ts";
 import { listenTo } from "../stores/signal.ts";
-import { counted } from "../words.ts";
+import { factsOf, GitSigns } from "./git-signs.tsx";
 import styles from "./rail.module.css";
 import { type Doer, type Line, line, type Mark, type Steps, type Story, storyOf } from "./story.ts";
 
@@ -101,7 +110,7 @@ export function useTold(sector: Sector): Told {
 	return told;
 }
 
-const Icon = ({ kind }: { readonly kind: Sector["kind"] }) => (kind === "core" ? <HomeIcon /> : <CallSplitIcon />);
+const Icon = ({ kind }: { readonly kind: Sector["kind"] }) => (kind === "core" ? <HomeIcon /> : <SectorIcon />);
 
 /** In a folded list: a sector's icon, and at its corner how it does. */
 export const SectorSign = ({ kind, mark }: { readonly kind: Sector["kind"]; readonly mark: Mark }) => (
@@ -136,44 +145,58 @@ function Sign({ of }: { readonly of: Line["sign"] }) {
 /** `naming`: its name is being written, over the place where it stands. */
 export function SectorWords({
 	sector: { name, kind },
-	told: { lines, doers, git, mark, steps },
+	told,
 	naming,
+	title,
 }: {
 	readonly sector: Sector;
 	readonly told: Told;
 	readonly naming: boolean;
+	/** What kind of sector it is, where its name is pointed at. */
+	readonly title: string;
 }) {
+	const { doers, git, lines, mark, steps } = told;
+	// How far it is takes the place of a second thing that goes on: its agents' dots tell of that too.
+	const [first, second] = steps === null ? lines : lines.slice(0, 1);
+	const facts = mark === "merged" ? [] : factsOf(kind, git);
 	return (
 		<span className={styles.sectorWords}>
-			<span className={styles.sectorName}>
+			<span className={styles.sectorName} title={title}>
 				<span className={styles.sectorIcon}>
 					<Icon kind={kind} />
 				</span>
 				{naming ? null : <span className={styles.goes}>{name}</span>}
+				{/* Merged, nobody there has anything to say. */}
+				{mark === "merged" ? null : <Dots doers={doers} />}
 			</span>
-			<span className={styles.goings}>
-				{lines.map((each) => (
-					<LineView key={each.lead + each.text} line={each} />
-				))}
-			</span>
-			{steps === null ? null : <StepsView steps={steps} />}
-			{/* Merged, nobody there has anything to say: all are at rest. */}
-			{mark === "merged" ? null : (
-				<span className={styles.sectorFoot}>
-					<Dots doers={doers} />
-					<GitLine kind={kind} state={git} />
-				</span>
+			{first === undefined ? null : <LineView isAlone={second === undefined} line={first} />}
+			{second === undefined ? (
+				<LastLine facts={facts} steps={steps} />
+			) : (
+				<LineView line={second}>
+					<GitSigns facts={facts} />
+				</LineView>
 			)}
 		</span>
 	);
 }
 
-const LineView = ({ line: { kind, sign, lead, text, since, title } }: { readonly line: Line }) => (
+/** `isAlone`: what a person is told to do something about may take the line another one would have. */
+const LineView = ({
+	line: { kind, sign, lead, text, since, title },
+	isAlone = false,
+	children,
+}: {
+	readonly line: Line;
+	readonly isAlone?: boolean;
+	/** What stands at its end. */
+	readonly children?: ReactNode;
+}) => (
 	<span className={styles.now} data-kind={kind} data-kurowire-now="" title={title}>
 		<span className={styles.sign}>
 			<Sign of={sign} />
 		</span>
-		<span className={lead !== "" && sign === "" ? styles.said : styles.goes}>
+		<span className={isAlone && lead !== "" && sign === "" ? styles.said : styles.goes}>
 			{lead === "" ? null : <b>{lead}</b>} {text}
 		</span>
 		{sign === "merged" ? (
@@ -181,6 +204,7 @@ const LineView = ({ line: { kind, sign, lead, text, since, title } }: { readonly
 		) : (
 			<Since className={styles.since} since={since} />
 		)}
+		{children}
 	</span>
 );
 
@@ -208,7 +232,7 @@ function StepsView({ steps: { done, of, unit, title } }: { readonly steps: Steps
 }
 
 /** The most agents that are shown as dots. */
-const DOTS = 6;
+const DOTS = 5;
 
 const Dots = ({ doers }: { readonly doers: readonly Doer[] }) => (
 	<span className={styles.dots}>
@@ -219,41 +243,12 @@ const Dots = ({ doers }: { readonly doers: readonly Doer[] }) => (
 	</span>
 );
 
-/** How many facts of a branch there is room for; all of them are in its tooltip. */
-const FACTS = 2;
-
-/** What there is to say of a branch, what matters most first. */
-function factsOf({ ahead, base, behind, conflicts, dirty, merged }: GitState): readonly string[] {
-	if (merged !== null) {
-		return [`merged into ${base}`];
-	}
-	return [
-		...(conflicts.length > 0 ? ["conflicts"] : []),
-		...(ahead > 0 ? [`${ahead} to merge`] : []),
-		...(dirty > 0 ? [`${dirty} uncommitted`] : []),
-		...(ahead + dirty === 0 && base !== "" ? ["nothing to merge yet"] : []),
-		...(ahead + dirty > 0 && behind > 0 ? [`${behind} behind`] : []),
-	];
-}
-
-function GitLine({ state, kind }: { readonly state: GitState | undefined; readonly kind: Sector["kind"] }) {
-	if (state === undefined || !state.repo) {
-		return null;
-	}
-	const { ahead, base, behind, branch, conflicts, dirty } = state;
-	const facts = factsOf(state);
-	const title = [
-		`On the branch ${branch}`,
-		...(ahead > 0 ? [`${counted(ahead, "commit")} to merge into ${base}`] : []),
-		...(dirty > 0 ? [`${counted(dirty, "changed file")} not committed yet`] : []),
-		...(behind > 0 ? [`${counted(behind, "commit")} of ${base} not in it`] : []),
-		...(conflicts.length > 0 ? [`It would conflict with ${base} in ${conflicts.join(", ")}`] : []),
-	].join("\n");
-	return (
-		<span className={styles.gitLine} data-conflict={conflicts.length > 0 ? "" : undefined} title={title}>
-			{(facts.length === 0 && kind === "core" ? [branch] : facts.slice(0, FACTS)).map((fact) => (
-				<span key={fact}>{fact}</span>
-			))}
+/** The last line: how far it is, and how its branch stands. Nothing where there is neither. */
+function LastLine({ facts, steps }: { readonly facts: ReturnType<typeof factsOf>; readonly steps: Steps | null }) {
+	return facts.length === 0 && steps === null ? null : (
+		<span className={styles.sectorFoot}>
+			{steps === null ? null : <StepsView steps={steps} />}
+			<GitSigns facts={facts} />
 		</span>
 	);
 }

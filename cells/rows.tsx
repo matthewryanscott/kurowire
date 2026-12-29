@@ -1,6 +1,6 @@
 // Who is in a cell: a row for each, on the line they talk over. Or nobody yet.
 
-import { Button, Menu } from "@earendil-works/elanor-react";
+import { Button, Menu, Tooltip } from "@earendil-works/elanor-react";
 import { AddIcon } from "@earendil-works/pi-roam/v1/web";
 import { type CSSProperties, memo, type PointerEvent } from "react";
 import { useGlimpse } from "../glance/ended.ts";
@@ -9,12 +9,13 @@ import { JobTime } from "../glance/foot.tsx";
 import { useJob } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { MakerOf } from "../glance/runs.tsx";
-import { StepTime } from "../glance/step.tsx";
-import { useDoing, useStill } from "../kurowire.ts";
+import { LongStep } from "../glance/step.tsx";
+import { type Doing, roleOf, useDoing, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { useFresh } from "../parts/fresh.ts";
 import { twiceIn } from "../press.ts";
+import { isRunning, nameIn, useRunsOf } from "../runs/book.ts";
 import { RunMark } from "../runs/line.tsx";
 import type { Agent, Cell } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
@@ -89,6 +90,9 @@ export function Rows({
 	);
 }
 
+/** So long the pointer rests on a row before all there is to say of it comes: not on its way over the rows. */
+const RESTS = 700;
+
 /** One agent of the cell: who, on what, how it does. A press opens its conversation beside the rows. */
 const Row = memo(function RowView({
 	agent,
@@ -102,10 +106,9 @@ const Row = memo(function RowView({
 	readonly talks: boolean;
 }) {
 	const { acts, mayEdit, now } = useStill();
-	const { id, name, role } = agent;
+	const { id, name } = agent;
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const does = useDoing(id);
-	const glimpse = useGlimpse(id);
 	const job = useJob(agent);
 	return (
 		<li
@@ -117,39 +120,47 @@ const Row = memo(function RowView({
 			data-talks={talks ? "" : undefined}
 			data-tone={does.tone}
 		>
-			<button
-				aria-expanded={reading}
-				className={styles.press}
-				onClick={() => acts.read(cell, reading ? undefined : id)}
-				onDoubleClick={({ currentTarget }) => {
-					if (twiceIn(currentTarget)) {
-						acts.focus(id);
+			<Tooltip.Root>
+				<Tooltip.Trigger
+					delay={RESTS}
+					render={
+						<button
+							aria-expanded={reading}
+							className={styles.press}
+							onClick={() => acts.read(cell, reading ? undefined : id)}
+							onDoubleClick={({ currentTarget }) => {
+								if (twiceIn(currentTarget)) {
+									acts.focus(id);
+								}
+							}}
+							onPointerDown={(event) => acts.grab({ kind: "pull", id }, event)}
+							type="button"
+						/>
 					}
-				}}
-				onPointerDown={(event) => acts.grab({ kind: "pull", id }, event)}
-				title={[role, job].filter(Boolean).join(": ")}
-				type="button"
-			>
-				<span className={styles.face}>
-					<FaceOf id={id} tone={does.tone} />
-				</span>
-				<span className={styles.words}>
-					<span className={styles.called}>
-						<strong>{name}</strong>
-						<MakerOf id={id} />
-						<RoleTag agent={agent} />
+				>
+					<span className={styles.face}>
+						<FaceOf id={id} tone={does.tone} />
 					</span>
-					<span className={styles.job} data-none={job === "" ? "" : undefined}>
-						{job || "No task yet"}
+					<span className={styles.words}>
+						<Who agent={agent} tone={does.tone} />
+						<span className={styles.second}>
+							<span className={styles.job} data-none={job === "" ? "" : undefined}>
+								{job || "No task yet"}
+							</span>
+							<Urgent does={does} id={id} />
+						</span>
 					</span>
-				</span>
-				<span className={styles.times}>
-					{does.tone === "working" ? <StepTime id={id} /> : null}
-					<RunMark id={id} />
-					<JobTime id={id} tone={does.tone} />
-				</span>
-				<StatusPill brief={true} does={does} id={id} now={glimpse.now} />
-			</button>
+					<StatusPill brief={true} does={does} id={id} now="" />
+				</Tooltip.Trigger>
+				<Tooltip.Portal>
+					{/* Beside the rows: above or below it would lie over the name of a neighbour. */}
+					<Tooltip.Positioner side="left" sideOffset={14}>
+						<Tooltip.Popup className={styles.about} data-kurowire-look="">
+							<About agent={agent} job={job} />
+						</Tooltip.Popup>
+					</Tooltip.Positioner>
+				</Tooltip.Portal>
+			</Tooltip.Root>
 			{mayEdit ? (
 				<div className={styles.acts} onPointerDown={(event) => event.stopPropagation()}>
 					<DotsMenu handle="menu" label={`${name}'s menu`}>
@@ -160,3 +171,51 @@ const Row = memo(function RowView({
 		</li>
 	);
 });
+
+/** The first line: its name, and what gives way before that is cut, the role first and the time last. */
+const Who = ({ agent, tone }: { readonly agent: Agent; readonly tone: Doing["tone"] }) => (
+	<span className={styles.called}>
+		<strong>{agent.name}</strong>
+		<span className={styles.yields} data-yields="second">
+			<MakerOf id={agent.id} />
+		</span>
+		<span className={styles.yields} data-yields="first">
+			<RoleTag agent={agent} />
+		</span>
+		<span className={styles.yields} data-yields="third">
+			<RunMark id={agent.id} />
+		</span>
+		<span className={styles.yields} data-yields="last">
+			<JobTime id={agent.id} tone={tone} />
+		</span>
+	</span>
+);
+
+/** At the end of the second line, only what somebody may have to do something about. */
+function Urgent({ does: { tone }, id }: { readonly does: Doing; readonly id: Agent["id"] }) {
+	if (tone === "needs" || tone === "failed") {
+		return (
+			<b className={styles.urgent} data-tone={tone}>
+				{tone === "needs" ? "Needs you" : "Failed"}
+			</b>
+		);
+	}
+	return tone === "working" ? <LongStep id={id} /> : null;
+}
+
+/** All there is to say of an agent of the cell, for who rests on its row. */
+function About({ agent, job }: { readonly agent: Agent; readonly job: string }) {
+	const { book } = useStill();
+	const { now } = useGlimpse(agent.id);
+	const running = useRunsOf(agent.id).filter(isRunning);
+	return (
+		<>
+			<b>{agent.name}</b>, {roleOf(agent)}
+			{job === "" ? null : <p>{job}</p>}
+			{now === "" ? null : <p>Now: {now}</p>}
+			{running.length === 0 ? null : (
+				<p>In the background: {running.map((run) => nameIn(book, run.id)).join(", ")}</p>
+			)}
+		</>
+	);
+}

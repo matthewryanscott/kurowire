@@ -3,11 +3,11 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { memo, useSyncExternalStore } from "react";
+import { memo } from "react";
 import { Since } from "../clock.tsx";
 import { useStill } from "../kurowire.ts";
 import { percent } from "../words.ts";
-import { nameIn, useRunsOf, useWords } from "./book.ts";
+import { isRunning, nameIn, useRunsOf, useWords } from "./book.ts";
 import styles from "./runs.module.css";
 import type { Run, RunState } from "./shape.ts";
 
@@ -58,20 +58,13 @@ export const RunLine = memo(function RunLineView({ id }: { readonly id: SessionI
 	);
 });
 
-/** In a cell's row: the sign, and since when. */
+/** In a cell's row: the sign, and how many there are. */
 export const RunMark = memo(function RunMarkView({ id }: { readonly id: SessionId }) {
-	const { book } = useStill();
-	const [first, ...more] = useRunsOf(id);
-	const name = useSyncExternalStore(book.subscribe, () => (first === undefined ? "" : nameIn(book, first.id)));
-	return first === undefined ? null : (
-		<span
-			className={styles.mark}
-			data-kurowire-run={name}
-			data-state={first.state}
-			title={`${name}${more.length === 0 ? "" : ` and ${more.length} more`} in the background`}
-		>
-			<RunSign state={first.state} />
-			<RunTime run={first} />
+	const running = useRunsOf(id).filter(isRunning);
+	return running.length === 0 ? null : (
+		<span className={styles.mark} data-kurowire-run={running.length}>
+			<RunSign state="running" />
+			{running.length}
 		</span>
 	);
 });

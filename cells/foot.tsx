@@ -3,7 +3,7 @@
 import { IconButton, Menu } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { CheckIcon, DescriptionIcon, ForumIcon } from "@earendil-works/pi-roam/v1/web";
-import type { PointerEvent } from "react";
+import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { Since } from "../clock.tsx";
 import { Hint } from "../controls/hint.tsx";
@@ -21,6 +21,24 @@ import styles from "./foot.module.css";
 /** The most notes there is room for: beside what can be given to the cell, and without that. */
 const NOTES = { beside: 1, alone: 2 };
 
+/** Whether what is in `slot` fits there whole. */
+function useFits(slot: RefObject<HTMLElement | null>): boolean {
+	const [fits, setFits] = useState(true);
+	useLayoutEffect(() => {
+		const inside = slot.current?.firstElementChild;
+		if (slot.current === null || !(inside instanceof HTMLElement)) {
+			return;
+		}
+		const measure = () => setFits(inside.offsetWidth <= (slot.current?.clientWidth ?? 0));
+		const observer = new ResizeObserver(measure);
+		observer.observe(slot.current);
+		observer.observe(inside);
+		measure();
+		return () => observer.disconnect();
+	}, [slot]);
+	return fits;
+}
+
 export function Foot({
 	cell,
 	ids,
@@ -36,7 +54,9 @@ export function Foot({
 }) {
 	const { acts, mayEdit } = useStill();
 	const { cost, began, ended } = useSpent(ids, running);
-	const shown = mayEdit ? NOTES.beside : NOTES.alone;
+	const most = mayEdit ? NOTES.beside : NOTES.alone;
+	const slot = useRef<HTMLDivElement>(null);
+	const fits = useFits(slot);
 	return (
 		<footer className={styles.foot} data-kurowire-cell-foot="" onPointerDown={onGrab}>
 			<span className={styles.spent}>
@@ -46,30 +66,45 @@ export function Foot({
 					{began > 0 && ended > 0 ? lasted(Math.max(SECOND, ended - began)) : null}
 				</span>
 			</span>
-			{notes.slice(0, shown).map((pin) => (
-				<button
-					className={styles.note}
-					data-kurowire-cell-note={pin.name}
-					key={pin.id}
-					onClick={() => acts.show(pin.sector, pin.id)}
-					onPointerDown={(event) => event.stopPropagation()}
-					title={`${pin.name}: all of ${cell.name} reads and edits it`}
-					type="button"
-				>
-					<DescriptionIcon />
-					<span>{pin.name}</span>
-				</button>
-			))}
-			{notes.length > shown ? <MoreNotes cell={cell} notes={notes.slice(shown)} /> : null}
+			{/* A name is read whole, or there is only how many there are. */}
+			<div className={styles.notes} ref={slot}>
+				<div className={styles.names} data-fits={fits ? "" : undefined} inert={!fits}>
+					{notes.slice(0, most).map((pin) => (
+						<button
+							className={styles.note}
+							data-kurowire-cell-note={pin.name}
+							key={pin.id}
+							onClick={() => acts.show(pin.sector, pin.id)}
+							onPointerDown={(event) => event.stopPropagation()}
+							title={`${pin.name}: all of ${cell.name} reads and edits it`}
+							type="button"
+						>
+							<DescriptionIcon />
+							<span>{pin.name}</span>
+						</button>
+					))}
+					{notes.length > most ? <MoreNotes cell={cell} notes={notes.slice(most)} /> : null}
+				</div>
+				{fits ? null : <MoreNotes all={true} cell={cell} notes={notes} />}
+			</div>
 			{mayEdit ? <Tools cell={cell} ids={ids} notes={notes} /> : null}
 		</footer>
 	);
 }
 
 /** Those of its notes there is no room for: a press goes to one. */
-function MoreNotes({ cell, notes }: { readonly cell: Cell; readonly notes: readonly Pin[] }) {
+function MoreNotes({
+	cell,
+	notes,
+	all = false,
+}: {
+	readonly cell: Cell;
+	readonly notes: readonly Pin[];
+	/** Whether none of them stands beside it. */
+	readonly all?: boolean;
+}) {
 	const { acts } = useStill();
-	const words = `${counted(notes.length, "more note")} of ${cell.name}`;
+	const words = `${counted(notes.length, all ? "note" : "more note")} of ${cell.name}`;
 	return (
 		<Menu.Root>
 			<Menu.Trigger
@@ -82,7 +117,8 @@ function MoreNotes({ cell, notes }: { readonly cell: Cell; readonly notes: reado
 						title={words}
 						type="button"
 					>
-						+{notes.length}
+						{all ? <DescriptionIcon /> : "+"}
+						{notes.length}
 					</button>
 				}
 			/>

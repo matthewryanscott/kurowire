@@ -6,7 +6,7 @@
 	flex-direction: column;
 	gap: 8px;
 	box-sizing: border-box;
-	inline-size: 272px;
+	inline-size: 248px;
 	padding: 12px 10px;
 	border-inline-end: 1px solid var(--line);
 	background: var(--kurowire-side, var(--paper));
@@ -32,7 +32,7 @@
 .sectors {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 6px;
 	min-block-size: 0;
 	overflow-y: auto;
 	scrollbar-width: none;
@@ -70,7 +70,7 @@
 	display: flex;
 	box-sizing: border-box;
 	inline-size: 100%;
-	padding: 12px;
+	padding: 7px 10px;
 	border: 0;
 	border-radius: inherit;
 	background: none;
@@ -78,6 +78,9 @@
 	cursor: pointer;
 	font: inherit;
 	text-align: start;
+}
+.rail[data-folded] .sectors {
+	gap: 4px;
 }
 .rail[data-folded] .sectorPress {
 	padding: 8px;
@@ -109,6 +112,10 @@
 	block-size: 16px;
 	color: var(--good);
 }
+.fact > svg {
+	inline-size: 13px;
+	block-size: 13px;
+}
 .sectorIcon > svg {
 	inline-size: 18px;
 	block-size: 18px;
@@ -133,17 +140,17 @@
 	--tone: var(--accent);
 }
 
-/* A name, a line or two of what goes on, how far it is where that was counted, and a last one with who is there and git.
+/* A name with who is there, a line or two of what goes on, and a last one with how far it is and git, where there is any.
    Whatever sign stands before one of them stands under the icon. */
 .sectorWords {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	gap: 8px;
+	gap: 2px;
 	min-inline-size: 0;
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
-	line-height: 18px;
+	line-height: 16px;
 }
 .sectorName {
 	display: flex;
@@ -158,18 +165,12 @@
 .sector[data-kurowire-mark="merged"] :is(.sectorIcon, .sectorName) {
 	color: var(--quiet);
 }
-.goings {
-	display: flex;
-	flex-direction: column;
-	gap: 5px;
-}
 .goes {
 	min-inline-size: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* What a person is told to do something about may take a second line. */
 .said {
 	display: -webkit-box;
 	min-inline-size: 0;
@@ -180,15 +181,15 @@
 .now {
 	display: flex;
 	gap: 8px;
-	min-block-size: 18px;
+	min-block-size: 16px;
 }
 .sign {
 	display: grid;
 	flex: none;
 	place-items: center;
 	inline-size: 20px;
-	block-size: 18px;
-	font-size: 13px;
+	block-size: 16px;
+	font-size: 12px;
 }
 .now b {
 	font-weight: 600;
@@ -212,28 +213,28 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* In the colour of what is under way in every sector: a red one would look like a fault. */
 .steps {
 	display: flex;
+	flex: 1;
 	align-items: center;
-	gap: 10px;
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
+	gap: 8px;
 }
 .bar {
 	display: flex;
 	flex: 1;
-	gap: 3px;
+	gap: 2px;
 }
 .part {
 	flex: 1;
 	overflow: hidden;
 	border-radius: var(--kurowire-round-part, 2px);
-	background: color-mix(in srgb, var(--hue) 20%, transparent);
+	background: color-mix(in srgb, var(--accent) 20%, transparent);
 	block-size: 4px;
 }
 .part::before {
 	display: block;
-	background: var(--hue);
+	background: var(--accent);
 	block-size: 100%;
 	content: "";
 	scale: var(--share, 0) 1;
@@ -244,48 +245,55 @@
 	--share: 1;
 }
 
+/* In the column of the words. */
 .sectorFoot {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	min-block-size: 18px;
+	justify-content: flex-end;
+	gap: 12px;
+	margin-inline-start: 28px;
+	block-size: 16px;
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
-/* The first stands under the middle of the icon, with room for the light around one at work. */
+/* At the end of the first line, before the place of the menu, with room for the light around one at work. */
 .dots {
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 7px;
-	padding-inline-start: 6px;
+	gap: 6px;
+	margin-inline: auto 4px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
 }
 .dots > [data-tone] {
-	inline-size: 8px;
-	block-size: 8px;
+	inline-size: 7px;
+	block-size: 7px;
 }
-/* What there is no room for goes out of sight whole: the tooltip has it. */
-.gitLine {
+.git {
 	display: flex;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	min-inline-size: 0;
-	overflow: hidden;
+	flex: none;
+	gap: 8px;
+	margin-inline-start: auto;
+	color: var(--quiet);
 	font-variant-numeric: tabular-nums;
-	block-size: 18px;
 }
-.gitLine > :not(:first-child)::before {
-	content: "\00a0· ";
-	white-space: pre;
+.since + .git {
+	margin-inline-start: 4px;
 }
-.gitLine[data-conflict] {
+.fact {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.fact[data-bad] {
 	color: var(--bad);
 }
 
 .sectorMenu {
 	position: absolute;
-	inset-block-start: 9px;
-	inset-inline-end: 8px;
+	inset-block-start: 5px;
+	inset-inline-end: 4px;
 	opacity: 0;
 	transition: opacity 120ms;
 }
@@ -296,7 +304,7 @@
 
 .renameSector {
 	position: absolute;
-	inset-block-start: 9px;
+	inset-block-start: 5px;
 	inset-inline: 34px 8px;
 	box-sizing: border-box;
 	padding: 2px 6px;
@@ -313,7 +321,7 @@
 	align-items: center;
 	gap: 8px;
 	/* As far in as what is in a card, which has an edge. */
-	padding: 9px 13px;
+	padding: 7px 11px;
 	border-radius: var(--kurowire-round-card, 12px);
 	color: var(--quiet);
 }
