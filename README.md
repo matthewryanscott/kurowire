@@ -146,7 +146,8 @@ npx playwright install chromium-headless-shell webkit
 ```
 
 It is also a skill: an agent working in this repository finds it by itself. [Its page](.agents/skills/verify-kurowire/SKILL.md)
-says what it proves and what it can't. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for code and releases. Found something broken? [Open an issue](https://github.com/pasevin/kurowire/issues)
+says what it proves and what it can't. [CONSTITUTION.md](CONSTITUTION.md) has the rules that don't bend, such as no dependencies, and [CONTRIBUTING.md](CONTRIBUTING.md)
+those for code and releases. Found something broken? [Open an issue](https://github.com/pasevin/kurowire/issues)
 with what you did and what you saw.
 
 ## License
