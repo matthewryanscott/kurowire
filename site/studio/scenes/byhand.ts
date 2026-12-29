@@ -158,6 +158,8 @@ export const BY_HAND: Readonly<Record<string, Act>> = {
 			await opened(stage, 2);
 			await later(2600);
 		});
+		// What was said of the crew is gone by then.
+		await see(stage, `${many("[data-kurowire-toast]")} === 0`);
 		await key(stage, "b", "KeyB", 0, 66);
 		await see(stage, `${many("[data-kurowire-protocol]")} === 8`);
 		await later(600);

@@ -36,13 +36,16 @@ Each session that is asked does one run for its answer, on your model quota. An 
 1. **Say what you want.** Write a small task in the field and press **Start**. That spawns an operator with your words as its
    first message. It works alone, or spawns others if that helps.
 2. **Watch it.** The card shows the conversation as it goes. When a second agent has something to do, a line between the two
-   moves while the work is under way.
-3. **Step in.** Click a card, press Enter and write. You can do that with any agent, at any time.
+   moves while the work is under way. If the work has several steps, the agent's [plan](cards.md#what-it-means-to-do-step-by-step)
+   stands under its name: press it for all of them.
+3. **Step in.** Click a card, press Enter and write. You can do that with any agent, at any time. A path in its answer
+   [opens the file](cards.md#open-what-an-agent-names) over the grid.
 4. **Look from afar.** Hold Ctrl or ⌘ and scroll out. Each card says who it is and how it does. ⇧1 brings everything into
    view.
 5. **Connect two yourself.** Press A for another agent. Drag from a dot on one card's edge to the other card. Now they can
    give each other [tasks](tasks.md).
 6. **Write down what should last.** Press N for a [note](notes.md). Every agent on the grid is told that it exists.
+   Drag one onto another and hold it there for a moment, and both are on one card.
 7. **Keep the arrangement.** If you want the same crew again, save it as a [protocol](protocols.md).
 
 ## Before you leave it alone

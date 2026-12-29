@@ -39,6 +39,8 @@ export interface Now {
 	/** The sector shown. */
 	readonly sector: string;
 	readonly selected: ReadonlySet<string>;
+	/** The uplink whose card is open. */
+	readonly picked: string | undefined;
 	/** Who leads others, with everyone below it. */
 	readonly crews: ReadonlyMap<string, readonly string[]>;
 	readonly tool: Tool;
@@ -73,6 +75,8 @@ export interface Scene extends Stores, Setters {
 	readonly intent: RefObject<Intent>;
 	/** Whether Space is held: a press moves the view then, whatever the tool. */
 	readonly space: RefObject<boolean>;
+	/** Whether two fingers have the grid: what else they do on it is nothing. */
+	readonly pinching: RefObject<boolean>;
 }
 
 export const NONE: ReadonlySet<string> = new Set();
@@ -83,6 +87,7 @@ export function useScene(now: Now, set: Setters): Scene {
 	const stage = useRef<HTMLDivElement>(null);
 	const intent = useRef<Intent>(NO_INTENT);
 	const space = useRef(false);
+	const pinching = useRef(false);
 	const [scene] = useState((): Scene => {
 		const boxes = new BoxStore();
 		const camera = new CameraStore(() => boxes.all());
@@ -99,6 +104,7 @@ export function useScene(now: Now, set: Setters): Scene {
 			stage,
 			intent,
 			space,
+			pinching,
 			...set,
 		};
 	});

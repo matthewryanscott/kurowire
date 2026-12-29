@@ -21,6 +21,8 @@ the number on an operator's card to see whom a press would fold away: their card
 
 ## What it means to do, step by step
 
+![A builder's card with its plan open: two of five steps are ticked, and the third is under way.](media/plan.webp)
+
 An agent with work of several steps says its plan as it begins, and ticks the steps as it gets on. You see it under the head
 of its card: a line with the step it is at, a bar in as many parts as there are steps, and how many are done. Press it for
 all of them; press again for the line. Each card stays as you left it, on your device.
@@ -45,6 +47,8 @@ conversation large without opening the card. It is yours alone, kept on your dev
 in letters that can still be read.
 
 ## Open what an agent names
+
+![A Markdown file open over the grid, drawn as Pi draws it, with a cross to close it.](media/file.webp)
 
 Press a path in an agent's answer, and the file opens over the grid, as large as there is room: text, code, Markdown. A
 folder opens as a folder, and you can go on from there to a file in it. A picture fills the window. If there is no such

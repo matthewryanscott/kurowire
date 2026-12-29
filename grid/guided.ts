@@ -48,7 +48,7 @@ function useTouched(): RefObject<Touched> {
 				onTouch(event);
 			}
 		};
-		const kinds = ["pointerdown", "pointerup", "wheel", "keydown"] as const;
+		const kinds = ["pointerdown", "pointerup", "wheel", "gesturestart", "keydown"] as const;
 		for (const kind of kinds) {
 			document.addEventListener(kind, onTouch, { capture: true, passive: true });
 		}

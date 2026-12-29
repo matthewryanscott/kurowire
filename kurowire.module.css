@@ -230,3 +230,10 @@
 	}
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: a person's wish for less motion. */
+
+/* Two fingers never zoom the page here, nor while a window of Kurowire's is open: it would be stuck so, as the grid takes the
+   pinch that brings it back. */
+[data-kurowire-look],
+body:has([data-kurowire-dialog]) {
+	touch-action: pan-x pan-y;
+}

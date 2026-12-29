@@ -64,7 +64,15 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		look,
 		fit: () => afterDrawing(() => view.showAll()),
 	};
-	return { acts, view, steps, layout, pointer, isBusy: () => pointer.busy, showNext: () => showNext(scene, view) };
+	return {
+		acts,
+		view,
+		steps,
+		layout,
+		pointer,
+		isBusy: () => pointer.busy || scene.pinching.current,
+		showNext: () => showNext(scene, view),
+	};
 }
 
 /** Holds what the agents send each other, or lets it go on. */

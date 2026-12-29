@@ -290,6 +290,56 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.gone(plan("My crew"));
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [ann], archive: true }, ctx));
 		});
+		it("draw a protocol with each name inside its card, in every theme", async () => {
+			const names = ["W".repeat(40), "Opening night and all after it", "座席表".repeat(8), "Ideas"];
+			const ids = await w.as(async ({ edit }, ctx) => {
+				const made: string[] = [];
+				for (const [n, name] of names.entries()) {
+					made.push((await edit.addNote({ name, x: n * 500, y: 900 }, ctx)).id);
+				}
+				made.push((await edit.makeCell({ name: "M".repeat(30), members: [], x: 0, y: 1500 }, ctx)).id);
+				await edit.saveProtocol({ name: "Long names", description: "", ids: made }, ctx);
+				return made;
+			});
+			/** Each name in the pictures: whether it is in its card, with room at its sides, and whether all of it is seen. */
+			const drawn = () =>
+				h.js<{ name: string; inside: boolean; whole: boolean }[]>(`
+					[...document.querySelectorAll('${panel("protocols")} [data-kurowire-sketch-name]')].map((each) => {
+						const [name, card] = [each, each.closest("g").querySelector("rect")].map((one) => one.getBoundingClientRect());
+						const inside = name.left > card.left + 1 && name.right < card.right - 1 && name.top > card.top && name.bottom < card.bottom;
+						return { name: each.textContent, inside, whole: each.scrollWidth <= each.clientWidth };
+					})`);
+			await open("look");
+			for (const theme of ["neon", "deep-field", "flight-plan", "pi"]) {
+				await h.click(section("look"));
+				await h.click(`[data-kurowire-theme-choice="${theme}"]`);
+				await h.there(theme === "pi" ? "html:not([data-kurowire-theme])" : `html[data-kurowire-theme="${theme}"]`);
+				await h.click(section("protocols"));
+				await h.there(plan("Long names"));
+				await h.click('[data-kurowire-defaults="protocols"] [aria-expanded="false"]');
+				await h.there(plan("Research desk"));
+				const all = await drawn();
+				assert.deepEqual(
+					all.filter(({ inside }) => !inside),
+					[],
+					theme,
+				);
+				const cut = all.filter(({ whole }) => !whole).map(({ name }) => name);
+				assert.ok(cut.includes("W".repeat(40)), "the longest has dots");
+				// Our own names are read whole.
+				assert.deepEqual(
+					cut.filter((name) => ![...names, "M".repeat(30)].includes(name)),
+					[],
+					theme,
+				);
+				assert.ok(all.some(({ name }) => name === "Researchers"));
+				await h.shot(`protocols-names-${theme}`);
+			}
+			await press(way("Long names", "delete"));
+			await h.click(submit("delete"));
+			await h.gone(plan("Long names"));
+			await w.as(({ edit }, ctx) => edit.remove({ ids, archive: true }, ctx));
+		});
 		it("have an icon for each section and for all one can do, with its name, the same for the same", async () => {
 			await open();
 			/** What is drawn beside each of `what`, with its words. */

@@ -1,7 +1,7 @@
 // The story most films tell: a passwordless login. Who works on it, what they say, and the code they commit.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { assign, CARD, put, report, type Stage, sh, uplink } from "../kit.ts";
+import { assign, CARD, plans, put, type Stage, sh, ticks, uplink } from "../kit.ts";
 
 /** What each of them says and does, one answer after the other. */
 export const LOGIN = {
@@ -25,8 +25,9 @@ export const LOGIN = {
 		"Passwordless login is ready to merge. Links work once, expire in 10 minutes and only open in the browser that asked. Passwords still work. Reviewed, 24 tests pass.",
 	],
 	builder: [
-		report("Writing the magic-link endpoint", "working", [1, 3]),
+		plans("Write the endpoint", "Test links that are late or used", "Have Iris review it", "Fix what she finds"),
 		sh("npm test -- links:1.6"),
+		ticks(2),
 		assign([
 			{
 				to: "Iris",
@@ -35,6 +36,7 @@ export const LOGIN = {
 			},
 		]),
 		"The endpoint is written. Waiting for the review.",
+		ticks(4),
 		"POST /login/link is in. Links are now bound to the browser that asked, as the review found.",
 	],
 	reviewer: [

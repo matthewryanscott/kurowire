@@ -17,7 +17,8 @@ machine.
 
 Put agents where they make sense, draw who talks to whom, and see a project of months at once. Some can spawn others, some
 can have their own git worktree, one can wake up every night and look after something. Every card is a regular Pi session,
-so you can read along and step in at any time.
+so you can read along and step in at any time. A card shows its agent's plan step by step, and a file the agent names opens
+over the grid.
 
 ![An operator is asked to ship passwordless login. It gives a builder the endpoint and a designer the screen, the builder has a reviewer check its work, and the answers come back along the uplinks.](.github/media/crew.webp)
 
@@ -46,13 +47,13 @@ whoever should know, and manage your project at any resolution: one message, one
 
 ## What you get
 
-| ![One operator with three sectors open at the left: search, gift cards and reviews, each with its own progress.](.github/media/sectors.webp) | ![A cell of four agents on one card, led by an operator and reading a shared note.](.github/media/cell.webp) |
+| ![The sectors at the left, each a card: one is merged, one is ready to review, and two are at work, with a bar for how far they are. Their operator waits for them.](.github/media/sectors.webp) | ![A cell of four agents on one card, led by an operator and reading a shared note.](.github/media/cell.webp) |
 | --- | --- |
-| **Branches that stay apart.** A **sector** is another grid in the same project, and it can have its own **git worktree**. Use one for a feature, a second attempt at a bug or a risky refactor. Nothing touches your checkout until it is merged. | **Groups you can give a task.** Agents in a **cell** can all talk to each other. Give the cell a task, and one of them answers for all. Whether they split the work or talk it over is up to them and to the goal you give the cell. |
+| **Branches that stay apart.** A **sector** is another grid in the same project, and it can have its own **git worktree**. Use one for a feature, a second attempt at a bug or a risky refactor. Nothing touches your checkout until it is merged, and the list says how far each one is and which are merged. | **Groups you can give a task.** Agents in a **cell** can all talk to each other. Give the cell a task, and one of them answers for all. Whether they split the work or talk it over is up to them and to the goal you give the cell. |
 
 | ![Four notes, Roadmap, Tasks, Ideas and Context, beside two agents who read them and write in them.](.github/media/memory.webp) | ![The grid's settings: whether operators spawn agents, how many, whether they merge, and whether agents push or edit global notes.](.github/media/guardrails.webp) |
 | --- | --- |
-| **A project that remembers.** **Notes** are its memory: roadmap, tasks, ideas and context, in Markdown that you and your agents keep together. Each is visible to **linked** agents, to the whole **grid** or, as a **global** note, to every project. | **As far as you let them.** **Guardrails** say whether operators may spawn agents, how many, and whether they merge. Pushing and editing global notes stay with you until you allow them. You can freeze the grid at any time, or end every run with the kill switch. |
+| **A project that remembers.** **Notes** are its memory: roadmap, tasks, ideas and context, in Markdown that you and your agents keep together. Several can share one card as a group, and each can have a tint. Each is visible to **linked** agents, to the whole **grid** or, as a **global** note, to every project. | **As far as you let them.** **Guardrails** say whether operators may spawn agents, how many, and whether they merge. Pushing and editing global notes stay with you until you allow them. You can freeze the grid at any time, or end every run with the kill switch. |
 
 ![Kuro's seven faces: ready, at work, waiting for another agent, in need of you, with an answer you haven't seen, asleep, and failed.](docs/kuro.svg)
 

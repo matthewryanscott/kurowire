@@ -62,11 +62,13 @@
 .sketch circle {
 	fill: var(--hue);
 }
-.sketch text {
-	fill: currentcolor;
-	font-size: 62px;
+.sketch foreignObject > div {
+	overflow: hidden;
+	color: inherit;
 	font-weight: 600;
-	text-anchor: middle;
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .gallery {
 	display: grid;

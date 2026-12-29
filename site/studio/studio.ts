@@ -21,6 +21,7 @@ import { type Act, wearsNext } from "./kit.ts";
 import { BY_HAND } from "./scenes/byhand.ts";
 import { CONCEPTS } from "./scenes/concepts.ts";
 import { CREW } from "./scenes/crew.ts";
+import { DETAILS } from "./scenes/details.ts";
 import { IDEAS } from "./scenes/ideas.ts";
 import { LOOKS } from "./scenes/looks.ts";
 import { NOTES } from "./scenes/notes.ts";
@@ -37,6 +38,7 @@ const SCENES: Readonly<Record<string, Act>> = {
 	...SHOP,
 	...NOTES,
 	...LOOKS,
+	...DETAILS,
 };
 const SHORT: Readonly<Record<string, Short>> = { ...CONCEPTS, ...IDEAS };
 
