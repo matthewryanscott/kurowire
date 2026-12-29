@@ -49,8 +49,8 @@ export const RunLine = memo(function RunLineView({ id }: { readonly id: SessionI
 			title={`${name}: what runs in the background`}
 			type="button"
 		>
-			<RunSign state={first.state} />
 			<strong className={styles.name}>{name}</strong>
+			<RunSign state={first.state} />
 			<RunTime run={first} />
 			{more.length === 0 ? null : <span className={styles.more}>+{more.length}</span>}
 			<span className={styles.last}>{words?.line}</span>

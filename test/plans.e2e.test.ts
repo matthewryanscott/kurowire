@@ -5,11 +5,14 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { neon } from "../themes/neon.ts";
 import { type Desk, desk } from "./desk.ts";
 import { CELL, card, collapsed, member, READER } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, type World } from "./kit.ts";
+import { wears } from "./wearing.ts";
 
+const [NEON, PLAIN] = [wears(neon), wears(undefined)];
 const STEPS = ["Read the code", "Write it", "Test it"];
 const says = (args: object) => call("report_status", args as never);
 const runs = (seconds: number) => call("bash", { command: `sleep ${seconds}` });
@@ -25,6 +28,11 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await w.tell(id, "Go");
 		return id;
 	};
+	/** What goes on moving on a card beside the conversation, which is Pi's, and the face, which is how it does too: the words it is in. */
+	const moving = (name: string) =>
+		h.js<string>(`[...new Set(document.querySelector('${card(name)}').getAnimations({ subtree: true })
+			.filter((one) => one.effect.getTiming().iterations === Infinity && one.effect.target.closest("[data-shows], [data-kurowire-mood]") === null)
+			.map((one) => one.effect.target.closest("[data-kurowire-pill], [data-kurowire-plan], [data-kurowire-run]")?.textContent ?? one.effect.target.outerHTML))].join(" | ")`);
 	before(async () => {
 		d = await desk();
 		({ h, w } = d);
@@ -40,7 +48,8 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${plan("Ann")} button`);
 		await h.thereAre(3, `${plan("Ann")} li`);
 		assert.equal(await h.words(`${plan("Ann")} li[aria-current]`), "Write it");
-		assert.equal(await h.count(`${plan("Ann")} [data-kurowire-ring]`), 1);
+		// What moves on a card is how its agent does, and that alone.
+		assert.equal(await moving("Ann"), "Running");
 		// It is in its card, and takes no more room than that.
 		const [inside, all] = [await h.box(plan("Ann")), await h.box(card("Ann"))];
 		assert.ok(inside.top > all.top && inside.bottom < all.bottom && inside.right <= all.right);
@@ -84,7 +93,7 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await w.heard(bob, /Which one/u);
 		await h.fit();
 		await h.there(plan("Bob", "old"));
-		assert.equal(await h.count(`${plan("Bob")} [data-kurowire-ring]`), 0);
+		assert.equal(await moving("Bob"), "");
 		assert.doesNotMatch(await h.words(plan("Bob")), /ago/u);
 		// Five minutes later.
 		await h.js("(() => { const now = Date.now.bind(Date); Date.now = () => now() + 300000; })()");
@@ -134,6 +143,39 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.there(`${CELL} ${member("Dee")} [data-kurowire-plan="goes"]`);
 		await h.click(`${CELL} ${member("Dee")} button`);
 		await h.says(`${READER} [data-kurowire-plan]`, "Test it");
+	});
+	it("stands over what runs in the background as one line over another, the words of both where the conversation's are", async () => {
+		const nohup = call("bash", { command: "nohup sleep 90 > sleep.log 2>&1 & echo on" });
+		await at("Fay", [says({ steps: STEPS }), nohup, runs(90)], { x: 960, y: 700 });
+		const line = `${card("Fay")} [data-kurowire-run]`;
+		await h.there(line);
+		await h.fit();
+		await h.select("Fay");
+		await h.gridKey("@", { shift: true });
+		await nap(450);
+		const edges = await h.js<Record<string, number>>(`(() => {
+			const box = (what) => document.querySelector(what).getBoundingClientRect();
+			const over = box('${plan("Fay")} button');
+			const words = document.querySelector('${plan("Fay")} button > span').getBoundingClientRect();
+			return {
+				plan: words.left, run: box('${line} strong').left,
+				talk: box('${card("Fay")} [data-composer-field]').left,
+				over: over.height, under: document.querySelector('${line}').parentElement.getBoundingClientRect().height,
+			};
+		})()`);
+		assert.ok(Math.abs(Number(edges.plan) - Number(edges.run)) < 1, JSON.stringify(edges));
+		assert.ok(Math.abs(Number(edges.plan) - Number(edges.talk)) < 1.5, JSON.stringify(edges));
+		assert.ok(Math.abs(Number(edges.over) - Number(edges.under)) < 1.5, JSON.stringify(edges));
+		assert.equal(await moving("Fay"), "Running");
+		await h.shot("plan-and-run");
+		await h.js(NEON);
+		// Its colours come slowly.
+		await nap(500);
+		await h.shot("plan-and-run-neon");
+		await h.click(`${plan("Fay")} button`);
+		await h.shot("plan-and-run-neon-open");
+		await h.click(`${plan("Fay")} button`);
+		await h.js(PLAIN);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

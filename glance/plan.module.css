@@ -12,7 +12,8 @@
 	box-sizing: border-box;
 	gap: 8px;
 	margin: 0;
-	padding: 5px 12px 5px 14px;
+	/* Its words begin where those of the conversation below do. */
+	padding: 5px 12px;
 	border: 0;
 	background: none;
 	color: var(--quiet);
@@ -71,9 +72,10 @@
 	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
 	border-radius: 50%;
 }
-.ring {
-	--tone: var(--accent);
-	font-size: 12px;
+/* The step under way: a dot that stands still. What moves on a card is how its agent does, and nothing else. */
+.steps > li[data-step="next"] > .sign > i {
+	border-color: var(--accent);
+	background: var(--accent);
 }
 
 .steps {
@@ -81,7 +83,7 @@
 	flex-direction: column;
 	gap: 5px;
 	margin: 0;
-	padding: 2px 14px 9px;
+	padding: 2px 12px 9px;
 	list-style: none;
 }
 .plan > .steps {

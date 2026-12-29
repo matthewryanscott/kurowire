@@ -10,7 +10,6 @@ import type { Agent } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
 import { useStatus } from "../stores/statuses.ts";
 import { HOUR, lasted, MINUTE } from "../time.ts";
-import glances from "./glance.module.css";
 import styles from "./plan.module.css";
 import { type Standing, standingOf } from "./plans.ts";
 
@@ -40,18 +39,6 @@ export function usePlan({ id, plan }: Agent): Standing | undefined {
 	return until > time ? stands : undefined;
 }
 
-/** What stands before a step: a tick, the ring of what goes on, or a dot. */
-function Sign({ at, plan: { done, look } }: { readonly at: number; readonly plan: Standing }) {
-	if (at < done) {
-		return <CheckIcon />;
-	}
-	return at === done && look === "goes" ? (
-		<span className={`${glances.spinner} ${styles.ring}`} data-kurowire-ring="" />
-	) : (
-		<i />
-	);
-}
-
 const stepAt = (at: number, { done }: Standing) => {
 	if (at < done) {
 		return "done";
@@ -65,13 +52,16 @@ const Steps = ({ plan }: { readonly plan: Standing }) => (
 			// biome-ignore lint/suspicious/noArrayIndexKey: a step is known by its place: two may say the same.
 			<li aria-current={at === plan.done ? "step" : undefined} data-step={stepAt(at, plan)} key={at}>
 				<span aria-hidden="true" className={styles.sign}>
-					<Sign at={at} plan={plan} />
+					{at < plan.done ? <CheckIcon /> : <i />}
 				</span>
 				<span>{step}</span>
 			</li>
 		))}
 	</ol>
 );
+
+/** The step it is at. That it is at work its card says already: nothing moves here. */
+const stepOf = ({ steps, done, look }: Standing): string => (look === "done" ? "All done" : (steps[done] ?? ""));
 
 /** When it last said so. */
 const ago = (ms: number) => `${ms < HOUR ? `${Math.floor(ms / MINUTE)}m` : lasted(ms)} ago`;
@@ -95,7 +85,7 @@ export const PlanLine = memo(function PlanLineView({ agent }: { readonly agent: 
 				onPointerDown={(event) => event.stopPropagation()}
 				type="button"
 			>
-				<Summary isOpen={isOpen} plan={plan} />
+				<span className={styles.at}>{isOpen ? "Plan" : stepOf(plan)}</span>
 				{look === "old" ? <Since after={MINUTE} className={styles.count} say={ago} since={at} /> : null}
 				<span className={styles.bar}>
 					<StepsBar done={done} of={steps.length} />
@@ -109,23 +99,6 @@ export const PlanLine = memo(function PlanLineView({ agent }: { readonly agent: 
 		</section>
 	);
 });
-
-/** The step it is at; open, the steps say that themselves. */
-function Summary({ plan, isOpen }: { readonly plan: Standing; readonly isOpen: boolean }) {
-	const { steps, done, look } = plan;
-	if (isOpen) {
-		return <span className={styles.at}>Plan</span>;
-	}
-	const isDone = look === "done";
-	return (
-		<>
-			<span aria-hidden="true" className={styles.sign}>
-				<Sign at={isDone ? 0 : done} plan={plan} />
-			</span>
-			<span className={styles.at}>{isDone ? "All done" : steps[done]}</span>
-		</>
-	);
-}
 
 /** Where there is room for no more: the bar. A small card says how many too. */
 export const PlanBar = memo(function PlanBarView({
