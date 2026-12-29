@@ -108,7 +108,11 @@ function stepsOf(h: Hands): Steps {
 		click: async (on, held = "") => h.point(await at(on), 1, keysOf(`${held}+x`)[1]),
 		double: async (on) => h.point(await at(on), 2),
 		menu: async (on) => h.menuAt(await at(on)),
-		choose: (words) => h.choose(sure(words)),
+		// Looked for first: one that waited on would press what a later menu has.
+		choose: async (words) => {
+			await wait(`item:${sure(words)}`);
+			return h.choose(sure(words));
+		},
 		drag: async (from, ...to) => {
 			const rests = to.at(-1) === "rest";
 			const through: Point[] = [];
