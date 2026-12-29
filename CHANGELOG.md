@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.16.1]
+
+**Put the sessions you have on the grid, all at once.** In **Add something already here…** you can tick several sessions, or
+all that are found, and put them on together. They stand side by side, keep what was said in them, and stay at rest. What
+changes is said once for all of them, whoever can't come is named with the reason, and one Undo takes all of them off again.
+
+**Agents know what to say about your other sessions.** An agent can't read them. Asked about one, it now tells you how to
+bring it onto the grid, where an operator can ask it what was done.
+
+The documentation has a new part for that: [You have sessions already](https://www.kurowire.com/docs/first-grid).
+
 ## [0.16.0]
 
 **Whatever runs can be seen, as it runs.** An agent that starts two hours of tests and ends its turn is at rest, its work
