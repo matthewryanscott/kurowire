@@ -18,7 +18,7 @@ section.group[data-target] {
 	box-shadow: 0 0 0 calc(3px * var(--kurowire-unzoom, 1)) var(--accent);
 }
 .group > .list {
-	inline-size: 220px;
+	inline-size: 240px;
 	min-block-size: 0;
 }
 .group[data-narrow] > .list {

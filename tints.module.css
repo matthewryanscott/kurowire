@@ -28,7 +28,7 @@
 	background: var(--tinted);
 }
 .item:not([data-tint]) .dot {
-	border-color: var(--quiet);
+	border: 1.5px solid var(--quiet);
 	background: linear-gradient(to top right, transparent 44%, var(--quiet) 44% 56%, transparent 56%);
 }
 .item[data-on] .dot {

@@ -215,6 +215,12 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gridKey("z", { meta: true });
 		const group = await names("Plan", "Draft");
 		assert.deepEqual([group.name, group.scope], ["Week 1", "linked"]);
+		// A note's own menu, on its row.
+		await h.menuOn(press("Draft"));
+		await h.choose("Take out of the group");
+		await groups(0);
+		await h.gridKey("z", { meta: true });
+		await names("Plan", "Draft");
 		await h.menuOn("[data-kurowire-group-head]");
 		await h.choose("Delete 2 notes");
 		await h.says(dialog("delete-notes"), "Plan and Draft");

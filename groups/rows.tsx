@@ -26,7 +26,7 @@ export const Rows = ({
 	readonly target: boolean;
 	readonly before: string | undefined;
 }) => (
-	<ul className={styles.rows} data-kurowire-scrolls="">
+	<ul className={styles.rows} data-kurowire-list="" data-kurowire-scrolls="">
 		{notes.map((note, at) => (
 			<Row
 				key={note.id}

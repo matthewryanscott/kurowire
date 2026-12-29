@@ -22,8 +22,8 @@ import { freeName, takenOn } from "./names.ts";
 import { freeSpot, isRoomFor, NOTE, type Size } from "./spots.ts";
 
 /** What the list of a group takes beside the note that is open; and how wide a group is at least to show both. */
-export const LIST = 220;
-export const BOTH = 520;
+export const LIST = 240;
+export const BOTH = 540;
 /** The least height of a new one: a few rows, and enough of a note to read. */
 const HIGH = 340;
 

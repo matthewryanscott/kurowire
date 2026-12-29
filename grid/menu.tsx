@@ -16,8 +16,9 @@ interface Asked {
 	readonly at: Point;
 }
 
-/** Where the browser's own menu stays: copy, look up, paste. */
-const OWN = "[data-kurowire-scrolls], input, textarea, [data-kurowire-solid]:not([data-kurowire-link])";
+/** Where the browser's own menu stays: copy, look up, paste. A list that scrolls is no text. */
+const OWN =
+	"[data-kurowire-scrolls]:not([data-kurowire-list]), input, textarea, [data-kurowire-solid]:not([data-kurowire-link])";
 
 /** What was pressed, by the handles its elements have. */
 function pressedAt(target: Element): Pick<Asked, "on" | "id"> {
