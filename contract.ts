@@ -410,7 +410,14 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			obj({ tasks: arr(Id) }),
 		),
 		report: method(
-			obj({ text: str({ min: 1, max: 160 }), state: ReportState, progress: opt(num({ min: 0, max: 1 })) }),
+			obj({
+				text: str({ min: 1, max: 160 }),
+				state: ReportState,
+				progress: opt(num({ min: 0, max: 1 })),
+				/** How many steps are done, of how many, counted: both or none. */
+				done: opt(int({ min: 0, max: 100_000 })),
+				of: opt(int({ min: 1, max: 100_000 })),
+			}),
 		),
 		/** What the caller says of something it left running. */
 		noteRun: method(RunNote, obj({ run: str() })),

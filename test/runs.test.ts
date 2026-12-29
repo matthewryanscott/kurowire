@@ -151,14 +151,17 @@ it("keeps what it knows of the runs while the grid can't be asked", async () => 
 
 it("is never nobody at work while something runs", () => {
 	const rests = { id: "a", name: "Ann", tone: "idle", words: "Done", task: "", askedAt: 0, answeredAt: 1 } as const;
-	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf(null, [rests], [], runs);
-	assert.deepEqual([story([]).now, story([]).behind], ["Nobody at work", 0]);
+	const story = (runs: Parameters<typeof storyOf>[3]) => storyOf({ report: null }, [rests], [], runs);
 	const film = { name: "film.sh", at: 5 };
-	const said = ({ now, runs, behind }: ReturnType<typeof story>) => [now, runs, behind];
-	assert.deepEqual(said(story([film])), ["", "film.sh", 5]);
-	assert.deepEqual(said(story([film, { name: "b", at: 3 }])), ["", "b +1", 3]);
+	const said = ({ mark, lines }: ReturnType<typeof story>) => [
+		mark,
+		...lines.map(({ lead, text, since }) => `${lead} ${text} ${since}`.trim()),
+	];
+	assert.deepEqual(said(story([])), ["", "Nobody at work 0"]);
+	assert.deepEqual(said(story([film])), ["running", "film.sh 5"]);
+	assert.deepEqual(said(story([film, { name: "b", at: 3 }])), ["running", "2 run: b 3"]);
 	const waits = { ...rests, tone: "waiting", words: "Waiting on Bob" } as const;
-	assert.deepEqual(said(storyOf(null, [waits], [], [film])), ["Waiting on Bob", "film.sh", 5]);
+	assert.deepEqual(said(storyOf({ report: null }, [waits], [], [film])), ["running", "film.sh 5", "Waiting on Bob 0"]);
 });
 
 /** Seconds that no other run of these tests has something sleep for: it is looked for on the whole machine. */
@@ -312,27 +315,29 @@ describe("what goes on behind an agent", () => {
 	});
 
 	it("is the one that runs where an earlier one was called the same, and the earlier one once its agent says how it ended", async () => {
-		const start = (seconds: number) =>
-			call("bash", { command: `nohup /bin/bash -c 'sleep ${seconds}; echo proof' >/dev/null 2>&1 &` });
+		const starts = (sleeps: number) =>
+			call("bash", { command: `nohup /bin/bash -c 'sleep ${sleeps}; echo proof' >/dev/null 2>&1 &` });
 		const tells = (more: string) =>
 			script(`return await tools.pasevin__kurowire__grid__background({ run: "echo proof", ${more} })`);
 		const id = await w.add("Ann", [
-			start(6),
-			"First.",
-			start(9),
-			tells(`name: "The second", wake: true`),
-			"Second.",
+			starts(24),
+			starts(5),
+			call("bash", { command: "sleep 9" }),
+			tells(`name: "The long one", wake: true`),
+			"Asked for.",
 			"Woken.",
 			tells(`name: "Both over", state: "failed"`),
-			"Third.",
+			"Said.",
 		]);
 		await w.tell(id, "Go");
-		await w.heard(id, /First\./u);
-		await w.settled("runs", ([one]) => one?.state === "ended");
-		await w.tell(id, "Again");
-		assert.match(await w.heard(id, /Woken\./u), /\[Over: The second\] What you left running ended after \d+s/u);
+		// The other one was over already as it asked to be woken.
+		const said = /\[Over: The long one\] What you left running ended after (?<seconds>\d+)s/u.exec(
+			await w.heard(id, /Woken\./u),
+		);
+		const seconds = said?.groups?.seconds;
+		assert.ok(Number(seconds) >= 20, `after ${seconds} seconds`);
 		await w.tell(id, "And now?");
-		await w.heard(id, /Third\./u);
+		await w.heard(id, /Said\./u);
 		const runs = await w.settled("runs", (all) => all.some(({ state }) => state === "failed"));
 		assert.equal(runs.length, 2);
 		assert.ok((await words()).some(({ name }) => name === "Both over"));

@@ -72,6 +72,5 @@ export const neon: Theme = {
 		spacing: "normal",
 		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#35dcff", spacing: "0.16em", case: "uppercase" },
 		uplink: `400 13px/1.4 ${CODE}`,
-		foot: `400 12px/1.4 ${CODE}`,
 	},
 };

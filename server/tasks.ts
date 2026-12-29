@@ -3,14 +3,14 @@
 import { epochNow, epochPlus, forbidden, invalid, type SessionId, type ThingId } from "@earendil-works/pi-roam/v1";
 import { ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { waitsOn } from "../board/answers.ts";
-import { withLink } from "../board/changes.ts";
+import { withLink, withReport } from "../board/changes.ts";
 import { agentOf, type Board, cellOf, joined, membersOf, reached, voiceOf } from "../board.ts";
 import { asOne } from "../briefing.ts";
 import { callOff, ended, give, newId, say, show } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import { modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
-import type { Agent, Task } from "../shapes.ts";
+import type { Agent, Count, Task } from "../shapes.ts";
 import { edit, KurowireStore, openTasks } from "../store.ts";
 import { sure } from "../sure.ts";
 import { HOUR } from "../time.ts";
@@ -21,6 +21,21 @@ import type { Calls, Members } from "./calls.ts";
 
 /** The most letters of an answer that one agent is told of another. */
 const ANSWER = 8000;
+
+/** What agent `by` counted: both numbers, or none. */
+function countIn(
+	{ done, of }: { readonly done: number | undefined; readonly of: number | undefined },
+	by: SessionId,
+	at: Count["at"],
+): Count | undefined {
+	if (done === undefined && of === undefined) {
+		return;
+	}
+	if (done === undefined || of === undefined || done > of) {
+		throw invalid("args", "kurowire: give done and of together, and no more done than there are steps");
+	}
+	return { done, of, by, at };
+}
 
 export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 	({
@@ -110,20 +125,19 @@ export const taskCalls = ({ grid, caller, workspace, onGrid }: Calls) =>
 				}
 				return null;
 			}),
-		report: ({ text, state, progress }, ctx) =>
+		report: ({ text, state, progress, done, of }, ctx) =>
 			onGrid(ctx, async ({ root }) => {
+				const by = sessionOfAgent(caller);
+				const at = epochNow();
+				const count = countIn({ done, of }, by, at);
 				await edit(
 					grid,
 					(board) => {
-						const me = agentOf(board, sessionOfAgent(caller));
+						const me = agentOf(board, by);
 						if (me === undefined) {
 							throw notHere();
 						}
-						const report = { text, state, progress: progress ?? null, by: me.name, at: epochNow() };
-						return {
-							...board,
-							sectors: board.sectors.map((sector) => (sector.id === me.sector ? { ...sector, report } : sector)),
-						};
+						return withReport(board, me, { text, state, progress: progress ?? null, by: me.name, at }, count);
 					},
 					root,
 				);

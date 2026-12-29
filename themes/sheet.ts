@@ -131,6 +131,7 @@ export const partsOf = (theme: Theme): Named =>
 		"operator-tint": theme.tint.operator,
 		line: theme.lines.card,
 		side: theme.grounds.side,
+		sector: theme.grounds.paper,
 		"bar-line": theme.lines.bar,
 		"round-cell": theme.corners.cell,
 		"round-card": theme.corners.card,
@@ -159,7 +160,6 @@ export const partsOf = (theme: Theme): Named =>
 		"heading-spacing": theme.words.heading.spacing,
 		"heading-case": theme.words.heading.case,
 		"uplink-words": theme.words.uplink,
-		"foot-words": theme.words.foot,
 	});
 
 /** What the page's root says: which theme is on, and that all of Pi wears it. */

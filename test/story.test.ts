@@ -36,7 +36,10 @@ const given = (from: string, to: string, begun: number, endedAt: number | null =
 });
 
 describe("what goes on in a sector", () => {
-	const now = (...doers: Doer[]) => storyOf(null, doers, []).now;
+	const now = (...doers: Doer[]) =>
+		storyOf({ report: null }, doers, [])
+			.lines.map(({ lead, text }) => `${lead} ${text}`.trim())
+			.join(" / ");
 
 	it("is who works, how many and on what, then who waits, and who needs the person before both", () => {
 		const [ann, bob] = [doer("Ann", "working", { task: "Fix it" }), doer("Bob", "working")];
@@ -46,8 +49,8 @@ describe("what goes on in a sector", () => {
 		assert.equal(now(ann, bob, cy), "2 at work · Fix it, Bob");
 		assert.equal(now(cy, doer("Dee", "idle")), "Waiting on Ann");
 		assert.equal(now(cy, { ...cy, name: "Eve" }), "2 waiting for others");
-		assert.equal(now(doer("Dee", "answered")), "Nobody at work");
-		assert.equal(now(ann, doer("Dee", "needs")), "Dee needs you · 1 at work");
+		assert.equal(now(doer("Dee", "answered")), "New answer from Dee");
+		assert.equal(now(ann, doer("Dee", "needs")), "Dee needs you / Ann · Fix it");
 		assert.equal(now(doer("Dee", "failed"), doer("Eve", "needs")), "2 need you");
 	});
 });
@@ -108,7 +111,7 @@ describe("the task an agent is at", () => {
 
 describe("a sector's last report", () => {
 	const stands = (said: Report, doers: readonly Doer[], tasks: Parameters<typeof storyOf>[2] = []) =>
-		storyOf(said, doers, tasks).stands;
+		storyOf({ report: said }, doers, tasks).stands;
 
 	it("is true while nobody has begun anything since, but for one that says it works", () => {
 		const rests = [doer("Ann", "answered", { askedAt: 90, answeredAt: 110 })];

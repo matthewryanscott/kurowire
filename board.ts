@@ -2,7 +2,20 @@
 // who leads whom, what an agent is told of it. All of it is pure, so it is tested without a server.
 
 import { arr, type EpochMs, forbidden, invalid, obj, type Schema, type Static } from "@earendil-works/pi-roam/v1";
-import { Agent, Arranged, Cell, CORE, Daemon, Link, OPEN_SETTINGS, Pin, Sector, SectorV1, Settings } from "./shapes.ts";
+import {
+	Agent,
+	Arranged,
+	Cell,
+	CORE,
+	Daemon,
+	Link,
+	OPEN_SETTINGS,
+	Pin,
+	Sector,
+	SectorV1,
+	SectorV2,
+	Settings,
+} from "./shapes.ts";
 
 const partsOf = <C, S, P>(cell: Schema<C>, settings: Schema<S>, pin: Schema<P>) => ({
 	agents: arr(Agent),
@@ -26,6 +39,9 @@ const PARTS = {
 };
 /** A grid as stored before a report could be over. */
 export const BoardV7 = obj(PARTS);
+
+/** A grid as stored before the steps of a sector's work were counted. */
+export const BoardV8 = obj({ ...PARTS, sectors: arr(SectorV2) });
 
 /** A grid as stored. Which notes are global isn't said here but in the one list there is of them (`store.ts`). */
 export const Board = obj({ ...PARTS, sectors: arr(Sector) });
