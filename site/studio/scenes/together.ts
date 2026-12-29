@@ -1,4 +1,5 @@
 // Many at one thing: four cells of six, one cell that shares a task out, and three lines of evidence for one question.
+import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { script } from "../../../test/kit.ts";
 import { later } from "../film.ts";
 import {
@@ -15,6 +16,7 @@ import {
 	prompt,
 	put,
 	running,
+	type Stage,
 	says,
 	see,
 	sh,
@@ -22,77 +24,84 @@ import {
 	working,
 } from "../kit.ts";
 
+/** Twenty-five agents: one who leads, and four cells of six. Each works for `least` seconds and some more. */
+async function crowd(stage: Stage, least = 6): Promise<SessionId> {
+	const { w } = stage;
+	const operator = await put(stage, "Nova", ["Four cells are on it. I'll bring you one result."], {
+		role: "Operator",
+		operator: true,
+		x: 620,
+		y: 230,
+		w: 440,
+		h: 420,
+	});
+	const cells = [
+		{ name: "Checkout", hue: "green", x: 0, y: -40, goal: "Nobody waits, nobody gives up at the till." },
+		{ name: "Search", hue: "violet", x: 1340, y: -40, goal: "Find it, however badly you spell it." },
+		{ name: "Payments", hue: "amber", x: 0, y: 460, goal: "Every payment goes through exactly once." },
+		{ name: "Support", hue: "teal", x: 1340, y: 460, goal: "An answer before anybody gets angry." },
+	] as const;
+	const crew = [
+		["Kaito", "Builder", "Cart totals"],
+		["Rook", "Builder", "Empty cart"],
+		["Iris", "Reviewer", "Read the diff"],
+		["Vex", "Tester", "Break the totals"],
+		["Mika", "Designer", "Error states"],
+		["Quill", "Writer", "Release notes"],
+		["Juno", "Builder", "Typo search"],
+		["Orin", "Builder", "Ranking"],
+		["Sable", "Reviewer", "Read the diff"],
+		["Dex", "Tester", "Slow networks"],
+		["Lyra", "Designer", "Result cards"],
+		["Haru", "Writer", "Search tips"],
+		["Onyx", "Builder", "Refunds"],
+		["Koda", "Builder", "Card vault"],
+		["Vera", "Reviewer", "Audit the vault"],
+		["Jax", "Tester", "Double charges"],
+		["Suki", "Designer", "Receipt"],
+		["Wren", "Writer", "Refund policy"],
+		["Milo", "Builder", "Help widget"],
+		["Ren", "Builder", "Canned replies"],
+		["Noor", "Reviewer", "Read the diff"],
+		["Ash", "Tester", "Angry customers"],
+		["Cleo", "Designer", "Chat bubble"],
+		["Echo", "Writer", "Help articles"],
+	] as const;
+	for (const [at, { goal, ...cell }] of cells.entries()) {
+		const { id } = await edits(stage, (edit, ctx) =>
+			edit.makeCell({ ...cell, goal, members: [], spawner: operator }, ctx),
+		);
+		for (const [index, [name, role, title]] of crew.slice(at * 6, at * 6 + 6).entries()) {
+			const n = at * 6 + index;
+			const seconds = least + ((n * 7) % 11) * 1.6;
+			await put(
+				stage,
+				name,
+				[
+					sh(`npm test -- ${title.toLowerCase().replaceAll(" ", "-")}:${seconds}`),
+					`${title}: done. Tests pass, nothing left open.`,
+				],
+				{ role, cell: id },
+			);
+		}
+	}
+	await w.scripted(operator, [
+		assign(
+			crew.map(([to, , title]) => ({ to, title, details: `${title}. Answer when the tests pass.` })),
+			true,
+		),
+		"Twenty-four tasks are out, six to a cell. I'll bring you one result.",
+		"All 24 are back. The release is ready to merge.",
+	]);
+	await awake(stage);
+	return operator;
+}
+
 export const TOGETHER: Readonly<Record<string, Act>> = {
 	/** Twenty-five agents: one who leads, four cells of six, from one card to all of them and back into one cell. */
 	async scale(stage) {
 		const { film, w } = stage;
-		const operator = await put(stage, "Nova", ["Four cells are on it. I'll bring you one result."], {
-			role: "Operator",
-			operator: true,
-			x: 620,
-			y: 230,
-			w: 440,
-			h: 420,
-		});
-		const cells = [
-			{ name: "Checkout", hue: "green", x: 0, y: -40, goal: "Nobody waits, nobody gives up at the till." },
-			{ name: "Search", hue: "violet", x: 1340, y: -40, goal: "Find it, however badly you spell it." },
-			{ name: "Payments", hue: "amber", x: 0, y: 460, goal: "Every payment goes through exactly once." },
-			{ name: "Support", hue: "teal", x: 1340, y: 460, goal: "An answer before anybody gets angry." },
-		] as const;
-		const crew = [
-			["Kaito", "Builder", "Cart totals"],
-			["Rook", "Builder", "Empty cart"],
-			["Iris", "Reviewer", "Read the diff"],
-			["Vex", "Tester", "Break the totals"],
-			["Mika", "Designer", "Error states"],
-			["Quill", "Writer", "Release notes"],
-			["Juno", "Builder", "Typo search"],
-			["Orin", "Builder", "Ranking"],
-			["Sable", "Reviewer", "Read the diff"],
-			["Dex", "Tester", "Slow networks"],
-			["Lyra", "Designer", "Result cards"],
-			["Haru", "Writer", "Search tips"],
-			["Onyx", "Builder", "Refunds"],
-			["Koda", "Builder", "Card vault"],
-			["Vera", "Reviewer", "Audit the vault"],
-			["Jax", "Tester", "Double charges"],
-			["Suki", "Designer", "Receipt"],
-			["Wren", "Writer", "Refund policy"],
-			["Milo", "Builder", "Help widget"],
-			["Ren", "Builder", "Canned replies"],
-			["Noor", "Reviewer", "Read the diff"],
-			["Ash", "Tester", "Angry customers"],
-			["Cleo", "Designer", "Chat bubble"],
-			["Echo", "Writer", "Help articles"],
-		] as const;
-		for (const [at, { goal, ...cell }] of cells.entries()) {
-			const { id } = await edits(stage, (edit, ctx) =>
-				edit.makeCell({ ...cell, goal, members: [], spawner: operator }, ctx),
-			);
-			for (const [index, [name, role, title]] of crew.slice(at * 6, at * 6 + 6).entries()) {
-				const n = at * 6 + index;
-				const seconds = 6 + ((n * 7) % 11) * 1.6;
-				await put(
-					stage,
-					name,
-					[
-						sh(`npm test -- ${title.toLowerCase().replaceAll(" ", "-")}:${seconds}`),
-						`${title}: done. Tests pass, nothing left open.`,
-					],
-					{ role, cell: id },
-				);
-			}
-		}
-		await w.scripted(operator, [
-			assign(
-				crew.map(([to, , title]) => ({ to, title, details: `${title}. Answer when the tests pass.` })),
-				true,
-			),
-			"Twenty-four tasks are out, six to a cell. I'll bring you one result.",
-			"All 24 are back. The release is ready to merge.",
-		]);
-		await awake(stage);
+		const operator = await crowd(stage);
 		// The operator in the middle of the view: the grid zooms out around it.
 		await look(stage, 200, 60, 1);
 		film.at = { x: 704, y: 400 };
@@ -106,12 +115,23 @@ export const TOGETHER: Readonly<Record<string, Act>> = {
 			await film.zoom(0.66, 2600);
 			await film.hideCursor();
 			await later(4200);
-			await film.still("still-scale");
 			await film.move({ x: 1130, y: 250 }, 700);
 			await film.hideCursor();
 			await film.zoom(1.5, 2000);
 			await later(3200);
 		});
+	},
+
+	/** The same from afar, for the page on the grid: each card in large letters, and none under a control. */
+	async afar(stage) {
+		const { film, w } = stage;
+		const operator = await crowd(stage, 60);
+		await prompt(w, operator, "Get the winter release ready.");
+		await see(stage, `${many('[data-kurowire-cell][data-tone="working"]')} === 4`);
+		await look(stage, -522, -265, 0.45, "core", "[data-kurowire-cell]");
+		await film.hideCursor();
+		await later(1500);
+		await film.still("still-scale");
 	},
 
 	/** A cell: given one task, its agents share it out among themselves, and one of them answers for all. */

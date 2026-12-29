@@ -12,6 +12,7 @@ import {
 	edits,
 	look,
 	many,
+	plans,
 	prompt,
 	put,
 	rail,
@@ -19,6 +20,7 @@ import {
 	says,
 	see,
 	sh,
+	ticks,
 	uplink,
 	working,
 } from "../kit.ts";
@@ -70,9 +72,9 @@ export const IDEAS: Readonly<Record<string, Short>> = {
 						const id = await w.add(
 							agent,
 							[
-								report("Making search faster", "working", [1, 3]),
+								plans("Make search faster", "Run the tests", "Commit it"),
 								sh(`npm test -- ${file}:${seconds}`),
-								report("Tests pass, committing", "working", [2, 3]),
+								ticks(2),
 								sh(
 									`echo "export {};" > src/${file}.js && git add -A && git commit -qm "${name}" && npm test -- all:0.6`,
 								),

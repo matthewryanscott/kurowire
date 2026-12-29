@@ -63,7 +63,7 @@ export const NOTES: Readonly<Record<string, Act>> = {
 			{ role: "Reviewer", x: 850, y: 330, w: 380, h: 300 },
 		);
 		await uplink(stage, [kaito, tasks.id], [kaito, context.id], [iris, context.id], [kaito, iris]);
-		await look(stage, -52, -92, 0.92);
+		await look(stage, -46, -90, 0.78);
 		await awake(stage);
 		await film.record("memory", async () => {
 			await later(400);

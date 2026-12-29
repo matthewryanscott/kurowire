@@ -21,6 +21,8 @@ grid, one you make from a cell's menu for that cell.
 
 ## Several on one card
 
+![Four notes as a group on one card, the list at the left and the open one beside it, and a single note in pink beside it. Three of the four have a tint.](media/group.webp)
+
 Drag a note onto another and let it rest there for a moment: "Group with Roadmap" says what comes of letting go. They are one
 card then, a **group**, with the list of its notes on the left and the one you press on the right. Boards and widgets can be in
 one too.
