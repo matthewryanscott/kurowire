@@ -13,10 +13,13 @@ import {
 	Workspace,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP, within } from "@earendil-works/pi-roam/v1/testing";
 import type { Board } from "../board.ts";
 import { LibraryKind } from "../contract.ts";
+import type { Point } from "../geometry.ts";
 import { edit as editBoard } from "../store.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
@@ -908,6 +911,96 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			await h.key("Enter");
 			await h.there(dialog("daemons"));
 			await h.key("Escape");
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("a swipe over cards", () => {
+		const long = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
+		const FRAME = `${card("Dice")} iframe`;
+		/** What scrolls in the note, and how far it is. */
+		const SCROLLED = `[...document.querySelectorAll('${card("Long")} *')].flatMap((each) => [each, ...(each.shadowRoot?.querySelectorAll("*") ?? [])]).reduce((most, each) => Math.max(most, each.scrollTop), 0)`;
+		/** Turns the wheel at one place in steps, as a swipe does. */
+		const swipe = async (at: Point, by: { right?: number; down?: number }, times = 6) => {
+			for (let n = 0; n < times; n++) {
+				await h.wheel(at, by);
+				await nap(30);
+			}
+		};
+		const over = () => nap(700);
+		before(() =>
+			start(async () => {
+				await w.add("Ann", ["Answer."], { x: 0, y: 0 });
+				await w.as(({ edit }, ctx) => edit.addNote({ name: "Long", text: long, x: 520, y: 0 }, ctx));
+				const thing = await w.asServer(async (ctx) => {
+					const html = `<button style="position:fixed;inset:0;width:100%" onclick="this.textContent='Pressed'">Roll</button>`;
+					const by = { kind: "person", person: w.owner.person } as const;
+					const things = await ctx.get(Things, {});
+					return (
+						await makeThing(things, WidgetKind, { workspace: w.home, name: "Dice", input: { html }, by }, ctx)
+					).thing;
+				});
+				await w.as(({ edit }, ctx) =>
+					edit.pin(
+						{ thing, kind: WidgetKind.name, name: "Dice", sector: "core", x: 1040, y: 0, w: 400, h: 400 },
+						ctx,
+					),
+				);
+				await h.there(FRAME);
+				await h.there(text(`${card("Long")} *`, "Line 3"));
+			}),
+		);
+		beforeEach(async () => {
+			await over();
+			await h.calm();
+		});
+		after(() => d?.close());
+
+		it("moves the grid on, whatever comes under the pointer", async () => {
+			for (const name of ["Long", "Dice"]) {
+				await h.calm();
+				const [box, stage] = [await h.box(card(name)), await h.box(STAGE)];
+				// Right above the card, which the swipe brings under the pointer.
+				const at = { x: box.left + box.width / 2, y: box.top - 12 };
+				assert.ok(at.y > stage.top, "there is no room above it");
+				const scrolled = await h.js<number>(SCROLLED);
+				await swipe(at, { down: 30 }, 8);
+				await nap(60);
+				const now = await h.box(card(name));
+				assert.ok(Math.abs(box.top - now.top - 240) < 2, `${name} moved by ${box.top - now.top}, not 240`);
+				assert.equal(await h.js(SCROLLED), scrolled);
+				await over();
+			}
+		});
+		it("scrolls what is in a card, and stops at its end", async () => {
+			const [was, box] = [await h.view(), await h.box(card("Long"))];
+			const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+			await swipe(at, { down: 900 }, 8);
+			await over();
+			assert.ok((await h.js<number>(SCROLLED)) > 100, "it didn't scroll");
+			await swipe(at, { down: 60 });
+			assert.equal(await h.view(), was, "the grid moved at the end of the text");
+		});
+		it("moves the grid from a card where nothing scrolls that way", async () => {
+			for (const [name, by] of [
+				["Long", { right: 20 }],
+				["Ann", { down: 20 }],
+			] as const) {
+				const [was, box] = [await h.view(), await h.box(card(name))];
+				await swipe({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, by);
+				await nap(60);
+				assert.notEqual(await h.view(), was, `it stood still over ${name}`);
+				await over();
+			}
+		});
+		it("leaves a widget's button to the first press", async () => {
+			await swipe(await h.bare(), { down: 5 });
+			await over();
+			await h.hover(await h.bare());
+			await h.point(await h.at(FRAME));
+			await nap(200);
+			await h.shot("swipe-widget");
+			assert.equal(await h.js(`document.activeElement === ${found(FRAME)}`), true);
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

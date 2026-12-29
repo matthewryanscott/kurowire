@@ -9,7 +9,9 @@ The grid is a surface without edges. A project can have several grids.
 
 ## Look around
 
-- Scroll, hold Space and drag, or use the hand (H).
+- Scroll, hold Space and drag, or use the hand (H). A swipe that began on the grid keeps moving it, whatever card comes under
+  the pointer. One that begins on a card scrolls what is in it; where nothing scrolls that way, it moves the grid. In Chrome
+  and Edge, a swipe that begins on a widget stays the widget's.
 - Hold Ctrl or ⌘ and scroll, or pinch, to zoom.
 - The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
 - **/** finds an agent by its name. **.** goes to the next one that needs you.

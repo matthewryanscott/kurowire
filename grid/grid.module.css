@@ -33,6 +33,10 @@
 .stage:is([data-tool="hand"], [data-panning]) .world {
 	pointer-events: none;
 }
+/* A widget keeps the wheel to itself: none gets it while a swipe moves the grid. */
+.stage[data-swiping] iframe {
+	pointer-events: none;
+}
 
 .marquee {
 	position: absolute;
