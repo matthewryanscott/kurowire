@@ -24,6 +24,7 @@ import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/ser
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind, Roles } from "../contract.ts";
+import { dismissedBy } from "../dismissed.ts";
 import { PROTOCOLS } from "../library.ts";
 import { Asking } from "../questions/asking-contract.ts";
 import { firstOf, named as meant } from "../roles/here.ts";
@@ -168,6 +169,20 @@ if (isAsking) {
 	await before.heard(cid, /Asked\./u);
 }
 
+// What Bob said of his work, with the steps he counted, since those are.
+const counts = (await readFile(join(helpers, "shapes.ts"), "utf8")).includes("export const Count =");
+/** Has Bob say how his work stands, as its own session does. */
+const says = (on: TestServer, kind: typeof GridKind, thing: unknown, said: object) =>
+	on.host.root(
+		async (root) => {
+			const grid = await root.get(kind.contract, { workspace: bob, thing: thing as never });
+			await sure(withTicks(grid, "use")).report(said as never, root);
+		},
+		context,
+		{ principal: { kind: "worker", session: bob } },
+	);
+await says(old, GridThen, w.grid, { text: "Half of it", state: "working", ...(counts ? { done: 1, of: 2 } : {}) });
+
 // The update: this version stands where that one stood. It is loaded into the Pi that runs, as an update is, and Pi
 // starts again.
 const now = await pluginCopy();
@@ -238,6 +253,11 @@ await as(async ({ read }, ctx) => {
 			[cid, "Cid"],
 		],
 	);
+	// Nobody had a plan. What was reported and counted is there as it was.
+	assert.ok(agents.every(({ plan }) => plan === undefined));
+	const [core] = read.sectors.value;
+	assert.equal(core?.report?.text, "Half of it");
+	assert.deepEqual([core?.count?.done, core?.count?.of], counts ? [1, 2] : [undefined, undefined]);
 	const [cell] = await until(read.cells, (all) => all.length === 1, within("the cell", ctx));
 	assert.equal(sure(cell).name, "Old cell");
 	assert.equal(sure(agents[2]).cell, sure(cell).id);
@@ -250,6 +270,14 @@ await as(async ({ read }, ctx) => {
 	assert.ok(tasks.some(({ title, state }) => title === "First" && state === "done"));
 	assert.ok((await until(read.traffic, (all) => all.length > 0, within("the traffic", ctx))).length >= 3);
 });
+// And from now on one can have a plan.
+await says(server, GridKind, sure(moved).thing, { steps: ["One", "Two"], done: 1 });
+await as(async ({ read }, ctx) => {
+	const agents = await until(read.agents, (all) => all.some(({ plan }) => plan !== undefined), within("a plan", ctx));
+	assert.deepEqual(named(agents, "Bob").plan?.steps, ["One", "Two"]);
+});
+// The other tables are read too: Pi says that one can't be only as it is asked for.
+assert.deepEqual(await server.host.root((root) => dismissedBy(ann, sure(moved).thing as never, root), context), []);
 // The task that was under way ends as if nothing had happened, and its answer goes to who asked.
 await talksOn(server, w.owner).heard(ann, /Did the second.*Second is back/su);
 
