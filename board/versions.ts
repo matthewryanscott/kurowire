@@ -1,7 +1,7 @@
 // Grids as earlier versions of Kurowire stored them, and how each becomes one of today.
 
 import { KindName, num, obj, type Static, str, ThingId } from "@earendil-works/pi-roam/v1";
-import { type Board, type BoardV7, type BoardV9, boardSchema, sameLink } from "../board.ts";
+import { type Board, type BoardV7, type BoardV10, boardSchema, sameLink } from "../board.ts";
 import {
 	type Agent,
 	Cell,
@@ -82,7 +82,7 @@ export const sized = (old: Static<typeof BoardV6>): Static<typeof BoardV7> => ({
 });
 
 /** As it is now: each note on a card of its own still. */
-export const groupless = (old: Static<typeof BoardV9>): Board => ({ ...old, groups: [] });
+export const groupless = (old: Static<typeof BoardV10>): Board => ({ ...old, groups: [] });
 
 /** A grid stored while cells were frames around cards: each a card now where its frame was, its operators beside it. */
 export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Static<typeof BoardV3> {

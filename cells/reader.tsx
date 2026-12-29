@@ -8,6 +8,7 @@ import { Conversation } from "../cards/conversation.tsx";
 import { Hint } from "../controls/hint.tsx";
 import { RoleTag } from "../glance/face.tsx";
 import { Job } from "../glance/job.tsx";
+import { PlanLine } from "../glance/plan.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
 import { useLive } from "../stores/live.ts";
@@ -57,6 +58,7 @@ export const Reader = memo(function ReaderView({
 					</IconButton>
 				</Hint>
 			</header>
+			<PlanLine agent={agent} />
 			{shows === "shown" || isFar ? null : (
 				<div className={styles.coming}>
 					<Job agent={agent} working={does.tone === "working"} />

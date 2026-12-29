@@ -1,7 +1,7 @@
 // What an agent's tools are for, and what a call of one does, in a few words.
 
 import { oneOf, type Static } from "@earendil-works/pi-roam/v1";
-import { capital, shortened } from "./words.ts";
+import { capital, plainWords, shortened } from "./words.ts";
 
 /** What a tool is for: a card shows one icon for each. */
 export const Using = oneOf("run", "read", "edit", "script", "crew", "web", "note", "plug", "tool");
@@ -90,7 +90,7 @@ function assigning(tasks: unknown): string {
 	const all = (Array.isArray(tasks) ? tasks : []) as readonly { readonly to?: string; readonly title?: string }[];
 	const [first] = all;
 	if (first !== undefined && all.length === 1) {
-		return shortened(`Assigning ${first.to ?? "a task"}: ${first.title ?? ""}`, MOST);
+		return shortened(`Assigning ${first.to ?? "a task"}: ${plainWords(first.title ?? "")}`, MOST);
 	}
 	return `Assigning ${all.length === 0 ? "some" : all.length} tasks`;
 }

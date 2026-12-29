@@ -84,7 +84,8 @@ export function deskOf(board: Board, id: string, globals: readonly ThingId[] = [
 			operator: me.operator,
 			cell: cellOf(board, me.cell)?.name ?? "",
 			reported:
-				board.sectors.find(({ report }) => report?.by === me.name && report.over !== true)?.report?.at ?? null,
+				board.sectors.find(({ report }) => report?.by === me.name && report.over !== true)?.report?.at ??
+				(me.plan === undefined || me.plan.over === true ? null : me.plan.at),
 		},
 		sector: { id: sector.id, name: sector.name, kind: sector.kind, branch: sector.branch, folder: sector.workdir },
 		peers: reachOf(board, id).map((peer) => ({

@@ -10,6 +10,7 @@ import { useStill } from "../kurowire.ts";
 import { Hosted } from "../parts/hosted.tsx";
 import type { Pin } from "../shapes.ts";
 import { useLive } from "../stores/live.ts";
+import { plainWords } from "../words.ts";
 import styles from "./groups.module.css";
 
 export const OpenNote = memo(function OpenNoteView({
@@ -52,7 +53,7 @@ export const OpenNote = memo(function OpenNoteView({
 						</Hint>
 					</span>
 				)}
-				<strong>{name}</strong>
+				<strong>{plainWords(name)}</strong>
 				<i />
 				<span onPointerDown={(event) => event.stopPropagation()}>
 					<Hint label="Open large" of="focus" soon={true}>

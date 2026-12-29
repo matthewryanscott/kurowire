@@ -188,11 +188,13 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${card("Eve")} [data-terminals-open]`);
 		await h.click(`${SHOWN} [data-terminals-pane]`);
 		await h.see(`document.activeElement?.matches(${JSON.stringify(`${SHOWN} textarea`)})`);
-		await h.key("Escape");
-		await h.key("Enter");
 		const got = () => readFile(join(w.folder, "keys.txt"), "utf8");
-		for (let tries = 0; tries < 50 && (await got()) === ""; tries++) {
-			await nap(100);
+		// What is typed before the terminal is on is lost: a person types it again.
+		for (let tries = 0; tries < 40 && !(await got()).includes("\u001B"); tries++) {
+			await h.key("Escape");
+			assert.equal(await h.count(SHOWN), 1, "Escape closed it");
+			await h.key("Enter");
+			await nap(250);
 		}
 		assert.ok((await got()).includes("\u001B"), "the program never got it");
 		await h.there(SHOWN);

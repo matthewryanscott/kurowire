@@ -39,6 +39,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Start a grid](./start.md) covers the goal, a protocol, a single agent, and what the start page promises.
 - [Agents on the grid](./agents.md) covers spawning, editing, models, writing, moving, removing and undo.
 - [What an agent names](./shown.md) covers files, folders, pictures, steps and terminals opened from a conversation on the grid.
+- [An agent's plan](./plans.md) covers its steps in the card, in short elsewhere, how it ends and gets old.
 - [Questions of agents](./questions.md) covers what an agent asks a person, answering it anywhere, and what that means for its task.
 - [Put a session on a grid](./put-on.md) covers a session that is there already, its folder, and its move from another project.
 - [What runs](./runs.md) covers what an agent does this minute, and what it left running once it is at rest.

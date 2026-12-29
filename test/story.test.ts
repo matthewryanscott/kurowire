@@ -221,7 +221,10 @@ describe("how far a sector's work is", () => {
 describe("a report with a count", () => {
 	const me = { id: "Ann" as SessionId, sector: CORE } as Agent;
 	const said = (board: Board, state: Report["state"], done?: number) =>
-		withReport(board, me, report(state), done === undefined ? undefined : { done, of: 7, by: me.id, at: at(100) });
+		withReport(board, me, report(state), {
+			plan: undefined,
+			count: done === undefined ? undefined : { done, of: 7, by: me.id, at: at(100) },
+		});
 	const kept = (board: Board) => sure(board.sectors[0]).count?.done;
 
 	it("keeps the count until the work is through, or it is counted anew", () => {

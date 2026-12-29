@@ -122,7 +122,7 @@ export function Frame({
 	const popup = useFocusIn();
 	const onOpenChange = (open: boolean, { event, reason }: { readonly event: Event; readonly reason: string }) => {
 		// A terminal in it takes Escape for its program.
-		const isTaken = reason === "x" && event.defaultPrevented;
+		const isTaken = reason === "escape-key" && event.defaultPrevented;
 		if (!(open || isTaken)) {
 			onClose();
 		}

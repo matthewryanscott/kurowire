@@ -816,14 +816,18 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await w.add("Bob", [call("bash", { command: "sleep 60" }), "Never."], { x: 520, y: 0 });
 			const [ann, bob] = [await w.agent("Ann"), await w.agent("Bob")];
 			await w.as(({ edit }, ctx) => edit.link({ a: ann.id, b: bob.id }, ctx));
-			await w.scripted(ann.id, [assign([{ to: "Bob", title: "Long job", details: "x" }]), "Asked.", "Never mind."]);
+			await w.scripted(ann.id, [
+				assign([{ to: "Bob", title: "**Long** `job`", details: "x" }]),
+				"Asked.",
+				"Never mind.",
+			]);
 			await h.calm();
 			await h.click(composer("Ann"));
 			await h.write("Go");
 			await h.key("Enter");
 			await h.there("[data-kurowire-flow]");
 			await h.gridKey("i");
-			await h.there('[data-kurowire-task="Long job"]');
+			await h.there('[data-kurowire-task="**Long** `job`"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
 			const takeBack = '[data-kurowire-activity-panel] [aria-label^="Take back"]';
 			// Every way out leaves the task as it is: Enter too, which stands on Cancel.

@@ -6,6 +6,7 @@ import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import type { Link, Traffic } from "../shapes.ts";
+import { plainWords } from "../words.ts";
 import styles from "./links.module.css";
 
 export function LinkCard({
@@ -71,7 +72,7 @@ function Between({ link }: { readonly link: Link }) {
 		<ol className={styles.lines}>
 			{said.map((one) => (
 				<li key={one.id}>
-					<b>{nameOf(one.from)}</b> {WORD[one.kind]} {one.text}
+					<b>{nameOf(one.from)}</b> {WORD[one.kind]} {plainWords(one.text)}
 				</li>
 			))}
 		</ol>

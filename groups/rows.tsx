@@ -11,6 +11,7 @@ import { twiceIn } from "../press.ts";
 import { ScopeMark } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
+import { plainWords } from "../words.ts";
 import styles from "./groups.module.css";
 
 export const Rows = ({
@@ -98,11 +99,11 @@ const Row = memo(function RowView({
 				}}
 				onKeyDown={onKeyDown}
 				onPointerDown={(event) => acts.grab({ kind: "take", id }, event)}
-				title={name}
+				title={plainWords(name)}
 				type="button"
 			>
 				<PinIcon kind={kind} />
-				<span>{name}</span>
+				<span>{plainWords(name)}</span>
 				{scope === "global" ? <ScopeMark scope={scope} /> : null}
 			</button>
 			{mayEdit ? (

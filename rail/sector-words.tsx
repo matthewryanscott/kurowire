@@ -3,25 +3,19 @@
 import type { EpochMs } from "@earendil-works/pi-roam/v1";
 import { CheckIcon, HomeIcon } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Since } from "../clock.tsx";
 import glances from "../glance/glance.module.css";
 import { SectorIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { doing, taskOf, useKurowire } from "../kurowire.ts";
 import { StatusDot } from "../parts/status-dot.tsx";
+import { StepsBar } from "../parts/steps-bar.tsx";
 import { isRunning, nameIn, sectorOfRun } from "../runs/book.ts";
 import { RunSign } from "../runs/line.tsx";
 import type { GitState, Sector } from "../shapes.ts";
 import { listenTo } from "../stores/signal.ts";
+import { plainWords } from "../words.ts";
 import { factsOf, GitSigns } from "./git-signs.tsx";
 import styles from "./rail.module.css";
 import { type Doer, type Line, line, type Mark, type Steps, type Story, storyOf } from "./story.ts";
@@ -46,16 +40,17 @@ function useStory({ id: sector, report, count }: Sector): {
 		useCallback(() => {
 			const doers = data.agents
 				.filter((agent) => agent.sector === sector)
-				.map(({ id, name }): Doer => {
+				.map(({ id, name, plan }): Doer => {
 					const { answeredAt, touchedAt } = statuses.of(id);
-					const task = taskOf({ data, statuses }, id)?.title ?? "";
-					return { id, name, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
+					const task = plainWords(taskOf({ data, statuses }, id)?.title ?? "");
+					return { id, name, plan, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
 				});
+			const plain = report === null ? null : { ...report, text: plainWords(report.text) };
 			const known = doers.every(({ id }) => statuses.knows(id));
 			const runs = data.runs
 				.filter((run) => isRunning(run) && sectorOfRun(data, run) === sector)
 				.map(({ id, at }) => ({ name: nameIn(book, id), at }));
-			return JSON.stringify({ doers, known, story: storyOf({ report, count }, doers, data.tasks, runs) });
+			return JSON.stringify({ doers, known, story: storyOf({ report: plain, count }, doers, data.tasks, runs) });
 		}, [data, statuses, book, sector, report, count]),
 	);
 	return useMemo(() => JSON.parse(said) as ReturnType<typeof useStory>, [said]);
@@ -209,23 +204,11 @@ const LineView = ({
 	</span>
 );
 
-/** The most steps that are parts of their own: more of them would be too narrow to be told apart. */
-const PARTS = 12;
-
 /** How far it is, in as many parts as there are steps. */
 function StepsView({ steps: { done, of, unit, title } }: { readonly steps: Steps }) {
 	return (
 		<span className={styles.steps} data-kurowire-steps={`${done}/${of}`} title={title}>
-			<span aria-hidden="true" className={styles.bar}>
-				{of > PARTS ? (
-					<span className={styles.part} style={{ "--share": done / of } as CSSProperties} />
-				) : (
-					Array.from({ length: of }, (_, index) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: a step is known by its place alone.
-						<span className={styles.part} data-done={index < done ? "" : undefined} key={index} />
-					))
-				)}
-			</span>
+			<StepsBar done={done} of={of} />
 			{done} of {of}
 			{unit}
 		</span>

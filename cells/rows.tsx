@@ -9,6 +9,7 @@ import { JobTime } from "../glance/foot.tsx";
 import glances from "../glance/glance.module.css";
 import { useJob } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
+import { PlanBar, PlanSteps } from "../glance/plan.tsx";
 import { MakerOf } from "../glance/runs.tsx";
 import { LongStep } from "../glance/step.tsx";
 import { type Doing, roleOf, useDoing, useStill } from "../kurowire.ts";
@@ -148,6 +149,9 @@ const Row = memo(function RowView({
 							<span className={styles.job} data-none={job === "" ? "" : undefined}>
 								{job || "No task yet"}
 							</span>
+							<span className={styles.plan}>
+								<PlanBar agent={agent} />
+							</span>
 							<Urgent does={does} id={id} />
 						</span>
 					</span>
@@ -213,6 +217,7 @@ function About({ agent, job }: { readonly agent: Agent; readonly job: string }) 
 		<>
 			<b>{agent.name}</b>, {roleOf(agent)}
 			{job === "" ? null : <p>{job}</p>}
+			<PlanSteps agent={agent} />
 			{now === "" ? null : <p>Now: {now}</p>}
 			{running.length === 0 ? null : (
 				<p>In the background: {running.map((run) => nameIn(book, run.id)).join(", ")}</p>

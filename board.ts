@@ -4,6 +4,7 @@
 import { arr, type EpochMs, forbidden, invalid, obj, type Schema, type Static } from "@earendil-works/pi-roam/v1";
 import {
 	Agent,
+	AgentV1,
 	Arranged,
 	Cell,
 	CORE,
@@ -20,7 +21,7 @@ import {
 } from "./shapes.ts";
 
 const partsOf = <C, S, P>(cell: Schema<C>, settings: Schema<S>, pin: Schema<P>) => ({
-	agents: arr(Agent),
+	agents: arr(AgentV1),
 	pins: arr(pin),
 	cells: arr(cell),
 	sectors: arr(SectorV1),
@@ -45,11 +46,15 @@ export const BoardV7 = obj(PARTS);
 /** A grid as stored before the steps of a sector's work were counted. */
 export const BoardV8 = obj({ ...PARTS, sectors: arr(SectorV2) });
 
-/** A grid as stored before notes were grouped and tinted. */
+/** A grid as stored before agents said their plans. */
 export const BoardV9 = obj({ ...PARTS, sectors: arr(Sector) });
 
+const PARTS_V10 = { ...PARTS, agents: arr(Agent), sectors: arr(Sector) };
+/** A grid as stored before notes were grouped and tinted. */
+export const BoardV10 = obj(PARTS_V10);
+
 /** A grid as stored. Which notes are global isn't said here but in the one list there is of them (`store.ts`). */
-export const Board = obj({ ...PARTS, sectors: arr(Sector), pins: arr(Pin), groups: arr(Group) });
+export const Board = obj({ ...PARTS_V10, pins: arr(Pin), groups: arr(Group) });
 export type Board = Static<typeof Board>;
 
 export const emptyBoard = (at: EpochMs): Board => ({

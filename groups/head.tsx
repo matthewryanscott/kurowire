@@ -11,7 +11,7 @@ import { Rename } from "../parts/rename.tsx";
 import { twiceIn } from "../press.ts";
 import { ScopeTag } from "../scope.tsx";
 import type { Group } from "../shapes.ts";
-import { counted } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import styles from "./groups.module.css";
 
 interface Shown {
@@ -68,7 +68,7 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 			title={mayEdit ? "Double-click to rename" : undefined}
 			type="button"
 		>
-			{name}
+			{plainWords(name)}
 		</button>
 	);
 }
@@ -81,7 +81,7 @@ export const FarGroup = ({ group: { name }, size, onGrab }: Shown) => (
 				<NotesIcon />
 			</span>
 			<div className={cells.farWho}>
-				<strong>{name}</strong>
+				<strong>{plainWords(name)}</strong>
 				<span>{counted(size, "note")}</span>
 			</div>
 		</div>

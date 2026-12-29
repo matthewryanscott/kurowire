@@ -15,6 +15,7 @@ import {
 	type Tint,
 } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { plainWords } from "../words.ts";
 import { type Place, spotAt } from "./arranging.ts";
 import { withLink } from "./changes.ts";
 import { pinsOf, scopeIn } from "./desk.ts";
@@ -134,7 +135,7 @@ function withGroup(board: Board, { notes, into, id, name, at }: Joining, by: "pe
 	const names = [...takenOn(board), ...board.pins.map((pin) => pin.name)];
 	const group: Group = {
 		id,
-		name: name ?? freeName(names, `${first.name.slice(0, NAMED_MAX)}${MORE}`),
+		name: name ?? freeName(names, `${plainWords(first.name).slice(0, NAMED_MAX)}${MORE}`),
 		sector: first.sector,
 		scope: from.scope === "linked" ? "linked" : "grid",
 		notes: ids,

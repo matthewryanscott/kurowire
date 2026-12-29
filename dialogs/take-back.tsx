@@ -3,7 +3,7 @@
 import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import type { Task } from "../shapes.ts";
-import { listed } from "../words.ts";
+import { listed, plainWords } from "../words.ts";
 import { Ask } from "./ask.tsx";
 import { whenTold } from "./ends.tsx";
 import { useCalls } from "./frame.tsx";
@@ -31,7 +31,7 @@ export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonl
 			onYes={() => void run((edit, ctx) => edit.takeBack({ id: task.id }, ctx), { say: "Task taken back" })}
 			over={state === "open" ? undefined : OVER[state](taker, result)}
 			pending={pending}
-			title={`Take back “${task.title}”?`}
+			title={`Take back “${plainWords(task.title)}”?`}
 			icon={<Does.Undo />}
 			yes="Take back"
 		>

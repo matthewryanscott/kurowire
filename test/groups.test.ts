@@ -69,6 +69,8 @@ describe("notes on one card", () => {
 		);
 		assert.deepEqual(linkedTo(wide, "g"), [id("Ann")]);
 		assert.deepEqual(seenAnew(plain, wide, []), [{ note: "Draft", everyone: true, more: ["Bob"], fewer: [] }]);
+		const signed = { ...plain, pins: [note("Plan", 0, { name: "**The** `plan`" }), note("Log", 500)] };
+		assert.equal(sure(join2(signed, ["Log"], "Plan").groups[0]).name, "The plan and more");
 		const narrow = join2(plain, ["Plan", "Secret"], "Draft");
 		assert.equal(sure(narrow.groups[0]).scope, "linked");
 		assert.deepEqual(linkedTo(narrow, "g"), sorted([id("Ann"), id("Bob")]));

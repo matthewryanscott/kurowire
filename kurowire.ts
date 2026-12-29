@@ -38,7 +38,7 @@ import { type NowStore, useNow } from "./stores/now.ts";
 import { listenTo } from "./stores/signal.ts";
 import type { StatusStore } from "./stores/statuses.ts";
 import type { Turns } from "./stores/turns.ts";
-import { OPERATOR } from "./words.ts";
+import { OPERATOR, plainWords } from "./words.ts";
 
 export type Edit = Access<typeof GridKind.contract, "edit">;
 export type Read = Access<typeof GridKind.contract, "read">;
@@ -371,7 +371,7 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 	const task = taskOf({ data, statuses }, id);
 	switch (activity) {
 		case "working":
-			return { tone: "working", words: task === undefined ? "Running" : task.title };
+			return { tone: "working", words: task === undefined ? "Running" : plainWords(task.title) };
 		case "needs-you":
 			return { tone: "needs", words: "Needs you" };
 		case "failed":
@@ -390,7 +390,7 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 		return { tone: "waiting", words: `Waiting on ${whom}` };
 	}
 	if (task !== undefined) {
-		return { tone: "waiting", words: `Next: ${task.title}` };
+		return { tone: "waiting", words: `Next: ${plainWords(task.title)}` };
 	}
 	if (activity === "answered") {
 		return { tone: "answered", words: "New answer" };

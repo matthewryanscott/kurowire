@@ -8,7 +8,6 @@ import {
 	BRIEF_MAX,
 	type Cell,
 	CORE,
-	type Count,
 	type Link,
 	type Report,
 	type Sector,
@@ -16,6 +15,7 @@ import {
 } from "../shapes.ts";
 import { type Place, spotAt } from "./arranging.ts";
 import { checkName, folded, freeName, recalled, takenOn } from "./names.ts";
+import { planning, type Said } from "./plans.ts";
 import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
 /** `board` with ends `a` and `b` linked; the same board when they are, or an end isn't there. */
@@ -287,13 +287,22 @@ export function withChanged(board: Board, id: string, change: AgentChange, spons
 }
 
 /** `board` once `me` reported on its sector. What was counted stays until that work is through, or it is counted anew. */
-export function withReport(board: Board, me: Agent, report: Report, counted: Count | undefined): Board {
+export function withReport(
+	board: Board,
+	me: Agent,
+	report: Report,
+	{ count: counted, plan }: Pick<Said, "count" | "plan">,
+): Board {
 	const isThrough = report.state === "done" || report.state === "review";
 	const told = ({ count: before, ...sector }: Sector): Sector => {
 		const count = isThrough ? undefined : (counted ?? before);
 		return { ...sector, report, ...(count === undefined ? {} : { count }) };
 	};
-	return { ...board, sectors: board.sectors.map((sector) => (sector.id === me.sector ? told(sector) : sector)) };
+	return {
+		...board,
+		agents: board.agents.map((agent) => (agent.id === me.id ? planning(agent, plan) : agent)),
+		sectors: board.sectors.map((sector) => (sector.id === me.sector ? told(sector) : sector)),
+	};
 }
 
 /** `board` once agent `id` has begun something else since it reported at `at`; the same one where it said more since. */
@@ -304,7 +313,12 @@ export function withOver(board: Board, id: string, at: number): Board {
 			? { ...sector, report: { ...sector.report, over: true } }
 			: sector,
 	);
-	return { ...board, sectors };
+	const agents = board.agents.map((agent) =>
+		agent.id === id && agent.plan !== undefined && agent.plan.at <= at
+			? { ...agent, plan: { ...agent.plan, over: true } }
+			: agent,
+	);
+	return { ...board, agents, sectors };
 }
 
 /** Reports are signed by name: those of agent `from` go on under its new one. */
