@@ -177,9 +177,10 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 	it("drop a frame that selects, and what was selected is again", async () => {
 		await h.select("Long");
 		const at = await h.bare();
-		const up = { x: at.x + 200, y: at.y - 260 };
+		const { left, top, width, height } = await h.box(card("Ann"));
+		const up = { x: left + width / 2, y: top + height / 2 };
 		await h.fingers("touchStart", at);
-		await h.fingers("touchMove", { x: at.x + 60, y: at.y - 60 });
+		await h.fingers("touchMove", { x: (at.x + up.x) / 2, y: (at.y + up.y) / 2 });
 		await h.fingers("touchMove", up);
 		await h.there(`${SELECTED}${card("Ann")}`);
 		await h.fingers("touchStart", up, { x: up.x + 90, y: up.y });
