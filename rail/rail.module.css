@@ -29,30 +29,32 @@
 	letter-spacing: var(--kurowire-heading-spacing, normal);
 	text-transform: var(--kurowire-heading-case, none);
 }
-.railHead small {
-	margin-inline-start: 6px;
-	font: var(--semantic-typography-ui-tertiary);
-	letter-spacing: normal;
-	opacity: 0.8;
-	text-transform: none;
-}
-
 .sectors {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 6px;
 	min-block-size: 0;
 	overflow-y: auto;
 	scrollbar-width: none;
 }
 
+/* Each is a card of its own, a little off the ground. */
 .sector {
 	position: relative;
-	border-radius: var(--kurowire-round-part, 10px);
-	transition: background 120ms;
+	border: 1px solid var(--line);
+	border-radius: var(--kurowire-round-card, 12px);
+	background: var(--kurowire-sector, var(--ground));
+	transition:
+		border-color 120ms,
+		background 120ms;
+}
+/* What is merged needs nobody: it lies back in the ground. */
+.sector[data-kurowire-mark="merged"] {
+	background: none;
 }
 .sector[data-shown] {
-	background: color-mix(in srgb, var(--hue) 11%, transparent);
+	border-color: color-mix(in srgb, var(--hue) 45%, var(--line));
+	background: color-mix(in srgb, var(--hue) 11%, var(--kurowire-sector, var(--ground)));
 }
 .sector[data-over] {
 	outline: 2px solid var(--hue);
@@ -63,12 +65,12 @@
 	opacity: 0.65;
 }
 
-.sectorPress {
+.sectorPress,
+.newRow {
 	display: flex;
-	gap: 10px;
 	box-sizing: border-box;
 	inline-size: 100%;
-	padding: 9px 10px;
+	padding: 7px 10px;
 	border: 0;
 	border-radius: inherit;
 	background: none;
@@ -77,202 +79,223 @@
 	font: inherit;
 	text-align: start;
 }
+.rail[data-folded] .sectors {
+	gap: 4px;
+}
+.rail[data-folded] .sectorPress {
+	padding: 8px;
+}
 @media (hover: hover) {
-	.sector:not([data-shown]) .sectorPress:hover {
+	.sector:not([data-shown]) .sectorPress:hover,
+	.newRow:hover {
 		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 }
 
+/* A sector's icon, with how it does at its corner: what is under that mark is cut out of the icon. */
 .sectorIcon {
+	position: relative;
 	display: grid;
+	flex: none;
 	color: var(--hue);
 	place-items: center;
+	inline-size: 20px;
 	block-size: 20px;
 }
-.sectorIcon svg {
+.mark > svg {
+	inline-size: 14px;
+	block-size: 14px;
+	color: var(--good);
+}
+.sign > svg {
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--good);
+}
+/* Its middle on that of the digits, whose height each font has its own of. */
+.fact > svg {
+	translate: 0 calc(7px - 0.5cap);
+	inline-size: 14px;
+	block-size: 14px;
+}
+.sectorIcon > svg {
 	inline-size: 18px;
 	block-size: 18px;
 }
-.ring {
-	--tone: var(--accent);
-	font: var(--semantic-typography-ui-tertiary);
+.sectorIcon[data-mark] > svg {
+	mask: radial-gradient(circle at 17px 16px, transparent 7px, #000 7.5px);
 }
-
-/* In a folded list, beside the icon. */
-.marks {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	align-self: center;
-	gap: 3px;
-}
-.marks > .ring {
+.mark {
+	position: absolute;
+	inset-block-start: 12px;
+	inset-inline-start: 13px;
+	display: grid;
+	place-items: center;
+	inline-size: 11px;
+	block-size: 11px;
 	font-size: 11px;
 }
+.mark > [data-tone] {
+	animation: none;
+}
+.ring {
+	--tone: var(--accent);
+}
+
+/* A name with who is there, a line or two of what goes on, and a last one with how far it is and git, where there is any.
+   Whatever sign stands before one of them stands under the icon. */
 .sectorWords {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	gap: 3px;
+	gap: 2px;
 	min-inline-size: 0;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 16px;
 }
 .sectorName {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 6px;
-	overflow: hidden;
-	padding-inline-end: 18px;
+	gap: 8px;
+	padding-inline-end: 22px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
 	font-weight: 600;
-	min-block-size: 20px;
+	block-size: 20px;
+}
+.sector[data-kurowire-mark="merged"] :is(.sectorIcon, .sectorName) {
+	color: var(--quiet);
+}
+.goes {
+	min-inline-size: 0;
+	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.sectorName b {
-	flex: none;
-	min-inline-size: 18px;
-	padding: 1px 5px;
-	border-radius: 99px;
-	background: var(--good);
-	box-sizing: border-box;
-	color: var(--ground);
-	font: var(--semantic-typography-ui-tertiary);
-	font-weight: 700;
-	text-align: center;
-}
-.sectorName b[data-tone="needs"] {
-	background: var(--warn);
-}
-
-/* What goes on, and what was said last: two lines, whoever works. */
-.goings {
-	display: flex;
-	flex-direction: column;
-	min-block-size: 2lh;
-	font: var(--semantic-typography-ui-tertiary);
+.said {
+	display: -webkit-box;
+	min-inline-size: 0;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 .now {
 	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-inline-size: 0;
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-tertiary);
+	gap: 8px;
+	min-block-size: 16px;
 }
-.now[data-needs] {
+.sign {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 20px;
+	block-size: 16px;
+	font-size: 12px;
+}
+.now b {
+	font-weight: 600;
+}
+.now[data-kind="goes"] {
+	color: var(--semantic-color-text-primary);
+}
+.now[data-kind="asks"] b {
 	color: var(--warn);
+}
+.now[data-kind="asks"] {
+	color: var(--semantic-color-text-primary);
+}
+.now[data-kind="ready"] b {
+	color: var(--good);
 }
 .since {
 	flex: none;
+	margin-inline-start: auto;
 	color: var(--quiet);
 	font-variant-numeric: tabular-nums;
 }
-.now:not(:has(> .ring, > .since), [data-needs]) {
-	color: var(--quiet);
-}
-.goes,
-.said {
-	min-inline-size: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
 
-.report {
-	position: relative;
+/* In the colour of what is under way in every sector: a red one would look like a fault. */
+.steps {
 	display: flex;
-	justify-content: space-between;
+	flex: 1;
+	align-items: center;
 	gap: 8px;
-	color: var(--quiet);
-	font: var(--semantic-typography-ui-tertiary);
-}
-/* Nothing else to say: the other line is its own. */
-.report[data-alone] > .said {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	white-space: normal;
-}
-.report i {
-	color: var(--accent);
-	font-style: normal;
-	font-weight: 600;
-}
-.report[data-report="blocked"] i {
-	color: var(--warn);
-}
-.report[data-report="review"] i,
-.report[data-report="done"] i {
-	color: var(--good);
-}
-.report[data-old] i {
-	color: inherit;
-	font-weight: 400;
-}
-
-/* Its line lies between this and what follows, and takes no room of its own. */
-.progress {
-	flex: none;
-	font-variant-numeric: tabular-nums;
 }
 .bar {
-	position: absolute;
-	inset-inline: 0;
-	inset-block-end: -3px;
-	block-size: 2px;
-	overflow: hidden;
-	border-radius: var(--kurowire-round-part, 9px);
-	background: color-mix(in srgb, var(--hue) 20%, transparent);
+	display: flex;
+	flex: 1;
+	gap: 2px;
 }
-.share {
+.part {
+	flex: 1;
+	overflow: hidden;
+	border-radius: var(--kurowire-round-part, 2px);
+	background: color-mix(in srgb, var(--accent) 20%, transparent);
+	block-size: 4px;
+}
+.part::before {
 	display: block;
+	background: var(--accent);
 	block-size: 100%;
-	border-radius: inherit;
-	background: var(--hue);
-	transition: inline-size 400ms var(--ease);
+	content: "";
+	scale: var(--share, 0) 1;
+	transform-origin: 0 0;
+	transition: scale 400ms var(--ease);
+}
+.part[data-done] {
+	--share: 1;
 }
 
+/* In the column of the words. */
 .sectorFoot {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	min-block-size: 16px;
-	color: var(--quiet);
-	font: var(--kurowire-foot-words, var(--semantic-typography-ui-tertiary));
+	justify-content: flex-end;
+	gap: 12px;
+	margin-inline-start: 28px;
+	block-size: 16px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
-/* They go on in a second line before what git says is cut. */
+/* At the end of the first line, before the place of the menu, with room for the light around one at work. */
 .dots {
 	display: flex;
-	flex: 1 0 36px;
-	flex-wrap: wrap;
+	flex: none;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
+	margin-inline: auto 4px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
 }
 .dots > [data-tone] {
 	inline-size: 7px;
 	block-size: 7px;
 }
-.dots > :not([data-tone]) {
-	font: inherit;
-}
-.gitLine {
+.git {
 	display: flex;
-	flex: 0 1 auto;
-	gap: 6px;
-	overflow: hidden;
+	flex: none;
+	gap: 8px;
+	margin-inline-start: auto;
+	color: var(--quiet);
 	font-variant-numeric: tabular-nums;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
-.gitLine[data-conflict] {
+.since + .git {
+	margin-inline-start: 4px;
+}
+.fact {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 1px;
+}
+.fact[data-bad] {
 	color: var(--bad);
 }
 
 .sectorMenu {
 	position: absolute;
-	inset-block-start: 7px;
-	inset-inline-end: 5px;
+	inset-block-start: 5px;
+	inset-inline-end: 4px;
 	opacity: 0;
 	transition: opacity 120ms;
 }
@@ -283,7 +306,7 @@
 
 .renameSector {
 	position: absolute;
-	inset-block-start: 6px;
+	inset-block-start: 5px;
 	inset-inline: 34px 8px;
 	box-sizing: border-box;
 	padding: 2px 6px;
@@ -295,6 +318,22 @@
 	font-weight: 600;
 }
 
-.newSector {
-	align-self: flex-start;
+/* In the columns of the sectors above it. */
+.newRow {
+	align-items: center;
+	gap: 8px;
+	/* As far in as what is in a card, which has an edge. */
+	padding: 7px 11px;
+	border-radius: var(--kurowire-round-card, 12px);
+	color: var(--quiet);
+}
+.newRow .sectorIcon {
+	color: inherit;
+}
+.newRow kbd {
+	margin-inline-start: auto;
+	opacity: 0;
+}
+.newRow:is(:hover, :focus-visible) kbd {
+	opacity: 1;
 }

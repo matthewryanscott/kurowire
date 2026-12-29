@@ -1,16 +1,16 @@
 // One sector in the list: a press shows it, a double click names it anew, and its menu does the rest.
 
-import { Menu } from "@earendil-works/elanor-react";
-import { CallSplitIcon, HomeIcon } from "@earendil-works/pi-roam/v1/web";
-import { type MouseEvent, useState } from "react";
+import { Menu, Tooltip } from "@earendil-works/elanor-react";
+import { type MouseEvent, type ReactElement, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { Rename } from "../parts/rename.tsx";
 import { twiceIn } from "../press.ts";
 import type { Sector } from "../shapes.ts";
+import { factsOf } from "./git-signs.tsx";
 import styles from "./rail.module.css";
-import { SectorMarks, SectorWords } from "./sector-words.tsx";
+import { SectorSign, SectorWords, useTold } from "./sector-words.tsx";
 
 /** What a sector is, for who points at it. */
 const KIND: Record<Sector["kind"], string> = {
@@ -33,6 +33,8 @@ export function SectorRow({
 	const { id, name, hue, kind, state } = sector;
 	const isCore = kind === "core";
 	const shown = at === id;
+	const told = useTold(sector);
+	const says = told.lines.map(({ lead, text }) => `${lead} ${text}`.trim());
 	const onDoubleClick = ({ currentTarget }: MouseEvent) => {
 		if (mayEdit && !isCore && twiceIn(currentTarget)) {
 			setNaming(true);
@@ -42,23 +44,29 @@ export function SectorRow({
 		<li
 			className={styles.sector}
 			data-hue={hue}
+			data-kurowire-mark={told.mark === "" ? undefined : told.mark}
 			data-kurowire-to-sector={id}
 			data-over={over ? "" : undefined}
 			data-shown={shown ? "" : undefined}
 			data-state={state}
 		>
-			<button
-				aria-current={shown ? "true" : undefined}
-				className={styles.sectorPress}
-				data-kurowire-show-sector={name}
-				onClick={() => acts.show(id)}
-				onDoubleClick={onDoubleClick}
-				title={folded ? name : KIND[kind]}
-				type="button"
-			>
-				<span className={styles.sectorIcon}>{isCore ? <HomeIcon /> : <CallSplitIcon />}</span>
-				{folded ? <SectorMarks sector={sector} /> : <SectorWords naming={naming} sector={sector} />}
-			</button>
+			<ByKeys says={[KIND[kind], ...factsOf(kind, told.git).map((fact) => fact.says)]}>
+				<button
+					aria-current={shown ? "true" : undefined}
+					className={styles.sectorPress}
+					data-kurowire-show-sector={name}
+					onClick={() => acts.show(id)}
+					onDoubleClick={onDoubleClick}
+					title={folded ? [name, ...says].join("\n") : undefined}
+					type="button"
+				>
+					{folded ? (
+						<SectorSign kind={kind} mark={told.mark} />
+					) : (
+						<SectorWords naming={naming} sector={sector} told={told} title={KIND[kind]} />
+					)}
+				</button>
+			</ByKeys>
 			{naming ? (
 				<Rename
 					className={styles.renameSector}
@@ -71,6 +79,25 @@ export function SectorRow({
 				<SectorMenu onRename={() => setNaming(true)} sector={sector} />
 			)}
 		</li>
+	);
+}
+
+/** What the signs on a card say where they are pointed at, for one who comes to the card by the keys. */
+function ByKeys({ says, children }: { readonly says: readonly string[]; readonly children: ReactElement }) {
+	const [open, setOpen] = useState(false);
+	return (
+		<Tooltip.Root onOpenChange={(opens, { reason }) => setOpen(opens && reason === "trigger-focus")} open={open}>
+			<Tooltip.Trigger render={children} />
+			<Tooltip.Portal>
+				<Tooltip.Positioner side="right">
+					<Tooltip.Popup data-kurowire-look="">
+						{says.map((each) => (
+							<div key={each}>{each}</div>
+						))}
+					</Tooltip.Popup>
+				</Tooltip.Positioner>
+			</Tooltip.Portal>
+		</Tooltip.Root>
 	);
 }
 

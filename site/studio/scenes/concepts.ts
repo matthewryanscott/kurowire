@@ -217,13 +217,13 @@ export const CONCEPTS: Readonly<Record<string, Short>> = {
 				const id = await w.add(
 					agent,
 					[
-						report(`Building ${name.toLowerCase()}`, "working", 0.3),
+						report(`Building ${name.toLowerCase()}`, "working", [1, 3]),
 						sh(`npm test -- ${file}:${seconds}`),
-						report("Tests pass, committing", "working", 0.8),
+						report("Tests pass, committing", "working", [2, 3]),
 						sh(
 							`echo "export {};" > src/${file}.js && git add -A && git commit -qm "${name}" && npm test -- all:0.7`,
 						),
-						report(done, "review", 1),
+						report(done, "review"),
 						`${done}.`,
 					],
 					{ role: "Builder", sector: sector.id, x: 0, y: 0 },
@@ -236,7 +236,7 @@ export const CONCEPTS: Readonly<Record<string, Short>> = {
 			await film.record("is-sector", async () => {
 				await later(300);
 				await prompt(w, nova, "Refunds and gift cards, please.");
-				await film.skipping(() => see(stage, `${many("[data-kurowire-progress]")} >= 1`));
+				await film.skipping(() => see(stage, `${many("[data-kurowire-steps]")} >= 1`));
 				await says(nova, "ready to merge", w);
 				await later(1500);
 			});

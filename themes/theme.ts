@@ -116,7 +116,7 @@ export interface Theme {
 	};
 	/** How much of its hue a cell has in its edge and its paper, and an operator's card of its colour. */
 	readonly tint: { readonly edge: `${number}%`; readonly cell: `${number}%`; readonly operator: `${number}%` };
-	/** The letters of all, of headings, of what is said on an uplink, and of a sector's foot. */
+	/** The letters of all, of headings, and of what is said on an uplink. */
 	readonly words: {
 		/** How close all of them stand. */
 		readonly spacing: string;
@@ -127,7 +127,6 @@ export interface Theme {
 			readonly case: "none" | "uppercase";
 		};
 		readonly uplink: string;
-		readonly foot: string;
 	};
 }
 

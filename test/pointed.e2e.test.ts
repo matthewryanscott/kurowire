@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { CELL, card, member } from "./elements.ts";
 import type { Hands } from "./hands.ts";
 import { call, type World } from "./kit.ts";
+import { laps } from "./laps.ts";
 import "./proof.ts";
 
 const FOOT = "[data-kurowire-cell-foot]";
@@ -14,41 +16,6 @@ const TOOLS = ["add", "notes", "write"].map((name) => `[data-kurowire-cell-${nam
 const SECTOR = 'li:has([data-kurowire-show-sector^="A sector"])';
 const GOAL = "Learn how it works inside out, and make a film of it that nobody has seen before";
 const LONG = "Bloodshot: what it can do, and what it can't";
-
-/** Which words, signs and buttons seen in `inside` lie over each other, or end outside of it. */
-const laps = (h: Hands, inside: string) =>
-	h.js<string[]>(`(() => {
-		const root = document.querySelector(${JSON.stringify(inside)});
-		const says = (one) => [...one.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() !== "");
-		// A face is two drawings, one over the other.
-		const seen = [...root.querySelectorAll("*")].filter((one) =>
-			(says(one) || one.matches("svg, [data-kurowire-pill]")) && one.closest("svg *, [data-kurowire-mood], [data-kurowire-port]") === null &&
-			one.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
-		const boxOf = (one) => {
-			let { left, top, right, bottom } = one.getBoundingClientRect();
-			for (let up = one.parentElement; up !== null && root.contains(up); up = up.parentElement) {
-				if (getComputedStyle(up).overflow !== "visible") {
-					const cut = up.getBoundingClientRect();
-					[left, top] = [Math.max(left, cut.left), Math.max(top, cut.top)];
-					[right, bottom] = [Math.min(right, cut.right), Math.min(bottom, cut.bottom)];
-				}
-			}
-			return { left, top, right, bottom };
-		};
-		const nameOf = (one) => (one.textContent.trim() || one.closest("[aria-label], [title]")?.getAttribute("aria-label") || one.localName).slice(0, 40);
-		const all = seen.map((one) => ({ one, box: boxOf(one) })).filter(({ box }) => box.right > box.left && box.bottom > box.top);
-		if (all.length < 2) return ["nothing is seen"];
-		const edge = root.getBoundingClientRect();
-		return all.flatMap(({ one, box }, at) => [
-			...(box.right > edge.right + 0.5 || box.left < edge.left - 0.5 ? [nameOf(one) + " ends outside"] : []),
-			...all.slice(at + 1)
-				.filter(({ one: other }) => !one.contains(other) && !other.contains(one))
-				.filter(({ box: other }) =>
-					Math.min(box.right, other.right) - Math.max(box.left, other.left) > 0.5 &&
-					Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 0.5)
-				.map(({ one: other }) => nameOf(one) + " and " + nameOf(other)),
-		]);
-	})()`);
 
 /** A cell that has everything, a card, two notes and a sector. */
 async function fill({ h, w }: Desk): Promise<void> {
@@ -71,7 +38,7 @@ async function fill({ h, w }: Desk): Promise<void> {
 	}
 	await w.as(({ edit }, ctx) => edit.openSector({ name: "A sector with quite a long name", kind: "shared" }, ctx));
 	await h.there(`${CELL} ${member("Fenn")}`);
-	await h.says(`${FOOT} [data-kurowire-cell-more]`, "+2");
+	await h.says(`${FOOT} [data-kurowire-cell-more]`, "3");
 }
 /** Has the foot say `words` before the time: a scripted model costs nothing. */
 const costs = (h: Hands, words: string) =>
@@ -146,7 +113,7 @@ describe("what shows where one points", { skip: BROWSER_SKIP }, () => {
 					await edit.link({ a, b }, ctx);
 				}
 			});
-			await h.says(`${FOOT} [data-kurowire-cell-more]`, "+2");
+			await h.says(`${FOOT} [data-kurowire-cell-more]`, "3");
 		});
 		it("covers nothing in a cell's head and rows, nor on a card, open and collapsed, nor in the list of sectors", async () => {
 			const parts = [
@@ -167,12 +134,34 @@ describe("what shows where one points", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("c", { shift: true });
 		});
 		it("reaches all of a cell's foot by the keys", async () => {
-			await h.js(`document.querySelector('${FOOT} [data-kurowire-cell-note]').focus()`);
-			for (const next of ["[data-kurowire-cell-more]", ...TOOLS]) {
-				await h.key("Tab");
-				assert.ok(await h.js(`document.activeElement.matches('${next}')`), next);
-				assert.deepEqual(await laps(h, FOOT), []);
-			}
+			const MORE = "[data-kurowire-cell-more]";
+			const goesOn = async (from: string, ...all: readonly string[]) => {
+				await h.js(`document.querySelector('${FOOT} ${from}').focus()`);
+				for (const next of all) {
+					await h.key("Tab");
+					assert.ok(await h.js(`document.activeElement.matches('${next}')`), next);
+					assert.deepEqual(await laps(h, FOOT), []);
+				}
+			};
+			// The first note's name is too long to be read there: all of them are behind their count.
+			assert.equal(await h.words(`${FOOT} ${MORE}`), "3");
+			await goesOn(MORE, ...TOOLS);
+			const { id } = sure((await w.settled("pins")).find(({ name }) => name === LONG));
+			const links = (await w.settled("links")).filter(({ a, b }) => a === id || b === id);
+			await w.as(async ({ edit }, ctx) => {
+				for (const link of links) {
+					await edit.unlink(link, ctx);
+				}
+			});
+			await h.there(`${FOOT} [data-kurowire-cell-note="Rules"]`);
+			await h.says(`${FOOT} ${MORE}`, "+1");
+			await goesOn('[data-kurowire-cell-note="Rules"]', MORE, ...TOOLS);
+			await w.as(async ({ edit }, ctx) => {
+				for (const link of links) {
+					await edit.link(link, ctx);
+				}
+			});
+			await h.gone(`${FOOT} [data-kurowire-cell-note="Rules"]`);
 		});
 		it("does all that in neon, too", async () => {
 			await h.gridKey("n", { shift: true });

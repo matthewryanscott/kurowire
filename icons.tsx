@@ -42,6 +42,17 @@ export const AgentIcon = ({ color }: { readonly color?: string }) => (
 /** An agent that may spawn others and open sectors. */
 export const OperatorIcon = () => <AgentIcon color="var(--kurowire-operator)" />;
 
+/** A sector: one part of a field, filled in its colour. */
+export const SectorIcon = () => (
+	<svg aria-hidden="true" fill="none" height={SIZE} viewBox="0 0 20 20" width={SIZE}>
+		<path d="M5.500 3.100H10V10H3.100V5.500A2.400 2.400 0 0 1 5.500 3.100Z" fill="currentColor" />
+		<g stroke="currentColor" strokeWidth="1.300">
+			<rect height="13.700" rx="2.500" width="13.700" x="3.150" y="3.150" />
+			<path d="M10 3.200V16.800M3.200 10H16.800" />
+		</g>
+	</svg>
+);
+
 /** One note, in the colour of its card. */
 export const NoteIcon = () => (
 	<Icon

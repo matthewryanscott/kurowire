@@ -4,7 +4,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { memo } from "react";
 import { Since } from "../clock.tsx";
 import type { Doing } from "../kurowire.ts";
-import { MINUTE } from "../time.ts";
+import { HOUR, lasted, MINUTE } from "../time.ts";
 import { useGlimpse } from "./ended.ts";
 import styles from "./glance.module.css";
 
@@ -19,6 +19,17 @@ export const StepTime = memo(function StepTimeView({ id }: { readonly id: Sessio
 		>
 			<Since after={MINUTE} since={stepAt} />
 		</span>
+	);
+});
+
+/** From when on a step is long enough to be told among many agents. */
+const LONG_MINUTES = 5;
+const stepWords = (ms: number) => `step ${ms < HOUR ? `${Math.floor(ms / MINUTE)}m` : lasted(ms)}`;
+
+/** The same where many stand together: in words that say what it is the time of, once it is long. */
+export const LongStep = memo(function LongStepView({ id }: { readonly id: SessionId }) {
+	return (
+		<Since after={LONG_MINUTES * MINUTE} className={styles.stepTime} say={stepWords} since={useGlimpse(id).stepAt} />
 	);
 });
 

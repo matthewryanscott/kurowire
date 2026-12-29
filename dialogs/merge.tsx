@@ -48,7 +48,10 @@ function factsOf(state: GitState | undefined, into: string): string[] {
 	if (state === undefined) {
 		return ["no commits yet"];
 	}
-	const { added, ahead, behind, removed } = state;
+	const { added, ahead, behind, merged, removed } = state;
+	if (merged !== null) {
+		return [`everything in it is in ${into} already`];
+	}
 	return [
 		ahead > 0 ? counted(ahead, "commit") : "no commits yet",
 		`+${added} −${removed} lines`,
@@ -108,6 +111,8 @@ function Merge({
 				);
 				if (closed) {
 					acts.show(CORE);
+				} else {
+					await acts.look();
 				}
 			},
 			{ say: `${name} merged into ${into}` },

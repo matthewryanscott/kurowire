@@ -8,6 +8,7 @@ import type { Root } from "../root.ts";
 import type { Change, Kept } from "../runs/shape.ts";
 import { RunStore, runsOf } from "../runs/store.ts";
 import { lineOf, lookAt, readLast, targetsOf } from "../runs/watching.ts";
+import { sure } from "../sure.ts";
 import { SECOND } from "../time.ts";
 import { sessionOfAgent } from "./callers.ts";
 import type { Calls, Members } from "./calls.ts";
@@ -33,17 +34,29 @@ const change = async ({ root }: Site, to: Change) => (await root.get(RunStore, {
 /** How often it is looked for one that may have begun just now. */
 const TRIES = 4;
 
-/** What agent `session` left running, by its name or a part of its command; without `name` the one begun last. */
-async function ownRun(site: Site, session: SessionId, name: string | undefined): Promise<Kept> {
+/**
+ * What agent `session` left running, by its name or a part of its command; without `name` the one begun last. One that is
+ * over may only be called the same: it is meant where none runs, or, `isOver`, where the agent says how it ended.
+ */
+async function ownRun(site: Site, session: SessionId, name: string | undefined, isOver: boolean): Promise<Kept> {
+	let over: Kept | undefined;
 	for (let tries = 1; tries <= TRIES; tries++) {
+		// What ended since the last look would pass for one that runs.
 		// biome-ignore lint/performance/noAwaitInLoops: again only where it isn't there yet.
+		await lookAt(site, true);
 		const mine = (await runsOf(site.grid, site.root)).filter(({ run }) => run.session === session);
-		const found = mine.find(({ words }) => name === undefined || words.name === name || words.command.includes(name));
-		if (found !== undefined) {
-			return found;
+		const named = mine.filter(
+			({ words }) => name === undefined || words.name === name || words.command.includes(name),
+		);
+		const running = named.find(({ run }) => run.state === "running");
+		[over] = named;
+		if (running !== undefined || (isOver && over !== undefined)) {
+			return running ?? sure(over);
 		}
 		await sleep(SECOND, site.root);
-		await lookAt(site, true);
+	}
+	if (over !== undefined) {
+		return over;
 	}
 	throw invalid("args", "kurowire: you left nothing like that running");
 }
@@ -114,7 +127,7 @@ export const runCalls = ({ caller, asked, onGrid }: Calls) => {
 			}),
 		noteRun: ({ run: name, state, progress, wake, ...said }, ctx) =>
 			onGrid(ctx, async (site) => {
-				const { run, words } = await ownRun(site, sessionOfAgent(caller), name);
+				const { run, words } = await ownRun(site, sessionOfAgent(caller), name, state !== undefined);
 				const ended = state === undefined ? {} : { state, endedAt: run.endedAt ?? epochNow(), wake: false };
 				await change(site, {
 					id: run.id,

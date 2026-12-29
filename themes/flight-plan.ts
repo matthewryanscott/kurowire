@@ -72,6 +72,5 @@ export const flightPlan: Theme = {
 		spacing: "normal",
 		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#1f55a5", spacing: "0.12em", case: "uppercase" },
 		uplink: `400 12px/1.4 ${CODE}`,
-		foot: `400 12px/1.4 ${CODE}`,
 	},
 };
