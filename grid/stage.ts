@@ -72,6 +72,9 @@ export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): voi
 /** The most one turn of the wheel zooms, and how much a step of it does: a mouse's come in large steps, a pinch in small ones. */
 const WHEEL = { most: 60, by: 0.01 };
 
+/** How long the wheel is still before a swipe is over: a trackpad's momentum has shorter pauses. */
+const SWIPE_ENDS_MS = 200;
+
 /** The wheel over the stage: a listener of its own, as React's is passive and the page must neither zoom nor go back. */
 export function useWheel({ stage, camera }: Scene): void {
 	useEffect(() => {
@@ -79,31 +82,86 @@ export function useWheel({ stage, camera }: Scene): void {
 		if (element === null) {
 			return;
 		}
-		const onWheel = (event: WheelEvent) => {
-			const zooms = event.ctrlKey || event.metaKey;
-			// Over a conversation the wheel is the conversation's, and over what an empty grid says that's.
-			if (!zooms && scrolls(event.target)) {
-				return;
-			}
-			event.preventDefault();
-			const { deltaX, deltaY } = event;
-			if (!zooms) {
-				const [dx, dy] = event.shiftKey && deltaX === 0 ? [deltaY, 0] : [deltaX, deltaY];
-				camera.panBy(-dx, -dy);
-				return;
-			}
-			const view = element.getBoundingClientRect();
-			const step = Math.max(-WHEEL.most, Math.min(WHEEL.most, deltaY));
-			camera.zoomBy(Math.exp(-step * WHEEL.by), { x: event.clientX - view.left, y: event.clientY - view.top });
+		// A swipe stays with what it began on: the grid, or what scrolls in a card.
+		let owner: EventTarget | undefined;
+		let ending: ReturnType<typeof setTimeout> | undefined;
+		const end = () => {
+			owner = undefined;
+			element.removeAttribute("data-swiping");
 		};
+		const goOn = (by: EventTarget) => {
+			owner = by;
+			element.toggleAttribute("data-swiping", by === element);
+			clearTimeout(ending);
+			ending = setTimeout(end, SWIPE_ENDS_MS);
+		};
+		const pan = (event: WheelEvent) => {
+			event.preventDefault();
+			const [dx, dy] = wayOf(event);
+			camera.panBy(-dx, -dy);
+		};
+		// On the way down, before a board that passes under the pointer takes it.
+		const onPassing = (event: WheelEvent) => {
+			if (owner === element && !zooms(event)) {
+				event.stopPropagation();
+				goOn(element);
+				pan(event);
+			}
+		};
+		const onWheel = (event: WheelEvent) => {
+			if (zooms(event)) {
+				event.preventDefault();
+				const view = element.getBoundingClientRect();
+				const step = Math.max(-WHEEL.most, Math.min(WHEEL.most, event.deltaY));
+				camera.zoomBy(Math.exp(-step * WHEEL.by), { x: event.clientX - view.left, y: event.clientY - view.top });
+				return;
+			}
+			goOn(owner ?? takerOf(event) ?? element);
+			if (owner === element) {
+				pan(event);
+			} else if (owner !== undefined && !event.composedPath().includes(owner)) {
+				// The pointer left what the swipe scrolls: nothing else is to move by it.
+				event.preventDefault();
+			}
+		};
+		element.addEventListener("wheel", onPassing, { capture: true, passive: false });
 		element.addEventListener("wheel", onWheel, { passive: false });
-		return () => element.removeEventListener("wheel", onWheel);
+		return () => {
+			element.removeEventListener("wheel", onPassing, { capture: true });
+			element.removeEventListener("wheel", onWheel);
+			clearTimeout(ending);
+			end();
+		};
 	}, [stage, camera]);
 }
 
-/** Whether what the pointer is on scrolls by itself. */
-const scrolls = (target: EventTarget | null): boolean =>
-	target instanceof Element && target.closest("[data-kurowire-scrolls], [data-kurowire-welcome]") !== null;
+const zooms = ({ ctrlKey, metaKey }: WheelEvent): boolean => ctrlKey || metaKey;
+
+/** How far the wheel goes to the right and down: with Shift a mouse's goes sideways. */
+const wayOf = ({ deltaX, deltaY, shiftKey }: WheelEvent): readonly [number, number] =>
+	shiftKey && deltaX === 0 ? [deltaY, 0] : [deltaX, deltaY];
+
+/** What on a card takes a swipe that begins with `event`: a board, which has moved by it already, or what scrolls that way. */
+function takerOf(event: WheelEvent): EventTarget | undefined {
+	const path = event.composedPath();
+	if (event.defaultPrevented) {
+		return path[0];
+	}
+	const [dx, dy] = wayOf(event);
+	const sideways = Math.abs(dx) > Math.abs(dy);
+	const inside = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
+	return inside.find((each) => each instanceof Element && canScroll(each, sideways));
+}
+
+/** Whether `element` holds more than it shows, sideways or up and down. At its end it still does. */
+function canScroll(element: Element, sideways: boolean): boolean {
+	const more = sideways ? element.scrollWidth - element.clientWidth : element.scrollHeight - element.clientHeight;
+	if (more <= 1) {
+		return false;
+	}
+	const { overflowX, overflowY } = getComputedStyle(element);
+	return ["auto", "scroll"].includes(sideways ? overflowX : overflowY);
+}
 
 /** Follows whether Space is held over the grid: a press then moves the view, whatever the tool. */
 export function useSpace({ stage, space, mark }: Scene): void {
