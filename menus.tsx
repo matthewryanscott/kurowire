@@ -194,6 +194,8 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const those = selected.has(pin.id) ? data.pins.filter(({ id }) => selected.has(id)) : [pin];
 	const ids = those.map(({ id }) => id);
 	const group = groupWith(data, pin.id);
+	/** How many are meant, before what is done to them; one goes without saying. */
+	const many = ids.length > 1 ? `${counted(ids.length, wordFor(those))} ` : "";
 	return (
 		<>
 			<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(pin.id)}>
@@ -216,10 +218,10 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			) : null}
 			<SectorItems from={pin.sector} menu={M} onMove={(sector) => acts.moveNotes(ids, sector)} />
 			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
-				Export{ids.length > 1 ? ` ${counted(ids.length, wordFor(those))}` : ""}…
+				{many === "" ? "Export" : `Export ${many.trim()}`}…
 			</M.Item>
-			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([pin.id])}>
-				Take off the grid…
+			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove(ids)}>
+				Take {many}off the grid…
 			</KeyItem>
 			<M.Item
 				className={styles.ends}
@@ -253,7 +255,7 @@ function KeepItems({
 			</M.Item>
 			{group === undefined ? null : (
 				<M.Item icon={<Does.Ungroup />} onClick={() => acts.takeOutNotes(ids)}>
-					Take out of the group
+					Take {ids.length > 1 ? `${counted(ids.length, wordFor(those))} ` : ""}out of the group
 				</M.Item>
 			)}
 		</>

@@ -197,3 +197,11 @@ export function LeaveEnds({
 		</>
 	);
 }
+
+/** What becomes of the notes that stand in `sector` once that is closed. */
+export function NotesEnd({ sector }: { readonly sector: string }) {
+	const { data } = useKurowire();
+	return data.pins.some((pin) => pin.sector === sector) ? (
+		<li>Its notes go off the grid, and stay in the project.</li>
+	) : null;
+}

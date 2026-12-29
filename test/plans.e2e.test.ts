@@ -134,6 +134,12 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.there(`${CELL} ${member("Dee")} [data-kurowire-plan="goes"]`);
 		await h.click(`${CELL} ${member("Dee")} button`);
 		await h.says(`${READER} [data-kurowire-plan]`, "Test it");
+		// Its steps stand as far in as on a card, not at the edge.
+		await h.click(`${READER} [data-kurowire-plan] button`);
+		await h.thereAre(3, `${READER} [data-kurowire-plan] li`);
+		const step = await h.box(`${READER} [data-kurowire-plan] li`);
+		const line = await h.box(`${READER} [data-kurowire-plan]`);
+		assert.ok(step.left - line.left > line.width * 0.02, `${step.left - line.left} of ${line.width}`);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

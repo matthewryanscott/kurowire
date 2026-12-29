@@ -85,6 +85,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		assert.deepEqual([scope, name], ["grid", "Plan and more"]);
 		await h.there(onMessage("Draft grouped with Plan. Every agent on this grid now sees Draft"));
 		await h.there(row("Draft"));
+		await h.gone(JOINS);
 		await h.gone(`${card("Draft")} header [data-kurowire-scope]`);
 		await h.gridKey("z", { meta: true });
 		await groups(0);
@@ -136,6 +137,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await names("Plan", "Log", "Draft");
 		await h.there(onMessage("Log put into Work"));
 		await h.there(`[data-kurowire-open-note="Log"]`);
+		await h.gone(JOINS);
 		// Up in the list.
 		const first = await h.at(press("Plan"));
 		await h.drag(await h.at(press("Draft")), [{ x: first.x, y: first.y - 8 }]);
@@ -174,7 +176,9 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.key("Enter");
 		await h.there(dialog("group-with"));
 		await nap(150);
-		await h.write("pla");
+		await h.write("nobody");
+		await h.says(dialog("group-with"), "None by that name in this sector");
+		await h.over("pla");
 		await h.key("Enter");
 		await names("Plan", "Draft");
 		await h.focus(press("Draft"));
@@ -287,6 +291,12 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await paper("Plan"), await paper("Log"));
 		await h.gridKey("z", { meta: true });
 		await tints(undefined, undefined, undefined);
+		// All that is selected is meant by the rest of that menu, too, and it says how many.
+		await h.menuOn(head("Log"));
+		await h.choose("Take 2 notes off the grid");
+		await h.says(dialog("remove"), "2 notes");
+		await h.key("Escape");
+		await h.gone(dialog("remove"));
 		await grouped("Plan", "Draft");
 		await h.menuOn("[data-kurowire-group-head]");
 		await h.click('[data-kurowire-tint="red"]');
@@ -307,7 +317,13 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gridKey("z", { meta: true });
 		const [now] = await w.settled("groups", ([one]) => one?.sector === "core" && one.x === sure(was).x);
 		assert.deepEqual(now, was);
+		// Once it is gone with that sector, there is nothing of it to take back, and nobody says there was.
+		await h.gridKey("Z", { meta: true, shift: true });
+		await w.settled("groups", ([one]) => one?.sector === id);
 		await w.as(({ edit }, ctx) => edit.closeSector({ id }, ctx));
+		await h.gone(GROUP);
+		await h.gridKey("z", { meta: true });
+		await h.there(text("[data-kurowire-toast]", "Nothing to undo"));
 	});
 	it("writes a group out as a folder of files, and names what is there before that is replaced", async () => {
 		await grouped("Plan", "Draft");
