@@ -104,6 +104,8 @@ export function Frame({
 	onClose,
 	children,
 	name,
+	back,
+	bare = false,
 }: {
 	readonly title: string;
 	readonly wide?: boolean;
@@ -112,6 +114,10 @@ export function Frame({
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 	readonly name: string;
+	/** What has the focus again once it is closed. */
+	readonly back?: (() => HTMLElement | undefined) | undefined;
+	/** Whether what is in it is Pi's, and looks as it does there. */
+	readonly bare?: boolean;
 }) {
 	const popup = useFocusIn();
 	const onOpenChange = (open: boolean) => {
@@ -129,10 +135,11 @@ export function Frame({
 						className={`${wide ? styles.wide : styles.dialog} ${className}`}
 						data-kurowire-dialog={name}
 						data-kurowire-look=""
+						{...(back === undefined ? {} : { finalFocus: back })}
 						ref={popup}
 					>
 						<Modal.Title>{title}</Modal.Title>
-						<Modal.Body className={styles.dialogBody}>{children}</Modal.Body>
+						<Modal.Body className={bare ? undefined : styles.dialogBody}>{children}</Modal.Body>
 					</Modal.Popup>
 				</Modal.Viewport>
 			</Modal.Portal>
