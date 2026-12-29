@@ -3,10 +3,17 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { SessionComposer, Transcript, TranscriptDock, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type MouseEvent, memo, useCallback } from "react";
+import {
+	SessionComposer,
+	SessionSideProvider,
+	Transcript,
+	TranscriptDock,
+	useMarkRead,
+} from "@earendil-works/pi-roam/v1/web/transcript";
+import { type MouseEvent, memo, useCallback, useRef } from "react";
 import { useStill } from "../kurowire.ts";
 import { DockedContext, QuestionDock } from "../questions/dock.tsx";
+import { backTo, useSide } from "../shown/side.ts";
 import { writeIn } from "../writing.ts";
 import styles from "./cards.module.css";
 
@@ -52,17 +59,26 @@ const Talk = memo(function TalkView({
 	readonly main: ConversationKey;
 	readonly onShown: Parameters<typeof Transcript>[0]["onShown"];
 }) {
+	const { acts } = useStill();
+	const pressed = useRef<ReturnType<typeof backTo>>(undefined);
+	const side = useSide(acts, id, main, pressed);
+	const onClick = ({ target }: MouseEvent) => {
+		const button = (target as Element).closest("button");
+		pressed.current = button === null ? undefined : backTo(button);
+	};
 	return (
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the field in it is what takes the keys.
 		// biome-ignore lint/a11y/noStaticElementInteractions: the field in it is what takes the keys.
-		<div className={styles.talk} onMouseDown={writeAt}>
-			<Transcript conversation={main} session={id} {...(onShown === undefined ? {} : { onShown })} />
-			<QuestionDock id={id} />
-			<TranscriptDock>
-				<DockedContext.Provider value={true}>
-					<SessionComposer conversation={main} session={id} />
-				</DockedContext.Provider>
-			</TranscriptDock>
+		<div className={styles.talk} onClickCapture={onClick} onMouseDown={writeAt}>
+			<SessionSideProvider value={side}>
+				<Transcript conversation={main} session={id} {...(onShown === undefined ? {} : { onShown })} />
+				<QuestionDock id={id} />
+				<TranscriptDock>
+					<DockedContext.Provider value={true}>
+						<SessionComposer conversation={main} session={id} />
+					</DockedContext.Provider>
+				</TranscriptDock>
+			</SessionSideProvider>
 		</div>
 	);
 });
