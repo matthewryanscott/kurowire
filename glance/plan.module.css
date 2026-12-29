@@ -83,10 +83,11 @@
 	flex-direction: column;
 	gap: 5px;
 	margin: 0;
-	padding: 2px 12px 9px;
 	list-style: none;
 }
+/* Said of the two: a cell takes the room from any list in it that says no more than its class. */
 .plan > .steps {
+	padding: 2px 12px 9px;
 	max-block-size: 190px;
 	overflow-y: auto;
 }

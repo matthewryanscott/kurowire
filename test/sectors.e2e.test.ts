@@ -179,6 +179,32 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		await nap(700);
 		assert.doesNotMatch(await h.words(now), /Bob/u);
 	});
+	it("keeps the one that is shown in sight, however many there are, and says a name whole that is cut", async () => {
+		const LONG = "One with a name that is longer than its card";
+		await w.as(async ({ edit }, ctx) => {
+			for (let more = 0; more < 12; more++) {
+				await edit.openSector({ name: more === 0 ? LONG : `More ${more}`, kind: "shared" }, ctx);
+			}
+		});
+		await h.there(sectorRow("More 11"));
+		const inSight = async (name: string) => {
+			await h.there(`${sectorRow(name)}[aria-current]`);
+			const [one, all] = [await h.box(sectorRow(name)), await h.box("[data-kurowire-rail] ul")];
+			assert.ok(all.height < 800, "they all fit: nothing is proven");
+			assert.ok(one.top >= all.top - 1 && one.bottom <= all.bottom + 1, `${name} is out of sight`);
+		};
+		await h.page.browser.size({ width: 1280, height: 620, phone: false });
+		await inSight("Core");
+		await h.gridKey("[");
+		await inSight("More 11");
+		await h.gridKey("]");
+		await inSight("Core");
+		assert.match(
+			await h.js<string>(`document.querySelector('${sectorRow(LONG)} [title]').title`),
+			new RegExp(LONG, "u"),
+		);
+		await h.page.browser.size({ width: 1680, height: 980, phone: false });
+	});
 	it("wrote no error to the page", () => noErrors(h));
 });
 
