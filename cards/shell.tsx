@@ -10,6 +10,7 @@ import { CollapseIcon, ExpandIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
 import { twiceIn } from "../press.ts";
+import type { Tint } from "../shapes.ts";
 import type { Live } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
@@ -36,6 +37,7 @@ export function Shell({
 	tone,
 	kind,
 	leads = false,
+	tint,
 	head,
 	menu,
 	far,
@@ -51,6 +53,8 @@ export function Shell({
 	readonly kind: Kind;
 	/** An operator's: it stands out among those it leads. */
 	readonly leads?: boolean;
+	/** What a note is tinted with. */
+	readonly tint?: Tint | undefined;
 	readonly head: ReactNode;
 	readonly menu: ReactNode;
 	/** What it says in large, zoomed out. */
@@ -104,6 +108,7 @@ export function Shell({
 			data-kurowire-name={name}
 			data-operator={leads ? "" : undefined}
 			data-selected={selected ? "" : undefined}
+			data-tint={tint}
 			data-tone={tone}
 			onPointerDownCapture={onDown}
 			ref={card}

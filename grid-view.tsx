@@ -40,6 +40,7 @@ import { Welcome } from "./welcome.tsx";
 export const GRID_READ = [
 	"agents",
 	"pins",
+	"groups",
 	"cells",
 	"sectors",
 	"links",
@@ -64,7 +65,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const { set, marks, dialog, focused, kept, hinting, picked, selected, tool, ...state } = useGridState(grid);
 	const sector = data.sectors.some(({ id }) => id === state.sector) ? state.sector : CORE;
 	const { crews, away, hinted } = useCrews(data, hinting);
-	const { cards, cellViews, drawn, aside } = useShown(data, sector, { away, kept });
+	const { cards, cellViews, groupViews, drawn, aside } = useShown(data, sector, { away, kept });
 	const scene = useScene({ data, edit, host, grid, workspace, sector, selected, crews, tool }, set);
 	// Before the paint: a card is never drawn where the grid no longer has it.
 	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
@@ -118,6 +119,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 						<Stage
 							cards={cards}
 							cells={cellViews}
+							groups={groupViews}
 							hands={hands}
 							marks={marks}
 							picked={picked}

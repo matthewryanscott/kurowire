@@ -112,6 +112,10 @@ export async function setScope(
 ): Promise<number> {
 	const { grid, place, root } = site;
 	const { board } = await boardOf(grid, root);
+	if (board.groups.some((group) => group.id === id)) {
+		await setGroupScope(site, id, scope);
+		return 0;
+	}
 	const thing = board.pins.find((pin) => pin.id === id)?.thing;
 	if (thing === undefined) {
 		throw invalid("args", "kurowire: that note is not on the grid any more");
@@ -139,6 +143,18 @@ export async function setScope(
 		);
 	}
 	return 0;
+}
+
+/** Says who sees all of group `id`. None is global: each global note in one is that by itself. */
+async function setGroupScope({ grid, root }: Site, id: string, scope: NoteScope): Promise<void> {
+	if (scope === "global") {
+		throw invalid("args", "kurowire: a group can't be global; a note in it can");
+	}
+	await edit(
+		grid,
+		(now) => ({ ...now, groups: now.groups.map((group) => (group.id === id ? { ...group, scope } : group)) }),
+		root,
+	);
 }
 
 /**

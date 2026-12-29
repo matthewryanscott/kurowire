@@ -74,6 +74,36 @@
 	white-space: nowrap;
 }
 
+/* What comes of letting go now, by the pointer: beside what it holds, and as large as it is, wherever one looks from. */
+.joins {
+	position: absolute;
+	z-index: 8;
+	padding: 6px 12px;
+	border-radius: var(--kurowire-round-part, 9px);
+	background: var(--semantic-color-background-fill-primary-information, var(--accent));
+	box-shadow: var(--lift-high);
+	color: var(--semantic-color-text-on-primary-fill);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	pointer-events: none;
+	scale: var(--kurowire-unzoom, 1);
+	transform-origin: 0 0;
+	translate: 14px 14px;
+	white-space: nowrap;
+}
+.world[data-joining] [data-kurowire-card][data-selected] {
+	opacity: 0.72;
+	scale: 0.97;
+}
+.landing {
+	position: absolute;
+	z-index: 5;
+	border: calc(1.5px * var(--kurowire-unzoom, 1)) dashed var(--accent);
+	border-radius: var(--kurowire-round-card, 14px);
+	background: color-mix(in srgb, var(--accent) 7%, transparent);
+	pointer-events: none;
+}
+
 .toasts {
 	position: absolute;
 	z-index: 20;

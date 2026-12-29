@@ -34,7 +34,7 @@ import { deskOf, pinsOf } from "../board/desk.ts";
 import { branchName, checkName, freeCell, freeName } from "../board/names.ts";
 import { noteSize } from "../board/note-size.ts";
 import { boxesOn, cellBox, cellSize, crewSpot, freeSpot, NOTE, roomToGrow } from "../board/spots.ts";
-import { grown, guarded, locked, scoped, sized } from "../board/versions.ts";
+import { groupless, grown, guarded, locked, scoped, sized } from "../board/versions.ts";
 import { type Agent, type Cell, CORE, type Pin, type Sector } from "../shapes.ts";
 import type { Held } from "../tools/on-grid.ts";
 import { operatorTools } from "../tools/operator.ts";
@@ -259,7 +259,7 @@ describe("a note", () => {
 	});
 	it("stays with those it was linked to on a grid from before notes had a scope", () => {
 		const { scope: _scope, ...old } = pin("Spec");
-		const now = sized(locked(scoped({ ...on, pins: [old] })));
+		const now = groupless(sized(locked(scoped({ ...on, pins: [old] }))));
 		assert.deepEqual([told("Ann", [], known, now), told("Cy", [], known, now)], [["Spec: linked"], []]);
 	});
 	it("is the person's to change while it is global, unless they let the grid's agents do it", () => {
@@ -408,7 +408,7 @@ describe("a cell", () => {
 			cells: [framed, { ...framed, id: "two" }, { ...framed, id: "none", x: 5000, y: 40 }],
 			links: [{ a: id("Boss"), b: "cell" }],
 		};
-		const now = sized(locked(scoped(guarded(grown(old)))));
+		const now = groupless(sized(locked(scoped(guarded(grown(old))))));
 		assert.deepEqual(
 			now.cells.map(({ x, y, spawner }) => [x, y, spawner]),
 			[

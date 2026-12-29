@@ -40,9 +40,26 @@ const contrast = (one: Light, other: Light): number => {
 	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 };
 
+/** Code, on what it stands on; on a tinted note its comments and its signs are quiet letters (`kurowire.module.css`). */
+function* codePairs(
+	{ code, grounds, tint, tints }: Theme,
+	paper: Light,
+): Generator<readonly [what: string, letters: Light, ground: Light]> {
+	const notes = Object.entries(tints).map(
+		([name, colour]) => [`a ${name} note`, over(light(colour), tint.note, paper)] as const,
+	);
+	for (const [name, colour] of Object.entries(code)) {
+		const isFaint = name === "comment" || name === "punctuation";
+		const on = [["the grid", light(grounds.ground)], ["a card", paper], ...(isFaint ? [] : notes)] as const;
+		for (const [where, ground] of on) {
+			yield [`code: ${name} on ${where}`, light(colour), ground];
+		}
+	}
+}
+
 /** Each kind of letters, with every ground they stand on. */
 function* pairs(theme: Theme): Generator<readonly [what: string, letters: Light, ground: Light]> {
-	const { grounds, letters, large, tint, code, hues, operator, accent, bad, good, warn } = theme;
+	const { grounds, letters, large, tint, hues, operator, accent, bad, good, warn } = theme;
 	const tones = { accent, bad, good, warn };
 	const paper = light(grounds.paper);
 	const operators = over(light(operator), tint.operator, paper);
@@ -52,6 +69,9 @@ function* pairs(theme: Theme): Generator<readonly [what: string, letters: Light,
 		["a panel", light(grounds.side)],
 		["an operator's card", operators],
 		["a row one points at", over(light(letters.strong), "9%", light(grounds.ground))],
+		...Object.entries(theme.tints).map(
+			([name, colour]) => [`a ${name} note`, over(light(colour), tint.note, paper)] as const,
+		),
 		...hues.map((hue, at) => [`a cell in hue ${at + 1}`, over(light(hue), tint.cell, paper)] as const),
 	];
 	for (const [where, ground] of open) {
@@ -61,10 +81,7 @@ function* pairs(theme: Theme): Generator<readonly [what: string, letters: Light,
 			yield [`${name} on ${where}`, light(tone.letters), ground];
 		}
 	}
-	for (const [name, colour] of Object.entries(code)) {
-		yield [`code: ${name} on the grid`, light(colour), light(grounds.ground)];
-		yield [`code: ${name} on a card`, light(colour), paper];
-	}
+	yield* codePairs(theme, paper);
 	for (const [at, hue] of [...hues, operator].entries()) {
 		yield [`hue ${at + 1} on a card`, light(hue), paper];
 		yield [`hue ${at + 1} on a panel`, light(hue), light(grounds.side)];

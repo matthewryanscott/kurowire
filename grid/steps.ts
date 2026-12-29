@@ -113,11 +113,12 @@ export function stepsOf(scene: Scene) {
 	 * it is done, and as it is undone or done again.
 	 */
 	const setScope = (id: string, to: NoteScope): void => {
-		const pin = now().data.pins.find((each) => each.id === id);
+		const { groups, pins } = now().data;
+		const pin = [...pins, ...groups].find((each) => each.id === id);
 		if (pin === undefined || pin.scope === to) {
 			return;
 		}
-		const { scope: from, name } = pin;
+		const { scope: from, name }: { readonly scope: NoteScope; readonly name: string } = pin;
 		const question = (scope: NoteScope, others: number): Question => ({ kind: "scope", id, scope, others });
 		const asks = (scope: NoteScope) => () => (scope === "global" ? question(scope, 0) : undefined);
 		/** Whether the grids that would lose it may. */

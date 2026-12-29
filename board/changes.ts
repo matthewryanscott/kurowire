@@ -20,12 +20,11 @@ import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
 /** `board` with ends `a` and `b` linked; the same board when they are, or an end isn't there. */
 export function withLink(board: Board, a: string, b: string, by: "person" | "operator"): Board {
-	const there = (id: string) =>
-		agentOf(board, id) !== undefined || cellOf(board, id) !== undefined || board.pins.some((pin) => pin.id === id);
+	const isPin = (id: string) => [...board.pins, ...board.groups].some((note) => note.id === id);
+	const there = (id: string) => agentOf(board, id) !== undefined || cellOf(board, id) !== undefined || isPin(id);
 	if (a === b || !(there(a) && there(b))) {
 		return board;
 	}
-	const isPin = (id: string) => board.pins.some((pin) => pin.id === id);
 	if (isPin(a) && isPin(b)) {
 		return board;
 	}
@@ -75,8 +74,8 @@ export function without(board: Board, ids: readonly string[]): Board {
 	const agents = board.agents.filter((agent) => !gone.has(agent.id));
 	const left = new Set([...agents.map(({ id }) => id as string), ...board.cells.map(({ id }) => id)]);
 	const pins = board.pins.filter((pin) => !gone.has(pin.id));
-	for (const pin of pins) {
-		left.add(pin.id);
+	for (const { id } of [...pins, ...board.groups]) {
+		left.add(id);
 	}
 	const kept = (link: Link) => left.has(link.a) && left.has(link.b);
 	return {

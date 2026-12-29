@@ -8,9 +8,11 @@ import {
 	Cell,
 	CORE,
 	Daemon,
+	Group,
 	Link,
 	OPEN_SETTINGS,
 	Pin,
+	PinV2,
 	Sector,
 	SectorV1,
 	SectorV2,
@@ -33,7 +35,7 @@ export const boardSchema = <C, S, P>(cell: Schema<C>, settings: Schema<S>, pin: 
 	obj(partsOf(cell, settings, pin));
 
 const PARTS = {
-	...partsOf(Cell, Settings, Pin),
+	...partsOf(Cell, Settings, PinV2),
 	/** What operators arranged last, the newest at the end. */
 	arranged: arr(Arranged),
 };
@@ -43,13 +45,17 @@ export const BoardV7 = obj(PARTS);
 /** A grid as stored before the steps of a sector's work were counted. */
 export const BoardV8 = obj({ ...PARTS, sectors: arr(SectorV2) });
 
+/** A grid as stored before notes were grouped and tinted. */
+export const BoardV9 = obj({ ...PARTS, sectors: arr(Sector) });
+
 /** A grid as stored. Which notes are global isn't said here but in the one list there is of them (`store.ts`). */
-export const Board = obj({ ...PARTS, sectors: arr(Sector) });
+export const Board = obj({ ...PARTS, sectors: arr(Sector), pins: arr(Pin), groups: arr(Group) });
 export type Board = Static<typeof Board>;
 
 export const emptyBoard = (at: EpochMs): Board => ({
 	agents: [],
 	pins: [],
+	groups: [],
 	cells: [],
 	sectors: [
 		{
@@ -80,6 +86,7 @@ export const sameLink = (link: Link, a: string, b: string) =>
 export interface OnGrid {
 	readonly agents: readonly Agent[];
 	readonly pins: readonly Pin[];
+	readonly groups: readonly Group[];
 	readonly cells: readonly Cell[];
 	readonly links: readonly Link[];
 }
@@ -109,9 +116,17 @@ export function joined(board: Crowd, a: string, b: string): boolean {
 	);
 }
 
+type Groups = Pick<OnGrid, "groups">;
+/** The group note `pin` is in. */
+export const groupWith = ({ groups }: Groups, pin: string) => groups.find(({ notes }) => notes.includes(pin));
+/** What uplinks to note `pin` end at: its group, where it is in one. */
+export const linkedAs = (board: Groups, pin: string): string => groupWith(board, pin)?.id ?? pin;
+
 /** Whether `pin` is linked to agent `id`, or to its cell. */
-export const pinJoined = (board: Crowd, pin: string, id: string) =>
-	endsOf(board, id).some((end) => board.links.some((link) => sameLink(link, pin, end)));
+export const pinJoined = (board: Crowd & Groups, pin: string, id: string) => {
+	const at = linkedAs(board, pin);
+	return endsOf(board, id).some((end) => board.links.some((link) => sameLink(link, at, end)));
+};
 
 /** The agents `id` may reach: those it is joined with; for an operator, everyone no person took it off from. */
 export function reachOf(board: Board, id: string): Agent[] {
@@ -182,5 +197,5 @@ export function reached(board: Board, from: string, to: string): { me: Agent; ta
 export const membersOf = (board: Pick<OnGrid, "agents">, cell: string) =>
 	board.agents.filter((agent) => agent.cell === cell);
 /** The notes a cell reads. */
-export const notesOf = (board: Pick<OnGrid, "pins" | "links">, cell: string) =>
-	board.pins.filter((pin) => board.links.some((link) => sameLink(link, pin.id, cell)));
+export const notesOf = (board: Pick<OnGrid, "pins" | "links" | "groups">, cell: string) =>
+	board.pins.filter((pin) => board.links.some((link) => sameLink(link, linkedAs(board, pin.id), cell)));

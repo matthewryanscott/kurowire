@@ -15,15 +15,17 @@ import {
 import type { ReactNode } from "react";
 import { Does } from "./action-icons.tsx";
 import { crewsOf } from "./board/crews.ts";
+import { groupWith } from "./board.ts";
 import { foldedCrews, isCollapsed, type Kind } from "./collapsed.ts";
 import { COMMANDS } from "./commands.ts";
 import type { Point } from "./geometry.ts";
-import { CellIcon, CollapseIcon, ExpandIcon } from "./icons.tsx";
+import { CellIcon, CollapseIcon, ExpandIcon, NotesIcon } from "./icons.tsx";
 import styles from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { ScopeItems } from "./scope.tsx";
-import type { Agent, Cell, Link, Pin } from "./shapes.ts";
+import type { Agent, Cell, Group, Link, Pin } from "./shapes.ts";
 import { isAtWork, movedAtWork } from "./stake.ts";
+import { TintItems } from "./tints.tsx";
 import { counted, wordFor } from "./words.ts";
 
 /** Elanor's menu or its context menu: both have these parts. */
@@ -169,6 +171,8 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const links = useLinks();
 	// On one of several that are selected, they are all meant.
 	const those = selected.has(pin.id) ? data.pins.filter(({ id }) => selected.has(id)) : [pin];
+	const ids = those.map(({ id }) => id);
+	const group = groupWith(data, pin.id);
 	return (
 		<>
 			<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(pin.id)}>
@@ -177,10 +181,29 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			<M.Item icon={<Does.GoTo />} onClick={() => links.open({ kind: "thing", workspace, thing: pin.thing })}>
 				Go to it
 			</M.Item>
-			<CollapseItem ids={[pin.id]} kind="pin" menu={M} />
+			{group === undefined ? <CollapseItem ids={[pin.id]} kind="pin" menu={M} /> : null}
 			<M.Separator />
-			<ScopeItems menu={M} pin={pin} />
+			{ids.length > 1 ? (
+				<KeyItem menu={M} keys="cell" icon={<NotesIcon />} onClick={() => acts.groupNotes(ids)}>
+					Group {counted(ids.length, wordFor(those))}
+				</KeyItem>
+			) : null}
+			{group === undefined ? null : (
+				<M.Item icon={<Does.TakeOff />} onClick={() => acts.takeOutNotes(ids)}>
+					Take out of {group.name}
+				</M.Item>
+			)}
+			<TintItems menu={M} of={those} />
 			<M.Separator />
+			{group === undefined ? (
+				<>
+					<ScopeItems menu={M} pin={pin} />
+					<M.Separator />
+				</>
+			) : null}
+			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
+				Export{ids.length > 1 ? ` ${counted(ids.length, wordFor(those))}` : ""}…
+			</M.Item>
 			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([pin.id])}>
 				Take off the grid…
 			</KeyItem>
@@ -188,9 +211,41 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 				className={styles.ends}
 				data-kurowire-delete-note=""
 				icon={<Does.Delete />}
-				onClick={() => acts.open({ kind: "deleteNotes", ids: those.map(({ id }) => id) })}
+				onClick={() => acts.open({ kind: "deleteNotes", ids })}
 			>
 				Delete {those.length === 1 ? wordFor(those) : counted(those.length, wordFor(those))}…
+			</M.Item>
+		</>
+	);
+}
+
+export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
+	const { acts, data } = useKurowire();
+	const notes = data.pins.filter(({ id }) => group.notes.includes(id));
+	return (
+		<>
+			<M.Item icon={<Does.Edit />} onClick={() => acts.open({ kind: "renameGroup", id: group.id })}>
+				Rename…
+			</M.Item>
+			<TintItems menu={M} of={[group]} />
+			<M.Separator />
+			<ScopeItems menu={M} pin={group} />
+			<M.Separator />
+			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids: [group.id] })}>
+				Export…
+			</M.Item>
+			<KeyItem menu={M} keys="ungroup" icon={<Does.Ungroup />} onClick={() => acts.ungroupNotes(group.id)}>
+				Ungroup, keep the {wordFor(notes)}s
+			</KeyItem>
+			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([group.id])}>
+				Take all of it off the grid…
+			</KeyItem>
+			<M.Item
+				className={styles.ends}
+				icon={<Does.Delete />}
+				onClick={() => acts.open({ kind: "deleteNotes", ids: group.notes })}
+			>
+				Delete {counted(notes.length, wordFor(notes))}…
 			</M.Item>
 		</>
 	);

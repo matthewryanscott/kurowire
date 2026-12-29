@@ -55,6 +55,11 @@ export const Id = str({ min: 1, max: 80 });
 export const Hue = oneOf("blue", "green", "violet", "amber", "red", "teal");
 export type Hue = Static<typeof Hue>;
 
+/** What a note or a group of them is tinted with, by name: every theme says what that looks like in it. */
+export const TINTS = ["red", "orange", "yellow", "green", "teal", "blue", "violet", "pink"] as const;
+export const Tint = oneOf(...TINTS);
+export type Tint = Static<typeof Tint>;
+
 const BOX = { x: Coordinate, y: Coordinate, w: Extent, h: Extent };
 
 /** Whom an agent's session is made for. */
@@ -106,12 +111,61 @@ const PIN_V1 = {
 };
 /** As grids had it before a note grew by itself. */
 export const PinV1 = obj(PIN_V1);
-export const Pin = obj({
+const PIN_V2 = {
 	...PIN_V1,
 	/** Whether it gets larger as agents write more in it: nobody has said how large it is to be. */
 	grows: bool(),
-});
+};
+/** As grids had it before one could be tinted. */
+export const PinV2 = obj(PIN_V2);
+/** In a group (`Group`) its place, who sees it and its uplinks rest: they are its own again once it is out. */
+export const Pin = obj({ ...PIN_V2, tint: opt(Tint) });
 export type Pin = Static<typeof Pin>;
+
+/** A link between two ends, each an agent, a cell, a note or a group of them: either way round. */
+export const Link = obj({ a: str(), b: str() });
+export type Link = Static<typeof Link>;
+
+/** The fewest notes that are a group. */
+export const GROUP_LEAST = 2;
+/**
+ * Notes of one sector on one card, in this order. It is linked and seen as one: its scope and the uplinks to it are those
+ * of all in it, but that a global note stays global.
+ */
+export const Group = obj({
+	id: Id,
+	name: Name,
+	sector: Id,
+	scope: oneOf("linked", "grid"),
+	tint: opt(Tint),
+	notes: arr(Id),
+	...BOX,
+});
+export type Group = Static<typeof Group>;
+
+/** How groups are put to what they were, or are to be again: those that are there then, and those that aren't. */
+export const Grouping = obj({
+	groups: arr(Group, { max: 500 }),
+	gone: arr(Id, { max: 500 }),
+	/** Where notes stand that are in none then. */
+	spots: arr(obj({ id: Id, x: Coordinate, y: Coordinate }), { max: 1000 }),
+	/** What the groups are linked with then that they aren't now, and the other way round. */
+	links: arr(Link, { max: 5000 }),
+	cut: arr(Link, { max: 5000 }),
+});
+export type Grouping = Static<typeof Grouping>;
+/** Who sees a note that didn't, and who no longer does, once it is in a group or out of it. */
+export const SeenAnew = obj({
+	note: str(),
+	/** Whether every agent on the grid sees it now, and didn't. */
+	everyone: bool(),
+	more: arr(str()),
+	fewer: arr(str()),
+});
+export type SeenAnew = Static<typeof SeenAnew>;
+/** What came of notes being grouped: the group it is about (`""`: none is left), and the way back and forth again. */
+export const Regrouped = obj({ id: str(), seen: arr(SeenAnew), back: Grouping, forth: Grouping });
+export type Regrouped = Static<typeof Regrouped>;
 
 /**
  * What of a project can stand on a grid, by its kind, and which of the agents' tools for it leave it as it is: any other
@@ -184,8 +238,10 @@ export type Arranged = Static<typeof Arranged>;
 export const Standing = obj({
 	id: str(),
 	name: str(),
-	kind: oneOf("agent", "note", "cell"),
+	kind: oneOf("agent", "note", "cell", "group"),
 	holds: arr(SessionId),
+	/** Which notes are in a group. */
+	notes: opt(arr(Id)),
 	...BOX,
 });
 export type Standing = Static<typeof Standing>;
@@ -289,10 +345,6 @@ export type Count = Static<typeof Count>;
 /** A line of work with a grid of its own: on a git worktree and branch of its own, or in the project's folder. */
 export const Sector = obj({ ...SECTOR, report: orNull(Report), count: opt(Count) });
 export type Sector = Static<typeof Sector>;
-
-/** A link between two ends, each an agent, a cell or a pin: either way round. */
-export const Link = obj({ a: str(), b: str() });
-export type Link = Static<typeof Link>;
 
 export const DaemonRule = union([
 	obj({ kind: lit("every"), minutes: int({ min: 1, max: 10_080 }) }),

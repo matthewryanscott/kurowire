@@ -1,7 +1,18 @@
 // What an agent knows of its grid: itself, whom it reaches, the sectors, the cells and the notes it sees.
 
 import type { KindName, ThingId } from "@earendil-works/pi-roam/v1";
-import { agentOf, type Board, cellOf, joined, membersOf, pinJoined, reachOf, sectorOf } from "../board.ts";
+import {
+	agentOf,
+	type Board,
+	cellOf,
+	groupWith,
+	joined,
+	linkedAs,
+	membersOf,
+	pinJoined,
+	reachOf,
+	sectorOf,
+} from "../board.ts";
 import type { Agent, Desk, GlobalNote, NoteScope, Pin } from "../shapes.ts";
 import { sure } from "../sure.ts";
 
@@ -32,9 +43,14 @@ export const pinsOf = (pins: readonly Pin[], globals: readonly ThingId[], known?
 		return scope === pin.scope && name === pin.name ? pin : { ...pin, scope, name };
 	});
 
+/** Who sees `pin`, as `pinsOf` has it: in a group whoever that says, but for a global one. */
+export const scopeIn = (board: Pick<Board, "groups">, { id, scope }: Pick<Pin, "id" | "scope">): NoteScope =>
+	scope === "global" ? scope : (groupWith(board, id)?.scope ?? scope);
+
 /** Who is linked to note `pin`, by name, but `but`: agents, and cells as one. */
-const readersOf = (board: Board, pin: string, but: string): string[] =>
-	board.links.flatMap(({ a, b }) => {
+const readersOf = (board: Board, note: string, but: string): string[] => {
+	const pin = linkedAs(board, note);
+	return board.links.flatMap(({ a, b }) => {
 		if (a !== pin && b !== pin) {
 			return [];
 		}
@@ -45,6 +61,7 @@ const readersOf = (board: Board, pin: string, but: string): string[] =>
 		const name = agentOf(board, other)?.name ?? cellOf(board, other)?.name;
 		return name === undefined ? [] : [name];
 	});
+};
 
 /**
  * What agent `id` knows of the grid; `null`: it isn't on it. `globals`: the notes the agents of every grid see;
@@ -117,6 +134,7 @@ export const mayOf = (settings: Board["settings"]): Pick<Desk["may"], "spawn" | 
 function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: Known | undefined): Desk["notes"] {
 	const here = pinsOf(board.pins, globals, known)
 		.filter((pin) => known === undefined || knownAs(known, pin.thing) !== undefined)
+		.map((pin) => ({ ...pin, scope: scopeIn(board, pin) }))
 		.map((pin) => ({ pin, linked: pinJoined(board, pin.id, me.id) }))
 		.filter(({ pin, linked }) => me.operator || linked || pin.scope !== "linked")
 		.map(({ pin: { id, thing, name, kind, scope }, linked }) => ({

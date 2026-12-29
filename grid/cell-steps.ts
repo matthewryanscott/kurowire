@@ -8,6 +8,7 @@ import type { Data, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
+import type { groupStepsOf } from "./group-steps.ts";
 import { type leavingStepsOf, settle } from "./leaving-steps.ts";
 import type { Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
@@ -18,7 +19,10 @@ const nameOf = (agents: Agents) => (agents.length === 1 ? sure(agents[0]).name :
 /** The cells `agents` are in. */
 const cellsOf = (agents: Agents) => agents.flatMap(({ cell }) => (cell === null ? [] : [cell]));
 
-export type AllSteps = Steps & ReturnType<typeof cellStepsOf> & ReturnType<typeof leavingStepsOf>;
+export type AllSteps = Steps &
+	ReturnType<typeof cellStepsOf> &
+	ReturnType<typeof groupStepsOf> &
+	ReturnType<typeof leavingStepsOf>;
 
 export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step, whenSure }: Steps) {
 	/** Whether cells `ids` may go, their agents staying in the words of `stay`; nothing, once none of them is there. */

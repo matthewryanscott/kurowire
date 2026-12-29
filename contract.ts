@@ -27,11 +27,12 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
+import { GROUP_BACK, NOTE_METHODS } from "./note-methods.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AskedId, OpenMatter } from "./questions/kept.ts";
 import { RolesHere, Saving } from "./roles/kept.ts";
 import { Run, RunNote, RunWords } from "./runs/shape.ts";
-import { DeletedNote, NoteEnd, Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
+import { DeletedNote, Overview, RoleChange, RoleSaved, SeenTask, ToldRole, WhichRole } from "./seen.ts";
 import {
 	Agent,
 	Arranged,
@@ -48,6 +49,7 @@ import {
 	GitState,
 	GlobalNote,
 	Goal,
+	Group,
 	Height,
 	Hue,
 	Id,
@@ -115,6 +117,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 	state: {
 		agents: arr(Agent),
 		pins: arr(Pin),
+		/** Notes that stand on one card. */
+		groups: arr(Group),
 		/** The global notes, on this grid or not: every agent here sees them. */
 		globals: arr(GlobalNote),
 		cells: arr(Cell),
@@ -214,22 +218,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			}),
 			obj({ id: Id, thing: ThingId }),
 		),
-		/** What goes with notes that are deleted, and which may not be: asked before `deleteNotes`. */
-		noteEnds: method(obj({ ids: arr(str(), { min: 1, max: 1000 }) }), arr(NoteEnd)),
-		/**
-		 * Deletes what notes show, for everyone and for good, and takes it off every grid. `everywhere`: also where more
-		 * than this grid's agents lose it; without that nothing is done then but to say so (`ends`).
-		 */
-		deleteNotes: method(
-			obj({ ids: arr(str(), { min: 1, max: 1000 }), everywhere: bool() }),
-			obj({ deleted: bool(), ends: arr(NoteEnd) }),
-		),
-		/**
-		 * Says who sees a note. Making one global, or no longer, is a person's: its document moves to Pi's Global
-		 * place, or back to this project, and with that leaves the grids of others. While there are such and `leave` isn't
-		 * given nothing is done, and `others` says how many.
-		 */
-		setScope: method(obj({ id: Id, scope: NoteScope, leave: opt(bool()) }), obj({ others: int({ min: 0 }) })),
+		...NOTE_METHODS,
 		openSector: method(
 			obj({
 				name: Name,
@@ -363,6 +352,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			/** Agents that can't come back, by the names they had, and why. */
 			obj({ refused: arr(obj({ name: str(), why: str() })) }),
 		),
+		...GROUP_BACK,
 		setSettings: method(
 			obj({
 				frozen: opt(bool()),
@@ -483,6 +473,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 			gives: [
 				"agents",
 				"pins",
+				"groups",
 				"globals",
 				"cells",
 				"sectors",
@@ -546,6 +537,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"updateCell",
 				"dissolveCell",
 				"addNote",
+				"groupNotes",
+				"takeOutNotes",
+				"ungroupNotes",
+				"renameGroup",
+				"tint",
 				"setScope",
 				"noteEnds",
 				"deleteNotes",
@@ -578,6 +574,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"updateCell",
 				"dissolveCell",
 				"addNote",
+				"groupNotes",
+				"takeOutNotes",
+				"ungroupNotes",
+				"renameGroup",
+				"tint",
 				"setScope",
 				"noteEnds",
 				"deleteNotes",
@@ -598,6 +599,7 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"foldersAfter",
 				"endedByStop",
 				"putBack",
+				"regroup",
 				"stop",
 				"stopRuns",
 				"hideRun",

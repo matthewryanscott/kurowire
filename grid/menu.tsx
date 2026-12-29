@@ -5,13 +5,13 @@ import { type MouseEvent, useState } from "react";
 import { sameLink } from "../board.ts";
 import { onCrossing, type Point } from "../geometry.ts";
 import { useKurowire } from "../kurowire.ts";
-import { AgentItems, CellItems, GridItems, KeyItem, LinkItems, PinItems } from "../menus.tsx";
+import { AgentItems, CellItems, GridItems, GroupItems, KeyItem, LinkItems, PinItems } from "../menus.tsx";
 import { lands } from "./focus.ts";
 import { pointAt, type Scene } from "./scene.ts";
 
 /** What the menu is for, and where on the grid it was asked for. */
 interface Asked {
-	readonly on: "grid" | "link" | "card" | "cell";
+	readonly on: "grid" | "link" | "card" | "cell" | "group";
 	readonly id: string;
 	readonly at: Point;
 }
@@ -26,9 +26,13 @@ function pressedAt(target: Element): Pick<Asked, "on" | "id"> {
 	if (link !== undefined) {
 		return { on: "link", id: link };
 	}
-	const card = of("card")?.kurowireCard ?? of("member-id")?.kurowireMemberId;
+	const card = of("card")?.kurowireCard ?? of("member-id")?.kurowireMemberId ?? of("note-id")?.kurowireNoteId;
 	if (card !== undefined) {
 		return { on: "card", id: card };
+	}
+	const group = of("group")?.kurowireGroup;
+	if (group !== undefined) {
+		return { on: "group", id: group };
 	}
 	const cell = of("cell")?.kurowireCell;
 	return cell === undefined ? { on: "grid", id: "" } : { on: "cell", id: cell };
@@ -45,7 +49,7 @@ export function useMenu(scene: Scene) {
 			return;
 		}
 		const { on, id } = pressedAt(target);
-		if ((on === "card" || on === "cell") && !now().selected.has(id)) {
+		if (on !== "grid" && on !== "link" && !now().selected.has(id)) {
 			setSelected(new Set([id]));
 		}
 		setAsked({ on, id, at: pointAt(scene, event) });
@@ -71,6 +75,10 @@ export function MenuItems({
 	const pin = on === "card" ? data.pins.find((each) => each.id === id) : undefined;
 	if (pin !== undefined) {
 		return <PinItems menu={ContextMenu} pin={pin} />;
+	}
+	const group = on === "group" ? data.groups.find((each) => each.id === id) : undefined;
+	if (group !== undefined) {
+		return <GroupItems group={group} menu={ContextMenu} />;
 	}
 	const cell = on === "cell" ? data.cells.find((each) => each.id === id) : undefined;
 	if (cell !== undefined) {

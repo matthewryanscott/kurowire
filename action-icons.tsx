@@ -7,6 +7,7 @@ import {
 	CallSplitIcon,
 	CloseIcon,
 	DeleteIcon,
+	DownloadIcon,
 	EditIcon,
 	LanIcon,
 	OpenInFullIcon,
@@ -22,7 +23,7 @@ import {
 	VisibilityOffIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComponentType } from "react";
-import { CopyIcon, FreezeIcon, PlayIcon, RestoreIcon, SaveIcon, SavePlanIcon } from "./icons.tsx";
+import { CopyIcon, FreezeIcon, PlayIcon, RestoreIcon, SaveIcon, SavePlanIcon, UngroupIcon } from "./icons.tsx";
 
 export const Does = {
 	/** Something new: an agent, a role, a sector. */
@@ -37,6 +38,10 @@ export const Does = {
 	Delete: DeleteIcon,
 	/** Off the grid, out of a cell, a sector closed, an uplink cut: nothing is deleted. */
 	TakeOff: CloseIcon,
+	/** Notes that were one card, each on its own. */
+	Ungroup: UngroupIcon,
+	/** Out of Pi, as files. */
+	Export: DownloadIcon,
 	/** What was deleted is there again. */
 	Restore: RestoreIcon,
 	/** As Kurowire has it, or as it was saved. */

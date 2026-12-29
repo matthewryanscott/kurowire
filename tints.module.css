@@ -1,0 +1,49 @@
+/* A row of dots. Each is as large to press as a button; its name stands at the end of the line above, one at a time. */
+
+[role="group"].tints {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(9, minmax(26px, 1fr));
+	gap: 0;
+}
+.tints > :first-child {
+	grid-column: 1 / -1;
+}
+.tints > [role="menuitem"] {
+	inline-size: auto;
+	block-size: 32px;
+	padding: 0;
+}
+.tints > [role="menuitem"] > span {
+	display: grid;
+	padding: 4px 0;
+	place-items: center;
+}
+.dot {
+	inline-size: 16px;
+	block-size: 16px;
+	box-sizing: border-box;
+	border: 1.5px solid color-mix(in srgb, var(--tinted) 80%, var(--semantic-color-text-primary));
+	border-radius: 50%;
+	background: var(--tinted);
+}
+.item:not([data-tint]) .dot {
+	border-color: var(--quiet);
+	background: linear-gradient(to top right, transparent 44%, var(--quiet) 44% 56%, transparent 56%);
+}
+.item[data-on] .dot {
+	outline: 2px solid var(--semantic-color-text-primary);
+	outline-offset: 1.5px;
+}
+.name {
+	position: absolute;
+	inset-block-start: 3px;
+	inset-inline-end: 10px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	visibility: hidden;
+}
+.item[data-highlighted] .name,
+.tints:not(:has([data-highlighted])) .item[data-on] .name {
+	visibility: visible;
+}

@@ -2,9 +2,11 @@
 // pointer does and what letting go does. They paint through the stores and the marks; the server hears of one at its end.
 
 import type { PointerEvent } from "react";
+import { groupWith } from "../board.ts";
 import {
 	between,
 	boundsOf,
+	inside as isIn,
 	onCrossing,
 	onUnit,
 	overlapping,
@@ -15,6 +17,7 @@ import {
 } from "../geometry.ts";
 import { SMALLEST } from "../shapes.ts";
 import type { AllSteps } from "./cell-steps.ts";
+import { JoinTarget } from "./joining.ts";
 import { cellUnder, pointAt, type Scene, sectorUnder } from "./scene.ts";
 
 export interface Gesture {
@@ -70,11 +73,13 @@ function drag(
 		readonly move: (by: Dragged) => void;
 		readonly end: (event: PointerEvent) => void;
 		readonly press: () => void;
+		readonly drop?: () => void;
 	},
 ): Gesture {
 	const from = pointAt(scene, pressed);
 	let moved = false;
 	return {
+		...(doing.drop === undefined ? {} : { drop: doing.drop }),
 		move: (event) => {
 			const at = pointAt(scene, event);
 			const [dx, dy] = [at.x - from.x, at.y - from.y];
@@ -125,7 +130,9 @@ export function moveCards(
 	const others = boxes.all().filter((box) => !ids.includes(box.id));
 	const which = new Set(moving.map(({ id }) => id));
 	const agents = () => now().data.agents.filter(({ id }) => which.has(id));
+	const joins = new JoinTarget(scene, which);
 	return drag(scene, event, {
+		drop: joins.drop,
 		move: ({ dx, dy, at, event: moved }) => {
 			const bounds = boundsOf(moving);
 			// Alt moves freely.
@@ -148,8 +155,9 @@ export function moveCards(
 			const row = sectorUnder(moved);
 			// Only agents go to another sector.
 			const goes = row !== now().sector && agents().length === which.size;
+			joins.follow(moved, at);
 			mark({
-				guides: near.guides,
+				guides: joins.now === undefined ? near.guides : [],
 				overSector: goes ? row : undefined,
 				overCell: row === undefined ? cellUnder(scene, at, which) : undefined,
 			});
@@ -164,6 +172,12 @@ export function moveCards(
 					chosen.map(({ id }) => id),
 					row,
 				);
+				return;
+			}
+			const group = joins.end(released, pointAt(scene, released));
+			if (group !== undefined) {
+				// They stay where they were let go until the grid has them in it.
+				void steps.groupNotes([...ids], group).finally(() => boxes.drop([...which]));
 				return;
 			}
 			const into = row === undefined ? cellUnder(scene, pointAt(scene, released), which) : undefined;
@@ -246,8 +260,50 @@ export function pullOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 	});
 }
 
+/** A note's row: to another place in its group, out of it, or into another one. */
+export function takeOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: string): Gesture {
+	const { mark, now } = scene;
+	const joins = new JoinTarget(scene, new Set([id]));
+	const itself = () => {
+		const { data } = now();
+		return { note: data.pins.find((pin) => pin.id === id), group: groupWith(data, id) };
+	};
+	const landingAt = (at: Point) => onCrossing({ x: at.x - HELD.x, y: at.y - HELD.y });
+	return drag(scene, event, {
+		drop: joins.drop,
+		move: ({ at, event: moved }) => {
+			const { note, group } = itself();
+			if (note === undefined || group === undefined) {
+				return;
+			}
+			joins.follow(moved, at);
+			const inside = scene.boxes.of(group.id);
+			const stays = joins.now !== undefined || (inside !== undefined && isIn(inside, at));
+			mark({
+				pulled: { name: note.name, at },
+				landing: stays ? undefined : { ...landingAt(at), w: note.w, h: note.h },
+			});
+		},
+		end: (released) => {
+			swallowClick();
+			const { note, group } = itself();
+			if (note === undefined || group === undefined) {
+				return;
+			}
+			const at = pointAt(scene, released);
+			const into = joins.end(released, at);
+			if (into === undefined) {
+				void steps.takeOutNotes([id], landingAt(at));
+			} else if (into.into !== group.id || into.before !== id) {
+				void steps.groupNotes([id], into);
+			}
+		},
+		press: () => undefined,
+	});
+}
+
 /** What a row is let go of after a drag is no press on it. */
-function swallowClick(): void {
+export function swallowClick(): void {
 	const swallow = (click: MouseEvent) => click.stopPropagation();
 	addEventListener("click", swallow, { capture: true, once: true });
 	setTimeout(() => removeEventListener("click", swallow, { capture: true }));

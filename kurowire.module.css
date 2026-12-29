@@ -70,6 +70,44 @@
 	--hue: var(--semantic-color-text-message-sender-6);
 }
 
+/* What a note is tinted with, as the theme has it, or in Pi's own colours: those of who writes, and of its charts. */
+[data-tint="red"] {
+	--tinted: var(--kurowire-tint-red, var(--semantic-color-text-message-sender-2));
+}
+[data-tint="orange"] {
+	--tinted: var(--kurowire-tint-orange, var(--semantic-color-background-fill-data-viz-200));
+}
+[data-tint="yellow"] {
+	--tinted: var(--kurowire-tint-yellow, var(--semantic-color-background-fill-data-viz-600));
+}
+[data-tint="green"] {
+	--tinted: var(--kurowire-tint-green, var(--semantic-color-text-message-sender-3));
+}
+[data-tint="teal"] {
+	--tinted: var(--kurowire-tint-teal, var(--semantic-color-background-fill-data-viz-400));
+}
+[data-tint="blue"] {
+	--tinted: var(--kurowire-tint-blue, var(--semantic-color-background-fill-data-viz-100));
+}
+[data-tint="violet"] {
+	--tinted: var(--kurowire-tint-violet, var(--semantic-color-text-message-sender-4));
+}
+[data-tint="pink"] {
+	--tinted: var(--kurowire-tint-pink, var(--semantic-color-background-fill-data-viz-700));
+}
+/* All of the card has it, gently: its paper, its edge and its icon. */
+[data-tint] {
+	--note: color-mix(in srgb, var(--tinted) 84%, var(--semantic-color-text-primary));
+	--note-paper: color-mix(
+		in srgb,
+		var(--tinted) var(--kurowire-note-tint, 14%),
+		var(--semantic-color-background-surface)
+	);
+	/* The faintest letters there are would be lost on it. */
+	--semantic-color-text-code-comment: var(--semantic-color-text-secondary);
+	--semantic-color-text-code-punctuation: var(--semantic-color-text-secondary);
+}
+
 .muted {
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-secondary);

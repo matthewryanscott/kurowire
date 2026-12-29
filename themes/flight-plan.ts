@@ -43,6 +43,16 @@ export const flightPlan: Theme = {
 	},
 	switch: { track: "#79829b", knob: "#fcf9f0" },
 	hues: ["#1f55a5", "#a8321f", "#28693f", "#6b3fa0", "#0f666e", "#7d5200"],
+	tints: {
+		red: "#b5341f",
+		orange: "#c0640c",
+		yellow: "#b08a00",
+		green: "#2f7a48",
+		teal: "#0f7680",
+		blue: "#1f55a5",
+		violet: "#6b3fa0",
+		pink: "#b03082",
+	},
 	operator: "#1b52a8",
 	code: {
 		text: "#26345a",
@@ -67,7 +77,7 @@ export const flightPlan: Theme = {
 		liftHigh: "6px 6px 0 rgb(26 39 71 / 14%)",
 	},
 	uplink: { glows: false, pace: "1.5s steps(30)", wide: [2.5, 5], fills: true },
-	tint: { edge: "70%", cell: "8%", operator: "12%" },
+	tint: { edge: "70%", cell: "8%", operator: "12%", note: "15%" },
 	words: {
 		spacing: "normal",
 		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#1f55a5", spacing: "0.12em", case: "uppercase" },

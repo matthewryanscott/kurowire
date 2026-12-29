@@ -7,6 +7,7 @@ import { type Acts, type Doing, doing } from "../kurowire.ts";
 import { pressUndrawn, putOnQuestion } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
 import { putSessionsOf } from "./coming.ts";
+import { groupStepsOf } from "./group-steps.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
 import { leavingStepsOf } from "./leaving-steps.ts";
 import { Pointer, select } from "./pointer.ts";
@@ -22,8 +23,9 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 	const steps = stepsOf(scene);
 	const leaving = leavingStepsOf(scene, view, steps);
 	const cells = cellStepsOf(scene, steps);
+	const groups = groupStepsOf(scene, steps);
 	const layout = layoutOf(scene, view, steps);
-	const pointer = new Pointer(scene, { ...steps, ...cells, ...leaving });
+	const pointer = new Pointer(scene, { ...steps, ...cells, ...groups, ...leaving });
 	const acts: Acts = {
 		grab: pointer.grab,
 		select: (ids, add) => select(scene, ids, add),
@@ -39,6 +41,12 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		move: leaving.move,
 		cell: (ids) => cells.group(ids),
 		ungroup: (cell) => cells.ungroup(cell),
+		groupNotes: (ids, into) => void groups.groupNotes(ids, into === undefined ? {} : { into }),
+		takeOutNotes: (ids) => void groups.takeOutNotes(ids),
+		orderNote: groups.orderNote,
+		ungroupNotes: (group) => void groups.ungroupNotes(group),
+		renameGroup: (group, name) => void groups.renameGroup(group, name),
+		tint: (ids, tint) => void groups.tint(ids, tint),
 		letOut: (ids) => void cells.leave(scene.now().data.agents.filter(({ id }) => ids.includes(id))),
 		stop: (ids) => scene.setDialog({ kind: "stop", ids }),
 		freeze: (frozen) => void freeze(scene, frozen),

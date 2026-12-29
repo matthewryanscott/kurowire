@@ -1,7 +1,7 @@
 // What moves the view: a card shown wherever it is, a conversation opened in its cell, all of a sector fitted.
 
 import { CARD } from "../board/spots.ts";
-import { membersOf } from "../board.ts";
+import { groupWith, membersOf } from "../board.ts";
 import { foldCrews, foldedCrews, isCollapsed, readCell, readIn } from "../collapsed.ts";
 import { type Placed, toShow } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
@@ -18,6 +18,9 @@ export type View = ReturnType<typeof viewOf>;
 export function viewOf(scene: Scene) {
 	const { boxes, camera, intent, now, setDialog, setFocused, setSector, setSelected } = scene;
 	const agentAt = (id: string) => now().data.agents.find((agent) => agent.id === id);
+
+	/** The cell or the group that `id` is a row of. */
+	const holderOf = (id: string): string | undefined => agentAt(id)?.cell ?? groupWith(now().data, id)?.id;
 
 	/** Shows all of the sector, or the cards `ids`. */
 	const showAll = (ids?: readonly string[], glide = true): void => {
@@ -45,9 +48,9 @@ export function viewOf(scene: Scene) {
 		showAll(undefined, false);
 	};
 
-	/** Where `at` is on sector `sector`, in its cell if it is in one; `undefined`: not there yet. */
+	/** Where `at` is on sector `sector`, in its cell or its group if it is in one; `undefined`: not there yet. */
 	const boxIn = (sector: string, at: string): Placed | undefined => {
-		const cell = agentAt(at)?.cell ?? undefined;
+		const cell = holderOf(at);
 		if (cell !== undefined && readIn(cell) !== at) {
 			readCell(cell, at);
 		}
@@ -96,8 +99,8 @@ export function viewOf(scene: Scene) {
 		}
 		// Folded away, it comes back with those it is folded with.
 		unfold([at]);
-		// One in a cell is read there.
-		const cell = agentAt(at)?.cell ?? undefined;
+		// One in a cell or a group is read there.
+		const cell = holderOf(at);
 		if (cell !== undefined) {
 			readCell(cell, at);
 		}

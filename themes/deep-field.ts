@@ -45,6 +45,16 @@ const night: Theme = {
 	},
 	switch: { track: "#3a3d46", knob: "#ffffff" },
 	hues: ["#7fa9ee", "#ec8f8f", "#7cc89d", "#b39ff0", "#74c3c8", "#d8b46e"],
+	tints: {
+		red: "#ec8080",
+		orange: "#e39a62",
+		yellow: "#d8b85e",
+		green: "#76c795",
+		teal: "#66c2c4",
+		blue: "#7aa6f0",
+		violet: "#a995f2",
+		pink: "#dd8bc4",
+	},
 	operator: "#a99cff",
 	code: {
 		text: "#cdd0d8",
@@ -69,7 +79,7 @@ const night: Theme = {
 		liftHigh: "0 1px 2px rgb(0 0 0 / 30%), 0 8px 28px rgb(0 0 0 / 42%)",
 	},
 	uplink: { glows: false, pace: "1.2s steps(24)", wide: [2, 3], fills: false },
-	tint: { edge: "26%", cell: "4%", operator: "11%" },
+	tint: { edge: "26%", cell: "4%", operator: "11%", note: "12%" },
 	words: {
 		spacing: "-0.011em",
 		heading: { font: `500 12px/1.5 ${UI}`, colour: "#9498a3", spacing: "-0.005em", case: "none" },
@@ -117,6 +127,16 @@ const day: Theme = {
 	},
 	switch: { track: "#8d909c", knob: "#ffffff" },
 	hues: ["#2f62b8", "#b8393f", "#23734a", "#6a4cc4", "#1a6e76", "#86590b"],
+	tints: {
+		red: "#c8444a",
+		orange: "#cf6f1c",
+		yellow: "#c79a12",
+		green: "#2f8f5b",
+		teal: "#218892",
+		blue: "#3a70cf",
+		violet: "#7457d6",
+		pink: "#c0499a",
+	},
 	operator: "#5f4fd4",
 	code: {
 		text: "#33353d",

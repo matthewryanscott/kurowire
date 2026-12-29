@@ -1,7 +1,7 @@
 // Grids as earlier versions of Kurowire stored them, and how each becomes one of today.
 
 import { KindName, num, obj, type Static, str, ThingId } from "@earendil-works/pi-roam/v1";
-import { type Board, boardSchema, sameLink } from "../board.ts";
+import { type Board, type BoardV7, type BoardV9, boardSchema, sameLink } from "../board.ts";
 import {
 	type Agent,
 	Cell,
@@ -75,11 +75,14 @@ export const locked = (old: Static<typeof BoardV5>): Static<typeof BoardV6> => (
 });
 
 /** Its notes as they are now: a person may have sized each of them, so none grows by itself. */
-export const sized = (old: Static<typeof BoardV6>): Board => ({
+export const sized = (old: Static<typeof BoardV6>): Static<typeof BoardV7> => ({
 	...old,
 	pins: old.pins.map((pin) => ({ ...pin, grows: false })),
 	arranged: [],
 });
+
+/** As it is now: each note on a card of its own still. */
+export const groupless = (old: Static<typeof BoardV9>): Board => ({ ...old, groups: [] });
 
 /** A grid stored while cells were frames around cards: each a card now where its frame was, its operators beside it. */
 export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Static<typeof BoardV3> {
@@ -87,6 +90,7 @@ export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Sta
 	let board: Board = {
 		...old,
 		pins: old.pins.map((pin) => ({ ...pin, scope: "linked", grows: false })),
+		groups: [],
 		settings: OPEN_SETTINGS,
 		arranged: [],
 		agents: old.agents.map((agent) => (agent.operator ? { ...agent, cell: null } : agent)),
@@ -107,7 +111,7 @@ export function grown(old: Static<typeof BoardV1> | Static<typeof BoardV2>): Sta
 			board = withLink(board, agent.id, agent.cell, "person");
 		}
 	}
-	const { arranged: _none, ...parts } = board;
+	const { arranged: _none, groups: _noneYet, ...parts } = board;
 	return { ...parts, pins: old.pins, settings: old.settings };
 }
 

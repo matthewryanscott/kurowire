@@ -5,7 +5,7 @@ import type { Grab } from "../kurowire.ts";
 import { sure } from "../sure.ts";
 import type { AllSteps } from "./cell-steps.ts";
 import { lands, NO_INTENT } from "./focus.ts";
-import { type Gesture, marquee, moveCards, pan, pullOut, resize } from "./gestures.ts";
+import { type Gesture, marquee, moveCards, pan, pullOut, resize, swallowClick, takeOut } from "./gestures.ts";
 import { NO_MARKS } from "./marks.tsx";
 import { NONE, type Scene, takeKeys } from "./scene.ts";
 import { drawUplink } from "./uplinks.ts";
@@ -39,7 +39,7 @@ export class Pointer {
 		event.preventDefault();
 		takeKeys(this.#scene);
 		// The keys are the grid's now: a conversation that is there only after the press doesn't take them for its field.
-		if (grab.kind !== "pull") {
+		if (grab.kind !== "pull" && grab.kind !== "take") {
 			this.#scene.intent.current = NO_INTENT;
 		}
 		// Held by what was pressed, so a click or a double click is still that one's. A link may go on in another sector,
@@ -48,7 +48,23 @@ export class Pointer {
 		if (holder instanceof Element) {
 			holder.setPointerCapture(event.pointerId);
 		}
-		this.#going = this.#start(grab, event);
+		this.#begin(this.#start(grab, event));
+	};
+
+	#begin(gesture: Gesture | undefined): void {
+		this.#going = gesture;
+		this.#gaveUp = false;
+		addEventListener("keydown", this.#onKey, true);
+	}
+	/** Whether Escape ended the drag, and the button is still down: letting go of it is no press then. */
+	#gaveUp = false;
+	readonly #onKey = (event: KeyboardEvent): void => {
+		if (event.key === "Escape" && this.busy) {
+			event.preventDefault();
+			event.stopPropagation();
+			this.cancel();
+			this.#gaveUp = true;
+		}
 	};
 
 	#start(grab: Grab, event: PointerEvent): Gesture | undefined {
@@ -58,6 +74,7 @@ export class Pointer {
 				return drawUplink(this.#scene, this.#steps, grab);
 			case "size":
 				return resize(this.#scene, this.#steps, event, sure(boxes.of(grab.id)));
+			case "take":
 			case "pull":
 			case "move": {
 				if (event.shiftKey) {
@@ -66,6 +83,9 @@ export class Pointer {
 				}
 				if (grab.kind === "pull") {
 					return pullOut(this.#scene, this.#steps, event, grab.id);
+				}
+				if (grab.kind === "take") {
+					return takeOut(this.#scene, this.#steps, event, grab.id);
 				}
 				const { selected } = now();
 				const ids = selected.has(grab.id) ? [...selected] : [grab.id];
@@ -93,20 +113,26 @@ export class Pointer {
 		stage.current?.setPointerCapture(event.pointerId);
 		setPicked(undefined);
 		if (hand) {
-			this.#going = pan(this.#scene, event);
+			this.#begin(pan(this.#scene, event));
 			return;
 		}
 		if (!event.shiftKey) {
 			setSelected(NONE);
 		}
-		this.#going = marquee(this.#scene, event, event.shiftKey ? selected : NONE);
+		this.#begin(marquee(this.#scene, event, event.shiftKey ? selected : NONE));
 	};
 
 	readonly move = (event: PointerEvent): void => this.#going?.move(event);
 
-	readonly up = (event: PointerEvent): void => this.#letGo()?.end(event);
+	readonly up = (event: PointerEvent): void => {
+		if (this.#gaveUp) {
+			this.#gaveUp = false;
+			swallowClick();
+		}
+		this.#letGo()?.end(event);
+	};
 
-	/** The browser took the pointer: nothing comes of what was dragged. */
+	/** The browser took the pointer, or the person thought better of it: nothing comes of what was dragged. */
 	readonly cancel = (): void => {
 		this.#letGo()?.drop?.();
 		this.#scene.boxes.drop();
@@ -115,6 +141,7 @@ export class Pointer {
 	#letGo(): Gesture | undefined {
 		const was = this.#going;
 		this.#going = undefined;
+		removeEventListener("keydown", this.#onKey, true);
 		this.#scene.mark(NO_MARKS);
 		return was;
 	}
@@ -126,7 +153,7 @@ const MIDDLE = 1;
 /** Whether a press is on something that stands on the grid, or floats over it. */
 const isOnSomething = (target: EventTarget): boolean =>
 	target instanceof Element &&
-	target.closest("[data-kurowire-solid], [data-kurowire-card], [data-kurowire-cell]") !== null;
+	target.closest("[data-kurowire-solid], [data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]") !== null;
 
 /** Selects cards, instead of what is selected or, with `add`, each the other way than it was. */
 export function select({ setPicked, setSelected }: Scene, ids: readonly string[], add = false): void {
