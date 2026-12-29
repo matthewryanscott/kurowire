@@ -1,0 +1,43 @@
+/* A file or another part of Pi's, over the grid. */
+
+.window {
+	position: relative;
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: 0;
+	inline-size: min(1180px, calc(100vw - 32px));
+	max-inline-size: none;
+	block-size: calc(100dvh - 56px);
+	padding: 0;
+	overflow: hidden;
+}
+.window > h2 {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	overflow: hidden;
+	padding: 12px 56px 12px 16px;
+	border-block-end: 1px solid var(--line);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.window > div {
+	display: flex;
+	min-block-size: 0;
+}
+.close {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-end: 8px;
+}
+.part {
+	box-sizing: border-box;
+	padding: 8px 16px;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+.part > * {
+	flex: 1;
+	min-block-size: 0;
+}

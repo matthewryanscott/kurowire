@@ -1,6 +1,7 @@
-// Pictures of each theme on the same grid, of those in the making too: the grid at work, one agent opened large, the
-// settings, and all of Pi with a session. They go to the folder it is called with; more words are the themes to draw.
+// Pictures of each theme on the same grid, of those in the making too: the grid at work, one agent opened large, a file
+// an agent named, the settings, and all of Pi with a session. They go to the folder it is called with; more words are the themes to draw.
 
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { desk } from "../../../../test/desk.ts";
@@ -24,6 +25,7 @@ const NOTE =
 	"# Before we land\n\n- Tests run, all of them\n- The changelog says what people notice\n- Nobody pushes on their own";
 
 const { h, w, close } = await desk();
+await writeFile(join(w.folder, "airlock.ts"), `${/```ts\n(?<code>[^`]+)```/u.exec(SPOKEN)?.groups?.code}`);
 const shot = async (name: string) => {
 	await nap(500);
 	await h.page.browser.screenshot(join(proof, `${name}.png`));
@@ -85,6 +87,11 @@ for (const theme of themes) {
 	await shot(`${theme.id}-large`);
 	await h.gridKey("Escape");
 	await h.gone(LARGE);
+	await h.click(text(`${card("Bob")} [data-mention-open]`, "airlock.ts"));
+	await h.there(`${dialog("shown")} [data-files-pane-file]`);
+	await shot(`${theme.id}-file`);
+	await h.key("Escape");
+	await h.gone(dialog("shown"));
 	await h.click("[data-kurowire-settings]");
 	for (const name of ["look", "roles", "grid"]) {
 		await h.click(section(name));
