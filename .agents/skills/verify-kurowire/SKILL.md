@@ -74,7 +74,8 @@ An agent that the page or another agent spawns has no answers there: it fails wi
 
 - `click`, `double`, `menu` (right click), `hover` on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu
 - `drag <from> <to> …`; with `rest` at its end it stays there before it lets go, as one note put on another needs
-- `swipe <on> <right>,<down> [times]`: the wheel in small turns, one after the other
+- `swipe <on> <right>,<down> [times]`: the wheel in small turns, one after the other; `swipe <on> 0,-4 10 ctrl` is a trackpad's pinch, as Chromium tells it
+- `pinch <on> <from> <to>`: two fingers on a screen, so many pixels to each side of it at first, and then; `touch start|move|end [<spot> …]` for fingers by themselves
 - `type <words>`, `fill <field> <words>`, `key <key>` where the focus is, `gridkey <key>` on the grid. Keys: `Enter`, `Escape`, `mod+z`, `shift+!`
 - `there`, `gone`, `read`, `errors`, `shot`, `eval <javascript>`
 - `reload`; `size <width> <height>` for a narrow window; `wear neon`, `pi`, `pi-dark` or another theme, until the page is loaded again

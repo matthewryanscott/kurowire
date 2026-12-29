@@ -9,7 +9,7 @@ import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, composer, dialog, head, NOTE, SELECTED, text } from "./elements.ts";
+import { CELL, card, composer, dialog, head, NOTE, SELECTED, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
@@ -173,6 +173,25 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		await nap(300);
 		assert.equal(await h.count(card("Ann")), 1);
 		assert.equal(named(await w.settled("agents"), "Ann").x, was.x);
+	});
+	it("drop it too where the second comes down beside the grid, and one finger is a press again after that", async () => {
+		const was = named(await w.settled("pins"), "Long");
+		const at = await h.at(head("Long"));
+		const moved = { x: at.x - 60, y: at.y + 90 };
+		await h.fingers("touchStart", at);
+		for (let step = 1; step <= 5; step++) {
+			await h.fingers("touchMove", { x: at.x - step * 12, y: at.y + step * 18 });
+		}
+		await h.fingers("touchStart", moved, await h.at(sectorRow("Core")));
+		await h.fingers("touchEnd");
+		await nap(200);
+		const now = named(await w.settled("pins"), "Long");
+		assert.deepEqual([now.x, now.y], [was.x, was.y]);
+		await h.calm();
+		const again = await h.at(head("Long"));
+		await h.fingers("touchStart", again);
+		await h.fingers("touchEnd");
+		await h.there(`${SELECTED}${card("Long")}`);
 	});
 	it("drop a frame that selects, and what was selected is again", async () => {
 		await h.select("Long");

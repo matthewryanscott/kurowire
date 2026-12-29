@@ -62,7 +62,7 @@ function what(said: string): What {
 function keysOf(said: string) {
 	const parts = said === "+" ? ["+"] : said.split("+");
 	const has = (name: string) => parts.slice(0, -1).includes(name);
-	return [sure(parts.at(-1)), { shift: has("shift"), meta: has("mod"), alt: has("alt") }] as const;
+	return [sure(parts.at(-1)), { shift: has("shift"), meta: has("mod"), ctrl: has("ctrl"), alt: has("alt") }] as const;
 }
 /** How long a step may take: what isn't there by then won't come. */
 const PATIENCE = 10_000;
@@ -123,12 +123,31 @@ function stepsOf(h: Hands): Steps {
 		},
 		hover: async (on) => h.hover(await at(on)),
 		// As a swipe comes: one turn of the wheel after the other, at one place.
-		swipe: async (on, by, times = "8") => {
+		swipe: async (on, by, times = "8", held = "") => {
 			const [spot, [right = 0, down = 0]] = [await at(on), sure(by).split(",").map(Number)];
 			for (let turn = 0; turn < Number(times); turn++) {
-				await h.wheel(spot, { right, down });
-				await nap(30);
+				await h.wheel(spot, { right, down }, keysOf(`${held}+x`)[1]);
+				await nap(16);
 			}
+		},
+		// Two fingers on a screen, so many pixels to the left and the right of what one says at first, and then.
+		pinch: async (on, from, to) => {
+			const { x, y } = await at(on);
+			const apart = (half: unknown) =>
+				[
+					{ x: x - Number(half), y },
+					{ x: x + Number(half), y },
+				] as const;
+			await h.fingers("touchStart", apart(from)[0]);
+			await h.fingers("touchStart", ...apart(from));
+			await h.spread(apart(from), apart(to));
+			await h.fingers("touchEnd");
+		},
+		// Fingers by themselves: `start`, `move` or `end`, and where each is that is down then.
+		touch: async (does, ...spots) => {
+			const kinds = { start: "touchStart", move: "touchMove", end: "touchEnd" } as const;
+			const down = await Promise.all(spots.map(at));
+			return h.fingers(kinds[does as keyof typeof kinds], ...down);
 		},
 		// The page: loaded again, in another window, in another look.
 		reload: async () => {
