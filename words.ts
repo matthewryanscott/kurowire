@@ -47,7 +47,10 @@ const FENCED = /```[\s\S]*?(?:```|$)/gu;
 const CODE = /(?<!`)(?<ticks>`{1,2})(?!`)(?<code>.+?)(?<!`)\k<ticks>(?!`)/gu;
 /** Where a piece of code stood while the signs around it go: letters nobody writes. */
 const HELD = /\uE000(?<at>\d+)\uE001/gu;
-const LINK = /!?\[(?<words>[^\]]*)\]\((?<address>[^)\s]*)(?:\s[^)]*)?\)/gu;
+/** An address may have brackets of its own, as those of Wikipedia do. */
+const LINK = /!?\[(?<words>[^\]]*)\]\((?<address>(?:[^()\s]|\([^()\s]*\))*)(?:\s[^)]*)?\)/gu;
+/** A sign that is meant as it stands: the stroke before it goes, and it stays. */
+const MEANT = /\\(?<meant>[*_`~#[\]])/gu;
 /** What becomes of Markdown's signs in running words, one after the other. A sign within a word or a path is none. */
 const PLAIN: readonly (readonly [sign: RegExp, instead: string])[] = [
 	[LINK, "$<words>"],
@@ -65,9 +68,11 @@ const PLAIN: readonly (readonly [sign: RegExp, instead: string])[] = [
 /** `markdown` as running words: of a link its words, and what is code to the letter. */
 export function plainWords(markdown: string): string {
 	const held: string[] = [];
+	const hold = (words: string) => `\uE000${held.push(words) - 1}\uE001`;
 	const text = markdown
 		.replaceAll(FENCED, " ")
-		.replaceAll(CODE, (...found) => `\uE000${held.push((found.at(-1) as { code: string }).code) - 1}\uE001`);
+		.replaceAll(CODE, (...found) => hold((found.at(-1) as { code: string }).code))
+		.replaceAll(MEANT, (...found) => hold((found.at(-1) as { meant: string }).meant));
 	return PLAIN.reduce((words, [sign, instead]) => words.replaceAll(sign, instead), text)
 		.replaceAll(HELD, (_all, at: string) => held[Number(at)] ?? "")
 		.trim();

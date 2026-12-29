@@ -31,7 +31,8 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 	const [query, setQuery] = useState("");
 	const [at, setAt] = useState(0);
 	const names = data.pins.filter(({ id }) => ids.includes(id)).map(({ name }) => name);
-	const found = targetsOf(data, ids).filter(({ name }) => name.toLowerCase().includes(folded(query)));
+	const all = targetsOf(data, ids);
+	const found = all.filter(({ name }) => name.toLowerCase().includes(folded(query)));
 	const pick = (index: number) => {
 		const target = found[index];
 		if (target !== undefined) {
@@ -71,7 +72,11 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 						<small>{"notes" in one ? counted(one.notes.length, "note") : ""}</small>
 					</PickRow>
 				))}
-				{found.length === 0 ? <p className={shared.muted}>There is no other one in this sector.</p> : null}
+				{found.length === 0 ? (
+					<p className={shared.muted}>
+						{all.length === 0 ? "There is no other one in this sector." : "None by that name in this sector."}
+					</p>
+				) : null}
 			</div>
 			<p className={shared.muted}>What you pick decides who sees them.</p>
 		</Frame>

@@ -113,7 +113,7 @@ export class JoinTarget {
 		const armed = this.#now;
 		this.follow(event, at);
 		const joining = this.#now;
-		this.drop();
+		this.#leave();
 		return armed === undefined ? undefined : joining;
 	}
 

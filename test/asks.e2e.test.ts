@@ -308,16 +308,17 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		await w.add("Eve", [LONG, "ok"], { sector: side.id, x: 0, y: 0 });
 		await w.tell((await w.agent("Eve")).id, "Work");
 		await works("Eve");
+		await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", sector: side.id }, ctx));
 		await h.click("[data-kurowire-merge]");
 		await h.says(dialog("merge"), "Eve is at work. Its run ends");
 		await h.says(dialog("merge"), "Its folder and its branch are deleted");
+		await h.says(dialog("merge"), "Its notes go off the grid, and stay in the project");
 		await h.see(`document.querySelector('${submit("merge")}').textContent === "Merge into main and close"`);
 		await h.click('[data-kurowire-toggle="close"]');
 		await h.says(dialog("merge"), "The sector stays as it is");
 		assert.equal(await h.words(submit("merge")), "Merge into main");
 		await h.key("Escape");
 		await h.gone(dialog("merge"));
-		await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", sector: side.id }, ctx));
 		await inMenu("Close sector…");
 		await h.says(dialog("close"), "Its notes go off the grid, and stay in the project");
 		await h.says(dialog("close"), "Eve is at work. Its run ends");

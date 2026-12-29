@@ -48,7 +48,16 @@ class Fingers {
 
 	readonly onDown = (event: PointerEvent): void => {
 		const { target: on, pointerId, clientX: x, clientY: y } = event;
-		if (event.pointerType !== "touch" || !(on instanceof Node && this.#stage.contains(on))) {
+		if (event.pointerType !== "touch") {
+			return;
+		}
+		if (event.isPrimary) {
+			// There is no other one on the screen, whatever wasn't heard of the last.
+			this.#down.clear();
+			this.#letGo();
+		}
+		// The first is the grid's where it comes down on it. A second one counts wherever it does.
+		if (this.#down.size === 0 && !(on instanceof Node && this.#stage.contains(on))) {
 			return;
 		}
 		if (this.#down.size === 0) {
@@ -111,9 +120,13 @@ class Fingers {
 			return;
 		}
 		event.stopPropagation();
+		this.#letGo();
+	};
+
+	#letGo(): void {
 		this.#pinch = undefined;
 		this.#scene.pinching.current = this.#down.size > 0;
-	};
+	}
 
 	/** The browser neither scrolls nor zooms the page by them, and what was under them isn't clicked. */
 	readonly onTouch = (event: TouchEvent): void => {
