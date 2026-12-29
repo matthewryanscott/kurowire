@@ -55,7 +55,7 @@ $V stop
 
 One at a time; it ends itself after half an hour of silence. `launch phone`, `launch dark` and `launch viewer` (somebody who may only look) open it that way, together too.
 
-Two more seeds: `$V do session Solo` makes a session that is on no grid. An agent's answer may be a tool it calls, by its name, and is followed by one for what comes back; one of the grid's own is called in a script, as a real model does:
+More seeds: `$V do session Solo` makes a session that is on no grid, `$V do note Plan "# Plan" '{"x":600,"y":0}'` a note. An agent's answer may be a tool it calls, by its name, and is followed by one for what comes back; one of the grid's own is called in a script, as a real model does:
 
 ```sh
 $V do agent Boss '[{"place":{"items":[{"name":"Ann","at":{"beside":"Bob","side":"left"}}]}},"Moved."]' '{"operator":true}'
@@ -72,12 +72,16 @@ An agent that the page or another agent spawns has no answers there: it fails wi
 
 `verify do <step> …`, as the browser gets it; a control under something else can't be pressed:
 
-- `click`, `double`, `menu` (right click) on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu; `drag <from> <to> …`
+- `click`, `double`, `menu` (right click), `hover` on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu
+- `drag <from> <to> …`; with `rest` at its end it stays there before it lets go, as one note put on another needs
+- `swipe <on> <right>,<down> [times]`: the wheel in small turns, one after the other
 - `type <words>`, `fill <field> <words>`, `key <key>` where the focus is, `gridkey <key>` on the grid. Keys: `Enter`, `Escape`, `mod+z`, `shift+!`
 - `there`, `gone`, `read`, `errors`, `shot`, `eval <javascript>`
+- `reload`; `size <width> <height>` for a narrow window; `wear neon`, `pi`, `pi-dark` or another theme, until the page is loaded again
+- `other <step> …`: the same as another person, Mo, who may edit the project, on a page of his own. It opens with his first step; what one does the other sees, and each has an undo of their own
 - `state [agents|cells|links|sectors|tasks|pins|settings|daemons]`, `folder` (the project's, to look in with git)
 
-A step that says "it isn't there" did nothing, and won't later. From afar a card's head can't be pressed: `gridkey 0`, or `click card:Ann`.
+A step that says "it isn't there" did nothing, and won't later. From afar a card's head and its message box can't be pressed: `gridkey /`, `type Ann`, `key Enter` goes to an agent, `gridkey shift+@` to what is selected. `key Escape` in a message box stops its agent; `gridkey Escape` doesn't.
 
 Targets: `card:Ann`, `head:Ann`, `write:Ann`, `item:Merge` (a menu's), `button:Done`, `dialog:agent`, `submit:agent`, `120,340`, or a selector. Good handles: `[data-kurowire-field="name"]`, `[data-kurowire-cell]`, `[data-kurowire-member="Bob"]`, `[data-kurowire-show-sector="Core"]`, `[data-kurowire-more]`, `[data-kurowire-toast]`.
 

@@ -41,7 +41,7 @@ export function factsOf(kind: Sector["kind"], state: GitState | undefined): read
 	if (merged !== null || ahead + dirty === 0) {
 		return [];
 	}
-	const clash = conflicts.length === 0 ? "" : `. They would conflict in ${conflicts.join(", ")}`;
+	const clash = conflicts.length === 0 ? "" : `. That would conflict in ${conflicts.join(", ")}`;
 	return [
 		...(ahead === 0
 			? []
