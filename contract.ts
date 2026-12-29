@@ -59,6 +59,7 @@ import {
 	OwnWords,
 	orNull,
 	Pin,
+	PlanSteps,
 	Protocol,
 	ReportState,
 	Role,
@@ -411,10 +412,13 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		),
 		report: method(
 			obj({
-				text: str({ min: 1, max: 160 }),
-				state: ReportState,
+				/** Left out, it is the step of the plan it is at; `state`: working. */
+				text: opt(str({ min: 1, max: 160 })),
+				state: opt(ReportState),
+				/** Its plan, anew; `[]`: it has none any more. */
+				steps: opt(PlanSteps),
 				progress: opt(num({ min: 0, max: 1 })),
-				/** How many steps are done, of how many, counted: both or none. */
+				/** How many steps are done, of how many it counted; without `of`, of its plan. */
 				done: opt(int({ min: 0, max: 100_000 })),
 				of: opt(int({ min: 1, max: 100_000 })),
 			}),

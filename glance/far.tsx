@@ -10,6 +10,7 @@ import { Face } from "./face.tsx";
 import { Foot } from "./foot.tsx";
 import styles from "./glance.module.css";
 import { Job } from "./job.tsx";
+import { PlanBar } from "./plan.tsx";
 import { Step } from "./step.tsx";
 
 /** A card from far away: the same, as large as its card allows. */
@@ -18,6 +19,7 @@ export const Far = memo(function FarView({ agent, does }: { readonly agent: Agen
 		<div className={styles.farIn}>
 			<Face agent={agent} does={does} />
 			<Job agent={agent} working={does.tone === "working"} />
+			<PlanBar agent={agent} />
 			<Step id={agent.id} tone={does.tone} />
 			<RunLine id={agent.id} />
 			<Foot id={agent.id} tone={does.tone} />

@@ -337,13 +337,21 @@ button.asks {
 .full {
 	color: var(--warn);
 }
+.foot:has(> [data-kurowire-plan]) {
+	--crew-gap: 0.5em;
+}
+.foot > [data-kurowire-plan] {
+	flex: 0 1 11em;
+	min-inline-size: 6em;
+	margin-inline-start: auto;
+}
 .crew {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
 	gap: 0.14em;
 	margin-block: -0.1em;
-	margin-inline: auto -0.36em;
+	margin-inline: var(--crew-gap, auto) -0.36em;
 	padding: 0.1em 0.3em 0.1em 0.5em;
 	border: 0;
 	border-radius: 0.46em;
@@ -451,6 +459,13 @@ button.asks {
 .farIn .job {
 	flex: none;
 	-webkit-line-clamp: 3;
+}
+/* Along the upper edge, before all else: it takes no room from what the card says. */
+.farIn > [data-kurowire-plan] {
+	--bar: 0.32em;
+	position: absolute;
+	inset-block-start: 0.36em;
+	inset-inline: 0.95em;
 }
 .farIn .foot {
 	margin-block-start: auto;

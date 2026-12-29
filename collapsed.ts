@@ -1,7 +1,7 @@
 // Which cards this person has collapsed, on this device: a small card that says how its agent does instead of showing
 // the conversation. Every agent starts as `all` says, new ones too; `but` are those the person turned the other way.
 // A note is open unless it is among `notes`. An operator's crew may be folded away behind its card: `crews`. A cell shows
-// its agents as rows, and beside them the conversation of the one opened: `reads`.
+// its agents as rows, and beside them the conversation of the one opened: `reads`. An agent's plan is a line, or open: `plans`.
 
 import { useSyncExternalStore } from "react";
 import { keyOf } from "./kept-key.ts";
@@ -13,6 +13,7 @@ export interface Collapses {
 	readonly notes: ReadonlySet<string>;
 	readonly crews: readonly string[];
 	readonly reads: Readonly<Record<string, string>>;
+	readonly plans: readonly string[];
 }
 /** The same as this device keeps it. */
 interface Kept {
@@ -21,6 +22,7 @@ interface Kept {
 	readonly notes: readonly string[];
 	readonly crews: readonly string[];
 	readonly reads: Readonly<Record<string, string>>;
+	readonly plans: readonly string[];
 }
 export type Kind = "agent" | "pin";
 export interface Which {
@@ -50,10 +52,11 @@ function read(): Collapses {
 			notes: new Set(kept?.notes),
 			crews: kept?.crews ?? [],
 			reads: kept?.reads ?? {},
+			plans: kept?.plans ?? [],
 		};
 	} catch {
 		// Closed, or not what was written there: it starts as on a new device.
-		return { all: false, but: new Set(), notes: new Set(), crews: [], reads: {} };
+		return { all: false, but: new Set(), notes: new Set(), crews: [], reads: {}, plans: [] };
 	}
 }
 
@@ -64,6 +67,7 @@ function write(change: Partial<Kept>): void {
 		notes: (change.notes ?? [...now.notes]).slice(-MOST),
 		crews: (change.crews ?? now.crews).slice(-MOST),
 		reads: Object.fromEntries(Object.entries(change.reads ?? now.reads).slice(-MOST)),
+		plans: (change.plans ?? now.plans).slice(-MOST),
 	};
 	now = { ...kept, but: new Set(kept.but), notes: new Set(kept.notes) };
 	try {
@@ -101,6 +105,13 @@ export const readIn = (cell: string): string | undefined => now.reads[cell];
 export function readCell(cell: string, agent: string | undefined): void {
 	const { [cell]: _before, ...rest } = now.reads;
 	write({ reads: agent === undefined ? rest : { ...rest, [cell]: agent } });
+}
+
+/** Whether the plan of agent `id` is open to all its steps. */
+export const isPlanOpen = (id: string): boolean => now.plans.includes(id);
+export function openPlan(id: string, isOpen: boolean): void {
+	const rest = now.plans.filter((each) => each !== id);
+	write({ plans: isOpen ? [...rest, id] : rest });
 }
 
 /** The operators whose crews are folded away. */
