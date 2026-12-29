@@ -2,6 +2,7 @@
 
 import type { Doing } from "../kurowire.ts";
 import type { Plan, Task } from "../shapes.ts";
+import { plainWords } from "../words.ts";
 
 /** How long one sees a plan that is done, once its agent is through. */
 const LINGERS = 6000;
@@ -27,7 +28,7 @@ export function standingOf(
 	const ended = tasks.find((task) => task.at <= at && task.endedAt !== null && task.endedAt >= at)?.endedAt ?? 0;
 	const isThrough = ended > 0 || (isDone && !isBusy) || (over && (isDone || !isBusy));
 	const until = isThrough ? Math.max(ended, at, isBusy ? 0 : answeredAt) + LINGERS : Number.POSITIVE_INFINITY;
-	return { steps, done, at, until, look: lookOf() };
+	return { steps: steps.map(plainWords), done, at, until, look: lookOf() };
 
 	function lookOf(): Standing["look"] {
 		if (isDone) {

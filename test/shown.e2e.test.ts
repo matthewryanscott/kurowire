@@ -192,6 +192,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		// What is typed before the terminal is on is lost: a person types it again.
 		for (let tries = 0; tries < 40 && !(await got()).includes("\u001B"); tries++) {
 			await h.key("Escape");
+			assert.equal(await h.count(SHOWN), 1, "Escape closed it");
 			await h.key("Enter");
 			await nap(250);
 		}

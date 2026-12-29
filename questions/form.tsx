@@ -9,6 +9,7 @@ import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
 import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { SuggestedIcon } from "../icons.tsx";
+import { plainLines } from "../words.ts";
 import { useReply } from "./held.ts";
 import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
 import { bringIntoSight } from "./place.ts";
@@ -342,9 +343,9 @@ function Question({
 			<fieldset aria-labelledby={id} onKeyDown={onKeyDown}>
 				<p className={isNamed ? styles.unseen : styles.words} id={id}>
 					{many ? <span className={styles.number}>{at + 1}</span> : null}
-					<span>{question}</span>
+					<span>{plainLines(question)}</span>
 				</p>
-				{because === undefined || because === "" ? null : <p className={styles.because}>{because}</p>}
+				{because === undefined || because === "" ? null : <p className={styles.because}>{plainLines(because)}</p>}
 				{several ? <p className={styles.because}>Pick as many as you like.</p> : null}
 				<div className={styles.choices}>
 					{choices?.map((choice, n) => (
@@ -361,7 +362,7 @@ function Question({
 							<span aria-hidden="true" className={styles.mark}>
 								{n + 1}
 							</span>
-							<span>{choice}</span>
+							<span>{plainLines(choice)}</span>
 							{suggested.includes(choice) ? (
 								<span className={styles.hint} data-kurowire-hint="" title="Suggested">
 									<SuggestedIcon />
@@ -374,7 +375,7 @@ function Question({
 						<Words
 							disabled={disabled}
 							focus={writing}
-							label={`In your words: ${question}`}
+							label={`In your words: ${plainLines(question)}`}
 							onEnter={onNext}
 							onLeave={() => setWriting(false)}
 							onWrite={(words) => onSay({ ...said, words })}

@@ -4,7 +4,7 @@
 
 import type { Doing } from "../kurowire.ts";
 import type { Count, Plan, Report, Task } from "../shapes.ts";
-import { percent } from "../words.ts";
+import { percent, plainWords } from "../words.ts";
 
 /** An agent of the sector, as it does now. */
 export interface Doer extends Doing {
@@ -130,7 +130,7 @@ function stepsOf(count: Count | undefined, doers: readonly Doer[], tasks: readon
 const planned = (plan: Plan | undefined, { of }: Count): string =>
 	plan === undefined || plan.steps.length !== of
 		? ""
-		: `\n${plan.steps.map((step, at) => `${at < plan.done ? "\u2713" : "\u00B7"} ${step}`).join("\n")}`;
+		: `\n${plan.steps.map((step, at) => `${at < plan.done ? "\u2713" : "\u00B7"} ${plainWords(step)}`).join("\n")}`;
 
 /** What Kurowire counts by itself: the tasks agents of the sector gave or have, from when the first of those now open came. */
 function tasksOf(doers: readonly Doer[], tasks: readonly Given[]): Steps | null {

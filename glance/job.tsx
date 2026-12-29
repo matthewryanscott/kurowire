@@ -16,6 +16,7 @@ import { useTask } from "../kurowire.ts";
 import { AnswerHere, useAsking } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
 import type { Using } from "../tool-words.ts";
+import { plainWords } from "../words.ts";
 import { useGlimpse } from "./ended.ts";
 import styles from "./glance.module.css";
 
@@ -36,7 +37,10 @@ export function useJob(agent: Agent): string {
 	const glimpse = useGlimpse(agent.id);
 	const task = useTask(agent.id);
 	const asking = useAsking(agent.id);
-	return asking?.waits === true ? asking.words : task || glimpse.job;
+	if (asking?.waits === true) {
+		return asking.words;
+	}
+	return task === "" ? glimpse.job : plainWords(task);
 }
 
 /** What it was asked to do, behind the tools it does it with; before anything was asked, what it is there for. */
@@ -74,7 +78,7 @@ export const Job = memo(function JobView({ agent, working }: { readonly agent: A
 					})}
 				</span>
 			)}
-			{job || agent.brief || agent.role}
+			{job || plainWords(agent.brief) || agent.role}
 			{asking === undefined ? null : (
 				<AnswerHere className={styles.asks} id={agent.id}>
 					<QuestionIcon />

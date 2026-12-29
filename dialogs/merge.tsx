@@ -8,7 +8,7 @@ import { useKurowire } from "../kurowire.ts";
 import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import { CORE, type GitState, type Sector } from "../shapes.ts";
 import { useStatuses } from "../stores/statuses.ts";
-import { counted } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { LeaveEnds, namesOf, wordsFor } from "./ends.tsx";
@@ -145,7 +145,7 @@ function Merge({
 						isFresh={isFresh}
 						onCommit={(words) => void commit(words)}
 						pending={pending}
-						proposed={sector.report?.text ?? name}
+						proposed={plainWords(sector.report?.text ?? "") || name}
 						state={state}
 					/>
 				)}

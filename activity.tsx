@@ -16,7 +16,7 @@ import { Sign } from "./parts/sign.tsx";
 import { whoOf } from "./roles/reading.tsx";
 import type { DeletedNote } from "./seen.ts";
 import type { Task, Traffic } from "./shapes.ts";
-import { wordFor } from "./words.ts";
+import { plainWords, wordFor } from "./words.ts";
 
 /** What went by has the same dots as the tasks. */
 const TONE = { task: "working", message: "idle", result: "done", failed: "failed" } as const;
@@ -86,7 +86,7 @@ function Row({ task }: { readonly task: Task }) {
 				type="button"
 			>
 				<span className={shared.dot} data-tone={TASK_TONE[task.state]} />
-				<span>{task.title}</span>
+				<span>{plainWords(task.title)}</span>
 			</button>
 			<p className={styles.taskLine}>
 				<span>
@@ -98,7 +98,7 @@ function Row({ task }: { readonly task: Task }) {
 						ends={true}
 						Icon={Does.Undo}
 						label="Take back…"
-						of={task.title}
+						of={plainWords(task.title)}
 						onClick={() => acts.open({ kind: "takeBack", task })}
 					/>
 				) : null}
@@ -151,7 +151,7 @@ const Went = ({ one }: { readonly one: Traffic }) => (
 			<Who id={one.to} />
 			<TimeAgo at={one.at} />
 		</p>
-		<p className={styles.feedText}>{one.text}</p>
+		<p className={styles.feedText}>{plainWords(one.text)}</p>
 	</>
 );
 
