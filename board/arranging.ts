@@ -2,7 +2,7 @@
 // something, in a row, or all of a sector tidied up. Nobody who can't see the grid has to reckon for it. Pure.
 
 import { invalid } from "@earendil-works/pi-roam/v1";
-import { agentOf, type Board, cellOf, membersOf, type OnGrid, sectorOf } from "../board.ts";
+import { agentOf, type Board, cellOf, groupWith, linkedAs, membersOf, type OnGrid, sectorOf } from "../board.ts";
 import { boundsOf, overlapping, type Placed, type Point, tidied } from "../geometry.ts";
 import {
 	type Arranged,
@@ -16,7 +16,7 @@ import {
 } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { MINUTE } from "../time.ts";
-import { boxesOn, cellBox, freeSpot, isRoomFor, type Size, spotBeside } from "./spots.ts";
+import { boxesOn, cellBox, freeSpot, isRoomFor, loosePins, type Size, spotBeside } from "./spots.ts";
 
 /** Where something is to stand: at a spot, or beside something. */
 export type Place = Point | Beside;
@@ -29,8 +29,11 @@ export function standingIn(board: Board, sector: string): Standing[] {
 		...here(board.agents)
 			.filter(({ cell }) => cell === null)
 			.map(({ id, name, x, y, w, h }): Standing => ({ id, name, kind: "agent", holds: [], x, y, w, h })),
-		...here(board.pins).map(
+		...here(loosePins(board)).map(
 			({ id, name, x, y, w, h }): Standing => ({ id, name, kind: "note", holds: [], x, y, w, h }),
+		),
+		...here(board.groups).map(
+			({ id, name, notes, x, y, w, h }): Standing => ({ id, name, kind: "group", holds: [], notes, x, y, w, h }),
 		),
 		...here(board.cells).map((cell): Standing => {
 			const holds = membersOf(board, cell.id).map(({ id }) => id);
@@ -55,7 +58,15 @@ function unitOf(board: Board, id: string): Standing & { readonly sector: string 
 			`kurowire: ${agent.name} is a row of the cell ${cell.name} and has no place of its own; place the cell`,
 		);
 	}
-	const sector = (agent ?? board.pins.find((pin) => pin.id === id) ?? cellOf(board, id))?.sector;
+	const group = groupWith(board, id);
+	const note = board.pins.find((pin) => pin.id === id);
+	if (group !== undefined && note !== undefined) {
+		throw invalid(
+			"args",
+			`kurowire: ${note.name} is in the group ${group.name} and has no place of its own; place the group, or take it out`,
+		);
+	}
+	const sector = (agent ?? note ?? board.groups.find((each) => each.id === id) ?? cellOf(board, id))?.sector;
 	const unit = sector === undefined ? undefined : standingIn(board, sector).find((each) => each.id === id);
 	if (sector === undefined || unit === undefined) {
 		throw invalid("args", "kurowire: that is not on the grid any more");
@@ -69,8 +80,8 @@ export function spotAt(board: Board, sector: string, size: Size, at: Place): Poi
 		return at;
 	}
 	const agent = agentOf(board, at.id);
-	// Beside one in a cell is beside the cell.
-	const other = unitOf(board, agent?.cell ?? at.id);
+	// Beside one in a cell is beside the cell, and beside a note in a group beside that.
+	const other = unitOf(board, agent?.cell ?? linkedAs(board, at.id));
 	if (other.sector !== sector) {
 		throw invalid("args", `kurowire: ${agent?.name ?? other.name} stands in another sector`);
 	}
@@ -91,6 +102,7 @@ const cleared = (board: Board, ids: ReadonlySet<string>): Board => ({
 	...board,
 	agents: board.agents.filter(({ id }) => !ids.has(id)),
 	pins: board.pins.filter(({ id }) => !ids.has(id)),
+	groups: board.groups.filter(({ id }) => !ids.has(id)),
 	cells: board.cells.filter(({ id }) => !ids.has(id)),
 });
 
@@ -113,6 +125,7 @@ export function placed(board: Board, to: Spots): Board {
 		...board,
 		agents: board.agents.map(put),
 		pins: board.pins.map((pin) => ({ ...put(pin), grows: growsOn(pin) })),
+		groups: board.groups.map(put),
 		cells: board.cells.map((cell) => {
 			const { x, y } = to.get(cell.id) ?? cell;
 			return { ...cell, x, y };
@@ -234,7 +247,7 @@ export function aboutOf(board: Board, how: Arrangement): { readonly sector: stri
 
 /** What `wish` would have a person look at, in `own` where it says no sector. */
 export function shown(board: Board, { sector, ids, ...how }: ShowWish, own: string): Show {
-	const units = ids.map((id) => unitOf(board, agentOf(board, id)?.cell ?? id));
+	const units = ids.map((id) => unitOf(board, agentOf(board, id)?.cell ?? linkedAs(board, id)));
 	const where = sector ?? units[0]?.sector ?? own;
 	if (sectorOf(board, where) === undefined) {
 		throw invalid("args", "kurowire: that sector is closed");

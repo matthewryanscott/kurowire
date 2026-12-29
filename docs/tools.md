@@ -70,10 +70,12 @@ Where you keep adding agents to yourself, `spawn_agent`, `run_protocol`, `protoc
 
 | Tool | What it does |
 | --- | --- |
-| `add_note` | Makes a Markdown note on the grid. |
+| `add_note` | Makes a Markdown note on the grid, in a group if it says one, tinted if it says so. |
 | `show_note` | Puts a document, a board or a widget of the project on the grid. |
-| `change_note` | Changes a note's name, or whether linked agents or the whole grid see it. Making one global is yours. |
-| `take_off_note` | Takes a note off the grid. Its document stays. |
+| `change_note` | Changes a note, or a group: its name, its tint, its sector, or whether linked agents or the whole grid see it. Making one global is yours. |
+| `group_notes` | Puts notes on one card, in a new group or one there is, or in another order. Its answer says who sees more or less by it. |
+| `ungroup_notes` | Takes notes out of their group, or a whole group apart. |
+| `take_off_note` | Takes a note, or a group with all in it, off the grid. The documents stay. |
 | `delete_note` | Deletes a note with its document, for good, when you ask for that. Where others would lose it too, it asks you first. |
 
 ### Sectors
@@ -111,6 +113,9 @@ Where you keep adding agents to yourself, `spawn_agent`, `run_protocol`, `protoc
 | `start_daemon` | Starts a daemon for an agent or for itself. |
 | `change_daemon` | Changes or pauses a daemon, or sends its prompt now. |
 | `end_daemon` | Ends a daemon. |
+
+Every agent can write a note it sees to a file: it reads the document and writes the file in one script, and the text doesn't
+go through the model.
 
 ## Any agent, on a grid or not
 

@@ -51,8 +51,8 @@ export const wholeCalls = ({ grid, caller, workspace, looks, asked }: Calls) => 
 				const { globals } = await root.get(KurowireStore, {});
 				const all = (await globals.all.page({}, GLOBALS_MAX, root)).items.map(({ thing }) => thing);
 				const known = await knownOf([...board.pins.map(({ thing }) => thing), ...all], root);
-				const { notes } = sure(deskOf(board, sessionOfAgent(caller), all, known));
-				return overviewOf(board, notes, await dismissedBy(sessionOfAgent(caller), grid, root));
+				const desk = sure(deskOf(board, sessionOfAgent(caller), all, known));
+				return overviewOf(board, desk, await dismissedBy(sessionOfAgent(caller), grid, root));
 			}),
 		showThing: ({ thing, sector, scope, w, h, ...at }, ctx) =>
 			asked(ctx, async (site, actor) => {
@@ -109,7 +109,11 @@ function seenTask(board: Board, open: readonly Task[], task: Task): Static<typeo
  * What is on `board` besides its agents and sectors, which are told apart; `notes`: those the operator may open;
  * `dismissed`: whom it can bring back.
  */
-function overviewOf(board: Board, notes: Desk["notes"], dismissed: readonly Dismissed[]): Static<typeof Overview> {
+function overviewOf(
+	board: Board,
+	{ notes, groups }: Pick<Desk, "notes" | "groups">,
+	dismissed: readonly Dismissed[],
+): Static<typeof Overview> {
 	const sectorName = (id: string) => sectorOf(board, id)?.name ?? "";
 	const endOf = (id: string) => {
 		const agent = agentOf(board, id);
@@ -119,6 +123,10 @@ function overviewOf(board: Board, notes: Desk["notes"], dismissed: readonly Dism
 		const cell = cellOf(board, id);
 		if (cell !== undefined) {
 			return { name: cell.name, kind: "cell" } as const;
+		}
+		const group = groups.find((each) => each.id === id);
+		if (group !== undefined) {
+			return { name: group.name, kind: "group" } as const;
 		}
 		const note = notes.find((each) => each.id === id);
 		return note === undefined ? undefined : ({ name: note.name, kind: "note" } as const);
@@ -136,8 +144,16 @@ function overviewOf(board: Board, notes: Desk["notes"], dismissed: readonly Dism
 			sector: sectorName(sector),
 			agents: membersOf(board, id).map((agent) => agent.name),
 		})),
-		notes: notes.map(({ id, name, thing, kind, scope }) => ({
+		groups: groups.map(({ id, ...group }) => ({
+			...group,
+			notes: sure(board.groups.find((each) => each.id === id)).notes.flatMap(
+				(note) => notes.find((each) => each.id === note)?.name ?? [],
+			),
+		})),
+		notes: notes.map(({ id, name, thing, kind, scope, group, tint }) => ({
 			name,
+			group,
+			...(tint === undefined ? {} : { tint }),
 			document: thing,
 			kind,
 			scope,

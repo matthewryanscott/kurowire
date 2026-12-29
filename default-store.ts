@@ -6,6 +6,7 @@ import {
 	bool,
 	EpochMs,
 	epochNow,
+	evolveTable,
 	invalid,
 	json,
 	method,
@@ -13,6 +14,7 @@ import {
 	opt,
 	queries,
 	query,
+	type Static,
 	str,
 } from "@earendil-works/pi-roam/v1";
 import { folded } from "./board/names.ts";
@@ -22,22 +24,27 @@ import { pastOf } from "./role-store.ts";
 import { freeRoleName } from "./roles/here.ts";
 import { Changer } from "./roles/kept.ts";
 import type { PluginHost } from "./root.ts";
-import { Id, orNull, Protocol, Role } from "./shapes.ts";
+import { Id, orNull, Protocol, ProtocolV1, Role } from "./shapes.ts";
 import { sure } from "./sure.ts";
 
-const Kept = obj({
+const KEPT_V1 = {
 	role: orNull(Role),
-	protocol: orNull(Protocol),
+	protocol: orNull(ProtocolV1),
 	by: orNull(Changer),
 	before: orNull(obj({ role: orNull(Role) })),
 	past: arr(str()),
-});
-const Defaults = kurowirePlugin.table("defaults", {
+};
+const Kept = obj({ ...KEPT_V1, protocol: orNull(Protocol) });
+const DefaultsV1 = kurowirePlugin.table("defaults", {
 	version: 1,
-	columns: { id: str(), kind: str(), saved: EpochMs, gone: bool(), kept: json(Kept, { version: 1 }) },
+	columns: { id: str(), kind: str(), saved: EpochMs, gone: bool(), kept: json(obj(KEPT_V1), { version: 1 }) },
 	key: ["id"],
 	indexes: { by_saved: ["saved"] },
 });
+/** Version 2: a protocol's notes may stand on one card, and be tinted. */
+const Defaults = evolveTable(DefaultsV1, (t) =>
+	t.json("kept", json(Kept, { version: 2, migrate: (old) => old as unknown as Static<typeof Kept> })),
+);
 
 export const DefaultStore = kurowirePlugin.local("default-store", {
 	version: 1,

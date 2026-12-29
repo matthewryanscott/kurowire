@@ -8,6 +8,7 @@ import type { Data, Question } from "../kurowire.ts";
 import { inTurn } from "../lists.ts";
 import { pairOf } from "../stores/undo.ts";
 import { sure } from "../sure.ts";
+import type { groupStepsOf } from "./group-steps.ts";
 import { type leavingStepsOf, settle } from "./leaving-steps.ts";
 import type { Scene } from "./scene.ts";
 import type { Steps } from "./steps.ts";
@@ -18,7 +19,10 @@ const nameOf = (agents: Agents) => (agents.length === 1 ? sure(agents[0]).name :
 /** The cells `agents` are in. */
 const cellsOf = (agents: Agents) => agents.flatMap(({ cell }) => (cell === null ? [] : [cell]));
 
-export type AllSteps = Steps & ReturnType<typeof cellStepsOf> & ReturnType<typeof leavingStepsOf>;
+export type AllSteps = Steps &
+	ReturnType<typeof cellStepsOf> &
+	ReturnType<typeof groupStepsOf> &
+	ReturnType<typeof leavingStepsOf>;
 
 export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step, whenSure }: Steps) {
 	/** Whether cells `ids` may go, their agents staying in the words of `stay`; nothing, once none of them is there. */
@@ -138,13 +142,13 @@ export function cellStepsOf({ now, say, setSelected }: Scene, { call, link, step
 	};
 	/** Uplinks an operator or a note dropped on cell `into` to it. */
 	const give = (id: string, into: string): void => {
-		const { agents, cells, links, pins } = now().data;
+		const { agents, cells, groups, links, pins } = now().data;
 		const cell = cells.find((each) => each.id === into)?.name ?? "the cell";
 		const agent = agents.find((each) => each.id === id);
 		if (!links.some((each) => sameLink(each, id, into))) {
 			void link(id, into);
 		}
-		const note = pins.find((pin) => pin.id === id)?.name ?? "";
+		const note = [...pins, ...groups].find((each) => each.id === id)?.name ?? "";
 		say(
 			agent === undefined
 				? `All of ${cell} reads and edits ${note} now`

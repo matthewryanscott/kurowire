@@ -57,6 +57,7 @@ export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin })
 			}
 			name={name}
 			shows={shows}
+			tint={pin.tint}
 			tone="idle"
 		>
 			{shows === "none" || collapsed ? null : (
@@ -67,7 +68,7 @@ export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin })
 });
 
 /** What kind of thing it is: a note's own icon, else the one Pi has for it. */
-function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
+export function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
 	const iconOf = useKindIcon();
 	return kind === "pi.markdown-documents.document" ? <DescriptionIcon /> : createElement(iconOf(kind));
 }

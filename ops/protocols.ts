@@ -7,15 +7,15 @@ import { Things } from "@earendil-works/pi-roam/v1/server";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { withCells, withLink } from "../board/changes.ts";
 import { pinsOf } from "../board/desk.ts";
-import { agentName, takenOn } from "../board/names.ts";
+import { agentName, freeName, takenOn } from "../board/names.ts";
 import { cellSize, freeSpot } from "../board/spots.ts";
-import { checkRoom } from "../board.ts";
+import { checkRoom, groupWith } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { boundsOf, type Point } from "../geometry.ts";
 import { inTurn } from "../lists.ts";
 import { modelForNew, modelOf } from "../models.ts";
 import type { Root } from "../root.ts";
-import { type Agent, type ModelWish, NAME_MAX, NOTE_MAX, type Pin, type Protocol } from "../shapes.ts";
+import { type Agent, GROUP_LEAST, type ModelWish, NAME_MAX, NOTE_MAX, type Pin, type Protocol } from "../shapes.ts";
 import { boardOf, edit, GLOBALS_MAX, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
 import { addAgent } from "./agents.ts";
@@ -75,7 +75,9 @@ export async function applyProtocol(
 	const agents = plan.agents.map((agent) => (agent.operator ? { ...agent, cell: null } : agent));
 	const cells = plan.cells.map((cell) => sizedCell(cell, agents));
 	const loose = agents.filter(({ cell }) => !cells.some(({ key }) => key === cell));
-	const bounds = boundsOf([...loose, ...plan.notes, ...cells]);
+	const { groups = [] } = plan;
+	const single = plan.notes.filter(({ key }) => !groups.some(({ notes }) => notes.includes(key)));
+	const bounds = boundsOf([...loose, ...single, ...groups, ...cells]);
 	if (bounds === undefined) {
 		return { agents: [], cells: [], notes: [] };
 	}
@@ -85,6 +87,7 @@ export async function applyProtocol(
 	await putCells(job, cells);
 	const made = await putAgents(job, agents);
 	await putNotes(job);
+	await putGroups(job);
 	await linkAll(job);
 	const idsOf = (parts: readonly { readonly key: string }[]) => parts.map(({ key }) => sure(job.ids.get(key)));
 	return {
@@ -158,7 +161,7 @@ async function putAgents(job: Job, agents: readonly Part[]): Promise<Made[]> {
 async function putNotes({ site, actor, plan, sector, place, ids }: Job): Promise<void> {
 	const store = await site.root.get(KurowireStore, {});
 	const by = { ...actor, operator: null };
-	await inTurn(plan.notes, async ({ key, name, text, scope: said, thing, grows = false, x, y, w, h }) => {
+	await inTurn(plan.notes, async ({ key, name, text, scope: said, thing, tint, grows = false, x, y, w, h }) => {
 		// One nobody said a scope of is for whom its links name.
 		const linked = plan.links.some(({ a, b }) => a === key || b === key);
 		const scope = said ?? (linked ? "linked" : "grid");
@@ -169,12 +172,38 @@ async function putNotes({ site, actor, plan, sector, place, ids }: Job): Promise
 			at: place({ x, y }),
 			size: { w, h },
 			grows,
+			tint,
 		} as const;
 		// A global one is that one again, as long as it is global.
 		const same = scope === "global" && thing !== undefined && (await store.isGlobal({ thing }, site.root));
 		const pin = same ? await showNote(site, by, thing, wanted) : await addNote(site, by, { ...wanted, text });
 		ids.set(key, pin.id);
 	});
+}
+
+/** Its notes that stand on one card. One that was in a group here already stays in that. */
+async function putGroups({ site, plan, sector, place, ids }: Job): Promise<void> {
+	const { groups = [] } = plan;
+	if (groups.length === 0) {
+		return;
+	}
+	for (const { key } of groups) {
+		ids.set(key, `group-${newId()}`);
+	}
+	await edit(
+		site.grid,
+		(now) => {
+			const names = [...takenOn(now), ...now.pins.map((pin) => pin.name)];
+			const made = groups.map(({ key, notes, name: called, x, y, ...group }) => {
+				const name = freeName(names, called);
+				names.push(name);
+				const free = notes.flatMap((note) => ids.get(note) ?? []).filter((id) => groupWith(now, id) === undefined);
+				return { ...group, id: sure(ids.get(key)), name, sector, notes: free, ...place({ x, y }) };
+			});
+			return { ...now, groups: [...now.groups, ...made] };
+		},
+		site.root,
+	);
 }
 
 /** Its links, and one from each operator to the cell it was saved in: it leads that. */
@@ -203,8 +232,13 @@ export async function protocolOf(
 	const { board } = await boardOf(grid, root);
 	const agents = board.agents.filter((agent) => ids.includes(agent.id));
 	const cells = board.cells.filter((cell) => ids.includes(cell.id) || agents.some((agent) => agent.cell === cell.id));
-	const pins = board.pins.filter((pin) => ids.includes(pin.id) && pin.kind === DocumentKind.name);
-	const keys = new Set<string>([...agents, ...pins, ...cells].map(({ id }) => id));
+	const chosen = new Set([...ids, ...board.groups.flatMap(({ id, notes }) => (ids.includes(id) ? notes : []))]);
+	const pins = board.pins.filter((pin) => chosen.has(pin.id) && pin.kind === DocumentKind.name);
+	const isSaved = (id: string) => pins.some((pin) => pin.id === id);
+	const groups = board.groups
+		.map((group) => ({ ...group, notes: group.notes.filter(isSaved) }))
+		.filter(({ notes }) => notes.length >= GROUP_LEAST);
+	const keys = new Set<string>([...agents, ...pins, ...cells, ...groups].map(({ id }) => id));
 	const usual = (await nearestDefaults(place, root)).model;
 	return {
 		id: `protocol-${newId()}`,
@@ -220,6 +254,9 @@ export async function protocolOf(
 			y,
 		})),
 		notes: await savedNotes(pins, place, root),
+		...(groups.length === 0
+			? {}
+			: { groups: groups.map(({ id, sector: _sector, ...group }) => ({ key: id, ...group })) }),
 		links: board.links.filter((link) => keys.has(link.a) && keys.has(link.b)),
 	};
 }
@@ -250,7 +287,7 @@ async function savedNotes(pins: readonly Pin[], place: WorkspaceId, root: Root):
 	const global = (await globals.all.page({}, GLOBALS_MAX, root)).items.map(({ thing }) => thing);
 	const things = await root.get(Things, {});
 	return Promise.all(
-		pinsOf(pins, global).map(async ({ id, thing, scope, name, grows, x, y, w, h }) => {
+		pinsOf(pins, global).map(async ({ id, thing, scope, name, grows, tint, x, y, w, h }) => {
 			const text = await textOf(thing, place, root);
 			const title = (await things.nameOf({ thing }, root)) || name;
 			return {
@@ -260,6 +297,7 @@ async function savedNotes(pins: readonly Pin[], place: WorkspaceId, root: Root):
 				scope,
 				...(scope === "global" ? { thing } : {}),
 				...(grows ? { grows } : {}),
+				...(tint === undefined ? {} : { tint }),
 				x,
 				y,
 				w,

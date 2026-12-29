@@ -51,6 +51,7 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 			self.derive([row, globals, known], ([{ rows }, { rows: all }, answers]) =>
 				rows[0] === undefined ? [] : pinsOf(rows[0].board.pins, things(all), answers),
 			),
+		groups: () => of((board) => board.groups, []),
 		globals: () => self.derive([globals, known], ([{ rows }, answers]) => globalsOf(things(rows), answers)),
 		cells: () => of((board) => board.cells, []),
 		sectors: () => of((board) => board.sectors, []),

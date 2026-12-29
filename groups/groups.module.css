@@ -1,0 +1,169 @@
+/* A group of notes: a cell's card (`cells/cells.module.css`) in the paper of a note, or of its tint. */
+
+section.group {
+	--hue: var(--note);
+	--paper: var(--note-paper);
+	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
+	background: var(--paper);
+}
+section.group:is([data-selected], [data-target]) {
+	border-color: var(--accent);
+}
+section.group[data-selected] {
+	box-shadow:
+		0 0 0 calc(1.5px * var(--kurowire-unzoom, 1)) var(--accent),
+		var(--lift-high);
+}
+section.group[data-target] {
+	box-shadow: 0 0 0 calc(3px * var(--kurowire-unzoom, 1)) var(--accent);
+}
+.group > .list {
+	inline-size: 240px;
+	min-block-size: 0;
+}
+.group[data-narrow] > .list {
+	inline-size: 100%;
+}
+.group .head {
+	grid-template-areas: "tile who menu";
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	flex: none;
+	padding-inline: 12px 10px;
+}
+.under {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	overflow: visible;
+}
+
+/* ---- Its notes ---- */
+
+.rows {
+	flex: 1;
+	min-block-size: 0;
+	overflow: auto;
+	/* biome-ignore lint/complexity/noImportantStyles: a browser's own list has an indent, which what scrolls on the grid keeps. */
+	padding: 4px 6px 10px !important;
+	margin: 0;
+	list-style: none;
+}
+.row {
+	position: relative;
+	block-size: 36px;
+}
+.press {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	inline-size: 100%;
+	block-size: 34px;
+	box-sizing: border-box;
+	padding: 0 8px;
+	border: 0;
+	border-radius: var(--kurowire-round-part, 9px);
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+	text-align: start;
+	touch-action: none;
+	user-select: none;
+}
+.press > svg {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+	color: var(--note);
+}
+.press > span:nth-child(2) {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.press:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+@media (hover: hover) {
+	.row:hover > .press {
+		background: color-mix(in srgb, var(--note) 10%, transparent);
+	}
+	.row:not(:hover, :focus-within, :has([data-popup-open])) > :not(.press) {
+		opacity: 0;
+	}
+	.row:is(:hover, :focus-within) > .press {
+		padding-inline-end: 36px;
+	}
+}
+.row[data-open] > .press {
+	background: color-mix(in srgb, var(--note) 18%, transparent);
+	font-weight: 600;
+}
+.row[data-selected] > .press {
+	box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.row > :not(.press) {
+	position: absolute;
+	inset-block: 0 2px;
+	inset-inline-end: 6px;
+	align-items: center;
+	margin: 0;
+}
+/* Where what is dragged comes in. */
+.row[data-mark]::after {
+	position: absolute;
+	inset-inline: 6px;
+	inset-block-start: -2px;
+	block-size: 2px;
+	border-radius: 2px;
+	background: var(--accent);
+	content: "";
+}
+.row[data-mark="after"]::after {
+	inset-block: auto -1px;
+}
+
+/* ---- The one that is open ---- */
+
+.group > .reader {
+	--paper: var(--note-paper);
+}
+.group[data-narrow] > .reader {
+	border-inline-start: 0;
+	border-radius: inherit;
+}
+.group .readerHead {
+	min-block-size: 42px;
+	padding-inline-start: 16px;
+	border-block-end: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.group[data-narrow] .readerHead {
+	padding-inline-start: 6px;
+}
+.readerHead > strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+@media (hover: hover) {
+	.group:not(:hover, :focus-within) [data-markdown-documents-edit] {
+		opacity: 0;
+	}
+	.group:hover .corner::after {
+		position: absolute;
+		inset: 6px;
+		border-block-end: 2px solid var(--quiet);
+		border-end-end-radius: 6px;
+		border-inline-end: 2px solid var(--quiet);
+		content: "";
+		opacity: 0.6;
+	}
+}
+
+.group > .far {
+	--under: var(--paper);
+}

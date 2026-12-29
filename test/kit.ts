@@ -170,6 +170,7 @@ export type Part =
 	| "cells"
 	| "daemons"
 	| "globals"
+	| "groups"
 	| "links"
 	| "ownWords"
 	| "pins"

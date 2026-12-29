@@ -24,7 +24,8 @@ The second line sets up the git hooks, once for each clone. They look for the No
 ## A theme
 
 1. Copy one that is there, `themes/neon.ts` for example, and give it an id, a name, a line about it and its colours. The type
-   `Theme` in `themes/theme.ts` says what each thing is for, and TypeScript what is missing.
+   `Theme` in `themes/theme.ts` says what each thing is for, and TypeScript what is missing. `tints` are for notes: eight that
+   can be told apart, of which `tint.note` says how much is in the paper.
 2. Name it in `themes/drafts.ts`. Nobody is offered it yet, but the tests hold it to the same as the others:
    `node --test test/themes.test.ts` says which letters can't be read on which ground.
 3. Look at it: `.agents/skills/verify-kurowire/verify themes <id>` draws the same grid in it, one agent opened large, the

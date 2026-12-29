@@ -28,7 +28,7 @@ export function Links({
 	readonly loose: string | undefined;
 }) {
 	const { data, boxes, sector, hinted } = useKurowire();
-	const { agents, cells, links, pins, tasks } = data;
+	const { agents, cells, groups, links, pins, tasks } = data;
 	const placed = useBoxes(boxes);
 	const { dragging } = boxes;
 	const pulses = useFresh(data.traffic, SHOWS);
@@ -42,8 +42,8 @@ export function Links({
 	const flows = useMemo(() => flowsOf(open, wiring), [open, wiring]);
 	const leads = useMemo(() => new Set<string>(agents.flatMap(({ id, operator }) => (operator ? [id] : []))), [agents]);
 	const names = useMemo(
-		() => new Map<string, string>([...agents, ...cells, ...pins].map(({ id, name }) => [id, name])),
-		[agents, cells, pins],
+		() => new Map<string, string>([...agents, ...cells, ...pins, ...groups].map(({ id, name }) => [id, name])),
+		[agents, cells, pins, groups],
 	);
 	const nameOf = (id: string) => names.get(id) ?? "";
 	const chosen = routes.find(({ key }) => key === picked);

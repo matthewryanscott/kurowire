@@ -17,16 +17,17 @@ import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { type Place, spotAt } from "../board/arranging.ts";
 import { withLink, without } from "../board/changes.ts";
+import { grouped, groupThere } from "../board/groups.ts";
 import { noteSize } from "../board/note-size.ts";
 import { freeSpot, roomToGrow, type Size } from "../board/spots.ts";
-import { agentOf } from "../board.ts";
+import { agentOf, groupWith } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
-import type { NoteScope, Pin } from "../shapes.ts";
+import type { NoteScope, Pin, Tint } from "../shapes.ts";
 import { boardOf, edit, everyBoard, GLOBALS_MAX, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
-import { type Actor, placeOfPi, type Site } from "./site.ts";
+import { type Actor, actorKind, placeOfPi, type Site } from "./site.ts";
 
 interface NewNote {
 	readonly name: string;
@@ -37,6 +38,9 @@ interface NewNote {
 	readonly size: Size;
 	/** Whether it gets larger as agents write more in it. */
 	readonly grows: boolean;
+	readonly tint?: Tint | undefined;
+	/** The group it comes into, whatever its place would be. */
+	readonly group?: string | undefined;
 }
 
 /** Makes a note, a document of the project or a global one, and shows it. */
@@ -75,7 +79,7 @@ export async function showNote(
 	{ grid, root }: Site,
 	actor: Actor,
 	thing: ThingId,
-	{ name, sector, scope, at, size, grows }: Omit<NewNote, "text">,
+	{ name, sector, scope, at, size, grows, tint, group }: Omit<NewNote, "text">,
 ): Promise<Pin> {
 	const id = `pin-${newId()}`;
 	const isIt = (pin: Pin) => pin.thing === thing && pin.sector === sector;
@@ -90,8 +94,16 @@ export async function showNote(
 				at === undefined
 					? freeSpot(now, sector, size, near?.sector === sector ? near : undefined)
 					: spotAt(now, sector, size, at);
-			const pin: Pin = { id, thing, kind: DocumentKind.name, name, sector, scope, grows, ...spot, ...size };
+			const pin: Pin = {
+				...{ id, thing, kind: DocumentKind.name, name, sector, scope, grows },
+				...(tint === undefined ? {} : { tint }),
+				...spot,
+				...size,
+			};
 			const added = { ...now, pins: [...now.pins, pin] };
+			if (group !== undefined) {
+				return grouped(added, { id: "", notes: [id], into: groupThere(added, group).id }, actorKind(actor));
+			}
 			return actor.operator === null ? added : withLink(added, id, actor.operator.id, "operator");
 		},
 		root,
@@ -112,6 +124,10 @@ export async function setScope(
 ): Promise<number> {
 	const { grid, place, root } = site;
 	const { board } = await boardOf(grid, root);
+	if (board.groups.some((group) => group.id === id)) {
+		await setGroupScope(site, id, scope);
+		return 0;
+	}
 	const thing = board.pins.find((pin) => pin.id === id)?.thing;
 	if (thing === undefined) {
 		throw invalid("args", "kurowire: that note is not on the grid any more");
@@ -139,6 +155,18 @@ export async function setScope(
 		);
 	}
 	return 0;
+}
+
+/** Says who sees all of group `id`. None is global: each global note in one is that by itself. */
+async function setGroupScope({ grid, root }: Site, id: string, scope: NoteScope): Promise<void> {
+	if (scope === "global") {
+		throw invalid("args", "kurowire: a group can't be global; a note in it can");
+	}
+	await edit(
+		grid,
+		(now) => ({ ...now, groups: now.groups.map((group) => (group.id === id ? { ...group, scope } : group)) }),
+		root,
+	);
 }
 
 /**
@@ -181,7 +209,10 @@ export async function growNotes(thing: ThingId, root: Root): Promise<void> {
 			grid,
 			(now) => {
 				const pins = now.pins.map((pin) =>
-					pin.thing === thing && pin.grows ? { ...pin, ...roomToGrow(now, pin, (w) => noteSize(text, w)) } : pin,
+					// In a group it has no card to grow.
+					pin.thing === thing && pin.grows && groupWith(now, pin.id) === undefined
+						? { ...pin, ...roomToGrow(now, pin, (w) => noteSize(text, w)) }
+						: pin,
 				);
 				return pins.some((pin, at) => pin.w !== now.pins[at]?.w || pin.h !== now.pins[at]?.h)
 					? { ...now, pins }

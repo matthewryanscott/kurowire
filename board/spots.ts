@@ -40,13 +40,20 @@ export const cellBox = (board: Pick<OnGrid, "agents">, { id, x, y, goal }: Cell)
 	...cellSize(membersOf(board, id).length, goal !== ""),
 });
 
-/** The cards of a grid, as the server or a page has them. */
-type Cards = { readonly [K in "agents" | "pins" | "cells"]: readonly Board[K][number][] };
+/** The notes with a card of their own: in no group. */
+export function loosePins({ pins, groups }: Pick<OnGrid, "pins" | "groups">): readonly Pin[] {
+	const grouped = new Set(groups.flatMap(({ notes }) => notes));
+	return grouped.size === 0 ? pins : pins.filter(({ id }) => !grouped.has(id));
+}
 
-/** Everything drawn in sector `sector`: an agent in a cell is a row of its card. */
+/** The cards of a grid, as the server or a page has them. */
+type Cards = { readonly [K in "agents" | "pins" | "groups" | "cells"]: readonly Board[K][number][] };
+
+/** Everything drawn in sector `sector`: an agent in a cell is a row of its card, and so is a note in a group. */
 export const boxesOn = (board: Cards, sector: string): Box[] => [
 	...board.agents.filter((agent) => agent.sector === sector && agent.cell === null),
-	...board.pins.filter((pin) => pin.sector === sector),
+	...loosePins(board).filter((pin) => pin.sector === sector),
+	...board.groups.filter((group) => group.sector === sector),
 	...board.cells.filter((cell) => cell.sector === sector).map((cell) => cellBox(board, cell)),
 ];
 

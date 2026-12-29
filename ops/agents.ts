@@ -20,6 +20,7 @@ import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { type Place, spotAt } from "../board/arranging.ts";
 import { checkInCell, movedTo, withCells, withLink, without } from "../board/changes.ts";
+import { regrouped } from "../board/groups.ts";
 import { checkName, freeName, takenOn } from "../board/names.ts";
 import { CARD, crewSpot, freeSpot } from "../board/spots.ts";
 import { agentOf, type Board, cellOf, checkRoom, sectorOf } from "../board.ts";
@@ -28,7 +29,7 @@ import { cardOf, forgetCards, keepCards } from "../dismissed.ts";
 import { inTurn } from "../lists.ts";
 import { projectAt } from "../machine.ts";
 import type { Root } from "../root.ts";
-import { type Agent, type Cell, CORE, type Link, type Pin, type Sector, type Sponsor } from "../shapes.ts";
+import { type Agent, type Cell, CORE, type Group, type Link, type Pin, type Sector, type Sponsor } from "../shapes.ts";
 import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
 import { problemOf, worded } from "../words.ts";
@@ -386,6 +387,8 @@ export async function remove(
 export interface Removed {
 	readonly agents: readonly Agent[];
 	readonly pins: readonly Pin[];
+	/** Groups that went with their notes, or lost some. */
+	readonly groups?: readonly Group[] | undefined;
 	readonly links: readonly Link[];
 	/** Cells dissolved, each with who was in it and is on the grid still. */
 	readonly cells?: readonly { readonly cell: Cell; readonly members: readonly string[] }[] | undefined;
@@ -497,7 +500,7 @@ export async function fetched(site: Site, actor: Actor, session: SessionId): Pro
 }
 
 /** `board` with what was removed, as far as there is a place for it still. */
-export function restored(board: Board, { agents, pins, links, cells = [] }: Removed): Board {
+export function restored(board: Board, { agents, pins, groups = [], links, cells = [] }: Removed): Board {
 	const now = withCellsBack(board, cells);
 	const sector = (id: string) => backIn(now, id);
 	const back = agents
@@ -507,7 +510,8 @@ export function restored(board: Board, { agents, pins, links, cells = [] }: Remo
 		.filter((pin) => !now.pins.some((each) => each.id === pin.id))
 		.map((pin) => ({ ...pin, sector: sector(pin.sector) }));
 	const all = { ...back, pins: [...back.pins, ...notes] };
-	return links.reduce((next, { a, b }) => withLink(next, a, b, "person"), all);
+	const together = groups.map((group) => ({ ...group, sector: sector(group.sector) }));
+	return regrouped(all, { groups: together, gone: [], spots: [], links: [...links], cut: [] });
 }
 
 /** `now` with `agent` in the cell it was in, if that is in its sector still; else on a card of its own. */

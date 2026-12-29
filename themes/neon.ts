@@ -43,6 +43,16 @@ export const neon: Theme = {
 	},
 	switch: { track: "#2c3d50", knob: "#05070b" },
 	hues: ["#58b7ff", "#ff5f7e", "#3df2a2", "#b18cff", "#2ae8dc", "#ffbf47"],
+	tints: {
+		red: "#ff5f7e",
+		orange: "#ff9447",
+		yellow: "#ffd23f",
+		green: "#3df2a2",
+		teal: "#2ae8dc",
+		blue: "#58a6ff",
+		violet: "#b18cff",
+		pink: "#ff6fd8",
+	},
 	operator: "#ff4fd2",
 	code: {
 		text: "#c4d8e8",
@@ -67,7 +77,7 @@ export const neon: Theme = {
 		liftHigh: "0 0 34px rgb(53 220 255 / 22%), 0 20px 60px rgb(0 0 0 / 70%)",
 	},
 	uplink: { glows: true, pace: "900ms steps(18)", wide: [3, 7], fills: true },
-	tint: { edge: "75%", cell: "12%", operator: "14%" },
+	tint: { edge: "75%", cell: "12%", operator: "14%", note: "12%" },
 	words: {
 		spacing: "normal",
 		heading: { font: `600 12px/1.4 ${CODE}`, colour: "#35dcff", spacing: "0.16em", case: "uppercase" },

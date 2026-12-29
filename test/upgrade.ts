@@ -169,8 +169,9 @@ if (isAsking) {
 	await before.heard(cid, /Asked\./u);
 }
 
-// What Bob said of his work, with the steps he counted, since those are.
-const counts = (await readFile(join(helpers, "shapes.ts"), "utf8")).includes("export const Count =");
+// What Bob said of his work, with the steps he counted, since those are. The first versions had no such file.
+const shapes = join(helpers, "shapes.ts");
+const counts = existsSync(shapes) && (await readFile(shapes, "utf8")).includes("export const Count =");
 /** Has Bob say how his work stands, as its own session does. */
 const says = (on: TestServer, kind: typeof GridKind, thing: unknown, said: object) =>
 	on.host.root(
@@ -333,6 +334,12 @@ await as(async ({ read, edit }, ctx) => {
 			["Old note", scope],
 		],
 	);
+	// Each stands by itself, untinted, and can be put on one card now.
+	assert.deepEqual([read.groups.value, notes.map(({ tint }) => tint)], [[], [undefined, undefined]]);
+	const { back } = await edit.groupNotes({ notes: notes.map(({ id }) => id) }, ctx);
+	await until(read.groups, (all) => all.length === 1, within("the group", ctx));
+	await edit.regroup(back, ctx);
+	await until(read.groups, (all) => all.length === 0, within("the notes apart", ctx));
 });
 
 // It comes over once: another start finds it as it was left, and one deleted stays deleted.

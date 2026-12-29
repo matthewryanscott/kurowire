@@ -7,13 +7,14 @@ import { AgentCard } from "../cards/agent-card.tsx";
 import { PinCard } from "../cards/pin-card.tsx";
 import { CellCard, type CellView } from "../cells/cell-card.tsx";
 import { onCrossing } from "../geometry.ts";
+import { GroupCard, type GroupView } from "../groups/group-card.tsx";
 import shared from "../kurowire.module.css";
 import { type Still, StillContext, type Tool, useKurowire } from "../kurowire.ts";
 import { Links } from "../links.tsx";
 import { twiceOn } from "../press.ts";
 import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
-import { type Marks, MarksView } from "./marks.tsx";
+import { type Joins, type Marks, MarksView } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
 import { pointAt, type Scene } from "./scene.ts";
 import type { Card } from "./shown.ts";
@@ -29,6 +30,7 @@ export function Stage({
 	picked,
 	cards,
 	cells,
+	groups,
 	still,
 	tool,
 }: {
@@ -39,6 +41,7 @@ export function Stage({
 	readonly picked: string | undefined;
 	readonly cards: readonly Card[];
 	readonly cells: readonly CellView[];
+	readonly groups: readonly GroupView[];
 	readonly still: Still;
 	readonly tool: Tool;
 }) {
@@ -80,10 +83,16 @@ export function Stage({
 					/>
 				}
 			>
-				<div className={styles.world} data-linking={marks.loose === undefined ? undefined : ""} ref={world}>
+				<div
+					className={styles.world}
+					data-joining={marks.joins === undefined ? undefined : ""}
+					data-linking={marks.loose === undefined ? undefined : ""}
+					ref={world}
+				>
 					<Links loose={marks.loose?.path} onPick={setPicked} picked={picked} />
 					<StillContext.Provider value={still}>
 						<Cards cards={cards} cells={cells} target={marks.overCell} />
+						<Groups groups={groups} joins={marks.joins} />
 					</StillContext.Provider>
 					<MarksView marks={marks} />
 				</div>
@@ -121,3 +130,10 @@ const Cards = memo(function CardsView({
 		</>
 	);
 });
+
+/** The groups of notes in it. */
+const Groups = ({ groups, joins }: { readonly groups: readonly GroupView[]; readonly joins: Joins | undefined }) =>
+	groups.map((view) => {
+		const target = joins?.id === view.group.id;
+		return <GroupCard {...view} before={target ? joins.before : undefined} key={view.group.id} target={target} />;
+	});

@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import { putBackTo } from "../board/arranging.ts";
-import { cellBox } from "../board/spots.ts";
+import { cellBox, loosePins } from "../board/spots.ts";
 import { keyOf } from "../kept-key.ts";
 import type { Data } from "../kurowire.ts";
 import type { Arranged } from "../shapes.ts";
@@ -45,9 +45,10 @@ export function useArranged(grid: string, { arranged }: Data, scene: Scene, { st
 }
 
 /** Where each card is now, as the grid has it. */
-const cardsOf = ({ agents, cells, pins }: Data) => [
+const cardsOf = ({ agents, cells, groups, pins }: Data) => [
 	...agents.filter(({ cell }) => cell === null),
-	...pins,
+	...loosePins({ pins, groups }),
+	...groups,
 	...cells.map((cell) => ({ id: cell.id, ...cellBox({ agents }, cell) })),
 ];
 

@@ -13,10 +13,24 @@ export interface Marks {
 	/** The cell, and the sector's row, that the drag is over. */
 	readonly overCell: string | undefined;
 	readonly overSector: string | undefined;
+	/** The group, or the note, that notes let go now would join; before which of those in it. */
+	readonly joins: Joins | undefined;
+	/** Where a note would stand that is on its way out of its group. */
+	readonly landing: Box | undefined;
 	/** An agent on its way out of its cell. */
 	readonly pulled: { readonly name: string; readonly at: Point } | undefined;
 	/** Whether the view itself is moved. */
 	readonly panning: boolean;
+}
+
+export interface Joins {
+	readonly id: string;
+	readonly before: string | undefined;
+	/** What comes of it, in words, and where the pointer is; `""`: it only changes its place in the list. */
+	readonly words: string;
+	readonly at: Point;
+	/** Whether it is a note with a card of its own. */
+	readonly isNote: boolean;
 }
 
 const NO_GUIDES: readonly Guide[] = [];
@@ -26,6 +40,8 @@ export const NO_MARKS: Marks = {
 	loose: undefined,
 	overCell: undefined,
 	overSector: undefined,
+	joins: undefined,
+	landing: undefined,
 	pulled: undefined,
 	panning: false,
 };
@@ -42,10 +58,23 @@ export function useMarks() {
 	return { marks, mark };
 }
 
-export function MarksView({ marks: { guides, marquee, loose, pulled } }: { readonly marks: Marks }) {
+export function MarksView({ marks: { guides, joins, landing, marquee, loose, pulled } }: { readonly marks: Marks }) {
 	return (
 		<>
 			{loose?.target === undefined ? null : <TargetRing id={loose.target} />}
+			{joins?.isNote === true ? <TargetRing id={joins.id} /> : null}
+			{joins === undefined || joins.words === "" ? null : (
+				<div className={styles.joins} data-kurowire-joins="" style={{ left: joins.at.x, top: joins.at.y }}>
+					{joins.words}
+				</div>
+			)}
+			{landing === undefined ? null : (
+				<div
+					className={styles.landing}
+					data-kurowire-landing=""
+					style={{ left: landing.x, top: landing.y, width: landing.w, height: landing.h }}
+				/>
+			)}
 			{pulled === undefined ? null : (
 				<div className={styles.pulled} data-kurowire-pulled="" style={{ left: pulled.at.x, top: pulled.at.y }}>
 					{pulled.name}

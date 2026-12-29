@@ -1,11 +1,22 @@
-// What an operator does with notes: makes one, shows what the project has already, changes one, takes it off and deletes it.
+// What an operator does with notes: makes one, shows what the project has already, takes it off and deletes it.
 
-import { arr, bool, described, int, invalid, obj, oneOf, opt, str, ThingId } from "@earendil-works/pi-roam/v1";
+import { arr, bool, described, int, invalid, obj, opt, str, ThingId } from "@earendil-works/pi-roam/v1";
 import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Height, Name, Width } from "../shapes.ts";
+import { type Desk, Height, Name, Tint, Width } from "../shapes.ts";
 import { At, placeOf, sizeOf } from "./arranging.ts";
-import { NoteName, noteOf, Scope, SectorName, sectorNamed } from "./names.ts";
+import { groupIn, NoteName, NoteOrGroup, noteOf, noteOrGroup, Scope, SectorName, sectorNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
+
+/** The sector a new note goes in: that of its group, where it comes into one. */
+function whereOf(desk: Desk, sector: string | undefined, group: string | undefined) {
+	const wanted = sector === undefined ? undefined : sectorNamed(desk, sector);
+	if (group === undefined) {
+		return wanted === undefined ? {} : { sector: wanted };
+	}
+	const id = groupIn(desk, group);
+	const at = sectorNamed(desk, desk.groups.find((each) => each.id === id)?.sector ?? "");
+	return { group: id, sector: at };
+}
 
 export const noteTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
@@ -21,41 +32,25 @@ export const noteTools = (held: Held): HarnessTool[] => [
 			at: At,
 			width: opt(described(Width, "Left out: as its text needs.")),
 			height: opt(described(Height, "The same; more scrolls. With neither, it grows as agents write more.")),
+			tint: opt(Tint),
+			group: opt(described(Name, "A group of notes it comes into. That says where it stands, and who sees it.")),
 		}),
 		answers: obj({ document: str() }),
-		run: async ({ name, text, scope, sector, at, width, height }, { use, desk, ctx }) => {
+		run: async ({ name, text, scope, sector, at, width, height, tint, group }, { use, desk, ctx }) => {
 			const { thing } = await use.addNote(
 				{
 					name,
 					...(text === undefined ? {} : { text }),
 					...(scope === undefined ? {} : { scope }),
-					...(sector === undefined ? {} : { sector: sectorNamed(desk, sector) }),
+					...whereOf(desk, sector, group),
 					...placeOf(desk, at),
 					...sizeOf({ width, height }),
+					...(tint === undefined ? {} : { tint }),
 				},
 				ctx,
 			);
 			return { document: thing as string };
 		},
-	}),
-	gridTool(held, {
-		...scripted("change_note"),
-		description:
-			"Changes a note's name, which is its document's everywhere, or which agents see it, from their next step: only what you give.",
-		parameters: obj({
-			note: NoteName,
-			name: opt(Name),
-			scope: opt(
-				described(
-					oneOf("linked", "grid"),
-					"Who sees it from now on: all on the grid (`grid`), or those an uplink joins to it, and operators (`linked`); left out: as " +
-						"now. A person can make one global.",
-				),
-			),
-		}),
-		answers: NOTHING,
-		run: ({ note, ...change }, { use, desk, ctx }) =>
-			done(use.changeNote({ id: noteOf(desk, note), ...change }, ctx)),
 	}),
 	gridTool(held, {
 		...scripted("show_note"),
@@ -87,10 +82,10 @@ export const noteTools = (held: Held): HarnessTool[] => [
 	gridTool(held, {
 		...scripted("take_off_note"),
 		description:
-			"Takes a note off the grid. Its document stays in the project with all that is in it, and `show_note` puts it on again.",
-		parameters: obj({ note: NoteName }),
+			"Takes a note off the grid, or a group with all in it. The documents stay in the project with all that is in them, and `show_note` puts one on again.",
+		parameters: obj({ note: NoteOrGroup }),
 		answers: NOTHING,
-		run: ({ note }, { use, desk, ctx }) => done(use.remove({ ids: [noteOf(desk, note)], archive: false }, ctx)),
+		run: ({ note }, { use, desk, ctx }) => done(use.remove({ ids: [noteOrGroup(desk, note)], archive: false }, ctx)),
 	}),
 	gridTool(held, {
 		...scripted("delete_note"),

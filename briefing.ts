@@ -169,10 +169,23 @@ function peersText({ me, sector, peers, cells }: Desk): string {
 
 type Note = Desk["notes"][number];
 
-function noteLine({ name, kind, thing, scope, linked, knownTo }: Note): string {
+function noteLine({ name, kind, thing, scope, linked, knownTo, group }: Note): string {
 	const what = kind === "pi.markdown-documents.document" ? "document" : kind;
 	const global = when(linked && scope === "global", ", global");
-	return `- ${name} (${what} ${thing}${global})${when(knownTo.length > 0, `, seen by ${listed(knownTo)}`)}`;
+	return `- ${name} (${what} ${thing}${global})${when(knownTo.length > 0 && group === "", `, seen by ${listed(knownTo)}`)}`;
+}
+
+/** Notes line by line; those of a group stand under its name, at the first of them. */
+function noteLines(notes: readonly Note[]): string[] {
+	const isFirst = ({ group }: Note, at: number) => notes.findIndex((note) => note.group === group) === at;
+	return notes.flatMap((note, at) => {
+		if (note.group === "") {
+			return [noteLine(note)];
+		}
+		const all = notes.filter(({ group }) => group === note.group);
+		const seen = when(note.knownTo.length > 0, `, seen by ${listed(note.knownTo)}`);
+		return isFirst(note, at) ? [`- ${note.group}, a group${seen}:`, ...all.map((each) => `  ${noteLine(each)}`)] : [];
+	});
 }
 
 /** The notes it sees, by who else does: what is meant for it stands apart from what everyone knows. */
@@ -188,11 +201,11 @@ function notesText({ notes, may }: Desk): string {
 		? " What you change in a global one, agents in every project read."
 		: " Changing a global one is the person's: you read it, and can tell them what should change.";
 	return [
-		`Notes are shared memory, such as context, a roadmap, tasks or ideas. The person and every agent that sees one read and edit it; the pi__markdown_documents__document tools do that for a document.${when(
+		`Notes are shared memory, such as context, a roadmap, tasks or ideas. The person and every agent that sees one read and edit it; the pi__markdown_documents__document tools do that for a document. To have one as a file, read it and write it in one script: its text needn't pass through you.${when(
 			notes.some(({ scope }) => scope === "global"),
 			globals,
 		)}`,
-		...groups.flatMap(([title, some]) => (some.length === 0 ? [] : [`${title}:`, ...some.map(noteLine)])),
+		...groups.flatMap(([title, some]) => (some.length === 0 ? [] : [`${title}:`, ...noteLines(some)])),
 	].join("\n");
 }
 
@@ -243,7 +256,7 @@ function scriptsText({ spawn }: Pick<Desk["may"], "spawn">, space: string): stri
 		["Cells", "make_cell, change_cell, dissolve_cell."],
 		[
 			"Notes",
-			"make one, show one the project has, change its name or who sees it, take it off (add_note, show_note, change_note, take_off_note). If the person asks for it, delete one with its document (delete_note).",
+			"make one, show one the project has, change its name, tint, sector or who sees it, take it off (add_note, show_note, change_note, take_off_note); put several on one card, and take them apart (group_notes, ungroup_notes). If the person asks for it, delete one with its document (delete_note).",
 		],
 		["Sectors", "name one anew, commit what is left in it, close it (change_sector, commit, close_sector)."],
 		[

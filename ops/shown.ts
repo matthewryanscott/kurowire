@@ -5,6 +5,7 @@ import {
 	callerKeyOf,
 	forbidden,
 	invalid,
+	type Static,
 	type ThingId,
 	ThingPlace,
 	until,
@@ -14,10 +15,12 @@ import {
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { type Place, spotAt } from "../board/arranging.ts";
 import { withLink } from "../board/changes.ts";
-import { folded } from "../board/names.ts";
+import { groupThere, notesMoved, tinted } from "../board/groups.ts";
+import { checkName, folded } from "../board/names.ts";
 import { freeSpot } from "../board/spots.ts";
-import { agentOf, type Board } from "../board.ts";
+import { agentOf, type Board, groupWith } from "../board.ts";
 import { newId } from "../deliver.ts";
+import type { NoteChange } from "../note-methods.ts";
 import { type NoteScope, type Pin, SHOWN_KINDS } from "../shapes.ts";
 import { boardOf, edit, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
@@ -84,16 +87,24 @@ export async function showThing(
 	return sure(after.pins.find(isIt));
 }
 
-/** What is changed of a note: what is given. */
-interface NoteChange {
-	readonly name?: string;
-	readonly scope?: Exclude<NoteScope, "global">;
-}
+type Change = Omit<Static<typeof NoteChange>, "id">;
 
-/** Changes note `id`. All that may refuse it comes first: it is changed as asked, or not at all. */
-export async function changeNote(site: Site, actor: Actor, id: string, { name, scope }: NoteChange): Promise<void> {
+/** Changes note or group `id`. All that may refuse it comes first: it is changed as asked, or not at all. */
+export async function changeNote(site: Site, actor: Actor, id: string, change: Change): Promise<void> {
 	const { grid, root } = site;
 	const { board } = await boardOf(grid, root);
+	if (board.groups.some((each) => each.id === id)) {
+		await edit(grid, (now) => groupChanged(now, id, change), root);
+		return;
+	}
+	const { name, scope } = change;
+	const group = groupWith(board, id);
+	if (scope !== undefined && group !== undefined) {
+		throw invalid(
+			"args",
+			`kurowire: that note is in the group ${group.name}, which says who sees all in it; change the group, or take the note out first`,
+		);
+	}
 	const things = await root.get(Things, {});
 	const thing = board.pins.find((pin) => pin.id === id)?.thing;
 	const own =
@@ -105,10 +116,30 @@ export async function changeNote(site: Site, actor: Actor, id: string, { name, s
 		throw invalid("args", "kurowire: that note is not on the grid any more");
 	}
 	const rename = name === undefined ? undefined : await renaming(site, actor, { board, thing, name });
+	// Refused before anything is done.
+	lookChanged(board, id, change);
 	if (scope !== undefined) {
 		await setScope(site, actor, { id, scope, leave: false }, root);
 	}
 	await rename?.();
+	await edit(grid, (now) => lookChanged(now, id, change), root);
+}
+
+/** `board` with note or group `id` tinted, and in the sector, that `change` says. */
+function lookChanged(board: Board, id: string, { tint, sector }: Change): Board {
+	const next = tint === undefined ? board : tinted(board, [{ id, tint }]);
+	return sector === undefined ? next : notesMoved(next, [id], readySector(next, sector).id);
+}
+
+function groupChanged(board: Board, id: string, change: Change): Board {
+	const { name, scope } = change;
+	groupThere(board, id);
+	if (name !== undefined) {
+		checkName(board, name, id);
+	}
+	const as = { ...(name === undefined ? {} : { name }), ...(scope === undefined ? {} : { scope }) };
+	const groups = board.groups.map((group) => (group.id === id ? { ...group, ...as } : group));
+	return lookChanged({ ...board, groups }, id, change);
 }
 
 /** What gives `thing`, shown on `board`, the name `name`: its document has it then, wherever it is. Refused as it is asked. */

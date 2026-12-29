@@ -1,6 +1,7 @@
 // Cards arranged all at once: tidied up, moved by the arrows, collapsed and folded away.
 
 import { tidiedUp } from "../board/arranging.ts";
+import { loosePins } from "../board/spots.ts";
 import { collapse, collapseAll, foldCrews, readCell, readIn, type Which } from "../collapsed.ts";
 import { overlapping } from "../geometry.ts";
 import { NO_INTENT } from "./focus.ts";
@@ -60,7 +61,7 @@ export function layoutOf(scene: Scene, { showAll }: View, { place }: Steps) {
 
 	/** Collapses cards to how their agents do, or opens them again. */
 	const collapseCards = (ids: readonly string[], collapsed: boolean): void => {
-		const { agents, cells, pins } = now().data;
+		const { agents, cells, groups, pins } = now().data;
 		// A cell is small as it is: what goes is the conversation read in it.
 		for (const { id } of cells) {
 			if (collapsed && (ids.includes(id) || ids.includes(readIn(id) ?? ""))) {
@@ -72,7 +73,9 @@ export function layoutOf(scene: Scene, { showAll }: View, { place }: Steps) {
 			...agents
 				.filter((agent) => agent.cell === null && isOne(agent))
 				.map(({ id }) => ({ id, kind: "agent" as const })),
-			...pins.filter(isOne).map(({ id }) => ({ id, kind: "pin" as const })),
+			...loosePins({ pins, groups })
+				.filter(isOne)
+				.map(({ id }) => ({ id, kind: "pin" as const })),
 		];
 		collapse(which, collapsed);
 		// Opened to be read: none of them takes the caret as it comes.

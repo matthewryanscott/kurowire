@@ -7,7 +7,7 @@ import shared from "./kurowire.module.css";
 import { useKurowire, useStill } from "./kurowire.ts";
 import type { Parts } from "./menus.tsx";
 import styles from "./scope.module.css";
-import type { NoteScope, Pin, Settings } from "./shapes.ts";
+import type { NoteScope, Settings } from "./shapes.ts";
 
 export const SCOPES: Readonly<
 	Record<NoteScope, { readonly label: string; readonly hint: string; readonly Icon: ComponentType }>
@@ -16,6 +16,13 @@ export const SCOPES: Readonly<
 	grid: { label: "Grid", hint: "Every agent on this grid", Icon: LanIcon },
 	linked: { label: "Linked", hint: "Agents with an uplink to it, and operators", Icon: LinkIcon },
 };
+/** What somebody sees or doesn't: a note, or a group of them, which itself is never global. */
+export interface Seen {
+	readonly id: string;
+	readonly name: string;
+	readonly scope: NoteScope;
+	readonly notes?: readonly string[];
+}
 /** The widest first. */
 export const SCOPE_ORDER = ["global", "grid", "linked"] as const satisfies readonly NoteScope[];
 /** Who writes in a note such agents see, where that isn't all of them. */
@@ -38,7 +45,7 @@ export const ScopeMark = ({ scope }: { readonly scope: NoteScope }) => {
 };
 
 /** As `ScopeMark`; a press on it says otherwise. */
-export const ScopeTag = memo(function ScopeTagView({ pin }: { readonly pin: Pin }) {
+export const ScopeTag = memo(function ScopeTagView({ pin }: { readonly pin: Seen }) {
 	const { mayEdit } = useStill();
 	const { label, hint, Icon } = SCOPES[pin.scope];
 	if (!mayEdit) {
@@ -74,13 +81,13 @@ export const ScopeTag = memo(function ScopeTagView({ pin }: { readonly pin: Pin 
 	);
 });
 
-export function ScopeItems({ pin, menu: M }: { readonly pin: Pin; readonly menu: Parts }) {
+export function ScopeItems({ pin, menu: M }: { readonly pin: Seen; readonly menu: Parts }) {
 	// A right click's menu stands outside the cards.
 	const { acts, data } = useKurowire();
 	return (
 		<M.Group>
 			<M.GroupLabel>Visible to</M.GroupLabel>
-			{SCOPE_ORDER.map((scope) => {
+			{SCOPE_ORDER.filter((scope) => scope !== "global" || pin.notes === undefined).map((scope) => {
 				const { label, hint, Icon } = SCOPES[scope];
 				const on = pin.scope === scope;
 				const writers = writersOf(scope, data.settings);

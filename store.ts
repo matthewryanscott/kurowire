@@ -28,6 +28,7 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { settled } from "./board/changes.ts";
+import { wholeGroups } from "./board/groups.ts";
 import {
 	BoardV1,
 	BoardV2,
@@ -35,13 +36,14 @@ import {
 	BoardV4,
 	BoardV5,
 	BoardV6,
+	groupless,
 	grown,
 	guarded,
 	locked,
 	scoped,
 	sized,
 } from "./board/versions.ts";
-import { agentOf, Board, BoardV7, BoardV8, BoardV9, emptyBoard } from "./board.ts";
+import { agentOf, Board, BoardV7, BoardV8, BoardV9, BoardV10, emptyBoard } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
 import { Task, Traffic } from "./shapes.ts";
@@ -57,7 +59,7 @@ const GivenRow = obj({ id: str(), from: SessionId, to: SessionId, at: EpochMs, b
 export type Given = Static<typeof GivenRow>;
 
 /** The versions a stored board may be of, by what came with each. */
-const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6, arranged: 7, over: 8, counted: 9 };
+const WITH = { cards: 3, limits: 4, scopes: 5, locks: 6, arranged: 7, over: 8, counted: 9, plans: 10 };
 
 /** A board as version 4 had it. A row is brought there from whichever version it was written in, in one step. */
 function toV4(old: unknown, from: number): Static<typeof BoardV4> {
@@ -78,6 +80,8 @@ const toV8 = (old: unknown, from: number): Static<typeof BoardV8> =>
 
 const toV9 = (old: unknown, from: number): Static<typeof BoardV9> =>
 	from === WITH.counted ? (old as Static<typeof BoardV9>) : toV8(old, from);
+const toV10 = (old: unknown, from: number): Static<typeof BoardV10> =>
+	from === WITH.plans ? (old as Static<typeof BoardV10>) : toV9(old, from);
 
 /** The tables under the name of plugin `by`: this one's, or the one's it was before (`former.ts`). */
 export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
@@ -138,8 +142,13 @@ export function tablesOf(by: Pick<typeof kurowirePlugin, "table">) {
 	);
 
 	/** Version 10: an agent can say its plan. None that was stored before did. */
-	const Boards = evolveTable(BoardsV9, (t) =>
-		t.json("board", json(Board, { version: 10, migrate: (old, from) => toV9(old, from) })),
+	const BoardsV10 = evolveTable(BoardsV9, (t) =>
+		t.json("board", json(BoardV10, { version: 10, migrate: (old, from) => toV9(old, from) })),
+	);
+
+	/** Version 11: notes can be grouped on one card, and tinted. None that was stored before is. */
+	const Boards = evolveTable(BoardsV10, (t) =>
+		t.json("board", json(Board, { version: 11, migrate: (old, from) => groupless(toV10(old, from)) })),
 	);
 
 	/** `live`: open, or ended with its answer not brought back yet. */
@@ -492,7 +501,7 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 	while (true) {
 		// biome-ignore lint/performance/noAwaitInLoops: the first time does nearly always.
 		const { board, revision } = await boardOf(grid, root);
-		const next = settled(board, change(board));
+		const next = wholeGroups(settled(board, change(board)));
 		if (next === board) {
 			return next;
 		}

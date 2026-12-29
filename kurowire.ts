@@ -18,6 +18,7 @@ import type {
 	Cell,
 	Daemon,
 	GitState,
+	Group,
 	Link,
 	NoteScope,
 	Pin,
@@ -26,6 +27,7 @@ import type {
 	Sector,
 	Settings,
 	Task,
+	Tint,
 	Traffic,
 } from "./shapes.ts";
 import type { BoxStore } from "./stores/boxes.ts";
@@ -44,6 +46,7 @@ export type Read = Access<typeof GridKind.contract, "read">;
 export interface Data {
 	readonly agents: readonly Agent[];
 	readonly pins: readonly Pin[];
+	readonly groups: readonly Group[];
 	readonly cells: readonly Cell[];
 	readonly sectors: readonly Sector[];
 	readonly links: readonly Link[];
@@ -114,6 +117,11 @@ export type Dialog =
 	| (Question & { readonly yes: () => void })
 	/** Notes, with what they show. */
 	| { readonly kind: "deleteNotes"; readonly ids: readonly string[] }
+	/** What notes are to be on one card with. */
+	| { readonly kind: "groupWith"; readonly ids: readonly string[] }
+	| { readonly kind: "renameGroup"; readonly id: string }
+	/** Notes and groups, as files. */
+	| { readonly kind: "export"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
 	| { readonly kind: "daemons"; readonly to?: SessionId }
 	/** `at`: the section it opens at. `newRole`: at a new role of that name. */
@@ -135,7 +143,9 @@ export type Grab =
 	| { readonly kind: "size"; readonly id: string }
 	| { readonly kind: "link"; readonly id: string; readonly side: Side }
 	/** An agent's row, out of its cell. */
-	| { readonly kind: "pull"; readonly id: SessionId };
+	| { readonly kind: "pull"; readonly id: SessionId }
+	/** A note's row, up and down its group or out of it. */
+	| { readonly kind: "take"; readonly id: string };
 
 /** A session on its way to the grid; `from`: the place it moves from, where that isn't in the grid's project. */
 export interface Coming {
@@ -171,6 +181,18 @@ export interface Acts {
 	readonly move: (ids: readonly SessionId[], sector: string) => void;
 	readonly cell: (ids: readonly SessionId[]) => void;
 	readonly ungroup: (cell: string) => void;
+	/** Puts notes on one card, in the order they are in; `into`: a group, or a note they join. */
+	readonly groupNotes: (ids: readonly string[], into?: string) => void;
+	/** Gives notes cards of their own again, beside their group. */
+	readonly takeOutNotes: (ids: readonly string[]) => void;
+	/** Moves note `id` up or down the list of its group. */
+	readonly orderNote: (id: string, by: 1 | -1) => void;
+	readonly ungroupNotes: (group: string) => void;
+	readonly renameGroup: (group: string, name: string) => void;
+	/** Moves notes, and groups with all in them, to another sector. */
+	readonly moveNotes: (ids: readonly string[], sector: string) => void;
+	/** Tints notes and groups; `undefined`: not at all. */
+	readonly tint: (ids: readonly string[], tint: Tint | undefined) => void;
 	/** Lets agents out of their cell, beside it. */
 	readonly letOut: (ids: readonly SessionId[]) => void;
 	readonly stop: (ids: readonly SessionId[]) => void;

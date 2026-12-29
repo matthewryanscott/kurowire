@@ -2,6 +2,8 @@
 // nothing about any part of Kurowire: the parts read what stands here as variables, and look as Pi does where there are
 // none. Adding a theme is adding a file beside this one and naming it in `list.ts`.
 
+import type { Tint } from "../shapes.ts";
+
 /** A colour, as `#rrggbb`: so that the tests can tell whether letters are readable on it. */
 export type Colour = `#${string}`;
 /** As it is, pointed at, and pressed. */
@@ -66,6 +68,8 @@ export interface Theme {
 	readonly switch: { readonly track: Colour; readonly knob: Colour };
 	/** The hues of sectors and cells: blue, red, green, violet, teal, amber. */
 	readonly hues: readonly [Colour, Colour, Colour, Colour, Colour, Colour];
+	/** What a person tints notes with, each in this theme's own way. So much of it is in a note's paper: `tint.note`. */
+	readonly tints: Readonly<Record<Tint, Colour>>;
 	readonly operator: Colour;
 	readonly code: Readonly<
 		Record<
@@ -114,8 +118,13 @@ export interface Theme {
 		/** Whether what goes over it is said on its colour, or on paper. */
 		readonly fills: boolean;
 	};
-	/** How much of its hue a cell has in its edge and its paper, and an operator's card of its colour. */
-	readonly tint: { readonly edge: `${number}%`; readonly cell: `${number}%`; readonly operator: `${number}%` };
+	/** How much of its hue a cell has in its edge and its paper, an operator's card of its colour, and a note of its tint. */
+	readonly tint: {
+		readonly edge: `${number}%`;
+		readonly cell: `${number}%`;
+		readonly operator: `${number}%`;
+		readonly note: `${number}%`;
+	};
 	/** The letters of all, of headings, and of what is said on an uplink. */
 	readonly words: {
 		/** How close all of them stand. */

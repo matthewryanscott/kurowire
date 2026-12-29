@@ -2,7 +2,7 @@
 // nothing changes.
 
 import { forbidden, invalid } from "@earendil-works/pi-roam/v1";
-import { agentOf, type Board, cellOf, membersOf, sameLink, sectorOf } from "../board.ts";
+import { agentOf, type Board, cellOf, linkedAs, membersOf, sameLink, sectorOf } from "../board.ts";
 import {
 	type Agent,
 	BRIEF_MAX,
@@ -20,12 +20,11 @@ import { cellBox, crewSpot, freeSpot, isRoomFor } from "./spots.ts";
 
 /** `board` with ends `a` and `b` linked; the same board when they are, or an end isn't there. */
 export function withLink(board: Board, a: string, b: string, by: "person" | "operator"): Board {
-	const there = (id: string) =>
-		agentOf(board, id) !== undefined || cellOf(board, id) !== undefined || board.pins.some((pin) => pin.id === id);
+	const isPin = (id: string) => [...board.pins, ...board.groups].some((note) => note.id === id);
+	const there = (id: string) => agentOf(board, id) !== undefined || cellOf(board, id) !== undefined || isPin(id);
 	if (a === b || !(there(a) && there(b))) {
 		return board;
 	}
-	const isPin = (id: string) => board.pins.some((pin) => pin.id === id);
 	if (isPin(a) && isPin(b)) {
 		return board;
 	}
@@ -75,8 +74,8 @@ export function without(board: Board, ids: readonly string[]): Board {
 	const agents = board.agents.filter((agent) => !gone.has(agent.id));
 	const left = new Set([...agents.map(({ id }) => id as string), ...board.cells.map(({ id }) => id)]);
 	const pins = board.pins.filter((pin) => !gone.has(pin.id));
-	for (const pin of pins) {
-		left.add(pin.id);
+	for (const { id } of [...pins, ...board.groups]) {
+		left.add(id);
 	}
 	const kept = (link: Link) => left.has(link.a) && left.has(link.b);
 	return {
@@ -166,7 +165,11 @@ export function withCell(board: Board, wanted: NewCell, by: "person" | "operator
 	const spawner = agentOf(board, cell.spawner ?? "")?.id ?? leads[0]?.id ?? null;
 	const made: Cell = { ...cell, spawner, x: 0, y: 0 };
 	let next = withMembers(board, made, joins);
-	for (const end of new Set([...(spawner === null ? [] : [spawner]), ...leads.map(({ id }) => id), ...notes])) {
+	for (const end of new Set([
+		...(spawner === null ? [] : [spawner]),
+		...leads.map(({ id }) => id),
+		...notes.map((id) => linkedAs(board, id)),
+	])) {
 		next = withLink(next, end, cell.id, by);
 	}
 	const others = { ...next, cells: next.cells.filter((each) => each.id !== cell.id) };

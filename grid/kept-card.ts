@@ -7,11 +7,12 @@ import { writes } from "../writing.ts";
 import { isCaretAwaited } from "./caret.ts";
 import type { Scene } from "./scene.ts";
 
-/** The card or the cell with the field one writes in; `undefined`: one writes in none. */
+/** The card, the cell or the group with the field one writes in; `undefined`: one writes in none. */
 export function caretIn(): string | undefined {
 	const at = writes() ? document.activeElement : null;
 	const cell = at?.closest<HTMLElement>("[data-kurowire-cell]")?.dataset.kurowireCell;
-	return cell ?? at?.closest<HTMLElement>("[data-kurowire-card]")?.dataset.kurowireCard;
+	const group = at?.closest<HTMLElement>("[data-kurowire-group]")?.dataset.kurowireGroup;
+	return cell ?? group ?? at?.closest<HTMLElement>("[data-kurowire-card]")?.dataset.kurowireCard;
 }
 
 /** Lets go of the card `kept` once the caret is elsewhere, and does `onTyped` when something is typed in it out of sight. */

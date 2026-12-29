@@ -2,7 +2,7 @@
 
 import { invalid } from "@earendil-works/pi-roam/v1";
 import type { Board } from "../board.ts";
-import type { Agent, Cell } from "../shapes.ts";
+import type { Agent, Cell, Group } from "../shapes.ts";
 import { sure } from "../sure.ts";
 
 /** A name, however it is written: two that differ in capitals or in the space around them are one. */
@@ -12,18 +12,20 @@ export const folded = (name: string) => name.trim().toLowerCase();
 interface Named {
 	readonly agents: readonly Pick<Agent, "id" | "name">[];
 	readonly cells: readonly Pick<Cell, "id" | "name">[];
+	readonly groups?: readonly Pick<Group, "id" | "name">[];
 }
 
-/** The names agents and cells have. */
-export const takenOn = ({ agents, cells }: Named): string[] => [...agents, ...cells].map(({ name }) => name);
+/** The names agents, cells and groups of notes have. */
+export const takenOn = ({ agents, cells, groups = [] }: Named): string[] =>
+	[...agents, ...cells, ...groups].map(({ name }) => name);
 
 /** Why agent or cell `id`, or a new one, can't be called `name`; `undefined`: it can, or it is called that already. */
-export function clashOf({ agents, cells }: Named, name: string, id?: string): string | undefined {
+export function clashOf({ agents, cells, groups = [] }: Named, name: string, id?: string): string | undefined {
 	const has = (each: { readonly id: string; readonly name: string }) => folded(each.name) === folded(name);
-	if ([...agents, ...cells].some((each) => each.id === id && has(each))) {
+	if ([...agents, ...cells, ...groups].some((each) => each.id === id && has(each))) {
 		return undefined;
 	}
-	const what = (agents.some(has) && "an agent") || (cells.some(has) && "a cell");
+	const what = (agents.some(has) && "an agent") || (cells.some(has) && "a cell") || (groups.some(has) && "a group");
 	return what ? `there is ${what} named ${name} on this grid already` : undefined;
 }
 

@@ -53,10 +53,14 @@ describe("a grid stored before there were plans", () => {
 	const board = (agent: object) => ({ ...emptyBoard(at(1)), agents: [agent] });
 
 	it("is one as it is, and what was stored then never had one", () => {
-		assert.equal(checkValue(BoardV9, board(ann)), undefined);
+		const old = (agent: Parameters<typeof board>[0]) => {
+			const { groups: _none, ...before } = board(agent);
+			return before;
+		};
+		assert.equal(checkValue(BoardV9, old(ann)), undefined);
 		assert.equal(checkValue(Board, board(ann)), undefined);
 		assert.equal(checkValue(Board, board({ ...ann, plan: planAt(1) })), undefined);
-		assert.notEqual(checkValue(BoardV9, board({ ...ann, plan: planAt(1) })), undefined);
+		assert.notEqual(checkValue(BoardV9, old({ ...ann, plan: planAt(1) })), undefined);
 	});
 	it("is what one who is dismissed is kept as: without a plan", () => {
 		const agent = { ...ann, plan: planAt(1) } as unknown as Agent;

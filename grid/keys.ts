@@ -1,6 +1,7 @@
 // The grid's commands (`commands.ts`), each with what it does while this grid is shown.
 
 import { useCommand } from "@earendil-works/pi-roam/v1/web";
+import { groupWith } from "../board.ts";
 import { isCollapsed, readIn, useAllCollapsed } from "../collapsed.ts";
 import { COMMANDS } from "../commands.ts";
 import { type Placed, UNIT } from "../geometry.ts";
@@ -104,8 +105,8 @@ function useSelectionKeys(scene: Scene, { acts, steps }: Hands, now: KeysNow): v
 	const { setFocused, setPicked, setSelected, setTool } = scene;
 	const { data, drawn, focused, may, picked, selected, tool } = now;
 	const [only] = selected.size === 1 ? selected : [];
-	// A cell isn't opened large: its agents are.
-	const large = data.cells.some(({ id }) => id === only) ? undefined : only;
+	// A cell isn't opened large, nor is a group: what is in them is.
+	const large = [...data.cells, ...data.groups].some(({ id }) => id === only) ? undefined : only;
 	useKey(COMMANDS.selectAll, () => setSelected(new Set(drawn.map(({ id }) => id))));
 	useKey(
 		COMMANDS.clear,
@@ -137,16 +138,33 @@ function useSelectionKeys(scene: Scene, { acts, steps }: Hands, now: KeysNow): v
 	);
 }
 
+/** Agents grouped into a cell, or notes on one card; and either apart again. */
 function useCellKeys({ acts }: Hands, { data, may, selected }: KeysNow): void {
 	const agents = data.agents.filter(({ id }) => selected.has(id));
-	const cell = data.cells.find(({ id }) => selected.has(id))?.id ?? agents[0]?.cell ?? null;
+	const notes = data.pins.filter(({ id }) => selected.has(id)).map(({ id }) => id);
+	const cell = data.cells.find(({ id }) => selected.has(id))?.id ?? agents[0]?.cell ?? undefined;
+	const group = data.groups.find(({ id }) => selected.has(id)) ?? groupWith(data, notes[0] ?? "");
 	useKey(
 		COMMANDS.cell,
-		when(may && agents.length > 0, () => acts.cell(agents.map(({ id }) => id))),
+		when(may && agents.length + notes.length > 0, () => {
+			if (agents.length > 0) {
+				acts.cell(agents.map(({ id }) => id));
+			} else if (notes.length > 1) {
+				acts.groupNotes(notes);
+			} else {
+				acts.open({ kind: "groupWith", ids: notes });
+			}
+		}),
 	);
 	useKey(
 		COMMANDS.ungroup,
-		when(may && cell !== null, () => acts.ungroup(sure(cell))),
+		when(may && (cell !== undefined || group !== undefined), () => {
+			if (cell === undefined) {
+				acts.ungroupNotes(sure(group).id);
+			} else {
+				acts.ungroup(cell);
+			}
+		}),
 	);
 }
 

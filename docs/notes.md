@@ -19,6 +19,41 @@ tools, all at the same time. The tag beside its name says which agents are told 
 Press the tag, or right-click the note. Agents are told from their next step. A new note is for the whole
 grid, one you make from a cell's menu for that cell.
 
+## Several on one card
+
+Drag a note onto another and let it rest there for a moment: "Group with Roadmap" says what comes of letting go. They are one
+card then, a **group**, with the list of its notes on the left and the one you press on the right. Boards and widgets can be in
+one too.
+
+- **In and out:** drop a note on a group, or drag its row out of the list; it stands where you let go. In the list, dragging
+  puts them in order. Escape lets go of what you drag, and with Alt a note never joins anything.
+- **Without dragging:** right-click a note, **Add to a group…**, or **Take out of the group**. With several selected, press
+  ⌘G. ⇧⌘G, or **Ungroup**, puts each on its own card again. In the list ↑ and ↓ go through the notes, Enter opens one,
+  Alt with ↑ or ↓ moves it.
+- **It counts as one:** one uplink and one "Visible to" for all in it. What you drop a note *onto* decides who sees it, and the
+  uplinks of both count for the group. If other agents see a note by that, or some no longer do, the message says who, and has
+  Undo. Taken out again, a note has its own back. What it brought along stays with the group, so look at its uplinks. A global
+  note stays global.
+- **Narrow**, a group shows its list, and the note over it with a way back. From afar it shows its name and how many there are.
+- **Its name** comes from its first note. Double-click it, or right-click, **Rename…**. With a single note left there is no
+  group any more.
+
+Drag a group, or a note, on a sector's row to move it there. **Take all of it off the grid…** keeps the documents in the project;
+only **Delete…** deletes them, and names each before.
+
+## Tint it
+
+Right-click a note, several that are selected, or a group: a row of eight tints. The whole card takes it on, gently. What is kept
+is the tint's name, and each [theme](themes.md) has its own idea of it, so a red note is red in all of them and fits each. In a
+group a note keeps its tint, at its icon in the list.
+
+## Get it out
+
+Notes live in Pi. For a copy as Markdown files, right-click a note, several or a group, **Export…**, and choose a folder. A group
+becomes a folder of its own. What is there already is named first, and replaced only if you say so. Boards and widgets are left
+out, as Pi has no file to give for them. You can also ask an agent: it writes a note to a file without reading it aloud to its
+model.
+
 ## How large it is
 
 One an agent adds is as large as its text needs, wider for a table or for code. What is longer than a
@@ -60,13 +95,15 @@ agents to edit those. The activity, under **Everything**, says who deleted what.
 
 An uplink to a note that everyone sees changes nothing about who sees it. It tells that agent that the note is meant for it.
 
-An agent is told a note's name, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**
+An agent is told a note's name and its group, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**
 in that project's Settings in Pi.
 
 ## How it uses Pi
 
 - **From Pi:** the document, its editor, and the tools agents read and edit it with. Boards and widgets that stand on a grid
-  are Pi's as well.
-- **Kurowire adds:** a place on the grid, who is told of a note, and the lock on global notes. The lock holds for every
-  agent in your Pi, on a grid or not.
-- **Without Kurowire:** the documents stay in the project, or in Pi's Global place, and can be read and edited there.
+  are Pi's as well. For an export, Pi's own choice of a folder, on any of your machines, and its way to write a file there: you
+  can put files where Pi lets you, and nowhere else.
+- **Kurowire adds:** a place on the grid, groups and tints, who is told of a note, and the lock on global notes. The lock holds
+  for every agent in your Pi, on a grid or not.
+- **Without Kurowire:** the documents stay in the project, or in Pi's Global place, and can be read and edited there, each by
+  itself and without a tint.

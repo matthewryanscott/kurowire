@@ -24,6 +24,8 @@ yours alone, on this device.
 | ![The same grid in Deep Field.](media/theme-deep-field.webp) | ![The same grid in Flight Plan.](media/theme-flight-plan.webp) |
 | Deep Field | Flight Plan |
 
+Each theme has eight tints of its own for [notes](notes.md#tint-it).
+
 To make one, see [A theme](https://github.com/pasevin/kurowire/blob/main/CONTRIBUTING.md#a-theme).
 
 ## How it uses Pi

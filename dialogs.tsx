@@ -9,11 +9,14 @@ import { CloseDialog } from "./dialogs/close.tsx";
 import { DaemonsDialog } from "./dialogs/daemons.tsx";
 import { DeleteNotesDialog } from "./dialogs/delete-notes.tsx";
 import { ExistingDialog } from "./dialogs/existing.tsx";
+import { ExportDialog } from "./dialogs/export.tsx";
 import { FindDialog } from "./dialogs/find.tsx";
+import { GroupWithDialog } from "./dialogs/group-with.tsx";
 import { MergeDialog } from "./dialogs/merge.tsx";
 import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { DissolveDialog, RemoveDialog } from "./dialogs/remove.tsx";
+import { RenameGroupDialog } from "./dialogs/rename-group.tsx";
 import { SaveProtocolDialog } from "./dialogs/save-protocol.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { StopDialog } from "./dialogs/stop.tsx";
@@ -69,6 +72,12 @@ export function Dialogs({
 			return <BackDialog {...dialog} onClose={onClose} />;
 		case "deleteNotes":
 			return <DeleteNotesDialog ids={dialog.ids} onClose={onClose} />;
+		case "groupWith":
+			return <GroupWithDialog ids={dialog.ids} onClose={onClose} />;
+		case "renameGroup":
+			return <RenameGroupDialog id={dialog.id} onClose={onClose} />;
+		case "export":
+			return <ExportDialog ids={dialog.ids} onClose={onClose} />;
 		case "saveProtocol":
 			return <SaveProtocolDialog onClose={onClose} protocols={library.protocols} />;
 		case "daemons":
