@@ -6,6 +6,7 @@ The pages in `docs/`, which are www.kurowire.com/docs too, say what there is: ea
 
 - `docs-whole` nothing there is lacks its page, and no page lists what isn't there.
 - `docs-links` no link leads nowhere.
+- `docs-laws` the first two laws of CONSTITUTION.md hold: no dependencies, and of Pi only what it offers.
 - `docs-site` the pages as the website serves them, with search, on a phone, and as Markdown.
 
 ## How to get to it (user POV)
@@ -16,6 +17,7 @@ The pages in `docs/`, which are www.kurowire.com/docs too, say what there is: ea
 ## Driving it with verify
 
 - **Whole.** Run `verify prove "every command, tool, setting and theme is on its page of the documentation, and nothing that isn't there"`. `verify doctor` says the same, by name.
+- **Laws.** Run `verify prove "needs Pi Roam and nothing else"`, `verify prove "imports only what Pi offers for plugins, Node and its own files"` and `verify prove "would see one that isn't allowed, however it is written"`.
 - **Built.** Run `npm ci && npm run build` in `site/docs`, on a Node that isn't the one of Pi's app. It fails at a link or a heading that isn't there. `npm run dev` there shows the pages while one writes.
 
 ## Gotchas
