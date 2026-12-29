@@ -1,5 +1,7 @@
 # Contributing
 
+The rules that don't bend are in [CONSTITUTION.md](CONSTITUTION.md). Read it first: it is short, and a pull request is held to it.
+
 ```sh
 npm ci
 npm run hooks
