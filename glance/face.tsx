@@ -46,7 +46,9 @@ export const Face = memo(function FaceView({
 			<div className={styles.who}>
 				<span className={styles.called}>
 					<strong className={styles.name}>{agent.name}</strong>
-					<MakerMark runs={runs} />
+					<span className={styles.yields}>
+						<MakerMark runs={runs} />
+					</span>
 				</span>
 				<span className={styles.under} data-kurowire-under="" data-open={open ? "" : undefined}>
 					<RoleTag agent={agent} />

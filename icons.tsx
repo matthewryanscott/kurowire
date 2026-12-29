@@ -42,14 +42,13 @@ export const AgentIcon = ({ color }: { readonly color?: string }) => (
 /** An agent that may spawn others and open sectors. */
 export const OperatorIcon = () => <AgentIcon color="var(--kurowire-operator)" />;
 
-/** A sector: one part of the grid, filled in its colour. */
+/** A sector: one part of a field, filled in its colour. */
 export const SectorIcon = () => (
 	<svg aria-hidden="true" fill="none" height={SIZE} viewBox="0 0 20 20" width={SIZE}>
-		<rect fill="currentColor" height="6.5" rx="1.500" width="6.5" x="3" y="3" />
-		<g opacity=".6" stroke="currentColor" strokeWidth="1.300">
-			<rect height="5.200" rx="1" width="5.200" x="11.150" y="3.650" />
-			<rect height="5.200" rx="1" width="5.200" x="3.650" y="11.150" />
-			<rect height="5.200" rx="1" width="5.200" x="11.150" y="11.150" />
+		<path d="M5.500 3.100H10V10H3.100V5.500A2.400 2.400 0 0 1 5.500 3.100Z" fill="currentColor" />
+		<g stroke="currentColor" strokeWidth="1.300">
+			<rect height="13.700" rx="2.500" width="13.700" x="3.150" y="3.150" />
+			<path d="M10 3.200V16.800M3.200 10H16.800" />
 		</g>
 	</svg>
 );

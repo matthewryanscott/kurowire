@@ -733,7 +733,21 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(submit("merge"));
 			await h.gone(dialog("merge"));
 			assert.equal(await commits(), had + 1);
-			await h.there(sectorRow("Tidy"));
+			// As one commit its own are in no history: it is known all the same, until there is more.
+			const MERGED = 'li[data-kurowire-mark="merged"]:has([data-kurowire-show-sector="Tidy"])';
+			await h.there(MERGED);
+			await h.says(sectorRow("Tidy"), "Merged into main");
+			assert.equal(await h.count(`${sectorRow("Tidy")} [data-kurowire-git]`), 0);
+			await h.shot("sector-merged");
+			await h.click('[data-kurowire-sector-menu="Tidy"]');
+			await h.choose("Close sector");
+			await h.see(`!${found(submit("close"))}.disabled`);
+			assert.doesNotMatch(await h.words(dialog("close")), /isn't merged/u);
+			await h.key("Escape");
+			await run(sector.folder, "sh", "-c", "echo 3 > three.txt");
+			await h.there(`${sectorRow("Tidy")} [data-kurowire-git="dirty"]`);
+			await h.gone(MERGED);
+			await run(sector.folder, "rm", "three.txt");
 		});
 		it("does nothing on an old look at git, and keeps what one presses in its place as the new one comes", async () => {
 			// Has git take its time to say what changed.

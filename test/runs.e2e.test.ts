@@ -64,7 +64,7 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 
 	it("is counted at the top right and in the sidebar, and the list of sectors never says nobody is at work", async () => {
 		await h.says("[data-kurowire-behind]", "1 in the background");
-		await h.says(sectorRow("Core"), "release-proof.sh all runs");
+		await h.says(sectorRow("Core"), "release-proof.sh all");
 		await h.there("[data-kurowire-behind-mark]");
 		assert.ok(!(await h.words(sectorRow("Core"))).includes("Nobody at work"));
 	});
@@ -102,7 +102,7 @@ describe("what runs without its agent", { skip: BROWSER_SKIP }, () => {
 		);
 		await h.there(`${member("Bob")} [data-kurowire-run]`);
 		await h.says("[data-kurowire-behind]", "2 in the background");
-		await h.says(sectorRow("Core"), "2 run in the background");
+		await h.says(sectorRow("Core"), "2 run: release-proof.sh all");
 		await h.fit();
 		await shot("cell-and-sectors");
 	});

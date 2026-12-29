@@ -5,9 +5,14 @@ description: "Group agents in one card, give the group a goal and a task, and mo
 
 ![A cell of four agents on one card, led by an operator and reading a note.](media/cell.webp)
 
-A cell is one card for a group of agents: a row for each, with its face, whose model it is, what it was asked for, how it
-does and for how long. The line through the rows sparks when two of them talk. At the foot: what all of it cost, how long the
-work took, a note it reads, with the others behind "+2", and three buttons: a new agent, its notes, and a task for it.
+A cell is one card for a group of agents: a row for each, with its face, its name, whose model it is, its role, how long its task
+has taken and how it does. Below that is the task. A square with a number says how much it runs in the background, "step 6m" that
+one step has gone on for that long. Where there is little room the name stays whole the longest. Rest on a row and all of it is
+said beside the cell.
+
+The line through the rows sparks when two of them talk. At the foot: what all of it cost, how long the work took, a note it
+reads, with the others behind "+2" (or only how many there are, if the name is too long to be read there), and three buttons: a
+new agent, its notes, and a task for it.
 
 ## Make one
 

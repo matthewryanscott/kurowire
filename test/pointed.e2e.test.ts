@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { CELL, card, member } from "./elements.ts";
 import type { Hands } from "./hands.ts";
@@ -37,7 +38,7 @@ async function fill({ h, w }: Desk): Promise<void> {
 	}
 	await w.as(({ edit }, ctx) => edit.openSector({ name: "A sector with quite a long name", kind: "shared" }, ctx));
 	await h.there(`${CELL} ${member("Fenn")}`);
-	await h.says(`${FOOT} [data-kurowire-cell-more]`, "+2");
+	await h.says(`${FOOT} [data-kurowire-cell-more]`, "3");
 }
 /** Has the foot say `words` before the time: a scripted model costs nothing. */
 const costs = (h: Hands, words: string) =>
@@ -112,7 +113,7 @@ describe("what shows where one points", { skip: BROWSER_SKIP }, () => {
 					await edit.link({ a, b }, ctx);
 				}
 			});
-			await h.says(`${FOOT} [data-kurowire-cell-more]`, "+2");
+			await h.says(`${FOOT} [data-kurowire-cell-more]`, "3");
 		});
 		it("covers nothing in a cell's head and rows, nor on a card, open and collapsed, nor in the list of sectors", async () => {
 			const parts = [
@@ -133,12 +134,34 @@ describe("what shows where one points", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("c", { shift: true });
 		});
 		it("reaches all of a cell's foot by the keys", async () => {
-			await h.js(`document.querySelector('${FOOT} [data-kurowire-cell-note]').focus()`);
-			for (const next of ["[data-kurowire-cell-more]", ...TOOLS]) {
-				await h.key("Tab");
-				assert.ok(await h.js(`document.activeElement.matches('${next}')`), next);
-				assert.deepEqual(await laps(h, FOOT), []);
-			}
+			const MORE = "[data-kurowire-cell-more]";
+			const goesOn = async (from: string, ...all: readonly string[]) => {
+				await h.js(`document.querySelector('${FOOT} ${from}').focus()`);
+				for (const next of all) {
+					await h.key("Tab");
+					assert.ok(await h.js(`document.activeElement.matches('${next}')`), next);
+					assert.deepEqual(await laps(h, FOOT), []);
+				}
+			};
+			// The first note's name is too long to be read there: all of them are behind their count.
+			assert.equal(await h.words(`${FOOT} ${MORE}`), "3");
+			await goesOn(MORE, ...TOOLS);
+			const { id } = sure((await w.settled("pins")).find(({ name }) => name === LONG));
+			const links = (await w.settled("links")).filter(({ a, b }) => a === id || b === id);
+			await w.as(async ({ edit }, ctx) => {
+				for (const link of links) {
+					await edit.unlink(link, ctx);
+				}
+			});
+			await h.there(`${FOOT} [data-kurowire-cell-note="Rules"]`);
+			await h.says(`${FOOT} ${MORE}`, "+1");
+			await goesOn('[data-kurowire-cell-note="Rules"]', MORE, ...TOOLS);
+			await w.as(async ({ edit }, ctx) => {
+				for (const link of links) {
+					await edit.link(link, ctx);
+				}
+			});
+			await h.gone(`${FOOT} [data-kurowire-cell-note="Rules"]`);
 		});
 		it("does all that in neon, too", async () => {
 			await h.gridKey("n", { shift: true });
