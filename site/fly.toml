@@ -1,4 +1,6 @@
-# The website on Fly.io: `npm run build` in docs/ (the documentation), then `fly deploy` from this folder. One machine always runs, so nobody waits for it to wake up.
+# The website on Fly.io: `npm run build` in docs/ (the documentation), then `fly deploy` from this folder. Two machines always run, one in
+# America (iad) and one in Europe (fra: `fly scale count 1 --region fra`): when one has too much to do, or fails, the other is
+# there. All that is shown fits into the memory of each, so nobody waits for a disk.
 app = "kurowire"
 primary_region = "iad"
 
@@ -10,15 +12,15 @@ INSIGHTS_SITE = "ca8eb332-aa39-4cf9-8239-d979e608bcca"
 [http_service]
 internal_port = 8080
 force_https = true
-auto_stop_machines = "stop"
+auto_stop_machines = "off"
 auto_start_machines = true
 min_machines_running = 1
 
 # Files alone: one machine takes far more than Fly gives it by itself.
 [http_service.concurrency]
 type = "requests"
-soft_limit = 400
-hard_limit = 800
+soft_limit = 200
+hard_limit = 500
 
 [[http_service.checks]]
 method = "GET"
@@ -28,5 +30,5 @@ timeout = "5s"
 grace_period = "5s"
 
 [[vm]]
-size = "shared-cpu-1x"
-memory = "256mb"
+size = "shared-cpu-2x"
+memory = "1gb"
