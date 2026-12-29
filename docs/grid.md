@@ -12,7 +12,10 @@ The grid is a surface without edges. A project can have several grids.
 - Scroll, hold Space and drag, or use the hand (H). A swipe that began on the grid keeps moving it, whatever card comes under
   the pointer. One that begins on a card scrolls what is in it; where nothing scrolls that way, it moves the grid. In Chrome
   and Edge, a swipe that begins on a widget stays the widget's.
-- Hold Ctrl or ⌘ and scroll, or pinch, to zoom.
+- Hold Ctrl or ⌘ and scroll to zoom, or pinch with two fingers on a trackpad: about where the pointer is, over cards too.
+- **On a touch screen** two fingers move the grid and zoom it at once, as on a map, wherever they begin. One finger does what a
+  mouse does, and scrolls in a card. If a second one comes, whatever the first had begun is dropped. A widget keeps the fingers
+  and the pinch that begin on it.
 - The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
 - **/** finds an agent by its name. **.** goes to the next one that needs you.
 - **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as

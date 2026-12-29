@@ -337,6 +337,57 @@ await step("zooms and goes far", async () => {
 		await press("-");
 	}
 });
+await step("zooms by a trackpad's pinch, about where it is, over a card too, and the page itself never", async () => {
+	await press("Shift+!");
+	await calm();
+	const box = sure(await page.locator(card("Ann")).boundingBox());
+	const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	/** Tells the page of a pinch as WebKit does; what it left undone of it, and where the grid is then. */
+	const pinch = (...scales: readonly number[]) =>
+		page.evaluate(
+			([{ x, y }, all]) => {
+				const on = document.elementFromPoint(x, y);
+				const world = document.querySelector("[data-kurowire-stage] > div");
+				if (on === null || world === null) {
+					throw new Error("the grid isn't there");
+				}
+				// No script can make one of WebKit's own here: these have what is read of those.
+				const say = (type: string, scale: number) =>
+					!on.dispatchEvent(
+						Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+							scale,
+							clientX: x,
+							clientY: y,
+						}),
+					);
+				const heard = [
+					say("gesturestart", 1),
+					...all.map((scale) => say("gesturechange", scale)),
+					say("gestureend", all.at(-1) ?? 1),
+				];
+				// What rolls on after it.
+				on.dispatchEvent(
+					new WheelEvent("wheel", { bubbles: true, cancelable: true, clientX: x, clientY: y, deltaY: 40 }),
+				);
+				const { a: zoom, e, f } = new DOMMatrix(getComputedStyle(world).transform);
+				return { heard: heard.every(Boolean), zoom, x: (x - e) / zoom, y: (y - f) / zoom };
+			},
+			[at, scales] as const,
+		);
+	const was = await pinch(1);
+	const near = await pinch(1.2, 1.5);
+	assert.ok(was.heard && near.heard, "the page may zoom too");
+	assert.ok(Math.abs(near.zoom / was.zoom - 1.5) < 0.01, JSON.stringify([was, near]));
+	// The stage begins further in than the page: by that much less, the nearer it is.
+	const stage = sure(await page.locator(STAGE).boundingBox());
+	const there = ({ x, y, zoom }: typeof was) => [x - stage.x / zoom, y - stage.y / zoom] as const;
+	assert.ok(
+		there(was).every((one, way) => Math.abs(one - sure(there(near)[way])) < 1),
+		JSON.stringify([was, near]),
+	);
+	const far = await pinch(0.8, 0.5);
+	assert.ok(Math.abs(far.zoom / near.zoom - 0.5) < 0.01, JSON.stringify([near, far]));
+});
 const isNeon = () => page.evaluate(() => document.documentElement.dataset.kurowireTheme === "neon");
 await step("wears neon", async () => {
 	await press("Shift+!");
