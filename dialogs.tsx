@@ -27,6 +27,7 @@ import type { RolesHeld } from "./roles/held.ts";
 import { RunsDialog } from "./runs/dialog.tsx";
 import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
+import { PartWindow, ThingWindow } from "./shown/window.tsx";
 
 export function Dialogs({
 	dialog,
@@ -93,5 +94,9 @@ export function Dialogs({
 			return <ExistingDialog dialog={dialog} onClose={onClose} />;
 		case "find":
 			return <FindDialog onClose={onClose} />;
+		case "part":
+			return <PartWindow dialog={dialog} onClose={onClose} />;
+		case "thing":
+			return <ThingWindow dialog={dialog} onClose={onClose} />;
 	}
 }

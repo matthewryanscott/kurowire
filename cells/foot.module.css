@@ -19,7 +19,6 @@
 .foot:active {
 	cursor: grabbing;
 }
-/* The notes give way first; this ends where a note would be no more than its sign. */
 .spent {
 	flex: none;
 	max-inline-size: 160px;
@@ -33,14 +32,28 @@
 	margin-inline: 0.36em;
 	content: "·";
 }
-.note {
-	display: inline-flex;
-	flex: 0 1 auto;
+.notes {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+}
+.names {
+	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 5px;
-	min-inline-size: 31px;
+}
+.names:not([data-fits]) {
+	position: absolute;
+	visibility: hidden;
+}
+.note {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 5px;
 	box-sizing: border-box;
-	overflow: hidden;
 	padding: 2px 9px 2px 5px;
 	border: 1px solid color-mix(in srgb, var(--note) 34%, var(--line));
 	border-radius: var(--kurowire-round-part, 8px);
@@ -54,18 +67,20 @@
 	border-color: var(--note);
 }
 .note > span {
-	overflow: hidden;
-	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.note > svg {
+.note > svg,
+.more > svg {
 	flex: none;
 	inline-size: 15px;
 	block-size: 15px;
 	color: var(--note);
 }
 .more {
+	display: inline-flex;
 	flex: none;
+	align-items: center;
+	gap: 3px;
 	padding: 2px 4px;
 	border: 0;
 	border-radius: var(--kurowire-round-part, 6px);

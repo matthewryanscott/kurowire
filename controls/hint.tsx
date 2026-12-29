@@ -14,12 +14,15 @@ export function Hint({
 	of,
 	label,
 	soon = false,
+	side = "top",
 	children,
 }: {
 	readonly of?: keyof typeof COMMANDS;
 	readonly label: string;
 	/** Whether it comes nearly at once: there are no words but these. */
 	readonly soon?: boolean;
+	/** Where it stands: beside what has something to read above it. */
+	readonly side?: "top" | "right";
 	readonly children: ReactElement<Record<string, unknown>>;
 }) {
 	const keys = useCommandKeys(COMMANDS[of ?? "clear"]);
@@ -27,7 +30,7 @@ export function Hint({
 		<Tooltip.Root>
 			<Tooltip.Trigger {...(soon ? { delay: SOON } : {})} render={children} />
 			<Tooltip.Portal>
-				<Tooltip.Positioner>
+				<Tooltip.Positioner side={side}>
 					<Tooltip.Popup data-kurowire-look="">
 						{label}
 						{of === undefined || keys === null ? null : <kbd className={styles.keys}>{keys}</kbd>}

@@ -123,7 +123,7 @@
 	line-height: 1.4;
 	white-space: nowrap;
 }
-/* In a row its sign says it, unless it asks for somebody. */
+/* In a row its sign says it. */
 .pill[data-brief] {
 	padding: 0.3em;
 	background: none;
@@ -160,22 +160,15 @@
 	background: var(--tone);
 	content: "";
 }
-/* Pointed at, a small card offers what one can do to it where its pill's word was. */
+/* Pointed at, a small card offers what one can do to it in the place of its pill: nothing beside it moves. */
 @media (hover: hover) {
 	[data-collapsed]:not([data-far]):is(:hover, :focus-within) .pill {
-		margin-inline-end: 54px;
-		padding-inline-end: 0.46em;
-	}
-	[data-collapsed]:not([data-far]):is(:hover, :focus-within) .pillWord {
-		display: none;
+		visibility: hidden;
 	}
 }
 @media (hover: none) {
 	[data-collapsed][data-selected]:not([data-far]) .pill {
-		margin-inline-end: 54px;
-	}
-	[data-collapsed][data-selected]:not([data-far]) .pillWord {
-		display: none;
+		visibility: hidden;
 	}
 }
 .spinner {
@@ -308,7 +301,7 @@ button.asks {
 	color: var(--warn);
 	font-variant-numeric: tabular-nums;
 }
-.stepTime:has(> :empty) {
+.stepTime:is(:empty, :has(> :empty)) {
 	display: none;
 }
 

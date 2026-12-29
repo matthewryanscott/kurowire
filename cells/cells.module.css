@@ -95,8 +95,8 @@
 .head {
 	position: relative;
 	display: grid;
-	grid-template-areas: "tile who pill";
-	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas: "tile who pill menu";
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
 	align-items: center;
 	column-gap: 10px;
 	box-sizing: border-box;
@@ -162,24 +162,15 @@
 	font-weight: 650;
 }
 
-/* What one can do comes in where it is pointed at. */
+/* What one can do has its place, whether it is shown or not: nothing moves as one points there. */
 .acts {
-	position: absolute;
-	inset-block-start: 50%;
-	inset-inline-end: 10px;
 	display: flex;
-	translate: 0 -50%;
-}
-.head > .acts {
-	inset-block-start: 34px;
+	grid-area: menu;
+	margin-inline-end: -6px;
 }
 @media (hover: hover) {
-	.head:not(:hover, :focus-within) > .acts,
-	.row:not(:hover, :focus-within) > .acts {
+	:is(.head, .row):not(:hover, :focus-within, :has([data-popup-open])) > .acts {
 		opacity: 0;
-	}
-	.head:is(:hover, :focus-within) > [data-kurowire-pill] {
-		margin-inline-end: 28px;
 	}
 }
 @media (hover: none) {
@@ -187,9 +178,6 @@
 	.cell:not([data-selected]) .head > .acts {
 		opacity: 0;
 		pointer-events: none;
-	}
-	.cell[data-selected] .head > [data-kurowire-pill] {
-		margin-inline-end: 28px;
 	}
 }
 
@@ -251,8 +239,8 @@
 }
 .press {
 	display: grid;
-	grid-template-areas: "face who time pill";
-	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	grid-template-areas: "face who pill";
+	grid-template-columns: auto minmax(0, 1fr) 24px;
 	align-items: center;
 	column-gap: 10px;
 	inline-size: 100%;
@@ -268,16 +256,6 @@
 	text-align: start;
 	touch-action: none;
 	user-select: none;
-}
-.times {
-	display: flex;
-	grid-area: time;
-	align-items: center;
-	gap: 8px;
-}
-/* What runs on tells more than how long its agent took to start it. */
-.row:not([data-tone="working"]) .times:has([data-kurowire-run]) > [data-kurowire-time] {
-	display: none;
 }
 .press:focus-visible {
 	outline: 2px solid var(--accent);
@@ -315,17 +293,21 @@
 .words {
 	display: flex;
 	flex-direction: column;
+	gap: 1px;
 	min-inline-size: 0;
-	line-height: 1.32;
 }
-.called {
+.called,
+.second {
 	display: flex;
 	align-items: center;
-	gap: 7px;
 	min-inline-size: 0;
+	line-height: 20px;
+	block-size: 20px;
 }
-.called > [data-kurowire-role-of] {
-	max-inline-size: 45%;
+.second {
+	gap: 10px;
+	line-height: 18px;
+	block-size: 18px;
 }
 .called > strong {
 	flex: 0 1 auto;
@@ -344,18 +326,86 @@
 .job[data-none] {
 	opacity: 0.75;
 }
+/* What stands beside a name is there whole or not at all: where there is less room than it needs, it goes to a second
+   line, which isn't shown. It shrinks so much sooner than what is to stay longer that one is gone before the next begins. */
+.yields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	min-inline-size: 0;
+	overflow: hidden;
+	block-size: 20px;
+}
+.yields::before {
+	block-size: 100%;
+	content: "";
+}
+.yields > * {
+	flex: none;
+	margin-inline-start: 8px;
+}
+.yields[data-yields="first"] {
+	flex-shrink: 1e24;
+}
+.yields[data-yields="second"] {
+	flex-shrink: 1e18;
+}
+.yields[data-yields="third"] {
+	flex-shrink: 1e12;
+	margin-inline-start: auto;
+}
+.yields[data-yields="last"] {
+	flex-shrink: 1e6;
+	color: var(--quiet);
+	font-size: 0.93em;
+	font-variant-numeric: tabular-nums;
+}
+/* A long role is cut before it goes. */
+.yields > [data-kurowire-role-of] {
+	flex: 1 1 5em;
+	max-inline-size: max-content;
+}
+.urgent {
+	flex: none;
+	font-size: 0.93em;
+	font-weight: 600;
+}
+.urgent[data-tone="needs"] {
+	color: var(--warn);
+}
+.urgent[data-tone="failed"] {
+	color: var(--bad);
+}
+.second > :nth-child(2) {
+	margin-inline-start: auto;
+	font-size: 0.93em;
+}
+.press > [data-kurowire-pill] {
+	justify-self: center;
+}
+/* Its menu takes the place of the sign of how it does. */
 .row > .acts {
+	position: absolute;
+	inset-block: 0;
 	inset-inline-end: 12px;
-	padding-inline-start: 4px;
+	align-items: center;
+	margin: 0;
+}
+.about {
+	max-inline-size: 300px;
+}
+.about p {
+	margin: 4px 0 0;
+	overflow-wrap: anywhere;
 }
 @media (hover: hover) {
-	.row:is(:hover, :focus-within) > .press {
-		padding-inline-end: 38px;
+	.row:has(> .acts):is(:hover, :focus-within) [data-kurowire-pill] {
+		visibility: hidden;
 	}
 }
 @media (hover: none) {
-	.row[data-selected] > .press {
-		padding-inline-end: 38px;
+	.row[data-selected]:has(> .acts) [data-kurowire-pill] {
+		visibility: hidden;
 	}
 }
 .row[data-tone="stopped"] > .press {
@@ -395,11 +445,19 @@
 	align-items: center;
 	gap: 8px;
 	min-block-size: 44px;
-	padding: 4px 8px 0 14px;
+	padding: 4px 8px 4px 14px;
+	/* What is said below it ends at a line, as on a card. */
+	border-block-end: 1px solid color-mix(in srgb, var(--hue) 30%, var(--line));
 }
 .readerHead > strong {
+	overflow: hidden;
 	font-weight: 650;
+	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+.readerHead > [data-kurowire-role-of] {
+	flex: 0 1000 auto;
+	min-inline-size: 0;
 }
 .readerHead > i {
 	flex: 1;

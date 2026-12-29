@@ -31,10 +31,13 @@ export function Since({
 	since,
 	className,
 	after = 0,
+	say = lasted,
 }: {
 	readonly since: number;
 	readonly className?: string | undefined;
 	readonly after?: number;
+	/** How it is said; the same function each time. */
+	readonly say?: (ms: number) => string;
 }) {
 	const element = useRef<HTMLSpanElement>(null);
 	useLayoutEffect(() => {
@@ -43,13 +46,13 @@ export function Since({
 		}
 		const write = () => {
 			const ms = Date.now() - since;
-			const words = ms < after ? "" : lasted(ms);
+			const words = ms < after ? "" : say(ms);
 			if (element.current !== null && element.current.textContent !== words) {
 				element.current.textContent = words;
 			}
 		};
 		write();
 		return onTick(write);
-	}, [since, after]);
+	}, [since, after, say]);
 	return since === 0 ? null : <span className={className} ref={element} />;
 }

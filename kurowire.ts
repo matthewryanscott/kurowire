@@ -1,7 +1,8 @@
 // What every part of the grid's page reads: the grid as held, the stores, and what a press may do. One context, its
 // value the same while the grid is, so a card renders for its own changes alone.
 
-import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { SessionId, ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { ProviderRows } from "@earendil-works/pi-roam/v1/providers";
 import type { Access } from "@earendil-works/pi-roam/v1/web";
 import { createContext, type PointerEvent, useContext, useMemo, useSyncExternalStore } from "react";
@@ -83,6 +84,15 @@ export type Question =
 /** What Kurowire's settings are about, each on a page of its own. */
 export type SettingsSection = "grid" | "roles" | "protocols" | "prompt" | "look";
 
+/** What a conversation opened, and which. */
+export interface Opened {
+	readonly session: SessionId;
+	readonly conversation: ConversationKey;
+	readonly piece: readonly string[];
+	/** What was pressed for it: that has the focus again in the end. */
+	readonly back: (() => HTMLElement | undefined) | undefined;
+}
+
 export type Dialog =
 	| {
 			readonly kind: "agent";
@@ -119,6 +129,9 @@ export type Dialog =
 	| { readonly kind: "write"; readonly ids: readonly SessionId[]; readonly cell?: string }
 	| { readonly kind: "existing"; readonly at?: Point }
 	| { readonly kind: "find" }
+	/** What a conversation opened: a part of Pi's, at `piece` of it, or a thing. */
+	| (Opened & { readonly kind: "part"; readonly part: string })
+	| (Opened & { readonly kind: "thing"; readonly thing: ThingId })
 	/** A cell to make, at `at`, or one there is. */
 	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
 

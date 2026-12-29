@@ -1,6 +1,6 @@
 ---
 title: Cards and faces
-description: "What a card shows, Kuro's seven faces, collapsed cards, and crews folded behind an operator."
+description: "What a card shows, Kuro's seven faces, opening the files an agent names, collapsed cards, and crews folded behind an operator."
 ---
 
 A card is one agent: its name and role, the mark of who makes its model, its state, its conversation, and a field to write in.
@@ -30,8 +30,26 @@ make it how all agents start, those here now and every new one; any card still o
 conversation large without opening the card. It is yours alone, kept on your device. Zoomed out, every card shows the same
 in letters that can still be read.
 
+## Open what an agent names
+
+Press a path in an agent's answer, and the file opens over the grid, as large as there is room: text, code, Markdown. A
+folder opens as a folder, and you can go on from there to a file in it. A picture fills the window. If there is no such
+file, it says so where you pressed.
+
+- **The line above an answer**, such as "Edited a file · 2 steps", opens what the agent did, step by step, with each change it
+  made. Press a line number there, and the file opens at that line.
+- **A terminal** an agent opened opens the same way.
+- **What a question says to look at first** opens there too.
+
+Escape, the cross or a press beside it closes it, and the grid is as you left it: the same view, the same cards selected, and
+what you had begun to write. In a terminal, Escape goes to the program that runs there: close that one by its cross. It works
+wherever you read an agent on the grid, also in a [cell](cells.md). In an agent you opened large, the file opens beside its conversation.
+
+A line named with a path, such as `docs/plan.md:12`, isn't gone to: the file opens at its top, as it does in Pi.
+
 ## How it uses Pi
 
-- **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi.
-- **Kurowire adds:** the face, the state in a word, the short view from afar, and folding.
-- **Without Kurowire:** each session opens in Pi as always.
+- **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi. So is
+  everything that opens from a conversation: files, folders, pictures, steps and terminals.
+- **Kurowire adds:** the window over the grid in which those open, the face, the state in a word, the short view from afar, and folding.
+- **Without Kurowire:** each session opens in Pi as always, with files beside its conversation.

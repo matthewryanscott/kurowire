@@ -25,8 +25,8 @@ section.group[data-target] {
 	inline-size: 100%;
 }
 .group .head {
-	grid-template-areas: "tile who";
-	grid-template-columns: auto minmax(0, 1fr);
+	grid-template-areas: "tile who menu";
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	flex: none;
 	padding-inline: 12px 10px;
 }
@@ -35,11 +35,6 @@ section.group[data-target] {
 	align-items: center;
 	gap: 7px;
 	overflow: visible;
-}
-@media (hover: hover) {
-	.head:is(:hover, :focus-within) > div:nth-child(2) {
-		margin-inline-end: 30px;
-	}
 }
 
 /* ---- Its notes ---- */
@@ -95,7 +90,7 @@ section.group[data-target] {
 	.row:hover > .press {
 		background: color-mix(in srgb, var(--note) 10%, transparent);
 	}
-	.row:not(:hover, :focus-within) > :not(.press) {
+	.row:not(:hover, :focus-within, :has([data-popup-open])) > :not(.press) {
 		opacity: 0;
 	}
 	.row:is(:hover, :focus-within) > .press {
@@ -110,7 +105,11 @@ section.group[data-target] {
 	box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 .row > :not(.press) {
+	position: absolute;
+	inset-block: 0 2px;
 	inset-inline-end: 6px;
+	align-items: center;
+	margin: 0;
 }
 /* Where what is dragged comes in. */
 .row[data-mark]::after {
