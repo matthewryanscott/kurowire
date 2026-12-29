@@ -22,6 +22,7 @@ import {
 	NOTE,
 	READER,
 	STAGE,
+	sectorRow,
 	submit,
 } from "../../../../test/elements.ts";
 import { assign, call } from "../../../../test/kit.ts";
@@ -402,6 +403,70 @@ await step("reads in the dark", async () => {
 	await page.emulateMedia({ colorScheme: "dark" });
 	await calm();
 	assert.ok(!(await isNeon()));
+});
+const { id: side } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+const { id: pair } = await w.as(({ edit }, ctx) =>
+	edit.makeCell({ name: "Pair", sector: side, members: [], x: 0, y: 0 }, ctx),
+);
+const gil = await w.add(
+	"Gil",
+	[call("report_status", { steps: ["Read", "Write", "Test"], done: 1 } as never), "It is in `a.txt`."],
+	{ cell: pair, sector: side },
+);
+for (const [at, name] of ["Draft", "Log"].entries()) {
+	await w.as(({ edit }, ctx) =>
+		edit.addNote({ name, text: `# ${name}`, sector: side, x: 900 + at * 480, y: 0, w: 380, h: 340 }, ctx),
+	);
+}
+await step("groups a note with another by a drag, moves the grid over it by a swipe, and takes it back", async () => {
+	await page.locator(sectorRow("Side")).click();
+	await page.locator(card("Log")).waitFor();
+	await press("Shift+!");
+	await calm();
+	const [from, to] = [
+		sure(await page.locator(head("Log")).boundingBox()),
+		sure(await page.locator(card("Draft")).boundingBox()),
+	];
+	await page.mouse.move(from.x + 5, from.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(to.x + to.width / 2, to.y + to.height * 0.6, { steps: 12 });
+	await page.getByText("Group with Draft").waitFor();
+	await page.mouse.up();
+	const group = page.locator("[data-kurowire-group]");
+	await group.waitFor();
+	await page.locator("[data-kurowire-joins]").waitFor({ state: "detached" });
+	await calm();
+	const was = sure(await group.boundingBox());
+	await page.mouse.move(was.x + was.width / 2, was.y + was.height + 12);
+	for (let turn = 0; turn < 6; turn++) {
+		await page.mouse.wheel(0, -20);
+	}
+	await until(
+		async () => sure(await group.boundingBox()).y - was.y,
+		(moved) => Math.abs(moved - 120) < 2,
+	);
+});
+await step("shows an agent's plan in its cell, all its steps in line, and a file it names", async () => {
+	await w.tell(gil, "Go");
+	await press("Shift+!");
+	await page.locator(`${member("Gil")} [data-kurowire-plan]`).waitFor();
+	await page
+		.locator(`${member("Gil")} button`)
+		.first()
+		.click();
+	const plan = page.locator(`${READER} [data-kurowire-plan]`);
+	await plan.getByRole("button").click();
+	const [line, first] = [sure(await plan.boundingBox()), sure(await plan.locator("li").first().boundingBox())];
+	assert.ok(first.x - line.x > line.width * 0.02, `its steps are at the edge: ${first.x - line.x}`);
+	await page.locator(`${READER} [data-mention-open]`).click();
+	await page.locator(`${dialog("shown")} [data-files-pane-file]`).waitFor();
+	picturing = true;
+	await page.screenshot({ path: join(proof, "file-from-a-cell.png") });
+	await drawn();
+	picturing = false;
+	await page.keyboard.press("Escape");
+	await page.locator(dialog("shown")).waitFor({ state: "detached" });
+	assert.equal(await plan.locator("li").count(), 3);
 });
 await step("wrote no error to the page", async () => assert.ok(errors.length === 0, errors.join(" | ")));
 await browser.close();

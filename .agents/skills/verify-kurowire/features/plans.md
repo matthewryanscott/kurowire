@@ -33,5 +33,6 @@ Preconditions:
 
 ## Gotchas
 
+- "Done" on a card says that its agent answered, not that its plan is through: both can stand there, the plan grey.
 - What an agent is stored with is in two tables: the grid's, and that of whom an operator dismissed. That one keeps `AgentV1`.
 - `done` with `of` counts something else than the plan.
