@@ -8,7 +8,7 @@ import { type Data, type Edit, useKurowire } from "../kurowire.ts";
 import type { Agent, Task } from "../shapes.ts";
 import { stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
-import { firstOf, listed } from "../words.ts";
+import { firstOf, listed, plainWords } from "../words.ts";
 import type { Context } from "./frame.tsx";
 
 const ONE = {
@@ -50,11 +50,11 @@ function Tasks({ had, gave }: { readonly had: readonly Task[]; readonly gave: re
 	const lines = [
 		...had.map(({ id, title, from, batch }) => ({
 			id,
-			words: `“${title}” ends without an answer, and ${nameOf(from)} is told${whenTold(data, { id, batch })}.`,
+			words: `“${plainWords(title)}” ends without an answer, and ${nameOf(from)} is told${whenTold(data, { id, batch })}.`,
 		})),
 		...gave.map(({ id, title, to }) => ({
 			id,
-			words: `${nameOf(to)} goes on with “${title}”, but the answer reaches nobody.`,
+			words: `${nameOf(to)} goes on with “${plainWords(title)}”, but the answer reaches nobody.`,
 		})),
 	];
 	return (

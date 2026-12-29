@@ -13,7 +13,7 @@ import { StatusStore } from "../stores/statuses.ts";
 import { Turns } from "../stores/turns.ts";
 import { lasted } from "../time.ts";
 import { toolWords, usingOf } from "../tool-words.ts";
-import { costWords, plainWords } from "../words.ts";
+import { costWords, plainLines, plainWords } from "../words.ts";
 
 const usage = (totalTokens: number) => ({ totalTokens, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 const answer = (content: object[], { tokens = 0, at = 0 } = {}) => ({
@@ -138,6 +138,31 @@ describe("its words", () => {
 		);
 		assert.equal(plainWords("## Only a heading"), "Only a heading");
 		assert.equal(plainWords("snake_case_name stays, 2 * 3 * 4 too"), "snake_case_name stays, 2 * 3 * 4 too");
+		for (const [markdown, words] of [
+			["`drift`: friends in the **water**", "drift: friends in the water"],
+			["See [the issue](https://example.com/a_b) and [`words.ts`](words.ts).", "See the issue and words.ts."],
+			["Read [the plan](https://exam…", "Read the plan"],
+			["***Both***, ~~gone~~, __strong__ and *one*", "Both, gone, strong and one"],
+			["`__init__` and `a * b * c` are code", "__init__ and a * b * c are code"],
+			["src/**/*.ts, my__name, 2 ** 3 and _private_name", "src/**/*.ts, my__name, 2 ** 3 and _private_name"],
+			["[x] is no link, and `this never ends", "[x] is no link, and `this never ends"],
+			["", ""],
+		] as const) {
+			assert.equal(plainWords(markdown), words);
+		}
+	});
+	it("keep their lines, and where a link leads, in what is read", () => {
+		assert.equal(
+			plainLines("**Which** one?\n\n- [A](https://a.example/x)\n- `B`"),
+			"Which one?\n\nA (https://a.example/x)\nB",
+		);
+	});
+	it("are found at once in a long text", () => {
+		const began = performance.now();
+		for (const part of ["[", "*a ", "`", "**", "_", "[a](", "# "]) {
+			plainWords(part.repeat(5000));
+		}
+		assert.ok(performance.now() - began < 2000, `it took ${performance.now() - began} ms`);
 	});
 	it("name a call by what it does", () => {
 		assert.equal(toolWords("assign_task", { tasks: [{ to: "Mia", title: "Dates" }] }), "Assigning Mia: Dates");

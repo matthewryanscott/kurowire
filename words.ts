@@ -43,22 +43,42 @@ const LAST_WORD = /\s\S*$/u;
 export const shortened = (words: string, most: number): string =>
 	words.length <= most ? words : `${words.slice(0, most).replace(LAST_WORD, "")}…`;
 
-/** What becomes of Markdown's signs in running words, one after the other. */
+const FENCED = /```[\s\S]*?(?:```|$)/gu;
+const CODE = /(?<!`)(?<ticks>`{1,2})(?!`)(?<code>.+?)(?<!`)\k<ticks>(?!`)/gu;
+/** Where a piece of code stood while the signs around it go: letters nobody writes. */
+const HELD = /\uE000(?<at>\d+)\uE001/gu;
+const LINK = /!?\[(?<words>[^\]]*)\]\((?<address>[^)\s]*)(?:\s[^)]*)?\)/gu;
+/** What becomes of Markdown's signs in running words, one after the other. A sign within a word or a path is none. */
 const PLAIN: readonly (readonly [sign: RegExp, instead: string])[] = [
-	[/```[\s\S]*?(?:```|$)/gu, " "],
-	[/!?\[(?<words>[^\]]*)\]\([^)]*\)/gu, "$<words>"],
+	[LINK, "$<words>"],
+	// Cut off in the middle of its address.
+	[/!?\[(?<words>[^\]]*)\]\([^)]*$/gu, "$<words>"],
 	// A heading stands apart from what follows it.
 	[/^\s*#{1,6}\s+(?<words>.*?)[.:]?\s*$/gmu, "$<words> ·"],
 	[/^\s*(?:>|[-*+]|\d+\.)\s+/gmu, ""],
 	[/^\s*\|?[-:| ]{3,}\|?\s*$/gmu, " "],
-	[/\*\*|__|~~|`/gu, ""],
-	[/(?<before>^|\s)[*_](?<words>\S[^*_]*)[*_]/gu, "$<before>$<words>"],
+	[/(?<![\w/*])(?:\*\*|__|~~)(?=[^\s/])|(?<=[^\s/])(?:\*\*|__|~~)(?![\w/*])/gu, ""],
+	[/(?<![\w/*])(?<sign>[*_])(?<words>[^\s*_](?:[^*_]*[^\s*_])?)\k<sign>(?![\w/*])/gu, "$<words>"],
 	[/\s+/gu, " "],
 	[/[\s·]+$/gu, ""],
 ];
-/** `markdown` as running words. */
-export const plainWords = (markdown: string): string =>
-	PLAIN.reduce((words, [sign, instead]) => words.replaceAll(sign, instead), markdown).trim();
+/** `markdown` as running words: of a link its words, and what is code to the letter. */
+export function plainWords(markdown: string): string {
+	const held: string[] = [];
+	const text = markdown
+		.replaceAll(FENCED, " ")
+		.replaceAll(CODE, (...found) => `\uE000${held.push((found.at(-1) as { code: string }).code) - 1}\uE001`);
+	return PLAIN.reduce((words, [sign, instead]) => words.replaceAll(sign, instead), text)
+		.replaceAll(HELD, (_all, at: string) => held[Number(at)] ?? "")
+		.trim();
+}
+/** The same line by line, where it is read and not only glanced at: a link keeps its address. */
+export const plainLines = (markdown: string): string =>
+	markdown
+		.split("\n")
+		.map((line) => plainWords(line.replaceAll(LINK, "$<words> ($<address>)")))
+		.join("\n")
+		.trim();
 
 const CENT = 0.01;
 /** From here on nobody asks about cents. */

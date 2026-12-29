@@ -22,6 +22,7 @@ import { isRunning, nameIn, sectorOfRun } from "../runs/book.ts";
 import { RunSign } from "../runs/line.tsx";
 import type { GitState, Sector } from "../shapes.ts";
 import { listenTo } from "../stores/signal.ts";
+import { plainWords } from "../words.ts";
 import { factsOf, GitSigns } from "./git-signs.tsx";
 import styles from "./rail.module.css";
 import { type Doer, type Line, line, type Mark, type Steps, type Story, storyOf } from "./story.ts";
@@ -48,14 +49,15 @@ function useStory({ id: sector, report, count }: Sector): {
 				.filter((agent) => agent.sector === sector)
 				.map(({ id, name }): Doer => {
 					const { answeredAt, touchedAt } = statuses.of(id);
-					const task = taskOf({ data, statuses }, id)?.title ?? "";
+					const task = plainWords(taskOf({ data, statuses }, id)?.title ?? "");
 					return { id, name, task, askedAt: touchedAt, answeredAt, ...doing({ data, statuses }, id) };
 				});
+			const plain = report === null ? null : { ...report, text: plainWords(report.text) };
 			const known = doers.every(({ id }) => statuses.knows(id));
 			const runs = data.runs
 				.filter((run) => isRunning(run) && sectorOfRun(data, run) === sector)
 				.map(({ id, at }) => ({ name: nameIn(book, id), at }));
-			return JSON.stringify({ doers, known, story: storyOf({ report, count }, doers, data.tasks, runs) });
+			return JSON.stringify({ doers, known, story: storyOf({ report: plain, count }, doers, data.tasks, runs) });
 		}, [data, statuses, book, sector, report, count]),
 	);
 	return useMemo(() => JSON.parse(said) as ReturnType<typeof useStory>, [said]);

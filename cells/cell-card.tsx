@@ -13,7 +13,7 @@ import { useInView } from "../parts/in-view.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
 import { useBox } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
-import { counted } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import { useCellDoing } from "./cell-doing.ts";
 import styles from "./cells.module.css";
 import { FarCell } from "./far.tsx";
@@ -105,8 +105,8 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 			<div className={styles.body} inert={isFar}>
 				<Head cell={cell} does={does} onGrab={onGrab} size={members.length} />
 				{cell.goal === "" ? null : (
-					<p className={styles.goal} data-kurowire-goal="" onPointerDown={onGrab} title={cell.goal}>
-						<span>{cell.goal}</span>
+					<p className={styles.goal} data-kurowire-goal="" onPointerDown={onGrab} title={plainWords(cell.goal)}>
+						<span>{plainWords(cell.goal)}</span>
 					</p>
 				)}
 				{isEmpty ? (

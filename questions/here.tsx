@@ -6,6 +6,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ReactNode, SyntheticEvent } from "react";
 import { useStill } from "../kurowire.ts";
 import { useNow } from "../stores/now.ts";
+import { plainWords } from "../words.ts";
 import { Matters } from "./dock.tsx";
 import { useAsked } from "./held.ts";
 import styles from "./questions.module.css";
@@ -17,7 +18,7 @@ export function useAsking(id: SessionId): { readonly words: string; readonly wai
 	const words = useNow(now, (value) => {
 		const all = own(value);
 		const first = all.find((one) => one.waits) ?? all.find((one) => !one.closed) ?? all[0];
-		return first === undefined ? "" : `${first.closed ? "Took back" : "Asks you"}: ${first.about}`;
+		return first === undefined ? "" : `${first.closed ? "Took back" : "Asks you"}: ${plainWords(first.about)}`;
 	});
 	const waits = useNow(now, (value) => own(value).some((one) => one.waits));
 	return words === "" ? undefined : { words, waits };

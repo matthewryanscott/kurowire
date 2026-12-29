@@ -2,6 +2,7 @@
 
 import type { Route } from "../routing.ts";
 import type { Traffic } from "../shapes.ts";
+import { plainWords } from "../words.ts";
 import styles from "./links.module.css";
 import type { Wiring } from "./wires.ts";
 
@@ -61,7 +62,8 @@ export function PulseWords({
 				key={pulse.id}
 				style={{ left: route.middle.x, top: route.middle.y }}
 			>
-				{pulse.kind === "result" ? `Answered: ${pulse.text}` : pulse.text}
+				{pulse.kind === "result" ? "Answered: " : ""}
+				{plainWords(pulse.text)}
 			</div>
 		);
 	});
