@@ -31,11 +31,11 @@ export type Act = (stage: Stage) => Promise<void>;
 export const sh = (command: string) => callAnswer("bash", { command });
 export const assign = (tasks: { to: string; title: string; details: string }[], gather = false) =>
 	callAnswer("assign_task", { tasks, gather });
-export const report = (
-	text: string,
-	state: "working" | "blocked" | "review" | "done",
-	steps?: readonly [done: number, of: number],
-) => callAnswer("report_status", { text, state, ...(steps === undefined ? {} : { done: steps[0], of: steps[1] }) });
+export const report = (text: string, state: "working" | "blocked" | "review" | "done") =>
+	callAnswer("report_status", { text, state });
+/** An agent says its plan as it begins, and later how many of its steps are done. */
+export const plans = (...steps: string[]) => callAnswer("report_status", { steps, done: 0 });
+export const ticks = (done: number) => callAnswer("report_status", { done });
 /** An operator spawns them, each on the model it has in every film. */
 export const spawns = (...crew: { name: string; role: string }[]) =>
 	callsAnswer(crew.map(({ name, role }) => ({ tool: "spawn_agent", args: { name, role, model: runsOn(name) } })));
@@ -210,12 +210,15 @@ export async function look(
 	await see(stage, `document.querySelector("[data-kurowire-card], [data-kurowire-member]") !== null`);
 	await film.cursor();
 	// By the grid's own camera, which keeps it: a view written down from here says too little, and is none to the grid.
-	await page.browser.evaluate(
-		`studioKept((one) => typeof one.zoomBy === "function").jump(${JSON.stringify({ x, y, zoom })})`,
-	);
+	await looksFrom(stage, x, y, zoom);
 	await see(stage, `document.querySelector(${JSON.stringify(shown)}) !== null`);
 	await later(1400);
 }
+/** Goes there at once. */
+export const looksFrom = ({ page }: Stage, x: number, y: number, zoom: number) =>
+	page.browser.evaluate(
+		`studioKept((one) => typeof one.zoomBy === "function").jump(${JSON.stringify({ x, y, zoom })})`,
+	);
 /** Holds the grid's view: from then on `studioView` in the page puts it exactly where a picture wants it (inpage.ts). */
 export const holdsView = ({ page }: Stage) => page.browser.evaluate(HELD_VIEW);
 export const rail = ({ page }: Stage, folded: boolean) =>

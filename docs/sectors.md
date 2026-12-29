@@ -3,7 +3,7 @@ title: Sectors, worktrees and merging
 description: "Give agents a git worktree of their own, see how each branch stands, merge it or close it."
 ---
 
-![An operator with three sectors open at the left, each with its own progress.](media/sectors.webp)
+![The sectors at the left, each a card: one is merged, one is ready to review, and two are at work, with a bar for how far they are. Their operator waits for them.](media/sectors.webp)
 
 A **sector** is another grid in the same project. **Core** is the project itself.
 

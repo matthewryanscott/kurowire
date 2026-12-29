@@ -1,7 +1,7 @@
 # The Kurowire guide
 
 The guide is now a page for each thing, in this folder and at [www.kurowire.com/docs](https://www.kurowire.com/docs). Its former
-headings are kept here, so that links to them still lead somewhere.
+headings are kept here, so that links to them still lead somewhere. What came since has its own.
 
 ## Start
 
@@ -58,7 +58,12 @@ headings are kept here, so that links to them still lead somewhere.
 
 ## Notes
 
-[Notes](notes.md)
+[Notes](notes.md) · [Several on one card](notes.md#several-on-one-card) · [Tints](notes.md#tint-it) · [Export](notes.md#get-it-out)
+
+## An agent's plan, and the files it names
+
+[What it means to do, step by step](cards.md#what-it-means-to-do-step-by-step) ·
+[Open what an agent names](cards.md#open-what-an-agent-names)
 
 ## Collapsed cards
 
@@ -74,7 +79,7 @@ headings are kept here, so that links to them still lead somewhere.
 
 ## Sectors and git worktrees
 
-[Sectors, worktrees and merging](sectors.md)
+[Sectors, worktrees and merging](sectors.md) · [How far each is, and which are merged](sectors.md#see-how-it-goes)
 
 ## Limits
 
