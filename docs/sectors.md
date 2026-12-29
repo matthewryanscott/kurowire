@@ -47,7 +47,8 @@ Each sector is a card in the list at the left. From top to bottom:
 - **What goes on**, what needs you first: who asks or is blocked, then who works, on which task (a ring), then what
   [runs in the background](background.md) (a square, with its clock), then whom they wait for. "Ready to review" and "Done"
   stand there until somebody begins something. While nothing goes on, "Last:" says what was reported last.
-- **How far it is**, as a bar with "3 of 7". It is only drawn from what was counted: the steps an agent counts
+- **How far it is**, as a bar with "3 of 7". It is only drawn from what was counted: the steps of an
+  agent's [plan](cards.md#what-it-means-to-do-step-by-step) (point at the bar for all of them), others it counts
   ([`report_status`](tools.md#every-agent)), or else how many of the tasks given there are answered ("2 of 4 tasks"). It stays
   between two turns and while the agent waits, and goes once the work is through.
 - **How its branch stands**: an arrow up for commits to merge (red if they would conflict), an arrow down for commits your

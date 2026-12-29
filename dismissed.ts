@@ -23,14 +23,15 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { runAsServer } from "./as-server.ts";
+import { planning } from "./board/plans.ts";
 import type { Board } from "./board.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import type { PluginHost, Root } from "./root.ts";
-import { Agent, Link } from "./shapes.ts";
+import { type Agent, AgentV1, Link } from "./shapes.ts";
 import { whole } from "./store.ts";
 
 /** `by`: the operator that did it. `severed`: the uplinks of it that a person cut; dismissing it doesn't get past that. */
-const Card = obj({ by: SessionId, agent: Agent, links: arr(Link), severed: arr(Link) });
+const Card = obj({ by: SessionId, agent: AgentV1, links: arr(Link), severed: arr(Link) });
 export type Card = Static<typeof Card>;
 const Dismissed = obj({ at: EpochMs, card: Card });
 export type Dismissed = Static<typeof Dismissed>;
@@ -143,10 +144,15 @@ export async function dismissedBy(by: SessionId, grid: ThingId, root: Root): Pro
 	return stillAway((await cards.of.page({ grid, by }, PAGE, root)).items, root);
 }
 
-/** Agent `agent` as it is on `board`, for operator `by` to bring back. */
+/** Agent `agent` as it is on `board`, for operator `by` to bring back. What it meant to do is over. */
 export function cardOf(board: Board, agent: Agent, by: SessionId): Card {
 	const ofIt = ({ a, b }: Link) => a === agent.id || b === agent.id;
-	return { by, agent, links: board.links.filter(ofIt), severed: board.severed.filter(ofIt) };
+	return {
+		by,
+		agent: planning(agent, undefined),
+		links: board.links.filter(ofIt),
+		severed: board.severed.filter(ofIt),
+	};
 }
 
 /** Keeps `cards`, once their sessions are put away. */

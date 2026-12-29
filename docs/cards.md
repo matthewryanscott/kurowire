@@ -1,6 +1,6 @@
 ---
 title: Cards and faces
-description: "What a card shows, Kuro's seven faces, opening the files an agent names, collapsed cards, and crews folded behind an operator."
+description: "What a card shows, Kuro's seven faces, opening the files an agent names, its plan, collapsed cards, and crews folded behind an operator."
 ---
 
 A card is one agent: its name and role, the mark of who makes its model, its state, its conversation, and a field to write in.
@@ -18,6 +18,20 @@ is the mark of who makes its model, such as Anthropic, OpenAI or Google.
 
 What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
 the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.
+
+## What it means to do, step by step
+
+An agent with work of several steps says its plan as it begins, and ticks the steps as it gets on. You see it under the head
+of its card: a line with the step it is at, a bar in as many parts as there are steps, and how many are done. Press it for
+all of them; press again for the line. Each card stays as you left it, on your device.
+
+- **It says what the agent said, and no more.** The ring turns while the agent works on that step. If it stops before the end,
+  or begins something else, the plan turns grey, and after a minute says how long ago it was.
+- **Done, it goes** a few seconds after the agent is through. For small things there is no plan, and nothing in its place.
+- **Elsewhere it is shorter:** a bar on a collapsed card and on one seen from afar, in an agent's row in a [cell](cells.md), and
+  on the card of its [sector](sectors.md). Point at the row or at the bar for the steps.
+
+The plan is the agent's. To have it do something else, tell it so.
 
 ## Collapsed cards
 
@@ -51,5 +65,5 @@ A line named with a path, such as `docs/plan.md:12`, isn't gone to: the file ope
 
 - **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi. So is
   everything that opens from a conversation: files, folders, pictures, steps and terminals.
-- **Kurowire adds:** the window over the grid in which those open, the face, the state in a word, the short view from afar, and folding.
+- **Kurowire adds:** the window over the grid in which those open, the face, the plan, the state in a word, the short view from afar, and folding.
 - **Without Kurowire:** each session opens in Pi as always, with files beside its conversation.

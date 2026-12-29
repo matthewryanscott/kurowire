@@ -1,7 +1,7 @@
 // The foot of a card: what the work cost, how long it took, and who does it with the agent.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Since } from "../clock.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
 import { useStatus } from "../stores/statuses.ts";
@@ -52,7 +52,16 @@ export const JobTime = memo(function JobTimeView({
 const NEARLY_FULL = 0.8;
 
 /** What it cost, how long the job took or takes, and its crew. */
-export const Foot = memo(function FootView({ id, tone }: { readonly id: SessionId; readonly tone: Doing["tone"] }) {
+export const Foot = memo(function FootView({
+	id,
+	tone,
+	children,
+}: {
+	readonly id: SessionId;
+	readonly tone: Doing["tone"];
+	/** What stands at its end. */
+	readonly children?: ReactNode;
+}) {
 	const { cost, tokens } = useGlimpse(id);
 	const runs = useRuns(id);
 	const full = runs === undefined || runs.window === 0 ? 0 : tokens / runs.window;
@@ -65,6 +74,7 @@ export const Foot = memo(function FootView({ id, tone }: { readonly id: SessionI
 					{percent(Math.min(1, full))}% full
 				</span>
 			)}
+			{children}
 			<CrewFold id={id} />
 		</footer>
 	);

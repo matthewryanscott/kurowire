@@ -12,6 +12,7 @@ import { GlanceFeed } from "../glance/feed.tsx";
 import { Foot } from "../glance/foot.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
+import { PlanBar, PlanLine } from "../glance/plan.tsx";
 import { Step } from "../glance/step.tsx";
 import { useDoing, useFar, useStill } from "../kurowire.ts";
 import { AgentItems } from "../menus.tsx";
@@ -72,13 +73,18 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 					{job}
 					<Step id={id} tone={tone} />
 					<RunLine id={id} />
-					<Foot id={id} tone={tone} />
+					<Foot id={id} tone={tone}>
+						<PlanBar agent={agent} counts={true} />
+					</Foot>
 				</div>
 			) : null}
 			{collapsed ? null : (
-				<div className={runs.bar}>
-					<RunLine id={id} />
-				</div>
+				<>
+					<PlanLine agent={agent} />
+					<div className={runs.bar}>
+						<RunLine id={id} />
+					</div>
+				</>
 			)}
 			{collapsed || shows === "none" ? null : <Conversation id={id} />}
 		</Shell>

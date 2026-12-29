@@ -83,7 +83,7 @@ export const COMMON = together([
 	'An input that starts with "[Task …]" is work another agent assigned to you. Your final answer goes back to it whole and by itself, and is all it sees of your work, so nothing has to follow it, not even thanks. ' +
 		"If you pass part of it on, end your turn: you are called again with the answer, and what you say then is what goes back.",
 	`${TOOLS.ask} asks the person for a decision that is theirs, or several at once, as a form that waits for them. Ordinary talk stays in the conversation.`,
-	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at.`,
+	`${TOOLS.report} puts one short line by your sector's name, which the person reads at a glance: where things stand, that you need them, or that something is ready to look at. With work of several steps, give it your plan once as you begin, and say how many steps are done as you go: the person sees both on your card.`,
 	`What you leave running as you end your turn (nohup, &) shows on the grid by itself. In scripts ${agentTool(GridKind.name, "background")} gives it a better name, says how far it is, and with \`wake\` you are told when it ends, so nobody has to wait or poll for it.`,
 ]);
 

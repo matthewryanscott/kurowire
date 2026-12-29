@@ -64,8 +64,22 @@ export const Sponsor = union([
 ]);
 export type Sponsor = Static<typeof Sponsor>;
 
-/** An agent on the grid: its session, who it is, where its card is. */
-export const Agent = obj({
+/** The steps of a plan as an agent gives them, each in a few words. */
+const STEP = str({ min: 1, max: 120 });
+export const PlanSteps = arr(STEP, { max: 12 });
+
+/** What an agent means to do, step by step, as it said it: the first `done` of them are. */
+export const Plan = obj({
+	steps: arr(STEP, { min: 1, max: 12 }),
+	done: int({ min: 0 }),
+	/** When it last said how far it is. */
+	at: EpochMs,
+	/** Whether it has begun something else since: nobody knows then whether it is at that still. */
+	over: opt(bool()),
+});
+export type Plan = Static<typeof Plan>;
+
+const AGENT = {
 	id: SessionId,
 	name: Name,
 	/** A short word for what it does ("Reviewer"). */
@@ -83,7 +97,11 @@ export const Agent = obj({
 	sponsor: orNull(Sponsor),
 	/** The thing that closes its session's own messaging to other sessions; `null`: none of ours. */
 	fence: orNull(ThingId),
-});
+};
+/** As grids had it before agents said their plans. */
+export const AgentV1 = obj(AGENT);
+/** An agent on the grid: its session, who it is, where its card is. */
+export const Agent = obj({ ...AGENT, plan: opt(Plan) });
 export type Agent = Static<typeof Agent>;
 
 /**

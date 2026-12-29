@@ -5,7 +5,7 @@ import type { HarnessTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TOOLS } from "../briefing.ts";
 import { askTool, takeBackTool } from "../questions/tool.ts";
 import { RunNote } from "../runs/shape.ts";
-import { Name, ReportState, Words } from "../shapes.ts";
+import { Name, PlanSteps, ReportState, Words } from "../shapes.ts";
 import { Target, targetNamed } from "./names.ts";
 import { done, gridTool, type Held, NOTHING, scripted } from "./on-grid.ts";
 
@@ -60,14 +60,21 @@ export const sharedTools = (held: Held): HarnessTool[] => [
 		direct: true,
 		description:
 			"Says where the work in your sector stands, in one short line the person reads at a glance. `blocked` when you need " +
-			"the person, `review` when it is ready to look at, `done` when nothing is left. Where the work has steps, count them: " +
-			"`done` of `of`, such as 3 of 7 files or 12 of 40 tests, shows as a bar until the work is through. Never estimate; leave " +
-			"both out where nothing can be counted.",
+			"the person, `review` when it is ready to look at, `done` when nothing is left. Work of several steps: give your plan once, " +
+			"as you begin, in `steps`; the person sees it on your card. Then only `done` as you get on, along with your next call: `{done: 3}` ticks the first " +
+			"three, and the next is under way. None for small things. Something else that is counted: `done` with `of`, such as 12 of " +
+			"40 tests. Never estimate.",
 		parameters: obj({
-			text: str({ min: 1, max: 160 }),
-			state: ReportState,
-			done: opt(described(int({ min: 0 }), "Steps that are done, counted. With `of`.")),
-			of: opt(described(int({ min: 1 }), "Steps there are in all.")),
+			text: opt(described(str({ min: 1, max: 160 }), "Left out: the step you are at.")),
+			state: opt(described(ReportState, "Left out: working.")),
+			steps: opt(
+				described(
+					PlanSteps,
+					"All steps, in order, each in a few plain words; about eight at most. Anew if the plan changes.",
+				),
+			),
+			done: opt(described(int({ min: 0 }), "How many are done.")),
+			of: opt(described(int({ min: 1 }), "Of how many, where that isn't your plan.")),
 			progress: opt(described(num({ min: 0, max: 1 }), "A guess, 0 to 1: it draws no bar. Count instead.")),
 		}),
 		answers: NOTHING,
