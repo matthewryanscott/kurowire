@@ -1,0 +1,26 @@
+name: Something doesn't work
+description: A bug, or something that feels wrong
+labels: [bug]
+body:
+   - type: textarea
+     id: what
+     attributes:
+        label: What happens, and what did you expect?
+        description: A picture or a short recording often says it best.
+     validations:
+        required: true
+   - type: textarea
+     id: steps
+     attributes:
+        label: How do you get there?
+        placeholder: |
+           1. Put two notes on a grid
+           2. …
+   - type: input
+     id: versions
+     attributes:
+        label: Versions
+        description: Of Kurowire and Pi Roam, and your system. Trackpad or mouse, if it is about moving.
+        placeholder: Kurowire 0.16.1, Pi Roam 1.12.0, macOS 26.7
+     validations:
+        required: true

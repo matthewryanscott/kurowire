@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+   - name: How Kurowire works
+     url: https://www.kurowire.com/docs
+     about: The docs, page by page.
+   - name: Something that touches safety
+     url: https://github.com/pasevin/kurowire/security/advisories/new
+     about: Please report it privately, not as an issue.

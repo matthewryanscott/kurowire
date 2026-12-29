@@ -1,0 +1,19 @@
+name: A wish
+description: Something Kurowire should do, or do differently
+labels: [enhancement]
+body:
+   - type: textarea
+     id: doing
+     attributes:
+        label: What are you trying to do?
+        description: The situation you are in, rather than the solution. It helps to find the best one.
+     validations:
+        required: true
+   - type: textarea
+     id: idea
+     attributes:
+        label: Do you have an idea how it could work?
+   - type: textarea
+     id: now
+     attributes:
+        label: How do you get by today?
