@@ -175,23 +175,25 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		assert.equal(named(await w.settled("agents"), "Ann").x, was.x);
 	});
 	it("drop it too where the second comes down beside the grid, and one finger is a press again after that", async () => {
-		const was = named(await w.settled("pins"), "Long");
-		const at = await h.at(head("Long"));
-		const moved = { x: at.x - 60, y: at.y + 90 };
+		const was = await w.agent("Ann");
+		const at = await h.at(head("Ann"));
+		const stood = await h.box(card("Ann"));
 		await h.fingers("touchStart", at);
+		const moved = { x: at.x + 60, y: at.y + 90 };
 		for (let step = 1; step <= 5; step++) {
-			await h.fingers("touchMove", { x: at.x - step * 12, y: at.y + step * 18 });
+			await h.fingers("touchMove", { x: at.x + step * 12, y: at.y + step * 18 });
 		}
+		assert.ok((await h.box(card("Ann"))).top - stood.top > 40, "it wasn't dragged");
 		await h.fingers("touchStart", moved, await h.at(sectorRow("Core")));
 		await h.fingers("touchEnd");
 		await nap(200);
-		const now = named(await w.settled("pins"), "Long");
+		const now = await w.agent("Ann");
 		assert.deepEqual([now.x, now.y], [was.x, was.y]);
 		await h.calm();
-		const again = await h.at(head("Long"));
+		const again = await h.at(head("Ann"));
 		await h.fingers("touchStart", again);
 		await h.fingers("touchEnd");
-		await h.there(`${SELECTED}${card("Long")}`);
+		await h.there(`${SELECTED}${card("Ann")}`);
 	});
 	it("drop a frame that selects, and what was selected is again", async () => {
 		await h.select("Long");

@@ -48,6 +48,7 @@ Preconditions:
 ## Gotchas
 
 - What rolls on after a trackpad's pinch is nobody's for as long as less than 200 ms are between two turns: a swipe begun sooner than that moves nothing until it rests. By hand: `verify do swipe <spot> 0,-4 10 ctrl`, then `swipe <spot> 20,0 90` at once.
+- Chromium moves a touch to a button that is near it: zoomed out, a finger on a short name takes the tag beside it, and drags nothing. Take an agent's head, and see that it was dragged before you say what came of it.
 - Touches and pinches here are the browser's own input in Chromium, and events made by a script in WebKit. How a real trackpad and a real screen feel, only those tell.
 - A card can be on the screen and still not be seen: the dock, the map and the bars lie over the grid. Compare with their boxes, not with the window.
 - The command menu's own field must not count as writing on the grid, or it lists none of the commands.
