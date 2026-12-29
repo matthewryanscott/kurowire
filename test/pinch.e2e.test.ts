@@ -175,12 +175,13 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		assert.equal(named(await w.settled("agents"), "Ann").x, was.x);
 	});
 	it("drop a frame that selects, and what was selected is again", async () => {
-		await h.select("Ann");
+		await h.select("Long");
 		const at = await h.bare();
 		const up = { x: at.x + 200, y: at.y - 260 };
 		await h.fingers("touchStart", at);
 		await h.fingers("touchMove", { x: at.x + 60, y: at.y - 60 });
 		await h.fingers("touchMove", up);
+		await h.there(`${SELECTED}${card("Ann")}`);
 		await h.fingers("touchStart", up, { x: up.x + 90, y: up.y });
 		await h.spread([up, { x: up.x + 90, y: up.y }], [up, { x: up.x + 120, y: up.y }]);
 		await h.fingers("touchEnd");
@@ -188,7 +189,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await h.count('[class*="marquee"]'), 0);
 		assert.equal(
 			await h.js(`[...document.querySelectorAll('${SELECTED}')].map((e) => e.dataset.kurowireName).join()`),
-			"Ann",
+			"Long",
 		);
 		// One finger is a press again.
 		await h.fingers("touchStart", at);
