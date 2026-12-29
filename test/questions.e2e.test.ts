@@ -9,7 +9,7 @@ import { Asking } from "../questions/asking-contract.ts";
 import type { Matter } from "../questions/kept.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { card, collapsed, head, LARGE, READER, sectorRow, text } from "./elements.ts";
+import { card, collapsed, found, head, LARGE, READER, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, script, type World } from "./kit.ts";
 
@@ -101,7 +101,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.there(`${card("Ann")} [data-kurowire-pill="Needs you"]`);
 			await h.there(`${card("Ann")} [data-kurowire-mood="calls"]`);
 			await h.there(text("[data-kurowire-next]", "1 for you"));
-			await h.there(`${sectorRow("Core")} b[data-tone="needs"]`);
+			await h.says(sectorRow("Core"), "Ann needs you");
 			await h.there("[data-kurowire-folder-status=needs]");
 			await h.click("[data-kurowire-folder]");
 			await h.there(`[data-kurowire-folder-item="${ann}"] [data-kurowire-needs]`);
@@ -136,7 +136,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await w.heard(ann, /What is it called\? “Nemo”/u);
 			await h.gone(`${card("Ann")} [data-kurowire-dock]`);
 			await h.gone(`${card("Ann")}[data-tone="needs"]`);
-			await h.gone(`${sectorRow("Core")} b[data-tone="needs"]`);
+			await h.see(`!${found(sectorRow("Core"))}.textContent.includes("needs you")`);
 			await h.gone("[data-kurowire-needs]");
 		});
 

@@ -112,9 +112,11 @@
 	block-size: 16px;
 	color: var(--good);
 }
+/* Its middle on that of the digits, whose height each font has its own of. */
 .fact > svg {
-	inline-size: 13px;
-	block-size: 13px;
+	translate: 0 calc(7px - 0.5cap);
+	inline-size: 14px;
+	block-size: 14px;
 }
 .sectorIcon > svg {
 	inline-size: 18px;
@@ -258,8 +260,8 @@
 }
 .fact {
 	display: inline-flex;
-	align-items: center;
-	gap: 4px;
+	align-items: baseline;
+	gap: 1px;
 }
 .fact[data-bad] {
 	color: var(--bad);

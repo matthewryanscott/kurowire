@@ -41,7 +41,9 @@ const TRIES = 4;
 async function ownRun(site: Site, session: SessionId, name: string | undefined, isOver: boolean): Promise<Kept> {
 	let over: Kept | undefined;
 	for (let tries = 1; tries <= TRIES; tries++) {
+		// What ended since the last look would pass for one that runs.
 		// biome-ignore lint/performance/noAwaitInLoops: again only where it isn't there yet.
+		await lookAt(site, true);
 		const mine = (await runsOf(site.grid, site.root)).filter(({ run }) => run.session === session);
 		const named = mine.filter(
 			({ words }) => name === undefined || words.name === name || words.command.includes(name),
@@ -52,7 +54,6 @@ async function ownRun(site: Site, session: SessionId, name: string | undefined, 
 			return running ?? sure(over);
 		}
 		await sleep(SECOND, site.root);
-		await lookAt(site, true);
 	}
 	if (over !== undefined) {
 		return over;

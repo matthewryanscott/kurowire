@@ -1,7 +1,7 @@
 // How a sector's branch stands, in signs: each says what it is in a sentence, where it is pointed at and to who can't see it.
 
-import { EditIcon } from "@earendil-works/pi-roam/v1/web";
-import type { ReactNode } from "react";
+import { ArrowDownwardIcon, ArrowUpwardIcon, EditIcon } from "@earendil-works/pi-roam/v1/web";
+import type { ComponentType } from "react";
 import { Hint } from "../controls/hint.tsx";
 import type { GitState, Sector } from "../shapes.ts";
 import { counted } from "../words.ts";
@@ -9,7 +9,9 @@ import styles from "./rail.module.css";
 
 interface Fact {
 	readonly of: "branch" | "ahead" | "behind" | "dirty";
-	readonly shows: ReactNode;
+	/** All drawn alike, not letters: in each font an arrow has another size and place. */
+	readonly Icon?: ComponentType;
+	readonly shows: string;
 	readonly says: string;
 	readonly isBad?: boolean;
 }
@@ -26,12 +28,8 @@ export function factsOf(kind: Sector["kind"], state: GitState | undefined): read
 			: [
 					{
 						of: "dirty",
-						shows: (
-							<>
-								<EditIcon />
-								{dirty}
-							</>
-						),
+						Icon: EditIcon,
+						shows: `${dirty}`,
 						says: `${counted(dirty, "changed file")} not committed yet`,
 					},
 				];
@@ -50,7 +48,8 @@ export function factsOf(kind: Sector["kind"], state: GitState | undefined): read
 			: [
 					{
 						of: "ahead",
-						shows: `↑${ahead}`,
+						Icon: ArrowUpwardIcon,
+						shows: `${ahead}`,
 						says: `${counted(ahead, "commit")} to merge into ${base}${clash}`,
 						isBad: conflicts.length > 0,
 					} as const,
@@ -60,7 +59,8 @@ export function factsOf(kind: Sector["kind"], state: GitState | undefined): read
 			: [
 					{
 						of: "behind",
-						shows: `↓${behind}`,
+						Icon: ArrowDownwardIcon,
+						shows: `${behind}`,
 						says: `${base} has ${counted(behind, "commit")} that ${behind === 1 ? "isn't" : "aren't"} here`,
 					} as const,
 				]),
@@ -71,7 +71,7 @@ export function factsOf(kind: Sector["kind"], state: GitState | undefined): read
 export const GitSigns = ({ facts }: { readonly facts: readonly Fact[] }) =>
 	facts.length === 0 ? null : (
 		<span className={styles.git}>
-			{facts.map(({ of, shows, says, isBad = false }) => (
+			{facts.map(({ of, Icon, shows, says, isBad = false }) => (
 				<Hint key={of} label={says} side="right">
 					<span
 						aria-label={says}
@@ -80,6 +80,7 @@ export const GitSigns = ({ facts }: { readonly facts: readonly Fact[] }) =>
 						data-kurowire-git={of}
 						role="img"
 					>
+						{Icon === undefined ? null : <Icon />}
 						{shows}
 					</span>
 				</Hint>

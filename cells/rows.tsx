@@ -6,6 +6,7 @@ import { type CSSProperties, memo, type PointerEvent } from "react";
 import { useGlimpse } from "../glance/ended.ts";
 import { FaceOf, RoleTag } from "../glance/face.tsx";
 import { JobTime } from "../glance/foot.tsx";
+import glances from "../glance/glance.module.css";
 import { useJob } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { PlanBar, PlanSteps } from "../glance/plan.tsx";
@@ -180,16 +181,16 @@ const Row = memo(function RowView({
 const Who = ({ agent, tone }: { readonly agent: Agent; readonly tone: Doing["tone"] }) => (
 	<span className={styles.called}>
 		<strong>{agent.name}</strong>
-		<span className={styles.yields} data-yields="second">
+		<span className={glances.yields} data-yields="second">
 			<MakerOf id={agent.id} />
 		</span>
-		<span className={styles.yields} data-yields="first">
+		<span className={glances.yields} data-yields="first">
 			<RoleTag agent={agent} />
 		</span>
-		<span className={styles.yields} data-yields="third">
+		<span className={glances.yields} data-yields="third">
 			<RunMark id={agent.id} />
 		</span>
-		<span className={styles.yields} data-yields="last">
+		<span className={glances.yields} data-yields="last">
 			<JobTime id={agent.id} tone={tone} />
 		</span>
 	</span>

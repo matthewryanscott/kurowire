@@ -25,7 +25,7 @@ export const LOGIN = {
 		"Passwordless login is ready to merge. Links work once, expire in 10 minutes and only open in the browser that asked. Passwords still work. Reviewed, 24 tests pass.",
 	],
 	builder: [
-		report("Writing the magic-link endpoint", "working", 0.3),
+		report("Writing the magic-link endpoint", "working", [1, 3]),
 		sh("npm test -- links:1.6"),
 		assign([
 			{

@@ -99,11 +99,11 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 					const id = await w.add(
 						agent,
 						[
-							report(`Building ${name.toLowerCase()}`, "working", 0.35),
+							report(`Building ${name.toLowerCase()}`, "working", [1, 3]),
 							sh(`echo "export const ${file} = {};" > src/${file}.js && npm test -- ${file}:${seconds}`),
-							report("Tests pass, committing", "working", 0.8),
+							report("Tests pass, committing", "working", [2, 3]),
 							sh(`git add -A && git commit -qm "Add ${name.toLowerCase()}" && npm test -- all:0.8`),
-							report(done, "review", 1),
+							report(done, "review"),
 							`${done}. Committed, tests pass.`,
 						],
 						{ role: "Builder", sector: sure(sectors.find((each) => each.name === name)).id, x: 0, y: 0 },
@@ -129,9 +129,9 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 			stage,
 			"Kaito",
 			[
-				report("Writing the magic-link endpoint", "working", 0.4),
+				report("Writing the magic-link endpoint", "working", [1, 3]),
 				sh("npm test -- login:0.6"),
-				report("Magic links work, reviewed, 24 tests pass", "review", 1),
+				report("Magic links work, reviewed, 24 tests pass", "review"),
 				"Passwordless login is in: magic links that work once, and a sign-in screen with three states. Three commits, 24 tests pass.",
 			],
 			{ role: "Builder", sector: sector.id, x: 0, y: 0, w: 420, h: 400 },

@@ -5,15 +5,14 @@
 /* ---- The head ---- */
 
 .face {
-	display: grid;
+	display: flex;
 	flex: 1;
-	grid-template-areas: "kuro who pill";
-	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
 	column-gap: 0.72em;
 	min-inline-size: 0;
 }
 .face > :first-child {
+	flex: none;
 	grid-area: kuro;
 }
 /* Who makes its model: beside the name, as a flag stands by a player's. */
@@ -36,6 +35,7 @@
 }
 .who {
 	display: flex;
+	flex: 1 1 auto;
 	grid-area: who;
 	flex-direction: column;
 	min-inline-size: 0;
@@ -44,8 +44,32 @@
 .called {
 	display: flex;
 	align-items: center;
-	gap: 0.42em;
 	min-inline-size: 0;
+}
+/* What stands beside a name is there whole or not at all: where there is less room than it needs, it goes to a second
+   line, which isn't shown. It goes long before the name is cut. */
+.yields {
+	display: flex;
+	flex: 0 1e6 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	min-inline-size: 0;
+	overflow: hidden;
+	block-size: 20px;
+}
+.yields::before {
+	block-size: 100%;
+	content: "";
+}
+.yields > * {
+	flex: none;
+	margin-inline-start: 8px;
+}
+.who .yields {
+	block-size: 1.3em;
+}
+.who .yields > * {
+	margin-inline-start: 0.42em;
 }
 .name {
 	overflow: hidden;
@@ -60,7 +84,9 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5em;
-	min-inline-size: 0;
+	/* As wide as the name's line leaves it, and no reason for that to be wider. */
+	inline-size: 0;
+	min-inline-size: 100%;
 	min-block-size: 1.45em;
 	margin-block-start: 0.1em;
 	color: var(--quiet);
@@ -122,6 +148,24 @@
 	font-weight: 500;
 	line-height: 1.4;
 	white-space: nowrap;
+}
+/* Before a name is cut, its word goes: to a second line, which isn't shown. */
+.face > .pill {
+	flex: 0 1e6 auto;
+	flex-wrap: wrap;
+	row-gap: 1em;
+	min-inline-size: 2.08em;
+	box-sizing: border-box;
+	/* The mark of a new answer stands out of it a little. */
+	clip-path: inset(-0.3em);
+	justify-content: center;
+	block-size: 1.8em;
+}
+/* Its first line is as high without the word. */
+.face > .pill::before {
+	margin-inline-end: -0.36em;
+	block-size: 1.4em;
+	content: "";
 }
 /* In a row its sign says it. */
 .pill[data-brief] {
@@ -441,6 +485,7 @@ button.asks {
 	opacity: 0.55;
 }
 .farIn .face {
+	display: grid;
 	flex: none;
 	grid-template-areas:
 		"kuro who"

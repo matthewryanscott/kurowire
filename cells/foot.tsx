@@ -25,7 +25,7 @@ const NOTES = { beside: 1, alone: 2 };
 function useFits(slot: RefObject<HTMLElement | null>): boolean {
 	const [fits, setFits] = useState(true);
 	useLayoutEffect(() => {
-		const inside = slot.current?.firstElementChild;
+		const inside = slot.current?.lastElementChild;
 		if (slot.current === null || !(inside instanceof HTMLElement)) {
 			return;
 		}
@@ -68,6 +68,7 @@ export function Foot({
 			</span>
 			{/* A name is read whole, or there is only how many there are. */}
 			<div className={styles.notes} ref={slot}>
+				{fits ? null : <MoreNotes all={true} cell={cell} notes={notes} />}
 				<div className={styles.names} data-fits={fits ? "" : undefined} inert={!fits}>
 					{notes.slice(0, most).map((pin) => (
 						<button
@@ -85,7 +86,6 @@ export function Foot({
 					))}
 					{notes.length > most ? <MoreNotes cell={cell} notes={notes.slice(most)} /> : null}
 				</div>
-				{fits ? null : <MoreNotes all={true} cell={cell} notes={notes} />}
 			</div>
 			{mayEdit ? <Tools cell={cell} ids={ids} notes={notes} /> : null}
 		</footer>

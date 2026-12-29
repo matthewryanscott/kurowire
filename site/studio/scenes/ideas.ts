@@ -70,20 +70,20 @@ export const IDEAS: Readonly<Record<string, Short>> = {
 						const id = await w.add(
 							agent,
 							[
-								report("Making search faster", "working", 0.3),
+								report("Making search faster", "working", [1, 3]),
 								sh(`npm test -- ${file}:${seconds}`),
-								report("Tests pass, committing", "working", 0.85),
+								report("Tests pass, committing", "working", [2, 3]),
 								sh(
 									`echo "export {};" > src/${file}.js && git add -A && git commit -qm "${name}" && npm test -- all:0.6`,
 								),
-								report(done, "review", 1),
+								report(done, "review"),
 								`${done}.`,
 							],
 							{ role: "Builder", sector: sure(sectors.find((each) => each.name === name)).id, x: 0, y: 0 },
 						);
 						await uplink(stage, [rook, id]);
 					}
-					await see(stage, `${many("[data-kurowire-progress]")} >= 2`);
+					await see(stage, `${many("[data-kurowire-steps]")} >= 2`);
 				}, 0.6);
 				await says(rook, "do you keep", w);
 				await later(2900);

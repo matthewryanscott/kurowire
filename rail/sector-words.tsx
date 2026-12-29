@@ -174,7 +174,7 @@ export function SectorWords({
 	);
 }
 
-/** `isAlone`: what a person is told to do something about may take the line another one would have. */
+/** `isAlone`: what one waits for the person to answer may take the line another thing would have. */
 const LineView = ({
 	line: { kind, sign, lead, text, since, title },
 	isAlone = false,
@@ -189,8 +189,9 @@ const LineView = ({
 		<span className={styles.sign}>
 			<Sign of={sign} />
 		</span>
-		<span className={isAlone && lead !== "" && sign === "" ? styles.said : styles.goes}>
-			{lead === "" ? null : <b>{lead}</b>} {text}
+		<span className={isAlone && kind === "asks" ? styles.said : styles.goes}>
+			{lead === "" ? null : <b>{lead} </b>}
+			{text}
 		</span>
 		{sign === "merged" ? (
 			since > 0 && <TimeAgo at={since as EpochMs} className={styles.since} />
