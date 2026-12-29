@@ -73,7 +73,7 @@ function jobIn(entry: EntryRecord): { readonly job: string; readonly at: number 
 	const { text, at } = message;
 	const title = TASK.exec(text)?.groups?.title;
 	if (title !== undefined) {
-		return { job: shortened(title, JOB), at };
+		return { job: shortened(plainWords(title), JOB), at };
 	}
 	if (text === "" || COMES_BACK.test(text) || inputAuthor(entry as never)?.kind === "agent") {
 		return undefined;

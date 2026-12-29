@@ -36,7 +36,7 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 		ann = await w.add(
 			"Ann",
 			[
-				reports("Two things to fix", "review"),
+				reports("**Two** things to `fix`", "review"),
 				"Read.",
 				reports("Fixing", "working", [2, 5]),
 				sleep(5),
@@ -65,9 +65,13 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 			"Moved.",
 		];
 		bob = await w.add("Bob", runs, { ...at, x: 520 });
-		await w.add("Boss", [assign([{ to: "Bob", title: "Build it", details: "x" }]), "Asked.", "Thanks."], {
-			operator: true,
-		});
+		await w.add(
+			"Boss",
+			[assign([{ to: "Bob", title: "Build [it](https://example.com)", details: "x" }]), "Asked.", "Thanks."],
+			{
+				operator: true,
+			},
+		);
 		await h.there(card("Boss"));
 	});
 	after(() => d?.close());

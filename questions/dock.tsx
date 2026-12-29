@@ -18,7 +18,7 @@ import { QuestionIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
-import { counted } from "../words.ts";
+import { counted, plainLines, plainWords } from "../words.ts";
 import { MatterForm } from "./form.tsx";
 import { useAsked, useBegun, useSeen } from "./held.ts";
 import { type Asked, draftText, type Matter, type QuestionsRequest, type Reply } from "./kept.ts";
@@ -218,11 +218,11 @@ function Ended({
 		<article className={styles.ended} data-kurowire-ended={about}>
 			<header className={styles.head}>
 				<QuestionIcon />
-				<strong>{about}</strong>
+				<strong>{plainWords(about)}</strong>
 				<span>{closed.run === null ? "closed" : "taken back"}</span>
 				<TimeAgo at={closed.at} />
 			</header>
-			<p>{closed.because}</p>
+			<p>{plainLines(closed.because)}</p>
 			{begun === "" ? null : <p className={styles.because}>You had begun: {begun}</p>}
 			{may ? (
 				<button data-kurowire-seen="" onClick={() => see(id)} type="button">
@@ -319,10 +319,14 @@ function Head({
 	return (
 		<header className={styles.head}>
 			<QuestionIcon />
-			<strong>{about}</strong>
+			<strong>{plainWords(about)}</strong>
 			<span>{count}</span>
 			<TimeAgo at={at} />
-			<IconButton aria-expanded={isOpen} aria-label={isOpen ? `Fold ${about}` : `Open ${about}`} onClick={onTurn}>
+			<IconButton
+				aria-expanded={isOpen}
+				aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
+				onClick={onTurn}
+			>
 				{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
 			</IconButton>
 		</header>
@@ -360,7 +364,7 @@ function OneForm({
 	const asked = open.find((one) => one.id === id);
 	const because = closed.find((one) => one.id === id)?.closed?.because;
 	if (asked === undefined || begun === undefined) {
-		return because === undefined ? null : <p>{because}</p>;
+		return because === undefined ? null : <p>{plainLines(because)}</p>;
 	}
 	return (
 		<MatterForm
@@ -378,4 +382,6 @@ function OneForm({
 
 /** What Pi says over it: a question that is alone, else what they are about. */
 export const RequestName = ({ input: { about, questions } }: { readonly input: Matter }) =>
-	questions.length === 1 ? questions[0]?.question : `${about}: ${questions.length} questions`;
+	questions.length === 1
+		? plainWords(questions[0]?.question ?? "")
+		: `${plainWords(about)}: ${questions.length} questions`;
