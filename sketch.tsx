@@ -79,13 +79,19 @@ export function Sketch({ plan }: { readonly plan: Protocol }) {
 
 /** How who is in a cell is drawn: at most so many, so far apart, below its name. */
 const DOTS = { most: 5, apart: 62, below: 62, r: 20 };
-/** The most letters of a name there is room for; and how far below the middle it stands where nothing is under it. */
-const NAME = { most: 12, below: 22 };
+/**
+ * How a name is written: as large as `most`, smaller where it is long, down to `least`, and what is still too wide ends
+ * in dots; `letter`: how wide one is at most as a rule, of its size; `edge`: what stays free at both sides; `above`: how
+ * far it moves up for the dots of a cell.
+ */
+const NAME = { most: 62, least: 44, letter: 0.64, edge: 22, above: 22, line: 1.3 };
 
 function SketchCard({ card }: { readonly card: Card }) {
 	const { hue, members, name, note = false, operator = false, x, y, w, h } = card;
 	const dots = Math.min(members, DOTS.most);
-	const label = name.length > NAME.most ? `${name.slice(0, NAME.most - 1)}…` : name;
+	const room = w - 2 * NAME.edge;
+	const size = Math.max(NAME.least, Math.min(NAME.most, room / (NAME.letter * name.length)));
+	const line = size * NAME.line;
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<rect
@@ -99,9 +105,12 @@ function SketchCard({ card }: { readonly card: Card }) {
 			{Array.from({ length: dots }, (_, at) => w / 2 + (at - (dots - 1) / 2) * DOTS.apart).map((at) => (
 				<circle cx={at} cy={h / 2 + DOTS.below} data-hue={hue} key={at} r={DOTS.r} />
 			))}
-			<text x={w / 2} y={h / 2 + (members > 0 ? 0 : NAME.below)}>
-				{label}
-			</text>
+			{/* As HTML: the browser cuts it where it ends, whatever the theme's letters are. */}
+			<foreignObject height={line} width={room} x={NAME.edge} y={(h - line) / 2 - (members > 0 ? NAME.above : 0)}>
+				<div data-kurowire-sketch-name="" style={{ fontSize: size, lineHeight: `${line}px` }}>
+					{name}
+				</div>
+			</foreignObject>
 		</g>
 	);
 }

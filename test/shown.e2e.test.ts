@@ -16,7 +16,7 @@ const FILE = (path: string) => `${SHOWN} [data-files-pane-file$="${path}"]`;
 /** The chip of what an answer names as `path`, on what `within` finds. */
 const chip = (path: string, within: string) => text(`${within} [data-mention-open]`, path);
 const LINES = Array.from({ length: 300 }, (_, n) => `Line ${n + 1}`).join("\n");
-const NAMED = "I wrote `docs/plan.md`, then `long.txt`. See `shot.png`, all of `docs/`, and `gone/none.md`.";
+const NAMED = "I **wrote** `docs/plan.md`, then `long.txt`. See `shot.png`, all of `docs/`, and `gone/none.md`.";
 
 describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
@@ -60,11 +60,13 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	after(() => d?.close());
 
 	it("opens as Pi shows it over the grid, which is as it was once it is closed by Escape", async () => {
+		await h.says(`${card("Ann")} p strong`, "wrote");
 		const was = await grid();
 		assert.deepEqual([was.selected, was.draft], [["Ann"], "Half a word"]);
 		await h.click(chip("docs/plan.md", card("Ann")));
 		await h.there(FILE("docs/plan.md"));
 		await h.says(`${SHOWN} h1`, "The plan");
+		await h.says(`${SHOWN} li strong`, "Two");
 		// Its lists have their marks, as in Pi.
 		assert.notEqual(
 			await h.js(`getComputedStyle(document.querySelector(${JSON.stringify(`${SHOWN} li`)})).listStyleType`),
