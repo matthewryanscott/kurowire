@@ -244,7 +244,8 @@ body:has([data-kurowire-dialog]) {
 	[data-kurowire-look] [role^="menuitem"] {
 		min-block-size: 44px;
 	}
-	:is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]) {
+	/* Never on the card itself: it would be handed down to its whole conversation. */
+	:is([data-kurowire-head], [data-kurowire-cell-head], [data-kurowire-group-head]) {
 		--finger: calc(44px * var(--kurowire-unzoom, 1));
 	}
 	[data-kurowire-rail] :is(button, [data-kurowire-show-sector]) {

@@ -13,8 +13,9 @@ import type { Tint } from "../shapes.ts";
 import { type Size, useStands } from "../stores/boxes.ts";
 import type { Live } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import styles from "./cards.module.css";
-import { Ports } from "./ports.tsx";
+import { Rim } from "./rim.tsx";
 
 interface Drags {
 	readonly onDoubleClick: (event: MouseEvent<HTMLElement>) => void;
@@ -65,13 +66,16 @@ export function Shell({
 	/** What stands below the card. */
 	readonly after?: ReactNode;
 }) {
-	const { acts, boxes, mayEdit, now } = useStill();
+	const { acts, boxes, camera, mayEdit, now } = useStill();
 	const { isFar, collapsed, shows } = seen;
 	const kept = useNow(now, (value) => value.kept === id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const card = useRef<HTMLElement>(null);
 	useStands(boxes, id, card);
+	useUnzoom(camera.unzoom, card);
+	const top = useRef<HTMLElement>(null);
+	useUnzoom(camera.resting, top);
 	const inView = useInView(card);
 	useReading(id, collapsed, kept || (inView && !isFar));
 	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
@@ -117,7 +121,7 @@ export function Shell({
 		>
 			{inView && (isFar || collapsed || shows !== "shown") ? feed : null}
 			{/* The drag has keys of its own: the arrows. */}
-			<header className={styles.head} data-kurowire-head="" {...drags}>
+			<header className={styles.head} data-kurowire-head="" {...drags} ref={top}>
 				{head}
 				<HeadActs collapsed={collapsed} id={id} name={name}>
 					{menu}
@@ -131,9 +135,12 @@ export function Shell({
 					{far}
 				</div>
 			) : null}
-			{mayEdit ? <Ports id={id} name={name} /> : null}
-			{mayEdit && !collapsed ? (
-				<div className={styles.corner} onPointerDown={(event) => acts.grab({ kind: "size", id }, event)} />
+			{mayEdit ? (
+				<Rim id={id} name={name}>
+					{collapsed ? null : (
+						<div className={styles.corner} onPointerDown={(event) => acts.grab({ kind: "size", id }, event)} />
+					)}
+				</Rim>
 			) : null}
 			{after}
 		</section>

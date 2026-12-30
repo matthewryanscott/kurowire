@@ -1,10 +1,11 @@
 // What a drag shows on the grid while it goes on: what it lines up with, what it takes in, where it would end.
 
-import { type CSSProperties, useSyncExternalStore } from "react";
+import { type CSSProperties, useRef, useSyncExternalStore } from "react";
 import type { Box, Guide, Point } from "../geometry.ts";
 import { useKurowire } from "../kurowire.ts";
 import { useBox } from "../stores/boxes.ts";
 import { Signal } from "../stores/signal.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import styles from "./grid.module.css";
 
 export interface Marks {
@@ -88,8 +89,11 @@ function guideStyle(axis: Guide["axis"], guide: Guide | undefined): CSSPropertie
 
 export function MarksView({ store }: { readonly store: MarkStore }) {
 	const { guides, joins, landing, marquee, loose, pulled } = useMark(store, all);
+	const { camera } = useKurowire();
+	const marks = useRef<HTMLDivElement>(null);
+	useUnzoom(camera.unzoom, marks);
 	return (
-		<>
+		<div className={styles.marks} ref={marks}>
 			{loose?.target === undefined ? null : <TargetRing id={loose.target} />}
 			{joins?.isNote === true ? <TargetRing id={joins.id} /> : null}
 			{joins === undefined || joins.words === "" ? null : (
@@ -127,7 +131,7 @@ export function MarksView({ store }: { readonly store: MarkStore }) {
 					style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
 				/>
 			)}
-		</>
+		</div>
 	);
 }
 

@@ -154,10 +154,12 @@ export class Pointer {
 	/** Shows that something is held: it stands above the others until it is let go. */
 	#lift(id: string | undefined): void {
 		const of = ["card", "cell", "group", "member-id", "note-id"].map((name) => `[data-kurowire-${name}="${id}"]`);
-		this.#lifted = this.#scene.stage.current?.querySelector(of.join()) ?? undefined;
+		this.#lifted = this.#scene.stage.current?.querySelector<HTMLElement>(of.join()) ?? undefined;
+		// A row in a card has it from nobody.
+		this.#lifted?.style.setProperty("--kurowire-unzoom", this.#scene.camera.unzoom.value);
 		this.#lifted?.setAttribute("data-held", "");
 	}
-	#lifted: Element | undefined;
+	#lifted: HTMLElement | undefined;
 	#finger: Finger | undefined;
 	#stopped = false;
 

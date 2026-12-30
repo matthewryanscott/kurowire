@@ -4,7 +4,7 @@
 // of it, one gets its own.
 
 import { type MouseEvent, memo, type PointerEvent, useMemo, useRef, useSyncExternalStore } from "react";
-import { Ports } from "../cards/ports.tsx";
+import { Rim } from "../cards/rim.tsx";
 import { Stubs } from "../cards/stubs.tsx";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
@@ -14,6 +14,7 @@ import { onPress } from "../press.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import { counted, plainWords } from "../words.ts";
 import { useCellDoing } from "./cell-doing.ts";
 import styles from "./cells.module.css";
@@ -55,7 +56,7 @@ function pressedIn(target: Element, cell: string, reading: string | undefined): 
 }
 
 export const CellCard = memo(function CellCardView({ cell, members, notes, target }: Shown) {
-	const { acts, boxes, mayEdit, now } = useStill();
+	const { acts, boxes, camera, mayEdit, now } = useStill();
 	const { id, name } = cell;
 	const size = useSize(boxes, id);
 	const kept = useNow(now, (value) => value.kept === id);
@@ -68,6 +69,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 	const reading = members.find((agent) => agent.id === reads);
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
+	useUnzoom(camera.unzoom, element, size !== undefined);
 	const inView = useInView(element, size !== undefined);
 	if (size === undefined) {
 		return null;
@@ -122,7 +124,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 				<Reader agent={reading} cell={id} isFar={isFar} reads={kept || (inView && !isFar)} />
 			)}
 			{isFar ? <FarCell cell={cell} does={does} members={members} onGrab={onGrab} /> : null}
-			{mayEdit ? <Ports id={id} name={name} /> : null}
+			{mayEdit ? <Rim id={id} name={name} /> : null}
 			<Stubs of={id} sector={cell.sector} />
 		</section>
 	);

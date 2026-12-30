@@ -5,6 +5,7 @@ import { FaceOf } from "../glance/face.tsx";
 import { PillView } from "../glance/pill.tsx";
 import { CellIcon } from "../icons.tsx";
 import { useDoing } from "../kurowire.ts";
+import { FromAfar } from "../parts/from-afar.tsx";
 import type { Agent, Cell } from "../shapes.ts";
 import { counted } from "../words.ts";
 import { type CellDoing, cellPill } from "./cell-doing.ts";
@@ -29,7 +30,7 @@ export function FarCell({
 	const more = members.length - shown.length;
 	return (
 		<div className={styles.far} onPointerDown={onGrab}>
-			<div className={styles.farIn}>
+			<FromAfar className={styles.farIn}>
 				<span aria-hidden="true" className={styles.mark}>
 					<CellIcon />
 				</span>
@@ -48,7 +49,7 @@ export function FarCell({
 						</div>
 					</>
 				)}
-			</div>
+			</FromAfar>
 		</div>
 	);
 }

@@ -5,7 +5,7 @@
 import { type MouseEvent, memo, type PointerEvent, useRef, useSyncExternalStore } from "react";
 import { BOTH } from "../board/groups.ts";
 import cards from "../cards/cards.module.css";
-import { Ports } from "../cards/ports.tsx";
+import { Rim } from "../cards/rim.tsx";
 import cells from "../cells/cells.module.css";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { type Still, useFar, useStill } from "../kurowire.ts";
@@ -14,6 +14,7 @@ import { onPress } from "../press.ts";
 import type { Group, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import { counted } from "../words.ts";
 import styles from "./groups.module.css";
 import { FarGroup, Head } from "./head.tsx";
@@ -39,7 +40,7 @@ const isSame = (one: Shown, other: Shown) =>
 	one.notes.every((note, at) => note === other.notes[at]);
 
 export const GroupCard = memo(function GroupCardView({ group, notes, target, before }: Shown) {
-	const { acts, boxes, mayEdit, now } = useStill();
+	const { acts, boxes, camera, mayEdit, now } = useStill();
 	const { id, name } = group;
 	const size = useSize(boxes, id);
 	/** The note in it that one writes in. */
@@ -48,6 +49,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
+	useUnzoom(camera.unzoom, element, size !== undefined);
 	const inView = useInView(element, size !== undefined);
 	if (size === undefined) {
 		return null;
@@ -82,14 +84,13 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			/>
 			{isFar ? <FarGroup group={group} onGrab={onGrab} size={notes.length} /> : null}
 			{mayEdit ? (
-				<>
-					<Ports id={id} name={name} />
+				<Rim id={id} name={name}>
 					<div
 						className={`${cards.corner} ${styles.corner}`}
 						data-kurowire-group-corner=""
 						onPointerDown={(event) => acts.grab({ kind: "size", id }, event)}
 					/>
-				</>
+				</Rim>
 			) : null}
 		</section>
 	);

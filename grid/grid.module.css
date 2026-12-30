@@ -14,11 +14,29 @@
 	outline: none;
 	touch-action: none;
 }
-.stage[data-tool="hand"] {
+/* While the grid moves nothing on it takes the pointer: a sheet lies over it. Told so themselves, the cards would hand it
+   down to all in them, and each conversation would be styled anew at both ends of a pan: half a second on a phone. */
+.stage::after {
+	position: absolute;
+	inset: 0;
+	display: none;
+	content: "";
 	cursor: grab;
 }
-.stage[data-panning] {
+.stage[data-panning]::after {
+	display: block;
 	cursor: grabbing;
+}
+/* Where there are fingers too, those act as with the arrow on what they are on: the hand is told apart as it is pressed. */
+@media not (any-pointer: coarse) {
+	.stage[data-tool="hand"]::after {
+		display: block;
+	}
+}
+@media (any-pointer: coarse) {
+	.stage[data-tool="hand"] {
+		cursor: grab;
+	}
 }
 
 .world {
@@ -34,27 +52,26 @@
 	will-change: transform;
 	transition: none;
 }
-/* While the grid moves nothing on it takes the pointer. */
-.stage[data-panning] .world {
-	pointer-events: none;
-}
-.stage[data-tool="hand"] .world * {
-	cursor: inherit;
-}
-/* Where there are fingers too, those act as with the arrow on what they are on: the hand is told apart as it is pressed. */
-@media not (any-pointer: coarse) {
-	.stage[data-tool="hand"] .world {
-		pointer-events: none;
-	}
-}
 /* A widget keeps the wheel to itself: none gets it while a swipe moves the grid. */
 .stage[data-swiping] iframe {
 	pointer-events: none;
 }
 
+/* How far away one looks from (`stores/unzoom.ts`): each that takes it has it for itself, and hands none of it down. */
+@property --kurowire-unzoom {
+	syntax: "*";
+	inherits: false;
+}
+/* What a drag shows, as wide wherever one looks from. */
+.marks {
+	--wide: var(--kurowire-unzoom, 1);
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+}
 .marquee {
 	position: absolute;
-	border: calc(1px * var(--kurowire-unzoom, 1)) solid var(--accent);
+	border: calc(1px * var(--wide)) solid var(--accent);
 	border-radius: 3px;
 	background: color-mix(in srgb, var(--accent) 9%, transparent);
 	pointer-events: none;
@@ -62,14 +79,14 @@
 .guide {
 	position: absolute;
 	z-index: 6;
-	outline: calc(0.75px * var(--kurowire-unzoom, 1)) solid var(--semantic-color-text-message-sender-2);
+	outline: calc(0.75px * var(--wide)) solid var(--semantic-color-text-message-sender-2);
 	pointer-events: none;
 }
 .ring {
 	position: absolute;
 	z-index: 5;
 	border-radius: var(--kurowire-round-card, 14px);
-	box-shadow: 0 0 0 calc(3px * var(--kurowire-unzoom, 1)) var(--accent);
+	box-shadow: 0 0 0 calc(3px * var(--wide)) var(--accent);
 	pointer-events: none;
 }
 /* An agent's name on its way out of its cell, held by the pointer. The cells themselves: `cells/`. */
@@ -100,7 +117,7 @@
 	font: var(--semantic-typography-ui-secondary);
 	font-weight: 600;
 	pointer-events: none;
-	scale: var(--kurowire-unzoom, 1);
+	scale: var(--wide);
 	transform-origin: 0 0;
 	translate: 14px 14px;
 	white-space: nowrap;
@@ -112,7 +129,7 @@
 .landing {
 	position: absolute;
 	z-index: 5;
-	border: calc(1.5px * var(--kurowire-unzoom, 1)) dashed var(--accent);
+	border: calc(1.5px * var(--wide)) dashed var(--accent);
 	border-radius: var(--kurowire-round-card, 14px);
 	background: color-mix(in srgb, var(--accent) 7%, transparent);
 	pointer-events: none;
@@ -211,9 +228,6 @@
 	background: var(--ground);
 	box-shadow: var(--lift-high);
 	animation: arrive 200ms var(--ease);
-
-	/* It hears nothing of the grid's zoom. */
-	--kurowire-unzoom: 1;
 }
 @keyframes arrive {
 	from {

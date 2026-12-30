@@ -7,6 +7,7 @@ import { NotesIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { GroupItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
+import { FromAfar } from "../parts/from-afar.tsx";
 import { Rename } from "../parts/rename.tsx";
 import { twiceIn } from "../press.ts";
 import { ScopeTag } from "../scope.tsx";
@@ -77,7 +78,7 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 /** As a cell is seen from there: what it is called, and how many are in it. */
 export const FarGroup = ({ group: { name }, size, onGrab }: Shown) => (
 	<div className={`${cells.far} ${styles.far}`} onPointerDown={onGrab}>
-		<div className={cells.farIn}>
+		<FromAfar className={cells.farIn}>
 			<span aria-hidden="true" className={cells.mark}>
 				<NotesIcon />
 			</span>
@@ -85,6 +86,6 @@ export const FarGroup = ({ group: { name }, size, onGrab }: Shown) => (
 				<strong>{plainWords(name)}</strong>
 				<span>{counted(size, "note")}</span>
 			</div>
-		</div>
+		</FromAfar>
 	</div>
 );

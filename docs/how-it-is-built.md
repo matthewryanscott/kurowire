@@ -18,7 +18,9 @@ A file is about one thing, and says in its first lines which.
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
 - **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
   has what moves without rendering. What a note shows is drawn once and goes from card to card (`stores/bodies.ts`), so whoever
-  writes in it keeps the caret.
+  writes in it keeps the caret. The stage and what holds the cards never get a style or a variable
+  that is handed down and changes while one moves: every open conversation would be styled anew. What has to know how far away
+  one is has it for itself (`stores/unzoom.ts`).
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
