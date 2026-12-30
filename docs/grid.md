@@ -15,8 +15,8 @@ The grid is a surface without edges. A project can have several grids.
 - Hold Ctrl or ⌘ and scroll to zoom, or pinch with two fingers on a trackpad: about where the pointer is, over cards too.
 - On a touch screen, see [with your fingers](#with-your-fingers).
 - **From afar** a card says who its agent is and how it does, in letters that can still be read. Further out there is room
-  for its face, a sign and its name, and furthest out it is its colour alone. There whoever needs you or failed is filled, all
-  others aren't. Point at one for its name.
+  for its face, a sign and its name, and furthest out it is its colour alone. There whoever needs you or failed is filled
+  with a bright colour, all others aren't. Point at one for its name.
 - The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
 - **/** finds an agent by its name. **.** goes to the next one that needs you.
 - **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as

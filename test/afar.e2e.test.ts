@@ -15,7 +15,11 @@ const ASKS = call("ask_person", {
 	about: "Colours",
 	questions: [{ question: "Which one?", choices: ["Red", "Blue"], suggested: [] }],
 });
-
+/** An answer that can't be read: its agent fails. */
+const BREAKS = call("bash", {}).slice(0, -1);
+const SAYS: Readonly<Record<string, string[]>> = { A2: [ASKS, "Asked."], A3: [BREAKS] };
+/** How many things on the cards move just now. */
+const MOVING = `document.getAnimations().filter(({ effect }) => effect.target.closest(${JSON.stringify(CARD)}) !== null).length`;
 describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
 	let h: Hands;
@@ -27,11 +31,16 @@ describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 		d = await desk();
 		({ h, w } = d);
 		for (const [at, name] of NAMES.entries()) {
-			await w.add(name, name === "A2" ? [ASKS, "Asked."] : ["Done with it."], { x: at * 500, y: 0 });
+			await w.add(name, SAYS[name] ?? ["Done with it."], {
+				x: at * 500,
+				y: 0,
+				...(name === "A4" ? { h: 380 } : {}),
+			});
 		}
 		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Pair", members: [], x: 0, y: 800 }, ctx));
-		await w.tell((await w.agent("A2")).id, "Go");
-		await w.heard((await w.agent("A2")).id, /Asked/u);
+		for (const name of Object.keys(SAYS)) {
+			await w.tell((await w.agent(name)).id, "Go");
+		}
 		await h.there(CELL);
 	});
 	after(() => d?.close());
@@ -49,19 +58,37 @@ describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await label("A1"), "A1: Ready");
 		await h.gridKey("Escape");
 	});
-	it("has the name alone on a card that small, and nothing on a mark, where who needs one is filled", async () => {
+	it("has face, sign and name on a card that small, the names of a row on one line, and nothing there moves", async () => {
 		await h.fit();
+		await h.click(card("A5"));
+		await h.gridKey("c");
+		await h.gridKey("Escape");
 		await h.away(card("A1"), "name");
 		assert.equal(await h.words(card("A1")), "ReadyA1");
-		const name = await h.js<number>(
-			`document.querySelector(${JSON.stringify(`${card("A1")} strong`)}).getBoundingClientRect().height`,
-		);
-		assert.ok(name > 11 && name < 16, `its letters are ${name} high`);
+		const [name, lower] = [await h.box(`${card("A1")} strong`), await h.box(`${card("A4")} strong`)];
+		assert.ok(name.height > 11 && name.height < 16, `its letters are ${name.height} high`);
+		assert.equal(lower.top, name.top);
+		const { height } = await h.box(`${card("A1")} [data-kurowire-mood]`);
+		assert.ok(height > 12 && height < 14, `its face is ${height} high`);
+		// One too low for both has its name and its sign.
+		const [low, face, sign] = [
+			await h.box(card("A5")),
+			await h.box(`${card("A5")} [data-kurowire-mood]`),
+			await h.box(`${card("A5")} [data-kurowire-pill]`),
+		];
+		assert.ok(face.left >= low.right && sign.right < low.right && sign.bottom < low.bottom, "its face is in the way");
+		await h.see(`${MOVING} === 0`);
+		await h.shot("names");
+	});
+	it("has nothing on a mark, and fills those of who needs one and who failed", async () => {
 		await h.away(card("A1"), "mark");
 		await h.see(`${countOf(`${CARD} *`)} === 0`);
 		assert.equal(await label("A2"), "A2: Needs you");
-		assert.notEqual(await paper("A2"), await paper("A1"));
+		assert.match(await label("A3"), /^A3: Failed/u);
+		assert.deepEqual([await paper("A2"), await paper("A3")], ["rgb(255, 182, 46)", "rgb(255, 102, 128)"]);
+		assert.notEqual(await paper("A1"), await paper("A2"));
 		assert.equal(await h.count(`${CELL} *`), 0);
+		await h.shot("marks");
 	});
 	it("carries a mark, selects it and opens it, as any card", async () => {
 		const { x } = await w.agent("A3");

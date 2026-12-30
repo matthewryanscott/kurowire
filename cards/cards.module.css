@@ -163,7 +163,8 @@
 }
 
 /* With nothing on it a card is its colour alone. Who needs the person, and who failed, is all of that: so it is seen among
-   hundreds, and without telling colours apart. */
+   hundreds, and without telling colours apart. It is the bright one of its face's eyes: that for letters is dark by day, and
+   calls nobody. */
 .card[data-bare] {
 	cursor: grab;
 	touch-action: none;
@@ -179,10 +180,10 @@
 	background: color-mix(in srgb, var(--good) 22%, var(--paper));
 }
 .card[data-far="mark"][data-tone="needs"] {
-	background: var(--warn);
+	background: var(--kurowire-calls);
 }
 .card[data-far="mark"][data-tone="failed"] {
-	background: var(--bad);
+	background: var(--kurowire-hurt);
 }
 
 /* ---- The head ---- */
