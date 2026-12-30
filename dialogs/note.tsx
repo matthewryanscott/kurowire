@@ -11,6 +11,7 @@ import shared from "../kurowire.module.css";
 import { type Dialog, type Edit, useKurowire } from "../kurowire.ts";
 import { SCOPE_ORDER, SCOPES, writersOf } from "../scope.tsx";
 import { type GlobalNote, NAME_MAX, type NoteScope } from "../shapes.ts";
+import { useForget, useKept } from "../sheets/kept.tsx";
 import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Choice, type Context, Form, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
@@ -25,7 +26,7 @@ export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readon
 	const hasCaret = useCaretFirst();
 	const { acts, data, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const [written, setName] = useState(() =>
+	const [written, setName] = useKept("name", () =>
 		freeName(
 			data.pins.map((pin) => pin.name),
 			"Note",
@@ -33,7 +34,8 @@ export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readon
 	);
 	const name = written.trim();
 	// One made for somebody is theirs.
-	const [scope, setScope] = useState<NoteScope>(dialog.linkTo === undefined ? "grid" : "linked");
+	const [scope, setScope] = useKept<NoteScope>("scope", () => (dialog.linkTo === undefined ? "grid" : "linked"));
+	const forget = useForget();
 	/** Adds the note `add` makes, for whom it is asked, and shows it. */
 	const put = async (add: (edit: Edit, context: Context) => Promise<{ readonly id: string }>) => {
 		let made: string | undefined;
@@ -44,6 +46,7 @@ export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readon
 			}
 		});
 		if (done && made !== undefined) {
+			forget();
 			acts.show(sector, made);
 		}
 	};

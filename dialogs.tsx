@@ -29,6 +29,7 @@ import { RunsDialog } from "./runs/dialog.tsx";
 import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
 import { CardSheet } from "./sheets/card.tsx";
+import { Keeps } from "./sheets/kept.tsx";
 import { MoreSheet } from "./sheets/more.tsx";
 import { NewSheet } from "./sheets/new.tsx";
 import { PlanSheet } from "./sheets/plan.tsx";
@@ -63,7 +64,11 @@ export function Dialogs({
 		case "scope":
 			return <ScopeDialog dialog={dialog} onClose={onClose} />;
 		case "sector":
-			return <SectorDialog protocols={library.protocols} onClose={onClose} />;
+			return (
+				<Keeps of="sector">
+					<SectorDialog onClose={onClose} protocols={library.protocols} />
+				</Keeps>
+			);
 		case "merge":
 			return <MergeDialog onClose={onClose} sector={dialog.sector} />;
 		case "close":

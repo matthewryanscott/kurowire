@@ -50,3 +50,24 @@
 .two > button {
 	min-block-size: 44px;
 }
+/* What holds everything up stands before all else. */
+.frozen {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-block-end: 14px;
+}
+.frozen > svg {
+	flex: none;
+	inline-size: 22px;
+	block-size: 22px;
+	color: var(--accent);
+}
+.frozen > p {
+	flex: 1;
+	font: var(--semantic-typography-ui-secondary);
+}
+.frozen > button {
+	flex: none;
+	min-block-size: 44px;
+}

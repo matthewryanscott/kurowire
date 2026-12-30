@@ -4,7 +4,6 @@ import { Field, TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
-import { useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { calledFor, clashOf, takenOn } from "../board/names.ts";
 import shared from "../kurowire.module.css";
@@ -13,6 +12,7 @@ import { usePhone } from "../phone/form.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { named } from "../roles/here.ts";
 import type { Agent, Role } from "../shapes.ts";
+import { useForget, useKept } from "../sheets/kept.tsx";
 import { PiRows } from "../sheets/row.tsx";
 import { capital } from "../words.ts";
 import styles from "./dialogs.module.css";
@@ -44,8 +44,8 @@ export function AgentDialog({
  * brings another name otherwise.
  */
 function useDraft(start: Draft, typed: boolean, taken: readonly string[]) {
-	const [written, setWritten] = useState<Draft>();
-	const [isNamed, setNamed] = useState(typed);
+	const [written, setWritten] = useKept<Draft | undefined>("who", () => undefined);
+	const [isNamed, setNamed] = useKept("named", () => typed);
 	const draft = written ?? start;
 	const change = (some: Partial<Draft>) => {
 		setWritten({ ...draft, ...some });
@@ -116,8 +116,9 @@ function Spawn({
 	);
 	const having = useHaving();
 	const clash = clashOf(data, said.name);
-	const [first, setFirst] = useState("");
-	const [model, setModel] = useState<ModelChoice | null>(null);
+	const [first, setFirst] = useKept("first", () => "");
+	const [model, setModel] = useKept<ModelChoice | null>("model", () => null);
+	const forget = useForget();
 	const spawn = async () => {
 		let made: SessionId | undefined;
 		const done = await run(async (edit, ctx) => {
@@ -136,6 +137,7 @@ function Spawn({
 		if (!done || made === undefined) {
 			return;
 		}
+		forget();
 		acts.show(sector, made);
 		if (first.trim() !== "") {
 			await write([made], first.trim());

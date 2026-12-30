@@ -18,6 +18,7 @@ export function MoreSheet({ onClose }: { readonly onClose: () => void }) {
 	const isEmpty = boxes.all().length === 0;
 	return (
 		<Frame low={true} name="more" onClose={onClose} title="The grid">
+			{data.settings.frozen ? <Frozen onClose={onClose} /> : null}
 			<SectorMap onGo={onClose} />
 			{isEmpty ? null : (
 				<div className={styles.two}>
@@ -91,6 +92,31 @@ export function MoreSheet({ onClose }: { readonly onClose: () => void }) {
 	);
 }
 
+/** Before all else while it is: the way out of it. */
+function Frozen({ onClose }: { readonly onClose: () => void }) {
+	const { acts, mayEdit } = useKurowire();
+	return (
+		<section className={styles.frozen} data-kurowire-frozen="">
+			<Does.Freeze />
+			<p>
+				<b>Frozen.</b> Agents send each other nothing, and operators spawn nobody.
+			</p>
+			{mayEdit ? (
+				<Button
+					data-kurowire-unfreeze=""
+					hierarchy="primary"
+					onClick={() => {
+						onClose();
+						acts.freeze(false);
+					}}
+				>
+					Unfreeze
+				</Button>
+			) : null}
+		</section>
+	);
+}
+
 /** Who is at work and what goes on behind them, and the way to hold or to end it. */
 function RunningRow() {
 	const { acts, data } = useKurowire();
@@ -106,7 +132,7 @@ function RunningRow() {
 			icon={<Does.Freeze />}
 			leads={true}
 			line="Hold what they send each other, or end every run"
-			name={`${data.settings.frozen ? "Frozen: " : ""}${words.join(", ")}`}
+			name={words.join(", ")}
 			onPress={() => acts.open({ kind: "running" })}
 		/>
 	);

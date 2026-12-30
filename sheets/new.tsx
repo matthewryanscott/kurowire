@@ -11,6 +11,7 @@ import { SectorIcon } from "../icons.tsx";
 import { type Dialog, type NewPart, useKurowire } from "../kurowire.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { SheetPart } from "./frame.tsx";
+import { Keeps } from "./kept.tsx";
 import { Row, Rows } from "./row.tsx";
 
 const PARTS = [
@@ -31,7 +32,7 @@ export function NewSheet({
 	readonly write: ComponentProps<typeof AgentDialog>["write"];
 	readonly onClose: () => void;
 }) {
-	const [shown, setShown] = useState<NewPart>(part);
+	const [shown, setShown] = useState(part);
 	const [seen, setSeen] = useState<ReadonlySet<NewPart>>(new Set([part]));
 	const show = (next: NewPart) => {
 		setSeen(new Set([...seen, next]));
@@ -53,7 +54,7 @@ export function NewSheet({
 		>
 			{PARTS.filter(([each]) => seen.has(each)).map(([each]) => (
 				<SheetPart isShown={each === shown} key={each}>
-					{parts[each]()}
+					<Keeps of={each}>{parts[each]()}</Keeps>
 				</SheetPart>
 			))}
 		</Frame>

@@ -24,7 +24,7 @@ Preconditions:
 - `verify doctor` is good. The page is a phone's, 390 pixels wide. A keyboard is a page that gets lower.
 
 - **Come and go.** Run `verify prove "come up from below as wide as the screen, and go by Close, by a pull and by the phone's own way back"`. The sheet is as wide as the page, and the map is there again after each.
-- **Write.** Run `verify prove "has what one writes and the button that sends it over the keyboard, both"`. Run `verify prove "keeps in each part of New what was written there"`. The agent gets its first message; the field isn't empty as one comes back to it.
+- **Write.** Run `verify prove "has what one writes and the button that sends it over the keyboard, both"`. Run `verify prove "keeps what was begun in New, from part to part and until it is sent"`. The agent gets its first message; the field isn't empty as one comes back to it.
 - **Find and go.** Run `verify prove "lists who is here and who asks something, finds them by name, and goes inside at a tap"`. The bar has the name of whom one tapped.
 - **Answer.** Run `verify prove "puts the answers under a thumb, and sends them from where the box was"`. The agent goes on with the answers.
 - **Do something with a card.** Run `verify prove "says what one can do with a card, and links it by a tick"`. Run `verify prove "asks before somebody goes, and whether the session stays"`. The uplink is on the grid and gone again; the session is still in Pi.

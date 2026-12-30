@@ -1,13 +1,14 @@
 // A new sector: what it is for, where its agents work, and who starts there.
 
 import { Field, Input } from "@earendil-works/elanor-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Does } from "../action-icons.tsx";
 import { branchName } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { OPENS_SECTORS, ownFirst } from "../library.ts";
 import { CORE, NAME_MAX, type Protocol } from "../shapes.ts";
+import { useForget, useKept } from "../sheets/kept.tsx";
 import { Sketch } from "../sketch.tsx";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
@@ -35,10 +36,11 @@ export function SectorDialog({
 	const hasCaret = useCaretFirst();
 	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const [written, setName] = useState("");
-	const [kind, setKind] = useState<Where>(git.get(CORE)?.repo === false ? "shared" : "worktree");
-	const [branch, setBranch] = useState<Branch>({ name: "", base: "", carry: false, seed: false });
-	const [plan, setPlan] = useState("");
+	const [written, setName] = useKept("name", () => "");
+	const [kind, setKind] = useKept<Where>("kind", () => (git.get(CORE)?.repo === false ? "shared" : "worktree"));
+	const [branch, setBranch] = useKept<Branch>("branch", () => ({ name: "", base: "", carry: false, seed: false }));
+	const [plan, setPlan] = useKept("plan", () => "");
+	const forget = useForget();
 	const name = written.trim();
 	const open = async () => {
 		const [called, base] = [branch.name.trim(), branch.base.trim()];
@@ -62,6 +64,7 @@ export function SectorDialog({
 		if (!done || made === undefined) {
 			return;
 		}
+		forget();
 		acts.show(made);
 		if (plan !== "") {
 			acts.fit();

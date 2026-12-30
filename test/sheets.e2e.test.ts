@@ -132,19 +132,26 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await w.heard(made.id, /Look after the piers/u);
 		await noErrors(h);
 	});
-	it("keeps in each part of New what was written there", async () => {
+	it("keeps what was begun in New, from part to part and until it is sent", async () => {
+		const name = `${sheet("new")} [data-kurowire-dialog="note"] input`;
 		await anew("note");
-		await tap(`${sheet("new")} [data-kurowire-dialog="note"] input`);
+		await tap(name);
 		await h.over("What a boat needs");
 		await tap('[data-kurowire-new-part="cell"]');
-		await h.gone(
-			`js:document.querySelector('${sheet("new")} [data-kurowire-dialog="note"] input:not([hidden])')?.checkVisibility()`,
-		);
+		await h.see(`!document.querySelector('${name}').checkVisibility()`);
 		await tap('[data-kurowire-new-part="note"]');
-		assert.equal(
-			await h.js(`document.querySelector('${sheet("new")} [data-kurowire-dialog="note"] input').value`),
-			"What a boat needs",
-		);
+		const words = () => h.js<string>(`document.querySelector('${name}').value`);
+		assert.equal(await words(), "What a boat needs");
+		await goesBack();
+		await h.gone(SHEET);
+		await anew("note");
+		assert.equal(await words(), "What a boat needs", "after a finger that closed it");
+		await tap(text(`${sheet("new")} [data-kurowire-foot] button`, "Add note"));
+		await h.gone(SHEET);
+		await h.there(onMap("What a boat needs"));
+		await anew("note");
+		assert.notEqual(await words(), "What a boat needs", "once it was sent");
+		await noErrors(h);
 	});
 	it("lists who is here and who asks something, finds them by name, and goes inside at a tap", async () => {
 		await w.tell((await w.agent("Cid")).id, "Draw it");
@@ -271,8 +278,9 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone(SHEET);
 		await w.settled("settings", ({ frozen }) => frozen);
 		await more();
-		await tap(row("more", "Frozen: 1 running"));
-		await tap("[data-kurowire-freeze]");
+		await h.says(`${sheet("more")} [data-kurowire-frozen]`, "Frozen");
+		await tap(`${sheet("more")} [data-kurowire-unfreeze]`);
+		await h.gone(SHEET);
 		await w.settled("settings", ({ frozen }) => !frozen);
 		await more();
 		await tap(row("more", "1 running"));
