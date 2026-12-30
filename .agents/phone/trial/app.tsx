@@ -17,6 +17,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { SectorIcon } from "../../../icons.tsx";
 import { Kuro, KuroWaiting } from "../../../kuro.tsx";
+import { asked } from "./asked.ts";
 import { enter } from "./back.ts";
 import { Card, lineOf, said, sizeOf, WORD } from "./cards.tsx";
 import { type Inside, Pages, useGrowing, usePinchOut } from "./inside.tsx";
@@ -28,8 +29,10 @@ import {
 	AddIcon,
 	ArrowBackIcon,
 	CloseIcon,
+	ComputerIcon,
+	DockToRightIcon,
 	ForumIcon,
-	LanIcon,
+	KeyboardArrowDownIcon,
 	LayersIcon,
 	LinkIcon,
 	MenuIcon,
@@ -78,7 +81,6 @@ type SheetName =
 	| "activity"
 	| "running"
 	| "merge";
-const asked = new URLSearchParams(location.search);
 
 /** As inside Radius's page: the bar at the top is its own, with no room for a name in it (`useSharedPhoneBar` of Pi's). */
 const isShared = asked.has("shared");
@@ -211,15 +213,25 @@ function Bar({
 
 /** From here on Pi shows its desktop form; a phone that is turned is as wide. */
 const DESKTOP = "(width >= 48rem)";
-const useTurned = () =>
+/** What the others take of Radius's bar, and what a name and its two buttons need there at the least, with the usual letters. */
+const TAKEN = 196;
+const NEEDED = 160;
+const useMedia = (query: string) =>
 	useSyncExternalStore(
-		(told) => {
-			const wide = matchMedia(DESKTOP);
-			wide.addEventListener("change", told);
-			return () => wide.removeEventListener("change", told);
-		},
-		() => matchMedia(DESKTOP).matches,
+		useCallback(
+			(told: () => void) => {
+				const asks = matchMedia(query);
+				asks.addEventListener("change", told);
+				return () => asks.removeEventListener("change", told);
+			},
+			[query],
+		),
+		() => matchMedia(query).matches,
 	);
+const hearSize = (told: () => void) => {
+	addEventListener("resize", told);
+	return () => removeEventListener("resize", told);
+};
 /** What Pi has around us then: its sidebar, and a bar that is one row with ours, without a place for a name. */
 const Turned = () => (
 	<>
@@ -234,18 +246,32 @@ const Turned = () => (
 	</>
 );
 
-/** Radius's own bar, with Pi's sidebar and menu in it: which machine this is, and nothing of ours. */
-const SharedBar = ({ onPi }: { readonly onPi: () => void }) => (
-	<div className={styles.shared}>
+/**
+ * The bar inside Radius's page, as it is there: Pi's sidebar, Radius's switch between machines, then what is free, which is
+ * ours, Pi's menu and Radius itself.
+ */
+const SharedBar = ({
+	children,
+	name,
+	onPi,
+	ref,
+}: {
+	readonly children: ReactNode;
+	readonly name: string;
+	readonly onPi: () => void;
+	readonly ref: React.Ref<HTMLElement>;
+}) => (
+	<header aria-label={name} className={styles.bar} data-shared="" ref={ref}>
 		<IconButton aria-label="Pi's sidebar" className={styles.pis} onClick={onPi}>
-			<MenuIcon />
+			<DockToRightIcon />
 		</IconButton>
-		<button className={styles.machine} onClick={onPi} type="button">
-			<LanIcon />
-			<span>Ghost's Mac</span>
-			<i />
+		<button aria-label="Which machine" className={styles.machine} onClick={onPi} type="button">
+			<b />
+			<ComputerIcon />
+			<KeyboardArrowDownIcon />
 		</button>
-		<IconButton aria-label="Pi's menu" className={styles.pis} data-end="" onClick={onPi}>
+		<span className={styles.free}>{children}</span>
+		<IconButton aria-label="Pi's menu" className={styles.pis} onClick={onPi}>
 			<MenuIcon />
 		</IconButton>
 		<button aria-label="Radius" className={styles.radius} onClick={onPi} type="button">
@@ -254,7 +280,7 @@ const SharedBar = ({ onPi }: { readonly onPi: () => void }) => (
 			<i />
 			<i />
 		</button>
-	</div>
+	</header>
 );
 
 /** A name and how it does, as the bar shows it. */
@@ -316,9 +342,10 @@ function App() {
 	const leave = useRef<() => void>(undefined);
 	const leaveNote = useRef<() => void>(undefined);
 	const keyboard = useKeyboard();
-	const isTurned = useTurned();
+	const isTurned = useMedia(DESKTOP);
+	const width = useSyncExternalStore(hearSize, () => innerWidth);
 	/** Whether a name has a line of ours: where the bar at the top has no place for one. */
-	const isOurs = isShared || isTurned;
+	const isOurs = isTurned || (isShared && width - TAKEN < (NEEDED * look.letters) / 100);
 	const { grow, shrink, pull, letGo } = useGrowing(layer, content);
 
 	const order = useMemo(() => inOrder(items, sector), [items, sector]);
@@ -663,6 +690,7 @@ function App() {
 	const closes = (name: SheetName) => () => setSheets((all) => all.filter((each) => each !== name));
 	const other = round && forYou.find(({ id }) => id !== at && !round.has(id));
 	const onPi = () => say("That one is Pi's own, and stays");
+	const TheBar = isShared ? SharedBar : Bar;
 	/** On the map: which sector this is. */
 	const where = (
 		<button
@@ -717,19 +745,19 @@ function App() {
 			className={styles.app}
 			data-inside={item === undefined ? undefined : ""}
 			data-kurowire-look=""
+			data-framed={parent === window ? undefined : ""}
 			data-turned={isTurned ? "" : undefined}
 			ref={root}
 		>
 			{isTurned ? <Turned /> : null}
-			{isShared && !isTurned ? <SharedBar onPi={onPi} /> : null}
-			{isOurs ? null : (
-				<Bar
+			{isTurned ? null : (
+				<TheBar
 					name={item === undefined ? (here?.name ?? "") : said(item, membersOf(items, item))}
 					onPi={onPi}
-					ref={bar}
+					ref={isOurs ? null : bar}
 				>
-					{item === undefined || isLeaving ? where : head}
-				</Bar>
+					{isOurs ? null : item === undefined || isLeaving ? where : head}
+				</TheBar>
 			)}
 			<main className={styles.main}>
 				<div className={styles.behind} inert={item !== undefined}>

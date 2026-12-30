@@ -5,7 +5,8 @@
 // alone; the page is laid out again once, when it has arrived. Down, it is the other way round.
 
 import { useSyncExternalStore } from "react";
-import { note } from "./measure.ts";
+import { asked } from "./asked.ts";
+import { form, noteBlur, noteFocus, noteTouch } from "./measure.ts";
 
 /** As Pi has it (`transcript/keyboard.ts`): more than a browser's bars come and go by, less than any keyboard. */
 const LEAST = 150;
@@ -22,19 +23,27 @@ const FIELD = "input:not([type=checkbox], [type=radio]), textarea, [contentedita
 /** What takes a tap for the field in it. */
 const BOX = "[data-composer-field]";
 /** A keyboard drawn by the page, for pictures and for a computer: `?keyboard=336`. */
-const drawn = Number(new URLSearchParams(location.search).get("keyboard") ?? 0);
+const drawn = Number(asked.get("keyboard") ?? 0);
 
 /** How high it is taken to be where none was seen yet: an iPhone's, with its line of words. */
 const USUAL = 336;
 /**
- * In a frame of another page the phone tells nothing of its keyboard, now or later: Pi is in one inside Radius's page. There
- * it stays at what this phone's took when it could be measured, else at the usual.
+ * Pi is in a frame inside Radius's page, and there the phone tells nothing of its keyboard. For the box at the foot of a
+ * conversation what it does by itself is right, though: it moves the whole page up as far as the keyboard covers it. So that
+ * is left to the phone. What has a button at its foot keeps to the upper half while one writes in it (`#halve`): no phone's
+ * keyboard reaches higher. All of that until a keyboard was told of in here after all.
  */
 const isFramed = parent !== window;
 
-const keptKey = () => `phone.keyboard.${innerWidth}`;
+const keptKey = () => `phone.keyboard.${form}.${innerWidth}`;
+/** How high it was last; nothing where none has to be expected. */
+const known = () => Number(localStorage.getItem(keptKey()) ?? (isFramed ? 0 : USUAL));
+/** Whether there is nothing to go by, and the phone does it its own way. */
+const isLeft = () => isFramed && drawn === 0 && known() === 0;
 const isField = (target: EventTarget | null): target is HTMLElement =>
 	target instanceof HTMLElement && target.matches(FIELD);
+/** What sort of field it is, for what is noted. */
+const kindOf = (target: Element) => (target.closest(BOX) ? "box" : isInSheet(target) ? "sheet" : "page");
 const isInSheet = (target: Element) => target.closest("[data-sheet]") !== null;
 
 class Room {
@@ -74,7 +83,6 @@ class Room {
 		return () => this.#listeners.delete(told);
 	};
 
-	#told = "";
 	#measure(): void {
 		const view = visualViewport;
 		if (view && Math.abs(view.scale - 1) > 0.01) {
@@ -90,20 +98,12 @@ class Room {
 		const top = Math.round(view?.offsetTop ?? 0);
 		const gone = this.#full - height;
 		const keyboard = gone > LEAST ? gone : 0;
-		const told = [height, innerHeight, top].join();
-		if (told !== this.#told) {
-			this.#told = told;
-			note("room", { height, innerHeight, top, keyboard, scroll: Math.round(scrollY) });
-		}
 		const isWriting = isField(document.activeElement);
 		if (isWriting && isInSheet(document.activeElement as Element)) {
 			// A sheet makes its own room for the keyboard; what is under it stays as it is.
 			return;
 		}
 		if (keyboard > 0 && !isWriting && performance.now() < this.#falls) {
-			return;
-		}
-		if (isFramed && isWriting && keyboard === 0 && (this.keyboard > 0 || this.#rising !== undefined)) {
 			return;
 		}
 		if (keyboard > 0) {
@@ -118,6 +118,25 @@ class Room {
 			this.#lay(this.#full - drawn, drawn, top);
 		} else {
 			this.#lay(height, keyboard, top);
+		}
+	}
+
+	/** In the upper half, or in all of it again. */
+	#halve(field: HTMLElement | undefined): void {
+		const isHalf = field !== undefined && innerHeight > innerWidth;
+		document.documentElement.style.setProperty("--covered", isHalf ? `${Math.ceil(innerHeight / 2)}px` : "0px");
+		if (isHalf) {
+			this.#show(field);
+		}
+	}
+	/** Has a field in the middle of what scrolls be in sight, and with it what it answers to, where there is room for both. */
+	#show(field: Element): void {
+		const whole = field.closest<HTMLElement>("fieldset");
+		const view = field.closest<HTMLElement>("[data-talk]");
+		if (whole && view && whole.offsetHeight < view.clientHeight) {
+			whole.scrollIntoView({ block: "start" });
+		} else {
+			field.scrollIntoView({ block: "nearest" });
 		}
 	}
 
@@ -147,14 +166,10 @@ class Room {
 		for (const told of this.#listeners) {
 			told();
 		}
-		if (keyboard > 0 && document.activeElement?.closest(BOX) === null) {
-			// A field in the middle of what scrolls: in sight, and with it what it answers to, where there is room for both.
-			const whole = document.activeElement.closest<HTMLElement>("fieldset");
-			const view = document.activeElement.closest<HTMLElement>("[data-talk]");
-			if (whole && view && whole.offsetHeight < view.clientHeight) {
-				whole.scrollIntoView({ block: "start" });
-			} else {
-				document.activeElement.scrollIntoView({ block: "nearest" });
+		if (keyboard > 0) {
+			this.#halve(undefined);
+			if (document.activeElement?.closest(BOX) === null) {
+				this.#show(document.activeElement);
 			}
 		}
 	}
@@ -168,13 +183,15 @@ class Room {
 	}
 
 	readonly #onFocus = ({ target }: FocusEvent): void => {
-		if (!isField(target) || this.keyboard > 0 || this.#rising !== undefined || isInSheet(target)) {
+		if (!isField(target)) {
 			return;
 		}
-		note("focus", {});
-		const isTouch = matchMedia("(pointer: coarse)").matches;
-		const expected = drawn || (isTouch ? Number(localStorage.getItem(keptKey()) ?? USUAL) : 0);
-		if (expected === 0) {
+		const expected = drawn || (matchMedia("(pointer: coarse)").matches ? known() : 0);
+		noteFocus(kindOf(target), target, { expected, up: this.keyboard });
+		if (isLeft() && kindOf(target) !== "box") {
+			this.#halve(target);
+		}
+		if (expected === 0 || this.keyboard > 0 || this.#rising !== undefined || isInSheet(target)) {
 			return;
 		}
 		this.#root?.toggleAttribute("data-keyboard", true);
@@ -191,7 +208,7 @@ class Room {
 		} else {
 			rides[0].finished.then(arrived, () => undefined);
 		}
-		if (drawn === 0 && !isFramed) {
+		if (drawn === 0) {
 			this.#noShow = setTimeout(() => {
 				if (this.#full - Math.round(visualViewport?.height ?? innerHeight) < LEAST) {
 					// Until one is seen, none is expected.
@@ -201,12 +218,15 @@ class Room {
 			}, NO_SHOW);
 		}
 	};
-	readonly #onBlur = (): void => {
+	readonly #onBlur = ({ target }: FocusEvent): void => {
 		// To another field: the keyboard stays.
 		setTimeout(() => {
+			if (isField(target) && !isField(document.activeElement)) {
+				noteBlur(kindOf(target));
+				this.#halve(undefined);
+			}
 			if (!isField(document.activeElement) && (this.keyboard > 0 || this.#rising !== undefined)) {
 				clearTimeout(this.#noShow);
-				note("blur", {});
 				this.#falls = performance.now() + 700;
 				this.#lay(this.#full, 0, 0);
 			}
@@ -215,6 +235,9 @@ class Room {
 
 	readonly #onTouch = ({ touches, timeStamp: t }: TouchEvent): void => {
 		const [touch] = touches;
+		if (touch) {
+			noteTouch(touch);
+		}
 		this.#touch = touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY, t } : undefined;
 	};
 	/**
@@ -232,6 +255,9 @@ class Room {
 		const isTap =
 			Math.hypot(touch.clientX - from.x, touch.clientY - from.y) <= TAP.px && event.timeStamp - from.t <= TAP.ms;
 		if (!(field && isTap) || document.activeElement === field) {
+			return;
+		}
+		if (isLeft() && kindOf(field) === "box") {
 			return;
 		}
 		event.preventDefault();

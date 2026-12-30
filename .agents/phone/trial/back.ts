@@ -4,6 +4,8 @@
 // What is open is what counts, and the history follows it a moment later: a sheet that closes as a card opens leaves its step
 // to that. To go back and to add a step in one breath ends in either order, depending on the browser.
 
+import { noteBack } from "./measure.ts";
+
 interface Step {
 	/** `isSeen`: the phone has shown it going away already. */
 	readonly close: (isSeen: boolean) => void;
@@ -43,6 +45,7 @@ addEventListener("popstate", (event) => {
 	const depth = depthOf(event.state);
 	const isSeen =
 		(event as PopStateEvent & { readonly hasUAVisualTransition?: boolean }).hasUAVisualTransition === true;
+	noteBack(isSeen);
 	while (steps.length > depth) {
 		steps.pop()?.close(isSeen);
 	}

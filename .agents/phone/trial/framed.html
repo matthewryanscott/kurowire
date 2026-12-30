@@ -2,47 +2,80 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<!-- As Radius's own page has it: without a word about the keyboard. -->
-		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- As Radius's own page has it, word for word. `build.ts` makes a second one, which asks to be told of the keyboard. -->
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex" />
 		<title>Kurowire on the phone, inside Radius's page</title>
 		<style>
-			html,
-			body {
-				height: 100%;
-				margin: 0;
-				overflow: hidden;
+			/* Its layout, too: one screen high, the frame over all of it. */
+			html {
 				background: #0e141d;
-				overscroll-behavior: none;
+				overscroll-behavior-y: none;
+			}
+			body {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				min-height: 100dvh;
+				margin: 0;
+			}
+			div {
+				position: relative;
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+				min-height: 0;
 			}
 			iframe {
-				display: block;
+				flex: 1;
 				width: 100%;
-				height: 100dvh;
+				min-height: 0;
 				border: 0;
+				background: #0e141d;
 			}
 		</style>
 	</head>
 	<body>
-		<iframe src="./?shared" title="The trial"></iframe>
-		<script>"use strict";
-			// This page is told of the keyboard and the trial in it isn't. What it is told goes to the Mac all of this comes from.
-			const told = () =>
-				fetch("measured", {
-					method: "POST",
-					body: JSON.stringify([
-						{ what: "around", height: visualViewport.height, top: visualViewport.offsetTop, inner: innerHeight, scroll: scrollY },
-					]),
-				}).catch(() => undefined);
-			// Where the way here lets nothing be framed, at least the form is there.
-			const frame = document.querySelector("iframe");
-			frame.addEventListener("load", () => {
-				if (!frame.contentDocument?.querySelector("#root")) {
-					location.replace("./?shared");
-				}
+		<div></div>
+		<script>
+			const asks = new URLSearchParams(location.search);
+			for (const each of ["shared"]) {
+				asks.set(each, "");
+			}
+			const place = document.querySelector("div");
+			const make = () => {
+				const frame = document.createElement("iframe");
+				frame.title = "The trial";
+				// What Radius's page lets the page in it do.
+				frame.setAttribute(
+					"sandbox",
+					"allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox allow-modals",
+				);
+				return frame;
+			};
+			// The trial says so when it is there.
+			let isThere = false;
+			addEventListener("message", ({ data }) => {
+				isThere ||= data === "the trial is here";
 			});
-			visualViewport.addEventListener("resize", told);
-			visualViewport.addEventListener("scroll", told);
+			const first = make();
+			// The way here may let nobody put the trial into a frame. Then this page writes it into one itself: another one, for a
+			// frame that was refused once stays shut.
+			first.addEventListener("load", async () => {
+				await new Promise((done) => setTimeout(done, 200));
+				if (isThere) {
+					return;
+				}
+				const page = await (await fetch("trial.html")).text();
+				const second = make();
+				second.srcdoc = page.replace(
+					"<head>",
+					`<head><base href="${new URL(".", location.href)}"><script>globalThis.asks=${JSON.stringify(`?${asks}`)}<\/script>`,
+				);
+				place.replaceChildren(second);
+			});
+			first.src = `trial.html?${asks}`;
+			place.append(first);
 		</script>
 	</body>
 </html>

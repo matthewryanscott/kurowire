@@ -1,14 +1,20 @@
 // Pictures of each state of the trial, in WebKit at a phone's size. The trial has to be given out already (`serve.ts`).
-// `node .agents/phone/trial/pictures.ts <folder> [width height] [which …]`
+// `node .agents/phone/trial/pictures.ts <folder> <radius|alone> [width height] [which …]`
 
-import { mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { type Page, webkit } from "playwright-core";
+import { type Form, HEIGHTS, openTrial } from "./open.ts";
 
-const [folder = "pictures", wide = "390", high = "844", ...which] = process.argv.slice(2);
-const size = { width: Number(wide), height: Number(high) };
+const [folder = "pictures", asked = "radius", wide = "390", high = "", ...which] = process.argv.slice(2);
+const form = asked as Form;
+const isAlone = form === "alone";
+const size = { width: Number(wide), height: Number(high || HEIGHTS[form]) };
 /** How much of the screen an iPhone's keyboard takes, with the line of words over it. */
 const KEYBOARD = 336;
+/** What lies below the page in a browser, and is covered first. */
+const BARS = isAlone ? 0 : 83;
 await mkdir(folder, { recursive: true });
 
 const browser = await webkit.launch();
@@ -19,6 +25,10 @@ interface Way {
 	readonly scheme?: "dark" | "light";
 	readonly size?: { readonly width: number; readonly height: number };
 	readonly run?: (page: Page) => Promise<unknown>;
+	/** Where the keyboard isn't drawn by the page: it covers the foot of it, or the phone has moved the whole page up. */
+	readonly keys?: "covers" | "moves";
+	/** Not for the form inside Radius's page. */
+	readonly isAlone?: true;
 }
 const tap = (page: Page, card: string) => page.locator(`[data-card="${card}"]`).tap();
 const rest = (page: Page, ms = 700) => page.waitForTimeout(ms);
@@ -36,7 +46,7 @@ const write = async (page: Page, words = "") => {
 		await page.keyboard.type(words);
 	}
 };
-const name = (page: Page) => page.locator("header > button").nth(2);
+const name = (page: Page) => page.locator('header [data-place="0"]');
 /** Two fingers, as the page hears them. */
 const glide = (page: Page, how: "near" | "all") =>
 	page.evaluate((way) => {
@@ -123,18 +133,21 @@ const WAYS: Readonly<Record<string, Way>> = {
 	},
 	inside: { run: (page) => inside(page, "tomas") },
 	"inside-keys": {
+		keys: "moves",
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page);
 		},
 	},
 	"inside-long": {
+		keys: "moves",
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page, LONG);
 		},
 	},
 	"inside-reads": {
+		keys: "moves",
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page, LONG);
@@ -157,15 +170,6 @@ const WAYS: Readonly<Record<string, Way>> = {
 			});
 		},
 	},
-	"shared-map": { query: "shared" },
-	"shared-inside": { query: "shared", run: (page) => inside(page, "tomas") },
-	"shared-keys": {
-		query: "shared",
-		run: async (page) => {
-			await inside(page, "tomas");
-			await write(page);
-		},
-	},
 	list: {
 		run: async (page) => {
 			await inside(page, "tomas");
@@ -174,6 +178,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"list-find": {
+		keys: "covers",
 		run: async (page) => {
 			await inside(page, "tomas");
 			await name(page).tap();
@@ -195,6 +200,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"question-own": {
+		keys: "covers",
 		run: async (page) => {
 			await inside(page, "lune");
 			await page.locator(`${HERE}`).getByRole("button", { name: "In your words" }).first().tap();
@@ -218,7 +224,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"new-agent-keys": {
-		size: { width: size.width, height: size.height - KEYBOARD },
+		keys: "covers",
 		run: async (page) => {
 			await page.getByLabel("Something new").tap();
 			await rest(page);
@@ -318,6 +324,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"note-writes": {
+		keys: "covers",
 		run: async (page) => {
 			await glide(page, "all");
 			await rest(page, 400);
@@ -331,6 +338,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 	empty: { query: "sector=empty" },
 	"empty-keys": {
 		query: "sector=empty",
+		keys: "moves",
 		run: (page) => page.locator("[data-composer-field] [contenteditable]").tap(),
 	},
 	fleet: { query: "sector=fleet" },
@@ -340,9 +348,10 @@ const WAYS: Readonly<Record<string, Way>> = {
 	"dark-map": { query: "theme=pi", scheme: "dark" },
 	"plan-inside": { query: "theme=flight-plan", scheme: "light", run: (page) => inside(page, "tomas") },
 	"deep-map": { query: "theme=deep-field", scheme: "dark" },
-	"side-map": { size: { width: size.height, height: size.width } },
-	"side-inside": { size: { width: size.height, height: size.width }, run: (page) => inside(page, "tomas") },
+	"side-map": { isAlone: true, size: { width: size.height, height: size.width } },
+	"side-inside": { isAlone: true, size: { width: size.height, height: size.width }, run: (page) => inside(page, "tomas") },
 	"side-keys": {
+		isAlone: true,
 		size: { width: size.height, height: size.width },
 		query: "keyboard=209",
 		run: async (page) => {
@@ -355,29 +364,62 @@ const WAYS: Readonly<Record<string, Way>> = {
 	"letters-double": { query: "letters=200", run: (page) => inside(page, "tomas") },
 };
 
+/** A keyboard, as the trial draws one. */
+const keyboard = join(folder, "keyboard.png");
+async function drawKeyboard(): Promise<void> {
+	const context = await browser.newContext({ viewport: { ...size, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: "dark" });
+	const page = await openTrial(context, "alone", `keyboard=${KEYBOARD}`);
+	await rest(page, 400);
+	await inside(page, "tomas");
+	await write(page);
+	await page.screenshot({ path: keyboard, clip: { x: 0, y: 844 - KEYBOARD, width: size.width, height: KEYBOARD } });
+	await context.close();
+}
+/** Puts it where the phone has it, over what the page has there; or over what is left after the page was moved up for it. */
+async function withKeyboard(file: string, how: "covers" | "moves"): Promise<void> {
+	const taken = 2 * (KEYBOARD - BARS);
+	const [across, left] = [2 * size.width, 2 * size.height - taken];
+	const made = `${file}.made.png`;
+	execFileSync("magick", [
+		...["(", file, "-gravity", how === "moves" ? "south" : "north", "-crop", `${across}x${left}+0+0`, "+repage", ")"],
+		...["(", keyboard, "-gravity", "north", "-crop", `${across}x${taken}+0+0`, "+repage", ")"],
+		"-append",
+		made,
+	]);
+	await rename(made, file);
+}
+
 let failed = 0;
-for (const [picture, { query = "", scheme = "dark", size: its = size, run }] of Object.entries(WAYS)) {
-	if (which.length > 0 && !which.includes(picture)) {
-		continue;
-	}
+const wanted = Object.entries(WAYS).filter(
+	([picture, { isAlone: only }]) => (which.length === 0 || which.includes(picture)) && (isAlone || !only),
+);
+/** In a page of its own the trial draws the keyboard by itself, but not under a sheet. */
+const needsKeys = (picture: string, { keys }: Way) => keys !== undefined && (!isAlone || picture === "new-agent-keys");
+if (wanted.some(([picture, way]) => needsKeys(picture, way))) {
+	await drawKeyboard();
+}
+for (const [picture, way] of wanted) {
+	const { query = "", scheme = "dark", size: its = size, run, keys } = way;
+	const isShort = isAlone && picture === "new-agent-keys";
 	const context = await browser.newContext({
-		viewport: { ...its },
+		viewport: { width: its.width, height: its.height - (isShort ? KEYBOARD : 0) },
 		deviceScaleFactor: 2,
 		isMobile: true,
 		hasTouch: true,
 		colorScheme: scheme,
 	});
-	const page = await context.newPage();
-	page.setDefaultTimeout(6000);
-	page.on("pageerror", (error) => {
+	context.on("weberror", (error) => {
 		failed += 1;
-		console.log(`${picture}: the page says ${error.message}`);
+		console.log(`${picture}: the page says ${error.error().message}`);
 	});
+	const file = join(folder, `${picture}.png`);
+	const page = await openTrial(
+		context,
+		form,
+		`${isAlone && !query.includes("keyboard") ? `keyboard=${KEYBOARD}&` : ""}${query}`,
+	);
+	page.setDefaultTimeout(6000);
 	try {
-		await page.goto(
-			`http://localhost:4390/?quiet&${query.includes("keyboard") ? "" : `keyboard=${KEYBOARD}&`}${query}`,
-		);
-		await page.locator("[data-card], h1").first().waitFor();
 		await rest(page, 500);
 		await run?.(page);
 	} catch (error) {
@@ -385,7 +427,12 @@ for (const [picture, { query = "", scheme = "dark", size: its = size, run }] of 
 		console.log(`${picture}: ${error instanceof Error ? error.message.split("\n").slice(0, 2).join(" ") : error}`);
 	}
 	await rest(page, 450);
-	await page.screenshot({ path: join(folder, `${picture}.png`), caret: "initial" });
+	await page.screenshot({ path: file, caret: "initial" });
+	if (isShort) {
+		execFileSync("magick", [file, keyboard, "-append", file]);
+	} else if (keys !== undefined && !isAlone) {
+		await withKeyboard(file, keys);
+	}
 	console.log(picture);
 	await context.close();
 }

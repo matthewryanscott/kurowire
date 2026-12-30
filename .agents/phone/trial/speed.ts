@@ -2,6 +2,7 @@
 // `node .agents/phone/trial/speed.ts [slower]`. The same moves in the sector with ten cards, and in the one with three hundred.
 
 import { chromium } from "playwright-core";
+import { HEIGHTS, openTrial } from "./open.ts";
 
 const slower = Number(process.argv[2] ?? 6);
 const browser = await chromium.launch({
@@ -18,16 +19,18 @@ interface Moved {
 }
 for (const sector of ["core", "fleet"]) {
 	const context = await browser.newContext({
-		viewport: { width: 390, height: 844 },
+		viewport: { width: 390, height: HEIGHTS.radius },
 		deviceScaleFactor: 2,
 		isMobile: true,
 		hasTouch: true,
 		colorScheme: "dark",
 	});
-	const page = await context.newPage();
-	const cdp = await context.newCDPSession(page);
-	await page.goto(`http://localhost:4390/?quiet&sector=${sector}`);
-	await page.locator("[data-card]").first().waitFor();
+	const page = await openTrial(context, "radius", `sector=${sector}`);
+	const [whole] = context.pages();
+	if (whole === undefined) {
+		throw new Error("no page");
+	}
+	const cdp = await context.newCDPSession(whole);
 	await page.waitForTimeout(800);
 	await cdp.send("Emulation.setCPUThrottlingRate", { rate: slower });
 	await cdp.send("Performance.enable");

@@ -33,6 +33,10 @@
 	-webkit-tap-highlight-color: transparent;
 	-webkit-touch-callout: none;
 }
+/* The phone finds a field that is to be seen where it is, not where a fixed one is taken to be. */
+.app[data-framed] {
+	position: absolute;
+}
 .app button {
 	touch-action: manipulation;
 }
@@ -146,7 +150,7 @@
 	touch-action: none;
 }
 /* What is ours in it changes softly, as one steps in and out. */
-.bar > :is(.sectorName, .title, .back) {
+:is(.bar, .free) > :is(.sectorName, .title, .back) {
 	animation: shows 150ms ease-out;
 }
 @keyframes shows {
@@ -215,7 +219,6 @@
 }
 /* That it opens: a small corner, as the phone draws it. */
 .sectorName > i,
-.machine > i,
 .title strong::after {
 	flex: none;
 	inline-size: 6px;
@@ -294,53 +297,81 @@
 	color: var(--good);
 }
 
-/* Inside Radius's page the bar is its own (`SharedBar`). So a name has a line of its own, which is the page's: it grows out of
-   the card with it. On the map the sector's name lies on the ground, and takes no line. */
-.shared {
-	z-index: 3;
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 8px;
-	box-sizing: content-box;
+/* Inside Radius's page the bar is as high as its own controls, and what is free between them is ours: 194 pixels at 390. */
+.bar[data-shared] {
+	gap: 0;
 	block-size: 48px;
-	padding: env(safe-area-inset-top, 0px) 12px 0;
-	border-block-end: 1px solid var(--semantic-color-border-secondary);
-	background: var(--ground);
+	padding-inline: 8px;
 }
-.shared > .pis {
+.bar[data-shared] > button:is(.pis, .radius) {
 	inline-size: 32px;
 	block-size: 32px;
+}
+.bar[data-shared] > .machine {
+	inline-size: auto;
+	block-size: 32px;
+}
+.free {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	align-self: stretch;
+	gap: 2px;
+	min-inline-size: 0;
+}
+.free > button:not(.title, .sectorName) {
+	flex: none;
+	inline-size: 36px;
+	block-size: 48px;
+}
+/* Larger letters have room for the name alone there. */
+.free > .title {
+	container: name / size;
+}
+@container name (block-size < 2.25rem) {
+	.title small {
+		display: none;
+	}
 }
 .machine {
 	display: flex;
 	align-items: center;
-	gap: 7px;
-	min-inline-size: 0;
-	block-size: 32px;
-	padding: 0 8px;
+	gap: 4px;
+	margin-inline: 8px;
+	padding: 0 4px;
 	border: 0;
 	background: none;
 	color: inherit;
-	font: var(--semantic-typography-ui-secondary);
 }
-.machine > svg {
-	inline-size: 18px;
-	block-size: 18px;
-	color: var(--quiet);
+.machine > * {
+	flex: none;
+}
+.machine > b {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--good);
+}
+.machine > :nth-child(2) {
+	inline-size: 20px;
+	block-size: 20px;
+}
+.machine > :last-child {
+	inline-size: 16px;
+	block-size: 16px;
 }
 .radius {
 	display: flex;
 	align-items: flex-end;
-	inline-size: 20px;
-	block-size: 20px;
-	padding: 0;
+	margin-inline-start: 8px;
+	padding: 6px;
 	border: 0;
 	background: none;
 }
 .radius > i {
-	flex: 1;
-	background: var(--quiet);
+	inline-size: 5px;
+	background: currentcolor;
+	color: var(--semantic-color-text-primary);
 }
 .radius > :nth-child(1) {
 	block-size: 25%;
@@ -354,6 +385,8 @@
 .radius > :nth-child(4) {
 	block-size: 100%;
 }
+/* Where the bar has no place for a name, that has a line of its own, which is the page's: it grows out of the card with it. On
+   the map the sector's name lies on the ground, and takes no line. */
 .bar[data-ours] {
 	block-size: max(44px, 2.75rem);
 	padding-block-start: 0;
@@ -1052,17 +1085,16 @@
 	inset: auto 0 0;
 	display: flex;
 }
-/* While one writes, its words give their room to the conversation; how far it is stays. */
+/* While one writes, it gives its room to the conversation. */
 [data-keyboard] .planLine[data-inside] {
-	min-block-size: 3px;
-	padding-block: 0;
-	font-size: 0;
+	display: none;
 }
 .rides {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	min-block-size: 0;
+	padding-block-end: var(--covered, 0px);
 }
 /* It stands on its end: what comes above, or a keyboard below, moves nothing one reads. */
 .talk {
@@ -1073,6 +1105,10 @@
 	overflow: hidden auto;
 	overscroll-behavior-y: contain;
 	-webkit-overflow-scrolling: touch;
+}
+/* In a frame the phone may have moved the whole page up for its keyboard: at its end, what is above can be pulled down. */
+[data-framed] .talk {
+	overscroll-behavior-y: auto;
 }
 .rows {
 	display: flex;
@@ -1283,7 +1319,7 @@
 	align-items: center;
 	gap: 8px;
 	padding-block-start: 14px;
-	border-block-start: 2px solid var(--warn);
+	border-block-start: 1px solid var(--line);
 	font: var(--semantic-typography-ui-secondary);
 }
 .asks > header > svg {
@@ -1390,6 +1426,8 @@
 	color: var(--quiet);
 }
 .own {
+	/* Under the question, which stays at the top. */
+	scroll-margin-block: 80px 12px;
 	box-sizing: border-box;
 	inline-size: 100%;
 	min-block-size: 52px;
@@ -1578,8 +1616,7 @@
 	font-weight: 600;
 }
 .row[aria-current] {
-	background: color-mix(in srgb, var(--accent) 13%, transparent);
-	box-shadow: inset 3px 0 var(--accent);
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .row[data-ends] :is(strong, svg) {
 	color: var(--bad);
@@ -1672,7 +1709,7 @@
 .sheet[data-tall] {
 	block-size: 100%;
 	max-block-size: none;
-	padding-block: env(safe-area-inset-top, 0px) var(--drawer-keyboard-inset, 0px);
+	padding-block: env(safe-area-inset-top, 0px) max(var(--drawer-keyboard-inset, 0px), var(--covered, 0px));
 	border-radius: 0;
 }
 .handle {

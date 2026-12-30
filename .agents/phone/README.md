@@ -5,16 +5,22 @@ The design, for whoever builds it. How it feels is in the trial, how it looks in
 **In a sentence: the grid is a map, and a card is a place one steps into.** On the map one sees who is where and who needs one.
 Inside there is one conversation, and one writes.
 
+**The case that counts is Pi inside Radius's page**, in a phone's browser: that is how it is opened. About 390 × 662 are left there of
+a screen of 390 × 844, and it is in a frame, which the phone tells less. A page of its own is the easier case. Where the two differ,
+it says so.
+
 ## Principles
 
-1. **One bar, never two.** Pi's bar is there anyway, so our names stand in it.
+1. **One bar, never two.** A bar is there anyway, Pi's or Radius's, so our names stand in it, and only while a grid is shown.
 2. **The thumb's line.** What one presses stands at the foot, in one line: who needs you, everything else, something new.
 3. **In, next door, out.** A tap, a swipe, back. The same three everywhere, and no fourth to learn.
-4. **Who writes has the screen.** Keyboard up: a name, the conversation, the box. The box rises with the keyboard, not after it.
+4. **Who writes has the screen.** Keyboard up: the conversation and the box, nothing else. The box rises with the keyboard, not after
+   it.
 5. **One foot.** The box one writes in, or the button that answers. Never both.
 6. **As wide as the phone.** All the rest comes up from below, in Pi's own sheets. No card in a card.
 7. **What moves, the phone moves.** One transform, or the browser's own scroller. Nothing is rendered while a finger is on the glass.
 8. **Readable in the sun.** Letters keep their size however far out one is. A state is a sign, a word and a colour, never a colour alone.
+   No coloured lines at the edge of anything: a tinted ground is enough.
 
 ## The map of screens
 
@@ -41,13 +47,14 @@ CSS pixels at 390 × 844, with the usual letters. What is made of letters is in 
 
 | Where | What stands where |
 | --- | --- |
-| A page of its own | Pi's bar, 52 high. ☰ 48, back 40, the name, ⋮ 40, the account 44, 4 between them. **198 px for the name**, 168 at 360, 128 at 320 |
-| Inside Radius's page | the bar is Radius's, 48 high, and Pi leaves the title out of it. A name gets a line of ours below, 44 high. On the map the sector's name lies on the ground, 8 from the top, 40 high |
-| Turned | Pi's desktop form: its sidebar takes 304, its bar is a row of 40 without a place for a name. Ours is again a line of 44. It goes while the keyboard is up, and the box says whom one writes to |
+| **Inside Radius's page** | its bar, 48 high: Pi's sidebar 32, Radius's switch between machines 60, **194 px that are free**, Pi's menu 32, Radius 32. In what is free: back 36, the name, ⋮ 36, 2 between them. 118 px for the name at 390, 103 at 375, 88 at 360 |
+| A page of its own | Pi's bar, 52 high. ☰ 48, back 40, the name, ⋮ 40, the account 44, 4 between them. 198 px for the name, 168 at 360, 128 at 320 |
+| No room | where less than 10rem are free for the three: narrower than 356, or letters from 121 % on at 390. Then a line of ours below, 44 high, and on the map the sector's name lies on the ground, 8 from the top, 40 high |
+| Turned | Pi's desktop form: its sidebar takes 304, its bar is a row of 40 without a place for a name. So a line of ours. It goes while the keyboard is up, and the box says whom one writes to |
 
 The name is 17 px on a line of 20, how it does 12 on 16. What it waits on or why it failed, else its state and role.
 
-**How the names get into Pi's bar.** One contribution, all of it `v1`:
+**How the names get there.** One contribution, all of it `v1`, decided on 30 December 2026:
 
 ```tsx
 self.contribute(Components, [componentOf(TitleBarView, PhoneBar, { replaces: true })]);
@@ -59,15 +66,17 @@ function PhoneBar(model: TitleBarViewProps) {
 }
 ```
 
-It stands in for the bar of all of Pi, so whatever isn't ours goes through as it came. `Head` is `flex: 1 1 0; align-self: stretch`, so it takes exactly the room that is left, also when Pi shows a cloud or a hint
-beside the account. Tried on Pi's real page at 390 and 320, with letters of 100, 135 and 200 %: in the middle of the bar, nothing
-folded away, everything can be pressed. What doesn't work, so that nobody tries it again:
+It stands in for the bar of all of Pi, so whatever isn't ours goes through as it came. `Head` is `flex: 1 1 0; align-self: stretch`,
+so it takes exactly the room that is left, also when Pi shows a cloud or a hint beside the account. In Radius's bar Pi leaves its own
+title out, but not what is handed in as `title`.
+
+Tried on Pi's real page: as a page of its own at 390 and 320 wide, with letters of 100, 135 and 200 %; and in a frame, in a copy of
+Radius's page that speaks Pi's host bridge, at 390, 360 and 320. In the middle of the bar, nothing folded away, everything can be
+pressed. What doesn't work, so that nobody tries it again:
 
 - `TitleBarItem` in the grid's view renders nothing: Coding shows that view as a hosted one.
 - Three `TitleBarItem`s from a hold need a fixed width for the name, and that is wrong as soon as Pi shows one more sign.
-- Through `CodingScreenTitle` two lines sit 5.5 px too low, because Pi's heading has one line.
-
-Whether Radius's bar is there says `useSharedPhoneBar()`.
+- Through `CodingScreenTitle` two lines sit 5.5 px too low, because Pi's heading has one line. In Radius's bar they aren't there.
 
 ### The map
 
@@ -110,20 +119,31 @@ known: asked by `@container`, it cost more than all the rest of a card.
 | Pulled down by the name | the page follows at 0.7 and gets a little smaller. Past 90 px, or thrown, it goes |
 | Two fingers that close on it | leave it, too, once they are at 0.72 of what they were |
 | The plan | a line of 36: the step, "3 of 5", and the bar at its foot. A press opens all of it. No plan, no line |
-| The conversation | 14 at each side, 14 between two messages, at most 720 wide |
+| The conversation | 14 at each side, 14 between two messages, at most 720 wide. **390 × 513 inside Radius's page, where today's opened card leaves 286 × 316** |
 | The box | 10 at each side. Elanor's composer in one row, 48 high. Five lines at most, then it scrolls |
 
 ### The keyboard
+
+**Inside Radius's page** the phone tells nothing of it, now or later. So nothing there may need to know how high it is:
+
+| | |
+| --- | --- |
+| The box of a conversation | is left to the phone, the first tap too. It moves the whole page up until its foot stands on the keyboard. The bar is above the edge then, and all that is seen is conversation and box: more than any layout of ours would leave. Whom one writes to stands in the box |
+| Scrolling back | the conversation scrolls as ever. At its end the page itself goes down again, so no `overscroll-behavior` there |
+| What has its button at the foot | (a new agent, a note, an answer in one's own words) keeps to the **upper half** of the page while one writes in it. No keyboard of a phone held upright reaches higher. There the focus is ours, `preventScroll`, and nothing moves |
+
+**In a page of its own**, and in Radius's as soon as a keyboard was told of in there once:
 
 | | |
 | --- | --- |
 | Rising | box and conversation rise together, 250 ms, `cubic-bezier(0.38, 0.7, 0.125, 1)`, by one transform. The page is laid out once, at the end |
 | How high | what it was last time, kept by the screen's width. The first time 336. The phone tells it only once it is up: a difference rides on in another 250 ms. None within 900 ms, and none is expected any more until one is seen |
-| The plan's line | gives up its 36 but for the bar, 3 |
-| What is left of 844 | **392 for the conversation**, over a keyboard of 336. Today's opened card leaves 189. Without a keyboard 691 |
-| Scrolling | the conversation stands on its end (`column-reverse`): the keyboard, the box growing and earlier messages move nothing one reads |
+| The plan's line | is gone while one writes |
+| What is left of 844 | **395 for the conversation**, over a keyboard of 336. Today's opened card leaves 189. Without a keyboard 691 |
 | The first tap | is ours: `preventDefault` in `touchend`, then `focus({ preventScroll: true })`. Else the phone pushes the whole page up to the field |
-| Letters in a field | never under 16 px, or the phone zooms into it |
+
+**Everywhere:** the conversation stands on its end (`column-reverse`), so the keyboard, the box growing and earlier messages move
+nothing one reads. And letters in a field are never under 16 px, or the phone zooms into it.
 
 ### The swipe
 
@@ -183,11 +203,12 @@ Kuro, one question, and the same box in the same place as everywhere. Over it th
 
 ## What the phone allows
 
-- **The keyboard shrinks the page from iOS 27.3 on**, because Pi's page asks for that (`interactive-widget=resizes-content`).
-  Before, it lies over it, and only `visualViewport` tells how much. The trial takes both.
-- **In a frame nothing tells.** Radius shows Pi in a frame of its own. There the page can't know of the keyboard, whatever we build:
-  the box rises by what it was last time, else by 336, and a hint of a gap or an overlap may be left. **One word in Radius's page
-  would end that**: the same `interactive-widget=resizes-content` in *its* viewport line.
+- **The keyboard shrinks the page from iOS 27.3 on**, where the page asks for that (`interactive-widget=resizes-content`). Pi's page
+  does. Before, it lies over it, and only `visualViewport` tells how much. The trial takes both.
+- **In a frame it does neither**, and Radius shows Pi in one. Radius's page asks for nothing (its viewport line is `width=device-width,
+  initial-scale=1`), and doesn't pass on what it could know. Either of two small things there would end that, and Pi's page needs
+  nothing new for it: the same `interactive-widget=resizes-content` in *its* viewport line; or the keyboard counted into
+  `insets.bottom` of the host bridge, on `visualViewport`'s `resize`, which would serve older phones as well.
 - **The edges are the phone's.** From the left edge it goes back. Each thing that opens is a step in the page's history (Pi's
   `useSheet`), and where the phone has shown it leaving already (`hasUAVisualTransition`), we don't show it twice.
 - **Pi's bar stays** while the grid is a thing in Coding. The day Kurowire is an app of its own (`chrome: "app"`), it can go while
@@ -195,28 +216,30 @@ Kuro, one question, and the same box in the same place as everywhere. Over it th
 
 ## The trial
 
-Elanor's own parts, Kurowire's own faces, icons and themes, invented words, 212 KB. All commands from the repository's root.
+Elanor's own parts, Kurowire's own faces, icons and themes, invented words, 212 KB. It has three forms: inside Radius's page (a page
+around it with Radius's own viewport line, layout and rights for the frame), the same once that page is told of the keyboard, and a
+page of its own. All commands from the repository's root.
 
 | | |
 | --- | --- |
 | `node .agents/phone/trial/build.ts` | makes it, in `~/.cache/kurowire-phone/site` |
-| `node .agents/phone/trial/serve.ts` | gives it out on `localhost:4390`. A phone reaches it by a port forward of Pi's |
-| `node .agents/phone/trial/flows.ts [webkit]` | goes twenty ways through it and says which don't lead where they should |
+| `node .agents/phone/trial/serve.ts` | gives it out on `localhost:4390`. A phone reaches it by a port forward of Pi's. `/` is where one starts |
+| `node .agents/phone/trial/measured.ts` | **what a phone said of itself**: how much of the page was seen before, while and after the keyboard came, where the box stood and whether it was covered, when it was told, and how many pictures came late. Sizes and times, nothing one writes |
+| `node .agents/phone/trial/flows.ts [chromium\|webkit] [radius\|alone\|told]` | goes the ways a person goes, and says which don't lead where they should |
 | `node .agents/phone/trial/speed.ts 6` | how many pictures come late on a processor six times slower |
-| `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page with today's beside them |
+| `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page one starts from with today's beside them |
 
-In the address: `?keyboard=336` draws a keyboard, for a computer. `?shared` is the form inside Radius's page. `?sector=fleet` has
-300 cards, `?letters=200` large letters, `?theme=pi`, `neon`, `deep-field` or `flight-plan`.
+In the address: `?keyboard=336` draws a keyboard, for a computer. `?sector=fleet` has 300 cards, `?letters=200` large letters,
+`?theme=pi`, `neon`, `deep-field` or `flight-plan`.
 
-It writes down what the phone measured (sizes, when the keyboard came, how long each picture took), in
-`~/.cache/kurowire-phone/measured.jsonl`. Nothing one writes is in it.
-
-**Tried**, 30 December 2026: all twenty ways in Chromium under real touches, seventeen in WebKit, where a finger can only tap from
-outside. With the processor six times slower and other work on the Mac, late pictures: ten cards none in moving, zooming and
-swiping, one of 19 in opening. Three hundred: 5 of 107 in moving, 4 of 57 in zooming, none in opening and swiping.
+**Tried**, 30 December 2026. The ways: 21 inside Radius's page in Chromium under real touches, 18 of them in WebKit, where a finger
+can only tap from outside. The same once that page is told of the keyboard (21 and 18), and in a page of its own (22 and 19). None
+failed. With the processor six times slower and other work on the Mac, inside Radius's page, late pictures: with ten cards none, in
+moving, zooming, opening and swiping. With three hundred 3 to 5 of 105 in moving, 3 of 65 in zooming, none or one of 19 in opening,
+none in swiping.
 
 **What it can't show**
 
 - Pi's real conversations: what an agent runs, files, pictures, dictation, words as they come. So not how fast those are either.
-- The iPhone's own keyboard, before somebody holds one: there is no simulator on the Mac. It is written for it, and measures it.
+- The iPhone's own keyboard, before somebody holds one. It is written for it, in the frame and out of it, and measures it.
 - Pi's sidebar and menus. They are drawn, and stay as they are.

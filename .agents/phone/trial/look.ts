@@ -1,6 +1,7 @@
 // What the trial wears: Pi's own look, or one of Kurowire's themes, from their own files.
 
 import { THEMES } from "../../../themes/list.ts";
+import { asked } from "./asked.ts";
 import { ALL, sheetOf, THEME } from "../../../themes/sheet.ts";
 
 export interface Look {
@@ -9,7 +10,6 @@ export interface Look {
 	/** How large all letters are, in percent. */
 	readonly letters: number;
 }
-const asked = new URLSearchParams(location.search);
 const KEY = "phone.look";
 /** As it was left. `null` is Pi's own look, which a JSON can't leave out. */
 const kept = (): Partial<Look> => {
