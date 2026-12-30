@@ -15,6 +15,7 @@ import { useStill } from "../kurowire.ts";
 import { DockedContext, QuestionDock } from "../questions/dock.tsx";
 import { backTo, useSide } from "../shown/side.ts";
 import { writeIn } from "../writing.ts";
+import { AboveBox } from "./above-box.tsx";
 import styles from "./cards.module.css";
 
 export const Conversation = memo(function ConversationView({ id }: { readonly id: SessionId }) {
@@ -75,6 +76,7 @@ const Talk = memo(function TalkView({
 			<SessionSideProvider value={side}>
 				<Transcript conversation={main} session={id} {...(onShown === undefined ? {} : { onShown })} />
 				<QuestionDock id={id} />
+				<AboveBox />
 				<TranscriptDock>
 					<DockedContext.Provider value={true}>
 						<SessionComposer conversation={main} session={id} />

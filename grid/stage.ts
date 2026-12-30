@@ -57,8 +57,30 @@ export function useSight({ boxes, camera, sight }: Scene): void {
 	}, [boxes, camera, sight]);
 }
 
+/** Has the camera know how large the stage is, for as long as that is on the page. */
+export function useMeasured({ stage, camera, live }: Scene): void {
+	useLayoutEffect(() => {
+		const element = stage.current;
+		if (element === null) {
+			return;
+		}
+		const measure = new ResizeObserver(([entry]) => {
+			if (entry !== undefined) {
+				camera.resize(entry.contentRect.width, entry.contentRect.height);
+			}
+		});
+		measureNow({ stage, camera });
+		measure.observe(element);
+		return () => {
+			measure.disconnect();
+			camera.stop();
+			live.stop();
+		};
+	}, [stage, camera, live]);
+}
+
 /** Has the world follow the camera: a pan is one style written. */
-export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): void {
+export function usePaintedWorld(world: Ref, { stage, camera }: Scene): void {
 	useLayoutEffect(() => {
 		const element = stage.current;
 		if (element === null) {
@@ -71,22 +93,9 @@ export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): voi
 			element.style.setProperty("background-size", `${unit}px ${unit}px`);
 			element.style.setProperty("background-position", `${-x * zoom}px ${-y * zoom}px`);
 		};
-		const stop = camera.subscribe(paint);
-		const measure = new ResizeObserver(([entry]) => {
-			if (entry !== undefined) {
-				camera.resize(entry.contentRect.width, entry.contentRect.height);
-			}
-		});
-		measureNow({ stage, camera });
-		measure.observe(element);
 		paint();
-		return () => {
-			stop();
-			measure.disconnect();
-			camera.stop();
-			live.stop();
-		};
-	}, [world, stage, camera, live]);
+		return camera.subscribe(paint);
+	}, [world, stage, camera]);
 }
 
 /** The most one turn of the wheel zooms, and how much a step of it does: a mouse's come in large steps, a pinch in small ones. */

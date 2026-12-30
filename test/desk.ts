@@ -19,12 +19,24 @@ export interface Desk {
 export const addressOf = ({ pi, home, grid }: World) =>
 	targetPath([pi, home], { kind: "thing", workspace: home, thing: grid });
 
+/** How large the page is, and whether one works it with fingers. */
+function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tablet: boolean; readonly low: boolean }) {
+	if (phone) {
+		return { width: 390, height: 844, phone: true };
+	}
+	if (tablet) {
+		return { width: 820, height: 1180, phone: true };
+	}
+	return { width: low ? 1100 : 1680, height: low ? 620 : 980, phone: false };
+}
+
 /** A page on a grid of its own. */
 export async function desk({
 	looksOnly = false,
 	inProject = false,
 	low = false,
 	phone = false,
+	tablet = false,
 	dark = false,
 	models,
 	more = [],
@@ -36,6 +48,8 @@ export async function desk({
 	/** In a window no taller than a small laptop's. */
 	low?: boolean;
 	phone?: boolean;
+	/** As wide as a tablet, which has the desktop's form, with fingers. */
+	tablet?: boolean;
 	dark?: boolean;
 	/** More models than the scripted one, by id and name. */
 	models?: Readonly<Record<string, string>>;
@@ -52,9 +66,7 @@ export async function desk({
 				? { plugins: [plugin, TEST_MODEL_PROVIDER, ...more] }
 				: { plugins: [plugin, ...more], shipped: [provider] }),
 			as: looksOnly || inProject ? (server, ctx) => person(server, { name: "Mo" }, ctx) : owner,
-			viewport: phone
-				? { width: 390, height: 844, phone }
-				: { width: low ? 1100 : 1680, height: low ? 620 : 980, phone },
+			viewport: viewOf({ phone, tablet, low }),
 			...(dark ? { colorScheme: "dark" as const } : {}),
 			idleMs,
 		},

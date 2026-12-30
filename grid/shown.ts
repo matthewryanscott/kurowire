@@ -6,7 +6,7 @@ import { awayIn, crewsOf } from "../board/crews.ts";
 import { cellBox, loosePins } from "../board/spots.ts";
 import { membersOf, notesOf } from "../board.ts";
 import type { CellView } from "../cells/cell-card.tsx";
-import { type Collapses, foldedCrews, isCollapsed, onCollapse, SMALL, useCollapses } from "../collapsed.ts";
+import { ALL_OPEN, type Collapses, foldedCrews, isCollapsed, onCollapse, SMALL, useCollapses } from "../collapsed.ts";
 import type { Placed } from "../geometry.ts";
 import type { GroupView } from "../groups/group-card.tsx";
 import type { Data } from "../kurowire.ts";
@@ -16,9 +16,10 @@ import { NONE } from "./scene.ts";
 /** What the conversation of an agent opened in its cell takes beside the rows. */
 const READER = { w: 440, h: 560 };
 
-/** Who leads whom, and who is folded away; `hinting`: the operator whose fold button is pointed at. */
-export function useCrews({ agents, cells, links }: Data, hinting: string | undefined) {
-	const folded = useSyncExternalStore(onCollapse, foldedCrews);
+/** Who leads whom, and who is folded away, nobody on a phone; `hinting`: the operator whose fold button is pointed at. */
+export function useCrews({ agents, cells, links }: Data, hinting: string | undefined, isPhone: boolean) {
+	const kept = useSyncExternalStore(onCollapse, foldedCrews);
+	const folded = isPhone ? ALL_OPEN.crews : kept;
 	const crews = useMemo(() => crewsOf({ agents, cells, links }), [agents, cells, links]);
 	const away = useMemo(() => awayIn({ agents, cells, links }, folded), [agents, cells, links, folded]);
 	/** What a press there would put away too. */
@@ -46,13 +47,16 @@ export function useShown(
 		away,
 		kept,
 		off,
+		isPhone,
 	}: {
 		readonly away: ReadonlySet<string>;
 		readonly kept: string | undefined;
 		readonly off: Pin | undefined;
+		readonly isPhone: boolean;
 	},
 ) {
-	const collapses = useCollapses();
+	const chosen = useCollapses();
+	const collapses = isPhone ? ALL_OPEN : chosen;
 	/** What has a card of its own: an agent in a cell is a row of the cell's, a note in a group one of that. */
 	const cards = useMemo(
 		() =>

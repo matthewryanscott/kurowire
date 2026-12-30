@@ -34,6 +34,8 @@ export function levelAt({ w, h }: Pick<Box, "w" | "h">, zoom: number): Level {
 	return w * zoom >= NAMED && h * zoom >= NAME_HIGH ? "name" : "mark";
 }
 
+const levelsAtDesk = () => levelAt;
+
 /** Each look is one object, so that who has it knows it again. */
 const looksOf = (level: Level): readonly [Look, Look] => [
 	{ level, isBare: false },
@@ -64,12 +66,18 @@ export class SightStore extends Signal {
 	#frame = 0;
 	readonly #camera: CameraStore;
 	readonly #boxes: () => readonly Placed[];
+	#levels: () => typeof levelAt = levelsAtDesk;
 
 	/** `boxes`: where every card of the sector shown is now. */
 	constructor(camera: CameraStore, boxes: () => readonly Placed[]) {
 		super();
 		this.#camera = camera;
 		this.#boxes = boxes;
+	}
+
+	/** Says what there is room for on a card by `levels`, asked anew for each look; without it as on a desk. */
+	goBy(levels: () => typeof levelAt = levelsAtDesk): void {
+		this.#levels = levels;
 	}
 
 	of(id: string): Look {
@@ -88,11 +96,12 @@ export class SightStore extends Signal {
 		const middle = centreOf(view);
 		const far = (box: Box) => Math.hypot(centreOf(box).x - middle.x, centreOf(box).y - middle.y);
 		const boxes = this.#boxes();
+		const level = this.#levels();
 		this.#forget(boxes);
 		this.#line = boxes
 			.map((box) => ({
 				id: box.id,
-				look: lookOf(levelAt(box, value.zoom), !overlapping(box, sight)),
+				look: lookOf(level(box, value.zoom), !overlapping(box, sight)),
 				away: far(box),
 			}))
 			.filter(({ id, look }) => this.#looks.get(id) !== look)

@@ -1,0 +1,34 @@
+# On a phone
+
+Below Pi's phone width the grid is a map, and a card is a place one steps into: over the whole screen, with its neighbours a swipe away. Its names stand in Pi's own bar, and what one presses is in one line at the foot.
+
+## Sub-features
+
+- `phone-map` the sector as a map, three cards beside each other; one finger moves it, two zoom it.
+- `phone-inside` a tap opens a card over the whole screen; back is a button, the phone's own gesture, and the address.
+- `phone-swipe` the next card, in the grid's order: agents, then notes.
+- `phone-write` the box over the keyboard; what one had begun to write stays with whom it was for.
+- `phone-sizes` what a card says by how wide it is on the screen.
+
+## How to get to it (user POV)
+
+- Pi in a phone's browser, by itself or inside Radius's page, or any window narrower than 768 pixels.
+- A tap on a card, `3 for you` in the line at the foot, an agent's row in Pi's sidebar.
+- An address with a card in it, opened anew.
+
+## Driving it with verify
+
+Preconditions:
+
+- `verify doctor` is good. The page is a phone's, 390 pixels wide, and its fingers are the browser's own input.
+
+- **Look at the map.** Run `verify prove "shows the sector as a map, with its name in Pi's bar and one line for the thumb"`. Run `verify prove "moves the map by one finger, and opens nothing by that"`. No sectors at the side, no second bar.
+- **Step in and out.** Run `verify prove "steps into a card by a tap, says so in the address, and is there again once the page is loaded anew"`. Run `verify prove "goes back to the map by the phone's own way, wherever one swiped"`. The address names the card, and back leads to the map.
+- **Write and swipe.** Run `verify prove "writes to who is inside, and goes on with it after a look at the next"`. The draft is there again, and the agent gets it.
+- **Sizes and places.** Run `verify prove "has three cards beside each other, or one as wide as the screen"`. Run `verify prove "shows really all of it, however many there are"`. Run `verify prove "begins with a card in sight, and no more bare ground beside the cards than there has to be"`. Run `verify prove "gives way a little past its smallest and its largest size"`. Run `verify prove "comes back from past its end, and to a card in the middle where one reads"`. Run `verify prove "finds the card nearest to a tap"`. Run `verify prove "says on a card what there is room for, less with larger letters"`. Run `verify prove "is the card in the address, or the map"`. These are pure: no page.
+
+## Gotchas
+
+- A tablet has the desktop's form, with fingers: that is [By touch](touch.md), and its tests open a page 820 pixels wide.
+- The keyboard of a phone can't be made here, only a page that gets lower as by one. What a phone does with the caret as one box takes the place of another, only a phone tells.
+- The page grows for 300 ms as it opens: what is pressed before that isn't where it will be.

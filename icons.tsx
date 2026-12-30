@@ -42,6 +42,11 @@ export const AgentIcon = ({ color }: { readonly color?: string }) => (
 /** An agent that may spawn others and open sectors. */
 export const OperatorIcon = () => <AgentIcon color="var(--kurowire-operator)" />;
 
+/** All that can be done with what one is inside of, on a phone. */
+export const MoreVertIcon = () => (
+	<Icon path="M479.79-192Q450-192 429-213.21t-21-51Q408-294 429.21-315t51-21Q510-336 531-314.79t21 51Q552-234 530.79-213t-51 21Zm0-216Q450-408 429-429.21t-21-51Q408-510 429.21-531t51-21Q510-552 531-530.79t21 51Q552-450 530.79-429t-51 21Zm0-216Q450-624 429-645.21t-21-51Q408-726 429.21-747t51-21Q510-768 531-746.79t21 51Q552-666 530.79-645t-51 21Z" />
+);
+
 /** A sector: one part of a field, filled in its colour. */
 export const SectorIcon = () => (
 	<svg aria-hidden="true" fill="none" height={SIZE} viewBox="0 0 20 20" width={SIZE}>

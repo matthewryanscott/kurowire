@@ -115,10 +115,13 @@ function useOnce(wanted: boolean, asks: Asks): void {
 export function Either({
 	id,
 	isSeen,
+	mayLive = true,
 	children,
 }: {
 	readonly id: SessionId;
 	readonly isSeen: boolean;
+	/** Whether it may be alive at all: one that is only passed by is still. */
+	readonly mayLive?: boolean;
 	readonly children: ReactNode;
 }) {
 	const { awake, statuses } = useStill();
@@ -130,7 +133,7 @@ export function Either({
 	if (isLost && works) {
 		setLost(false);
 	}
-	const wanted: Way = works || isAsked || isLost ? "alive" : "still";
+	const wanted: Way = mayLive && (works || isAsked || isLost) ? "alive" : "still";
 	const [front, setFront] = useState<Way>(wanted);
 	const alive = useRef<HTMLDivElement>(null);
 	const end = useRef<HTMLDivElement>(null);

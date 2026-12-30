@@ -105,6 +105,16 @@ await old.host.root(async (root) => {
 	}
 	isRolesThen = edit.putRole === undefined;
 }, context);
+/** The name one of Kurowire's own protocols was given, in versions that let a person change those (0.15). */
+const changed = existsSync(join(helpers, "default-store.ts")) ? "Moth hunt" : undefined;
+if (changed !== undefined) {
+	const { PROTOCOLS: then } = (await import(join(helpers, "library.ts"))) as typeof import("../library.ts");
+	await old.host.root(async (root) => {
+		const [row] = await listed(LibraryThen.name, w.pi, 1, root);
+		const library = await root.get(LibraryThen.contract, { workspace: w.pi, thing: sure(row).thing as never });
+		await sure(withTicks(library, "edit")).putProtocol({ ...named(then, "Bug hunt"), name: changed }, root);
+	}, context);
+}
 // Since 0.16 they are kept in a place of their own.
 if (isRolesThen) {
 	const { RoleStore } = (await import(join(helpers, "role-store.ts"))) as typeof import("../role-store.ts");
@@ -319,8 +329,14 @@ await (await server.client(w.owner, context)).root(async (ctx) => {
 const crew = await server.host.root(async (root) => {
 	const [row] = await listed(LibraryKind.name, w.pi, 1, root);
 	const library = await root.get(LibraryKind.contract, { workspace: w.pi, thing: sure(row).thing as never });
-	const isThere = (all: readonly { name: string }[]) => all.some(({ name }) => name === "Old crew");
-	return named(await until(sure(library.protocols), isThere, within("the crew", root)), "Old crew").id;
+	const isThere = (those: readonly { name: string }[]) => those.some(({ name }) => name === "Old crew");
+	const all = await until(sure(library.protocols), isThere, within("the crew", root));
+	// One of Kurowire's own that was changed then is as it was changed, all of it.
+	const wanted = PROTOCOLS.map((one) =>
+		one.name === "Bug hunt" && changed !== undefined ? { ...one, name: changed } : one,
+	);
+	assert.deepEqual(all.slice(0, PROTOCOLS.length), wanted);
+	return named(all, "Old crew").id;
 }, context);
 await as(async ({ read, edit }, ctx) => {
 	await edit.applyProtocol({ protocol: crew }, ctx);
@@ -357,7 +373,8 @@ const defaults = async <T>(fn: (roles: Awaited<ReturnType<typeof rolesOf>>, ctx:
 const rolesOf = (ctx: Root) => ctx.get(Roles, { place: w.home });
 await defaults(async (roles, ctx) => {
 	const { roles: all, protocols } = await until(sure(roles.here), ({ may }) => may.length > 0, ctx);
-	assert.equal(protocols.length, PROTOCOLS.length);
+	// Those nobody changed.
+	assert.equal(protocols.length, PROTOCOLS.length - (changed === undefined ? 0 : 1));
 	const lead = sure(all.find(({ id }) => id === "kurowire:lead"));
 	await roles.saveRole({ id: lead.id, to: "kurowire", role: { name: "Boss", brief: "Ours.", operator: true } }, ctx);
 	await roles.removeRole({ id: "kurowire:tester" }, ctx);
