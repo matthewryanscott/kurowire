@@ -51,7 +51,23 @@ export class Pointer {
 		this.#begin(this.#start(grab, event));
 	};
 
+	/** Moves what `from` was a press on something in the head of: the pointer has gone on since, so it is no press on that. */
+	readonly carry = (grab: Grab, from: Pick<PointerEvent, "clientX" | "clientY" | "pointerId" | "shiftKey">): void => {
+		const { edit, tool } = this.#scene.now();
+		if (edit === undefined || tool === "hand" || this.busy) {
+			return;
+		}
+		takeKeys(this.#scene);
+		this.#scene.intent.current = NO_INTENT;
+		this.#scene.stage.current?.setPointerCapture(from.pointerId);
+		this.#begin(this.#start(grab, from as PointerEvent));
+		this.#isNoPress = true;
+	};
+	/** Whether the button went down on something that would be clicked as it comes up. */
+	#isNoPress = false;
+
 	#begin(gesture: Gesture | undefined): void {
+		this.#isNoPress = false;
 		this.#going = gesture;
 		this.#gaveUp = false;
 		addEventListener("keydown", this.#onKey, true);
@@ -146,8 +162,9 @@ export class Pointer {
 	readonly up = (event: PointerEvent): void => {
 		// It is let go where it went last, though no picture showed that yet.
 		this.#follow();
-		if (this.#gaveUp) {
+		if (this.#gaveUp || this.#isNoPress) {
 			this.#gaveUp = false;
+			this.#isNoPress = false;
 			swallowClick();
 		}
 		this.#letGo()?.end(event);

@@ -2,9 +2,10 @@
 // with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test. How far behind it is: `verify speed drag`.
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, head, NOTE, SELECTED } from "./elements.ts";
+import { CELL, card, head, LARGE, NOTE, SELECTED } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -123,6 +124,69 @@ describe("what one drags", { skip: BROWSER_SKIP }, () => {
 			JSON.stringify(rests),
 		);
 		assert.deepEqual([...new Set([...rests.inside, ...selected.inside])], [""], "handed down to what is in the card");
+	});
+	it("goes along by whatever in its head one takes it by, and that is pressed only by a press", async () => {
+		const [plan, ann] = [
+			(await w.settled("pins")).find(({ name }) => name === "Plan")?.id ?? "",
+			(await w.agent("Ann")).id,
+		];
+		const other = await w.as(({ edit }, ctx) => edit.addNote({ name: "Other", text: "x", x: 1120, y: 620 }, ctx));
+		const pair = await w.as(({ edit }, ctx) => edit.addNote({ name: "Third", text: "x", x: 1560, y: 620 }, ctx));
+		await w.as(({ edit }, ctx) => edit.groupNotes({ notes: [other.id, pair.id], name: "Both" }, ctx));
+		await h.gridKey("Escape");
+		await h.fit();
+		const [group] = await w.settled("groups", ({ length }) => length === 1);
+		const boxes = async () => [
+			...(await w.settled("pins")),
+			...(await w.agents()),
+			...(await w.settled("cells")),
+			...(await w.settled("groups")),
+		];
+		const whereIs = async (id: string) => (await boxes()).find((each) => each.id === id)?.x ?? Number.NaN;
+		const [cell] = await w.settled("cells");
+		const isOpen = () => h.has('[role="menu"]');
+		const things = [
+			["a note by its tag", plan, `${card("Plan")} [data-kurowire-scope]`],
+			["a note by its menu", plan, `${card("Plan")} [data-kurowire-menu]`],
+			["a note by its fold sign", plan, `${card("Plan")} [data-kurowire-collapse]`],
+			["an agent by its role", ann, `${card("Ann")} [data-kurowire-role-of]`],
+			["an agent by its state", ann, `${card("Ann")} header [data-kurowire-pill]`],
+			["a cell by its name", cell?.id ?? "", `${CELL} header button`],
+			["a group by its name", group?.id ?? "", "[data-kurowire-group-head] button"],
+			["a group by its tag", group?.id ?? "", "[data-kurowire-group-head] [data-kurowire-scope]"],
+			["a group by its open note's sign", group?.id ?? "", "[data-kurowire-open-note] header button"],
+		] as const;
+		for (const [name, id, by] of things) {
+			const was = await whereIs(id);
+			const from = await h.at(by);
+			await h.drag(from, [{ x: from.x + 60, y: from.y + 30 }]);
+			for (let tries = 0; tries < 40 && (await whereIs(id)) === was; tries++) {
+				await nap(100);
+			}
+			assert.ok((await whereIs(id)) > was, `${name} stayed where it was`);
+			assert.equal(await isOpen(), false, `${name}: a menu opened`);
+			assert.equal(await h.has(`${card("Plan")}[data-collapsed]`), false, `${name}: it was pressed`);
+			assert.equal(await h.has(LARGE), false, `${name}: it was opened`);
+			await h.gridKey("z", { meta: true });
+			await nap(300);
+		}
+		// Pressed, and with a hand that isn't quite still, each does what it did.
+		const tag = await h.at(`${card("Plan")} [data-kurowire-scope]`);
+		await h.drag(tag, [{ x: tag.x + 2, y: tag.y + 1 }]);
+		await h.there('[role="menu"]');
+		await h.key("Escape");
+		await h.gone('[role="menu"]');
+		await h.click(`${card("Plan")} [data-kurowire-menu]`);
+		await h.there('[role="menu"]');
+		await h.key("Escape");
+		await h.gone('[role="menu"]');
+		await h.click(`${card("Plan")} [data-kurowire-collapse]`);
+		await h.there(`${card("Plan")}[data-collapsed]`);
+		await h.click(`${card("Plan")} [data-kurowire-collapse]`);
+		await h.gone(`${card("Plan")}[data-collapsed]`);
+		await h.twice("[data-kurowire-group-head] button");
+		await h.there("[data-kurowire-group-head] input");
+		await h.key("Escape");
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

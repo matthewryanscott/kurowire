@@ -58,6 +58,7 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 		/>
 	) : (
 		<button
+			data-kurowire-drags=""
 			className={cells.name}
 			disabled={!mayEdit}
 			onDoubleClick={({ currentTarget }) => {

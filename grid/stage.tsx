@@ -15,6 +15,7 @@ import { NoteBodies } from "../parts/note-place.tsx";
 import { twiceOn } from "../press.ts";
 import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
+import { useHeads } from "./heads.ts";
 import { type Joins, type MarkStore, MarksView, useMark } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
 import { usePinch, useStillPage } from "./pinch.ts";
@@ -54,6 +55,7 @@ export function Stage({
 	const world = useRef<HTMLDivElement>(null);
 	const { asked, ask } = useMenu(scene);
 	usePaintedWorld(world, scene);
+	useHeads(scene, hands.pointer);
 	useWheel(scene);
 	usePinch(scene);
 	useStillPage();
