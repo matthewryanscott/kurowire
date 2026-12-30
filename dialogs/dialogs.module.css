@@ -518,7 +518,10 @@
 		flex: 1;
 		min-inline-size: 0;
 		min-block-size: 40px;
-		padding-inline: 4px;
+		padding-inline: 2px;
+		/* However large the letters are, no word of it breaks. */
+		font-size: min(1rem, 5.5vw);
+		white-space: nowrap;
 	}
 	.chips {
 		gap: 8px;

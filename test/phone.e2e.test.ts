@@ -336,6 +336,13 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.fingers("touchEnd");
 		await h.there(GROUP);
 		await h.gone(onMap("Plan"));
+		// Inside a card the message stands over the box there.
+		await enters("Ann");
+		await h.there(`${HERE} [data-main-foot]`);
+		await nap(100);
+		const [message, box] = [await h.box("[data-kurowire-toast]"), await h.box(`${HERE} [data-main-foot]`)];
+		assert.ok(message.bottom <= box.top && message.bottom > box.top - 16, JSON.stringify([message, box]));
+		await leaves();
 		await h.click(text("[data-kurowire-toast] button", "Undo"));
 		await h.there(onMap("Plan"));
 		await h.there(onMap("Ideas"));

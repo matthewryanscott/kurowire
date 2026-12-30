@@ -866,7 +866,25 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 	describe("fifty roles with long names on a phone", () => {
 		before(() => start({ phone: true }, fifty));
 		after(close);
-		it("can be picked, opened and saved on a phone", picksAndSaves);
+		it("can be picked, opened and saved on a phone", async () => {
+			await w.add("Ann", []);
+			await h.click('[aria-label="Something new"]');
+			const chip = `${dialog("new")} [data-kurowire-role="${FIFTY[36]}"]`;
+			await h.reach(chip);
+			await h.click(chip);
+			await h.there(`${chip}[data-on]`);
+			await h.click("[data-kurowire-role-says]");
+			await h.reach('[data-kurowire-open-role="edit"]');
+			await h.click('[data-kurowire-open-role="edit"]');
+			await h.there(ROLES);
+			await h.fill(TEXT, "Short.");
+			assert.ok(await h.js(`${found(ROLES)}.scrollWidth <= ${found(ROLES)}.clientWidth`));
+			await fits(SAVE);
+			await h.click(SAVE);
+			await h.gone(ROLES);
+			await one(sure(FIFTY[36]), {}, ({ brief }) => brief === "Short.");
+			assert.equal(await value(SAYS), "Short.");
+		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
 	describe("fifty roles with long names in a low window", () => {

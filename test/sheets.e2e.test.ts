@@ -48,8 +48,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	};
 	/** Goes inside by the list of who is here: that is there wherever the map is. */
 	const enters = async (name: string) => {
-		// Right after the way back a tap up there may still be meant for that, and isn't heard.
-		await nap(520);
+		// Who has just come back to the map isn't heard there: it may be the second tap on the arrow.
+		await nap(550);
 		await tap("[data-kurowire-sector-name]");
 		await tap('[data-kurowire-where="here"]');
 		const its = `${sheet("where")} [data-kurowire-here="${name}"]`;
@@ -95,8 +95,6 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		if (await h.has(HERE)) {
 			await goesBack();
 			await h.gone("[data-kurowire-page]");
-			// The sector's name takes no second tap of the one on the arrow that stood there.
-			await nap(550);
 		}
 	});
 	after(() => d?.close());
@@ -343,13 +341,13 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	it("shows a plan by its line, holds what goes on and ends it", async () => {
 		const says = (args: object) => call("report_status", args as never);
 		const steps = ["Read the code", "Write it", "Test it"];
-		const dot = await w.add(
-			"Dot",
+		const ida = await w.add(
+			"Ida",
 			[says({ steps }), says({ done: 1 }), call("bash", { command: "sleep 120" }), "Tested."],
 			{ x: 520, y: 600 },
 		);
-		await w.tell(dot, "Mend the clock");
-		await enters("Dot");
+		await w.tell(ida, "Mend the clock");
+		await enters("Ida");
 		await tap(`${HERE} [data-kurowire-plan="goes"]`);
 		await h.there(`${sheet("plan")} li[aria-current]`);
 		assert.match(await h.words(`${sheet("plan")} li[aria-current]`), /^Write it/u);
@@ -362,7 +360,7 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		const working = `${sheet("more")} [data-kurowire-working]`;
 		await more();
 		await tap(working);
-		await h.says(sheet("running"), "Dot");
+		await h.says(sheet("running"), "Ida");
 		await tap("[data-kurowire-freeze]");
 		await h.gone(SHEET);
 		await w.settled("settings", ({ frozen }) => frozen);

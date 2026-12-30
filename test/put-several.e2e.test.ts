@@ -318,6 +318,7 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 	describe("on a phone", () => {
 		before(async () => {
 			await start({ phone: true });
+			await w.add("Ann", [], { x: 0, y: 0 });
 			for (let n = 1; n <= 30; n++) {
 				await w.makeSession(`Session ${String(n).padStart(2, "0")} with a title that is long`);
 			}
@@ -325,7 +326,9 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 		after(close);
 
 		it("lists thirty on a phone, to be ticked and put on by a finger", async () => {
-			await list();
+			await h.click('[aria-label="Something new"]');
+			await h.click('[data-kurowire-new-part="other"]');
+			await h.click(text(`${dialog("new")} button`, "Something already here"));
 			await h.there(text("[data-kurowire-tick-all]", "Tick all 30"));
 			await h.click(tick("Session 01 with a title that is long"));
 			await h.click(tick("Session 02 with a title that is long"));
@@ -336,7 +339,7 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			// Pi's own dialogs are a pixel off there, by rounding.
 			assert.ok(await h.js(`${found(PUT)}.scrollWidth <= ${found(PUT)}.clientWidth + 1`));
 			await put();
-			await w.settled("agents", (all) => all.length === 2);
+			await w.settled("agents", (all) => all.length === 3);
 			await standApart();
 		});
 		it("wrote no error to the page", () => noErrors(h));

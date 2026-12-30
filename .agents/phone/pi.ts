@@ -15,7 +15,7 @@ import { ids, targetPath, testModelProvider, testServer } from "@earendil-works/
 import { inTurn } from "../../lists.ts";
 import { pluginCopy, world } from "../../test/kit.ts";
 import { loaded, talking } from "../../test/speed.ts";
-import { answer, filesFor, job, ON } from "../../test/speed-model.ts";
+import { ASK, answer, filesFor, job, ON, PLAN } from "../../test/speed-model.ts";
 
 const [given = "4501", seed] = process.argv.slice(2);
 const port = Number(given);
@@ -41,7 +41,10 @@ const CELL = [
 	["Ida", "Tester"],
 ] as const;
 
-/** A dozen agents in two sectors, a cell, notes and a group. Each answers whatever one writes, at the pace of a real one. */
+/**
+ * A dozen agents in two sectors, a cell, notes and a group. One asks something, one goes by a plan, and each answers whatever
+ * one writes, at the pace of a real one.
+ */
 async function small(): Promise<Open> {
 	const t = await testServer({ plugins: [await pluginCopy()], shipped: [await talking()], idleMs: 60_000 }, context);
 	const w = await world(t, { name: "Harbour", files: filesFor() });
@@ -79,8 +82,8 @@ async function small(): Promise<Open> {
 	await add("Noa", { role: "Tester", sector, x: 520, y: 0 });
 	const jobs: readonly (readonly [SessionId, string])[] = [
 		[mira, job(1, 1)],
-		[okoro, job(2, 1)],
-		[lune, job(3, 1)],
+		[okoro, ASK],
+		[lune, PLAN],
 		[pia, job(4, 2)],
 		[tomas, ON],
 	];

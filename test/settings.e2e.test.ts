@@ -480,9 +480,30 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		await h.gone(WINDOW);
 	};
 	describe("the settings on a phone", () => {
-		before(() => start({ phone: true }));
+		before(async () => {
+			await start({ phone: true });
+			await w.add("Ann", []);
+		});
 		after(close);
-		it("have their sections above what is open, on a phone", () => goThrough("phone"));
+		it("are a list there, and each section opens in its place", async () => {
+			await h.click('[aria-label="Everything else"]');
+			await h.click(`${dialog("more")} [data-kurowire-settings]`);
+			for (const name of NAMES) {
+				await h.click(section(name));
+				await h.there(panel(name));
+				const { left, right } = await h.box(WINDOW);
+				assert.deepEqual([Math.round(left), Math.round(right)], [0, 390]);
+				assert.ok(
+					await h.js(`${found(WINDOW)}.scrollWidth <= ${found(WINDOW)}.clientWidth`),
+					`${name} is no wider`,
+				);
+				await h.shot(`settings-phone-${name}`);
+				await h.click(`${WINDOW} header button[aria-label^="Back"]`);
+				await h.gone(panel(name));
+			}
+			await h.click("[data-kurowire-close]");
+			await h.gone(WINDOW);
+		});
 		it("wrote no error to the page", () => noErrors(h));
 	});
 	describe("the settings in a low window", () => {
@@ -497,7 +518,7 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 		after(close);
 
 		it("are all there to read, with nothing to press that would be refused", async () => {
-			await open();
+			await open("grid");
 			await h.says(panel("grid"), "Operators may merge sectors");
 			assert.equal(
 				await h.count(
