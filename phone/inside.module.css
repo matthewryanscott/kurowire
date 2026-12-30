@@ -122,6 +122,10 @@
 [data-keyboard] .page {
 	padding-block-end: var(--air, 0px);
 }
+/* Pi leaves the room below its box out as well, once it hears of the keyboard: that is later, and the box would jump. */
+[data-keyboard] .page [data-main-foot] {
+	padding-block-end: 0;
+}
 
 /* ---- Who is in a cell, and the notes of a group ---- */
 

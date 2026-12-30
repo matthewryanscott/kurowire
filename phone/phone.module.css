@@ -41,9 +41,15 @@
 	container-type: inline-size;
 	background: var(--ground);
 }
-/* What is said for a moment, over the thumb's line and over the box one writes in. */
+/* What is said for a moment, over the thumb's line; inside, over the box one writes in. */
+.said {
+	--over: 72px;
+}
+.said[data-inside] {
+	--over: 124px;
+}
 .said > div {
-	inset-block: auto calc(72px + env(safe-area-inset-bottom, 0px));
+	inset-block: auto calc(var(--over) + env(safe-area-inset-bottom, 0px));
 	inline-size: max-content;
 	max-inline-size: calc(100% - 24px);
 }

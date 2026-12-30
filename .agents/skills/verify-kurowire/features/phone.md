@@ -27,6 +27,7 @@ Preconditions:
 - **Step in and out.** Run `verify prove "steps into a card by a tap, says so in the address, and is there again once the page is loaded anew"`. Run `verify prove "goes back to the map by the phone's own way, wherever one swiped"`. The address names the card, and back leads to the map.
 - **Cells and notes.** Run `verify prove "opens a cell with who is in it, and a note with its button where the thumb is"`.
 - **Write and swipe.** Run `verify prove "writes to who is inside, and goes on with it after a look at the next"`. The draft is there again, and the agent gets it.
+- **The keyboard.** Run `verify prove "has the box stand clear of a keyboard, and at the foot again once that is gone"`. The page gets lower in many steps, as a phone tells it; the box rests over the end of it.
 - **Sizes and places.** Run `verify prove "has three cards beside each other, or one as wide as the screen"`. Run `verify prove "shows really all of it, however many there are"`. Run `verify prove "begins with a card in sight, and no more bare ground beside the cards than there has to be"`. Run `verify prove "gives way a little past its smallest and its largest size"`. Run `verify prove "comes back from past its end, and to a card in the middle where one reads"`. Run `verify prove "finds the card nearest to a tap"`. Run `verify prove "says on a card what there is room for, less with larger letters"`. Run `verify prove "is the card in the address, or the map"`. These are pure: no page.
 
 ## Gotchas

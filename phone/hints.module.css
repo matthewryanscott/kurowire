@@ -7,6 +7,9 @@
 	overflow: clip;
 	pointer-events: none;
 }
+.hints[data-inside] {
+	--over: 124px;
+}
 .finger {
 	position: absolute;
 	inset: 0 auto auto 0;
@@ -35,7 +38,7 @@
 /* Where a message stands, too. */
 .words {
 	position: absolute;
-	inset-block-end: calc(72px + env(safe-area-inset-bottom, 0px));
+	inset-block-end: calc(var(--over, 72px) + env(safe-area-inset-bottom, 0px));
 	inset-inline: 12px;
 	inline-size: fit-content;
 	margin-inline: auto;

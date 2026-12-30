@@ -12,6 +12,7 @@ import { Toasts } from "../grid/toasts.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { SectorIcon } from "../icons.tsx";
 import { type Still, StillContext, useKurowire } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
 import { useCamera } from "../stores/camera.ts";
 import { useWriting } from "../writing.ts";
@@ -118,7 +119,7 @@ export function Phone({
 					next={nextName}
 					scene={scene}
 				/>
-				<div className={styles.said}>
+				<div className={styles.said} data-inside={flag(at !== undefined)}>
 					<Toasts history={scene.history} onUndo={(step) => void hands.steps.undo(step)} store={scene.toasts} />
 				</div>
 			</div>

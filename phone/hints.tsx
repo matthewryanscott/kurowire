@@ -4,6 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Scene } from "../grid/scene.ts";
+import { flag } from "../parts/flag.ts";
 import { sure } from "../sure.ts";
 import { holdAt, holdsOf, Light, movesOf, play, putBack, swipesOf } from "./hinting.ts";
 import styles from "./hints.module.css";
@@ -161,7 +162,7 @@ export function Hints({
 	const [words, more] = hint === undefined ? ["", ""] : WORDS[hint](next ?? "");
 	const isHidden = hint === undefined;
 	return (
-		<div className={styles.hints} data-kurowire-hint={hint}>
+		<div className={styles.hints} data-inside={flag(when.isInside)} data-kurowire-hint={hint}>
 			<div aria-hidden="true" ref={fingers}>
 				{["one", "two"].map((each) => (
 					<i className={styles.finger} hidden={isHidden} key={each}>

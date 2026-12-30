@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Ask, folders } from "../folders.ts";
 import type { Data, Dialog, Tool } from "../kurowire.ts";
+import type { usePlace } from "../phone/place.ts";
 import { CORE } from "../shapes.ts";
 import { useCamera } from "../stores/camera.ts";
 import { MarkStore } from "./marks.tsx";
@@ -21,11 +22,14 @@ const onPointers = (listener: () => void) => {
 const sectorOf = ({ agents, cells, groups, pins }: Data, id: string | undefined): string | undefined =>
 	id === undefined ? undefined : [...agents, ...cells, ...groups, ...pins].find((each) => each.id === id)?.sector;
 
-/** `at`: the card the address says one is inside of, on a phone. */
+/** `place`: the card that is open over the grid, and how to open another. */
 export function useGridState(
 	grid: string,
 	data: Data,
-	{ isPhone, at }: { readonly isPhone: boolean; readonly at: string | undefined },
+	{
+		isPhone,
+		place: [focused, setFocused],
+	}: { readonly isPhone: boolean; readonly place: ReturnType<typeof usePlace> },
 ) {
 	const [left, setSector] = useState(() => lastSector(grid) ?? CORE);
 	const [picks, setSelected] = useState(NONE);
@@ -34,7 +38,6 @@ export function useGridState(
 	const isFinger = useSyncExternalStore(onPointers, () => FINGER.matches);
 	const tool = isFinger ? "select" : chosenTool;
 	const [dialog, setDialog] = useState<Dialog>();
-	const [focused, setFocused] = useState(at);
 	const [picked, setPicked] = useState<string>();
 	const [hinting, setHinting] = useState<string>();
 	const [kept, setKept] = useState<string>();

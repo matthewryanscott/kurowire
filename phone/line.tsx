@@ -38,12 +38,11 @@ export interface ForYou {
 }
 /** All of them, on the whole grid: those of the sector shown first. */
 export function useForYou(): readonly ForYou[] {
-	const kurowire = useKurowire();
-	useStatuses(kurowire.statuses);
-	const { data, sector } = kurowire;
+	const { data, sector, statuses } = useKurowire();
+	useStatuses(statuses);
 	const isElsewhere = ({ agent }: ForYou) => Number(agent.sector !== sector);
 	return data.agents
-		.map((agent): ForYou => ({ agent, tone: doing(kurowire, agent.id).tone }))
+		.map((agent): ForYou => ({ agent, tone: doing({ data, statuses }, agent.id).tone }))
 		.filter(({ tone }) => URGENT.includes(tone))
 		.toSorted(
 			(one, other) => isElsewhere(one) - isElsewhere(other) || URGENT.indexOf(one.tone) - URGENT.indexOf(other.tone),

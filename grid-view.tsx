@@ -73,13 +73,16 @@ export function GridScreen({
 	// Looked at only as something is pressed or asked: Pi takes what isn't read here for left over.
 	void data.homes;
 	void data.questions;
+	// A phone shows them only in a sheet.
+	void data.daemons;
+	void data.traffic;
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;
 	const host = useHost();
 	const isPhone = usePhone();
-	const { set, marks, sector, ...state } = useGridState(grid, data, { isPhone, at: route.value });
+	const place = usePlace(route, isPhone);
+	const { set, marks, sector, ...state } = useGridState(grid, data, { isPhone, place });
 	const { dialog, focused, isPicking, kept, hinting, picked, selected, tool } = state;
-	usePlace(route, { isPhone, open: focused, onPlace: set.setFocused });
 	const { crews, away, hinted } = useCrews(data, hinting, isPhone);
 	const scene = useScene(
 		{ data, edit, host, grid, workspace, sector, selected, picked, crews, tool, isPhone, isPicking },
