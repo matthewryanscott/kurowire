@@ -152,6 +152,10 @@
 .note [data-markdown-documents-text] {
 	padding-block-end: 90px;
 }
+/* Pi shows a tick one makes there, and doesn't keep it: nobody is to take it for done. */
+.note [role="checkbox"] {
+	pointer-events: none;
+}
 /* Which note of a group it is, and the way back to all of them. */
 .trail {
 	display: flex;
