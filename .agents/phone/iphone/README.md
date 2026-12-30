@@ -39,7 +39,8 @@ What depends on where something is, is better a script: `withIphone(async (iphon
 
 **It is a load for the Mac** (on 30 December 2026 it was part of what brought it down), so the rules are in it: it comes only when nobody
 has touched the Mac for ten minutes, or between 23:00 and 7:00. There is one, for whoever is first. It goes when somebody comes back,
-after five minutes at the latest, and is always switched off again. It needs about a minute until its finger is there.
+after five minutes at the latest, and is always switched off again. Nothing of it runs on then: left to itself, Xcode gathers logs of
+the whole Mac for up to ten minutes after each time. It needs about a minute until its finger is there.
 
 New on a Mac: `xcodebuild -downloadPlatform iOS`, 9 GB. All else is Apple's own `simctl` and `xcodebuild`; the finger is a test for
 Safari that never ends by itself (`Finger/Finger.swift`).

@@ -575,7 +575,8 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 				deviceScaleFactor: 1,
 				mobile: false,
 			});
-		for (const width of [390, 760, 1024]) {
+		// Narrower than that it has a phone's form.
+		for (const width of [768, 900, 1024]) {
 			await size(width, 844);
 			for (const control of [
 				"[data-kurowire-merge]",

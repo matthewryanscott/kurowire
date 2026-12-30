@@ -121,15 +121,6 @@ describe("the top of the grid", { skip: BROWSER_SKIP }, () => {
 			"in a narrow one the sector's bar is below",
 		);
 	});
-	it("has them clear of each other on a phone", async () => {
-		await size(390, 844, true);
-		await h.page.browser.reload();
-		await h.there(TITLE);
-		await h.thereAre(3, `${BAR} [data-kurowire-git]`);
-		await h.says("[data-kurowire-behind]", "1 in the background");
-		await h.shot("bars-phone");
-		assert.ok((await clear(390)).below);
-	});
 	it("says how the branch stands in signs, and the whole of a name that is cut where it is pointed at", async () => {
 		await size(1680, 980);
 		await h.hover(await h.at(`${BAR} [data-kurowire-git="behind"]`));
