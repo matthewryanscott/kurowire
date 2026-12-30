@@ -186,5 +186,24 @@ describe("the view, moved over what is on the grid", { skip: BROWSER_SKIP }, () 
 		await h.point(await h.at(`${card("Dice")} iframe`));
 		await h.see(`document.activeElement?.tagName === "IFRAME"`);
 	});
+	it("leaves a widget as it is while one looks from afar: it would begin anew, without what one typed", async () => {
+		const frame = `document.querySelector('${card("Dice")} iframe')`;
+		await shown("Dice");
+		// Each that is loaded is another element.
+		await h.js(`(() => { ${frame}.isSame = true; })()`);
+		for (const level of ["glance", "name", "mark"] as const) {
+			await h.away(card("Dice"), level);
+			await nap(300);
+			assert.equal(await h.js(`${frame}?.isSame`), true, `it is gone as a ${level}`);
+			assert.equal(
+				await h.js(`${frame}.checkVisibility({ visibilityProperty: true })`),
+				false,
+				`seen as a ${level}`,
+			);
+		}
+		await shown("Dice");
+		assert.equal(await h.js(`${frame}?.isSame`), true, "it was loaded anew");
+		await h.see(`${frame}.checkVisibility({ visibilityProperty: true })`);
+	});
 	it("wrote no error to the page", () => noErrors(sure(h)));
 });
