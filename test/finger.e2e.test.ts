@@ -259,7 +259,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		// Let go of by the keys, it is pointed at still, for the browser.
 		await h.gridKey("Escape");
 		await h.thereAre(0, SELECTED);
-		const corner = `[...document.querySelector('${card("Ann")}').children].find((each) => each.className.includes("corner"))`;
+		const corner = `document.querySelector('${card("Ann")} [class*="corner"]')`;
 		assert.equal(
 			await h.js(`${corner}.matches(":hover *") && getComputedStyle(${corner}, "::after").content`),
 			"none",
