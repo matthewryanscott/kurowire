@@ -2,12 +2,14 @@
 // of a group.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
-import { memo, type ReactNode } from "react";
+import { AddIcon, ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
+import { memo, type ReactNode, useMemo } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
+import { giveAsOne } from "../cells/give.ts";
 import { FaceOf } from "../glance/face.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
@@ -18,7 +20,7 @@ import { useDoing, useStill } from "../kurowire.ts";
 import { NotePlace } from "../parts/note-place.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import type { Agent, Pin } from "../shapes.ts";
-import { plainWords } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
@@ -112,19 +114,54 @@ const Member = memo(function MemberView({ agent }: { readonly agent: Agent }) {
 	);
 });
 
-const CellPage = ({ view: { cell, members } }: { readonly view: CellView }) => (
-	<div className={styles.plain}>
-		{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
-		<ul>
-			{members.map((agent) => (
-				<Member agent={agent} key={agent.id} />
-			))}
-		</ul>
-	</div>
-);
+/** What it is for, who is in it, and a box to give all of them something to do. */
+function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
+	const { acts, mayEdit, statuses, workspace } = useStill();
+	const where = useMemo(() => ({ workspace }), [workspace]);
+	const send: ComposerProps["send"] = async (parts) => {
+		const text = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
+		await giveAsOne({ acts, statuses }, cell.name, members, text);
+	};
+	return (
+		<div className={styles.rides} data-kurowire-rides="">
+			<div className={styles.plain}>
+				{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
+				<ul>
+					{members.map((agent) => (
+						<Member agent={agent} key={agent.id} />
+					))}
+				</ul>
+				{mayEdit ? (
+					<button
+						className={styles.row}
+						data-add=""
+						onClick={() => acts.open({ kind: "agent", cell: cell.id })}
+						type="button"
+					>
+						<AddIcon />
+						<span className={styles.rowWords}>Spawn one in it</span>
+					</button>
+				) : null}
+			</div>
+			{mayEdit && members.length > 0 ? (
+				<TranscriptDock>
+					<Composer
+						draft={`cell/${cell.id}`}
+						placeholder={`Something for ${counted(members.length, "agent")} to do`}
+						send={send}
+						slots={NO_SLOTS}
+						where={where}
+					/>
+				</TranscriptDock>
+			) : null}
+		</div>
+	);
+}
+/** Files and what else a session's own box takes have nowhere to go there. */
+const NO_SLOTS: ComposerProps["slots"] = [];
 
 const NotePage = ({ pin }: { readonly pin: Pin }) => (
-	<div className={`${cards.body} ${styles.note}`} data-kurowire-scrolls="" data-shows="shown">
+	<div className={`${cards.body} ${styles.note}`} data-kurowire-rides="" data-kurowire-scrolls="" data-shows="shown">
 		<NotePlace pin={pin} />
 	</div>
 );

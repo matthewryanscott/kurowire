@@ -95,6 +95,10 @@
 }
 .rides {
 	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
 	border-radius: 0;
 }
 /* While one writes, the plan gives its room to the conversation, and the box keeps clear of what a browser lays over the end of
@@ -143,6 +147,9 @@
 	flex: none;
 	color: var(--quiet);
 }
+.row[data-add] {
+	color: var(--quiet);
+}
 .rowWords {
 	display: flex;
 	flex: 1;
@@ -164,9 +171,38 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* ---- A note, on paper of its tint ---- */
+/* ---- A note, on paper of its tint. What one presses in it is where the thumb is ---- */
 
 .note {
 	--paper: color-mix(in srgb, var(--tinted, var(--note)) calc(var(--kurowire-note-tint, 10%) * 0.7), var(--ground));
+	position: relative;
+	border-radius: 0;
+	background: var(--paper);
+}
+.note [data-markdown-documents-text] {
+	padding-block-end: 90px;
+}
+/* Pi's own bar of it, at the other end. */
+.page .note [data-markdown-documents-view] > :first-child {
+	position: absolute;
+	inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)) auto;
+	block-size: auto;
+	margin: 0;
+}
+.page .note :is([data-markdown-documents-edit], [data-markdown-documents-comment]) {
+	min-block-size: 48px;
+	padding-inline: 18px;
+	border-radius: var(--kurowire-round-card, 14px);
+	background: var(--semantic-color-background-fill-primary);
+	box-shadow: var(--lift);
+	color: var(--semantic-color-text-on-primary-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+/* Written in, the text has the screen, and Done stands over the keyboard. */
+.page .note [data-markdown-documents-editing] > :first-child {
+	order: 1;
+	position: static;
+	margin: 0;
 	background: var(--paper);
 }

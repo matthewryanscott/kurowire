@@ -68,6 +68,7 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		reach: view.reach,
 		read: view.read,
 		write: view.write,
+		tell: (ids, text) => write(scene, ids, text),
 		pressUndrawn: (id, event) => pressUndrawn(scene, id, event),
 		look,
 		fit: () => afterDrawing(() => view.showAll()),

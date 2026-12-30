@@ -197,6 +197,11 @@ export function viewOf(scene: Scene) {
 			}
 			return;
 		}
+		if (now().isPhone) {
+			setFocused(id);
+			putCaret(scene, id);
+			return;
+		}
 		const inCell = (agentAt(id)?.cell ?? null) !== null;
 		// A collapsed card has nothing to write in: its session opens large.
 		if (!inCell && isCollapsed({ id, kind: "agent" })) {

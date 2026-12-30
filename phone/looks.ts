@@ -12,7 +12,8 @@ const CLEAR = { edge: 0, foot: 60 };
 type Seen = Pick<Scene, "boxes" | "camera" | "now" | "statuses">;
 
 /** Shows the sector as one comes to it: who needs one is in sight, else who leads the others, else the first there. */
-export function beginOn({ boxes, camera, now, statuses }: Seen): void {
+export function beginOn(seen: Seen): void {
+	const { boxes, camera, now, statuses } = seen;
 	const { data, sector } = now();
 	const here = data.agents.filter((agent) => agent.sector === sector);
 	const first =
@@ -21,9 +22,25 @@ export function beginOn({ boxes, camera, now, statuses }: Seen): void {
 		here[0];
 	const all = boxes.all();
 	const box = (first === undefined ? undefined : boxes.of(first.cell ?? first.id)) ?? all[0];
-	if (box !== undefined) {
-		camera.jump(beginAt(box, all, camera.size));
+	if (box === undefined) {
+		return;
 	}
+	const to = beginAt(box, all, camera.size);
+	camera.jump(to);
+	const isKnown = () => here.every(({ id }) => statuses.knows(id));
+	if (isKnown()) {
+		return;
+	}
+	// As a page comes nobody knows yet who needs one: it goes there then, unless the map was moved meanwhile.
+	const leave = statuses.subscribe(() => {
+		const isMoved = camera.value !== to;
+		if (isMoved || isKnown()) {
+			leave();
+		}
+		if (!isMoved && isKnown()) {
+			beginOn(seen);
+		}
+	});
 }
 
 /** Shows all of the sector, or the cards `ids`. */

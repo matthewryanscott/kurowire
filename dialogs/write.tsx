@@ -4,7 +4,7 @@ import { TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
 import { Does } from "../action-icons.tsx";
-import { asOne } from "../briefing.ts";
+import { giveAsOne } from "../cells/give.ts";
 import styles from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { Actions, Choice, Form, Frame, Submit, sendOnEnter } from "./frame.tsx";
@@ -26,23 +26,13 @@ export function WriteDialog({
 	const agents = data.agents.filter((agent) => ids.includes(agent.id));
 	const cell = data.cells.find(({ id }) => id === of);
 	const text = written.trim();
-	/** One of a cell answers for all of it: whoever has nothing to do. */
-	const giveAsOne = (name: string) => {
-		const voice = agents.find(({ id }) => statuses.of(id).activity !== "working") ?? agents[0];
-		if (voice === undefined) {
-			return;
-		}
-		const mates = agents.filter((agent) => agent !== voice).map((agent) => agent.name);
-		void write([voice.id], mates.length === 0 ? text : `${asOne(name, mates)}\n\n${text}`);
-		acts.say(`${voice.name} answers for ${name}`, () => acts.show(voice.sector, voice.id), "Show");
-	};
 	// A session that sleeps takes a while to take it: nobody waits here for that, and one not sent is told of (`write`).
 	const send = () => {
 		if (agents.length === 0) {
 			return;
 		}
 		if (cell !== undefined && way === "one") {
-			giveAsOne(cell.name);
+			void giveAsOne({ acts, statuses }, cell.name, agents, text);
 		} else {
 			void write(ids, text);
 			acts.say(`Sent to ${agents.length} agents`);

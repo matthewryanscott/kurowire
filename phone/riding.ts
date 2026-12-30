@@ -5,7 +5,7 @@
 
 import { type RefObject, useEffect } from "react";
 import { keyOf } from "../kept-key.ts";
-import { writeIn } from "../writing.ts";
+import { focused, writeIn } from "../writing.ts";
 import { keyboard } from "./keyboard.ts";
 
 /** The keyboard's own time and curve on an iPhone. */
@@ -30,8 +30,10 @@ const FIELD = "[data-composer-field]";
 const WRITES = "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=''], [contenteditable=true]";
 const RIDES = "[data-kurowire-page]:not([inert]) [data-kurowire-rides]";
 
-const isWritten = (target: EventTarget | null): target is HTMLElement =>
+const isWritten = (target: EventTarget | null | undefined): boolean =>
 	target instanceof HTMLElement && target.matches(WRITES);
+/** Whether one writes now, in a note's own tree too. */
+const writes = (): boolean => isWritten(focused());
 /** In a frame, as inside Radius's page: some browsers tell nothing of a keyboard there. */
 const isFramed = (): boolean => globalThis.parent !== globalThis.self;
 const keptAs = () => keyOf(`keyboard.${innerWidth}`);
@@ -126,8 +128,8 @@ class Riding {
 		}
 	}
 
-	readonly #onFocus = ({ target }: FocusEvent): void => {
-		if (!isWritten(target) || this.#up > 0 || !matchMedia("(pointer: coarse)").matches) {
+	readonly #onFocus = (event: FocusEvent): void => {
+		if (!isWritten(event.composedPath()[0]) || this.#up > 0 || !matchMedia("(pointer: coarse)").matches) {
 			return;
 		}
 		const { height } = keyboard();
@@ -164,7 +166,7 @@ class Riding {
 			const { height } = keyboard();
 			if (height > 0) {
 				localStorage.setItem(keptAs(), String(height));
-				if (isWritten(document.activeElement) && this.#root.contains(document.activeElement)) {
+				if (writes() && this.#root.contains(document.activeElement)) {
 					this.#arrived(() => this.#lay(height));
 				}
 			} else if (this.#up > 0) {
@@ -189,7 +191,7 @@ class Riding {
 	readonly #onBlur = (): void => {
 		// To another field: the keyboard stays.
 		setTimeout(() => {
-			if (!isWritten(document.activeElement)) {
+			if (!writes()) {
 				clearTimeout(this.#none);
 				this.#fall();
 			}

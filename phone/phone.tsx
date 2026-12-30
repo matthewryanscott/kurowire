@@ -3,9 +3,12 @@
 
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AboveBoxProvider } from "../cards/above-box.tsx";
+import type { CellView } from "../cells/cell-card.tsx";
 import type { Hands } from "../grid/acts.ts";
 import type { Scene } from "../grid/scene.ts";
+import type { Card } from "../grid/shown.ts";
 import { Toasts } from "../grid/toasts.tsx";
+import type { GroupView } from "../groups/group-card.tsx";
 import { SectorIcon } from "../icons.tsx";
 import { type Still, StillContext, useKurowire } from "../kurowire.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
@@ -15,7 +18,7 @@ import { InBar, useNarrowBar } from "./bar.tsx";
 import { Inside } from "./inside.tsx";
 import { NextOne, ThumbLine, useForYou } from "./line.tsx";
 import map from "./map.module.css";
-import { MapView, type OnMap } from "./map.tsx";
+import { MapView } from "./map.tsx";
 import { orderOf, placeIn } from "./order.ts";
 import styles from "./phone.module.css";
 import { Picked } from "./picked.tsx";
@@ -54,7 +57,11 @@ export function Phone({
 	cells,
 	groups,
 	children,
-}: OnMap & {
+}: {
+	/** What stands in the sector shown. */
+	readonly cards: readonly Card[];
+	readonly cells: readonly CellView[];
+	readonly groups: readonly GroupView[];
 	readonly scene: Scene;
 	readonly hands: Hands;
 	readonly still: Still;
@@ -86,7 +93,7 @@ export function Phone({
 		<StillContext.Provider value={still}>
 			<div className={styles.phone} ref={root}>
 				<div className={map.map} inert={at !== undefined}>
-					<MapView cards={cards} cells={cells} groups={groups} hands={hands} scene={scene} />
+					<MapView hands={hands} order={order} scene={scene} />
 					{isNarrow ? <div className={styles.onGround}>{name}</div> : null}
 					{over}
 				</div>
