@@ -49,7 +49,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 	const { level, isBare } = useLook(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const both = size !== undefined && size.w >= BOTH;
-	const { open, isNear, isSeen, isPlain } = useOpened({ group, notes }, both, kept);
+	const { open, isNear, isSeen, isPlain, isHeld } = useOpened({ group, notes }, both, kept);
 	const reached = useReached(id, isPlain || !isNear);
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
@@ -75,20 +75,22 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			ref={element}
 			style={{ width: size.w, height: size.h }}
 		>
+			{/* Always the first here, so that what is open in it is the very same near and from afar. */}
+			{isHeld ? (
+				<Inside
+					before={before}
+					both={both}
+					group={group}
+					isSeen={isSeen}
+					notes={notes}
+					onGrab={onGrab}
+					open={open}
+					target={target}
+				/>
+			) : null}
 			{isPlain ? null : (
 				<>
-					{isNear ? (
-						<Inside
-							before={before}
-							both={both}
-							group={group}
-							isSeen={isSeen}
-							notes={notes}
-							onGrab={onGrab}
-							open={open}
-							target={target}
-						/>
-					) : (
+					{isNear ? null : (
 						<FarGroup group={group} isBrief={level === "name"} onGrab={onGrab} size={notes.length} />
 					)}
 					{mayEdit ? (
@@ -120,10 +122,10 @@ function useOpened({ group: { id }, notes }: GroupView, both: boolean, kept: str
 		(both ? notes[0] : undefined);
 	const isNear = level === "near" || kept !== undefined;
 	const isSeen = kept !== undefined || !isBare;
-	// It stays loaded for a while when it is out of sight, as one on a card of its own does.
-	const isKept = useLive(live, open?.id ?? "") !== "none" && isNear;
-	const isPlain = isPlainAt({ level: isNear ? "near" : level, isBare: !(isSeen || isKept) });
-	return { open, isNear, isSeen, isPlain };
+	// It stays loaded for a while when it is out of sight or far away, as one on a card of its own does.
+	const isKept = useLive(live, open?.id ?? "") !== "none";
+	const isPlain = isPlainAt({ level: isNear ? "near" : level, isBare: !(isSeen || (isKept && isNear)) });
+	return { open, isNear, isSeen: isSeen && isNear, isPlain, isHeld: isNear ? !isPlain : isKept };
 }
 
 /** A press anywhere in a group selects it, or the note whose row or text it is in. */
