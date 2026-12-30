@@ -575,16 +575,28 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 				deviceScaleFactor: 1,
 				mobile: false,
 			});
-		for (const width of [390, 760, 1024]) {
+		const wide = [
+			"[data-kurowire-merge]",
+			"[data-kurowire-find]",
+			'[data-kurowire-tool="select"]',
+			"[data-kurowire-add-agent]",
+			"[data-kurowire-more]",
+			"[data-kurowire-fit]",
+		];
+		/** Narrower than Pi's own pages go, a window has a phone's form, with a mouse too. */
+		const slim = [
+			"[data-kurowire-sector-name]",
+			'[data-kurowire-thumb] [aria-label="Everything else"]',
+			"[data-kurowire-thumb] [data-new]",
+		];
+		for (const [width, controls] of [
+			[390, slim],
+			[760, slim],
+			[768, wide],
+			[1024, wide],
+		] as const) {
 			await size(width, 844);
-			for (const control of [
-				"[data-kurowire-merge]",
-				"[data-kurowire-find]",
-				'[data-kurowire-tool="select"]',
-				"[data-kurowire-add-agent]",
-				"[data-kurowire-more]",
-				"[data-kurowire-fit]",
-			]) {
+			for (const control of controls) {
 				// Under something else it can't be pressed, and fails.
 				const { x } = await h.at(control);
 				assert.ok(x > 0 && x < width, `${control} is off the page at ${width}`);
