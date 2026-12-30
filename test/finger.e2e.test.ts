@@ -4,13 +4,13 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, dialog, head, item, member, SELECTED, sectorRow } from "./elements.ts";
+import { CELL, card, dialog, head, item, member, SELECTED, sectorRow, talk } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
 
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
-const TALK = `${card("Ann")} [data-transcript-scroller]`;
+const TALK = talk("Ann");
 /** Longer than a finger is held before it lifts something. */
 const HELD = 480;
 const MENU = "[data-kurowire-context-menu]";
@@ -406,6 +406,23 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await nap(100);
 		assert.ok((await view()).y > was.y + 100, "the browser took them for itself");
 		assert.equal(await h.js(`document.querySelector('${TALK}').scrollTop`), top);
+	});
+	it("keeps the field one writes in to one who sleeps until it is sent, and then has its own conversation", async () => {
+		const [bob, field] = [await w.agent("Bob"), `${card("Bob")} [data-composer-field]`];
+		const front = () => h.js<string>(`document.activeElement.closest("[data-way]")?.dataset.way ?? "none"`);
+		await near(card("Bob"));
+		await h.tap(await h.at(field));
+		await h.write("Are you ");
+		await h.there(`${card("Bob")} [data-way="alive"][data-behind] [data-composer-field]`);
+		// Longer than it is waited for otherwise.
+		await nap(1400);
+		await h.write("there?");
+		assert.equal(await front(), "still", "the keys went down while one wrote");
+		await h.tap(await h.at(`${card("Bob")} [data-way="still"] [data-composer-send]`));
+		await h.there(`${card("Bob")} [data-way="alive"]:not([data-behind])`);
+		await h.says(`${card("Bob")} [data-way="alive"]`, "Are you there?");
+		assert.equal(await front(), "none", "the keys stayed");
+		await w.heard(bob.id, /^ok/u);
 	});
 	it("finds what floats over the grid, and a card's dots and menu, as large as it is", async () => {
 		await h.calm();

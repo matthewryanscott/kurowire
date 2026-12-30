@@ -6,5 +6,6 @@
 
 - **Press what it says** and the conversation itself comes, word by word, with all that was said before.
 - **Three are open like that at once**, on a phone one. The one you left longest ago goes back to its last words, and what you had begun to write in it stays.
+- **On a phone** the box you write in stays under your fingers until you have sent it, and the conversation comes as the keyboard goes.
 - **Zoomed out**, a card asks its agent only what it is at. It no longer has the whole conversation sent for one line.
 - **What an agent asks you by Pi's own way**, for a right it needs, is on its card also while it sleeps.

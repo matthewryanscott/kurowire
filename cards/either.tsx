@@ -9,6 +9,7 @@ import { useStill } from "../kurowire.ts";
 import { isPressed } from "../press.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
 import { useStatus } from "../stores/statuses.ts";
+import { writesOnScreen } from "../writing.ts";
 import styles from "./cards.module.css";
 import { Conversation } from "./conversation.tsx";
 import { hasAll } from "./onward.ts";
@@ -151,9 +152,14 @@ export function Either({
 		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
 		// One that is alive stays until its end is there.
 		patience: front === "alive" ? Number.POSITIVE_INFINITY : PATIENCE,
-		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing.
+		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing. On a
+		// phone the keys would go down in the middle of a word: there the change comes as they do, once it is sent.
 		isHeld: () =>
-			composes.current || has(now.current, OPEN_MENU) || hasSelected(now.current) || isPressed(now.current),
+			composes.current ||
+			has(now.current, OPEN_MENU) ||
+			hasSelected(now.current) ||
+			isPressed(now.current) ||
+			writesOnScreen(now.current),
 		onReady: () => {
 			standAs(now.current, next.current);
 			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).

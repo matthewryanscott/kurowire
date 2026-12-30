@@ -1,6 +1,6 @@
 // The field one writes in to an agent nobody is with (`still.tsx`): Pi's own, without what belongs to its conversation. The
 // caret in it has that come, so the agent's own field is there soon, with the same draft; what is sent before that waits
-// for it.
+// for it. On a phone one writes in this one until it is sent.
 
 import { type Context, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -10,6 +10,7 @@ import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi
 import { memo, useCallback, useMemo } from "react";
 import { useStill } from "../kurowire.ts";
 import { DockedContext } from "../questions/dock.tsx";
+import { keysDown } from "../writing.ts";
 import { StillFooter } from "./still-footer.tsx";
 
 /** What Pi's own field takes for a command: the agent then forgets all but a summary. */
@@ -64,6 +65,7 @@ export const Field = memo(function FieldView({
 		async (parts, how, context: Context) => {
 			const text = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
 			onSent(text);
+			keysDown();
 			const there = await awake.ask(id);
 			// Whoever talks to the other people in this session says it to them: only Pi's own field knows.
 			if (there?.querySelector("[data-composer-chat-mode='on']")) {

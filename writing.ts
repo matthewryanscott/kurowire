@@ -29,6 +29,21 @@ export function writes(): boolean {
 	return at instanceof HTMLTextAreaElement || (at instanceof HTMLElement && at.isContentEditable);
 }
 
+/** Whether one points with a finger, and so writes on keys the browser shows while a field has the caret. */
+const hasKeysOnScreen = (): boolean => matchMedia("(pointer: coarse)").matches;
+
+/** Whether somebody writes in `box` on keys on the screen: they would go down as the caret is taken to another field. */
+export const writesOnScreen = (box: Element | null): boolean =>
+	hasKeysOnScreen() && writes() && box?.contains(document.activeElement) === true;
+
+/** Takes the keys off the screen. */
+export function keysDown(): void {
+	const at = focused();
+	if (hasKeysOnScreen() && at instanceof HTMLElement) {
+		at.blur();
+	}
+}
+
 /** Whether there is something in the field one writes in: it was begun, and isn't sent. */
 export function hasDraft(): boolean {
 	const at = focused();
