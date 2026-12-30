@@ -1,0 +1,20 @@
+/* The round tick, as beside an answer. */
+.tick {
+	display: grid;
+	inline-size: 24px;
+	block-size: 24px;
+	box-sizing: border-box;
+	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	border-radius: 50%;
+	color: transparent;
+	place-items: center;
+}
+.tick > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.tick[data-on] {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--semantic-color-text-on-primary-fill);
+}

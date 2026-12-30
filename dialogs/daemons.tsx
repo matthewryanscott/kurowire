@@ -9,18 +9,23 @@ import { cameOf, DAYS, ruleWords, WEEKDAYS } from "../board/daemons.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { Sign } from "../parts/sign.tsx";
+import { usePhone } from "../phone/form.ts";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
+import { SheetStep } from "../sheets/frame.tsx";
 import { DeleteDaemon } from "./delete.tsx";
 import styles from "./dialogs.module.css";
-import { Actions, Choice, Form, Frame, Refusal, Submit, useCalls } from "./frame.tsx";
+import { Actions, Choice, Form, Frame, Refusal, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 
 export function DaemonsDialog({ onClose, to }: { readonly onClose: () => void; readonly to: SessionId | undefined }) {
 	const { data } = useKurowire();
 	const [making, setMaking] = useState(to !== undefined || data.daemons.length === 0);
 	const none = data.agents.length === 0;
+	const isPhone = usePhone();
+	/** A new one alone has the sheet: what one writes has to be above the keyboard. */
+	const isAlone = isPhone && making && !none && data.daemons.length > 0;
 	return (
-		<Frame name="daemons" onClose={onClose} title="Daemons">
-			<List />
+		<Frame name="daemons" onClose={onClose} title={isPhone && making && !none ? "New daemon" : "Daemons"}>
+			{isAlone ? <SheetStep onBack={() => setMaking(false)} title="New daemon" /> : <List />}
 			{making && !none ? <NewDaemon onClose={onClose} onMade={() => setMaking(false)} to={to} /> : null}
 			{making && none ? (
 				<>
@@ -120,6 +125,7 @@ function NewDaemon({
 	readonly onClose: () => void;
 	readonly onMade: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { acts, data } = useKurowire();
 	const { pending, error, run } = useCalls(onMade);
 	const [agent, setAgent] = useState(to ?? data.agents[0]?.id);
@@ -165,7 +171,7 @@ function NewDaemon({
 			</div>
 			<TextArea
 				aria-label="Prompt"
-				autoFocus={true}
+				autoFocus={hasCaret}
 				onValueChange={setPrompt}
 				placeholder="Summarize what changed since yesterday"
 				rows={3}

@@ -34,7 +34,7 @@ import { Toasts } from "./grid/toasts.tsx";
 import { Watches } from "./grid/watch.tsx";
 import { useFollowed, useLostField, useWritten } from "./grid/written.ts";
 import styles from "./kurowire.module.css";
-import { type Data, KurowireContext } from "./kurowire.ts";
+import { type Data, KurowireContext, StillContext } from "./kurowire.ts";
 import { usePresses } from "./press.ts";
 import { Rail } from "./rail.tsx";
 import { useRoles } from "./roles/held.ts";
@@ -159,13 +159,16 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					</div>
 					{activity ? <Activity onClose={onActivity} /> : null}
 					{dialog === undefined ? null : (
-						<Dialogs
-							dialog={dialog}
-							library={library}
-							onClose={() => set.setDialog(undefined)}
-							roles={roles}
-							write={send}
-						/>
+						<StillContext.Provider value={still}>
+							<Dialogs
+								at={focused}
+								dialog={dialog}
+								library={library}
+								onClose={() => set.setDialog(undefined)}
+								roles={roles}
+								write={send}
+							/>
+						</StillContext.Provider>
 					)}
 				</div>
 			</Tooltip.Provider>

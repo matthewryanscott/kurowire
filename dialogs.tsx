@@ -2,6 +2,7 @@
 // of is in `dialogs/frame.tsx`.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { ActivitySheet } from "./activity.tsx";
 import { AgentDialog } from "./dialogs/agent.tsx";
 import { BackDialog } from "./dialogs/back.tsx";
 import { CellDialog } from "./dialogs/cell.tsx";
@@ -16,7 +17,7 @@ import { MergeDialog } from "./dialogs/merge.tsx";
 import { MoveDialog } from "./dialogs/move.tsx";
 import { NoteDialog, ScopeDialog } from "./dialogs/note.tsx";
 import { DissolveDialog, RemoveDialog } from "./dialogs/remove.tsx";
-import { RenameGroupDialog } from "./dialogs/rename-group.tsx";
+import { RenameGroupDialog, RenameSectorDialog } from "./dialogs/rename-group.tsx";
 import { SaveProtocolDialog } from "./dialogs/save-protocol.tsx";
 import { SectorDialog } from "./dialogs/sector.tsx";
 import { StopDialog } from "./dialogs/stop.tsx";
@@ -27,16 +28,27 @@ import type { RolesHeld } from "./roles/held.ts";
 import { RunsDialog } from "./runs/dialog.tsx";
 import type { LibraryHeld } from "./settings/gallery.tsx";
 import { SettingsWindow } from "./settings/window.tsx";
+import { CardSheet } from "./sheets/card.tsx";
+import { MoreSheet } from "./sheets/more.tsx";
+import { NewSheet } from "./sheets/new.tsx";
+import { PlanSheet } from "./sheets/plan.tsx";
+import { RunningSheet } from "./sheets/running.tsx";
+import { ToSectorSheet } from "./sheets/to-sector.tsx";
+import { UplinksSheet } from "./sheets/uplinks.tsx";
+import { WhereSheet } from "./sheets/where.tsx";
 import { PartWindow, ThingWindow } from "./shown/window.tsx";
 
 export function Dialogs({
 	dialog,
+	at,
 	onClose,
 	roles,
 	library,
 	write,
 }: {
 	readonly dialog: Dialog;
+	/** Whose card is open over the grid. */
+	readonly at: string | undefined;
 	readonly onClose: () => void;
 	readonly roles: RolesHeld;
 	readonly library: LibraryHeld;
@@ -76,6 +88,8 @@ export function Dialogs({
 			return <GroupWithDialog ids={dialog.ids} onClose={onClose} />;
 		case "renameGroup":
 			return <RenameGroupDialog id={dialog.id} onClose={onClose} />;
+		case "renameSector":
+			return <RenameSectorDialog id={dialog.id} onClose={onClose} />;
 		case "export":
 			return <ExportDialog ids={dialog.ids} onClose={onClose} />;
 		case "saveProtocol":
@@ -98,16 +112,23 @@ export function Dialogs({
 			return <PartWindow dialog={dialog} onClose={onClose} />;
 		case "thing":
 			return <ThingWindow dialog={dialog} onClose={onClose} />;
-		// Named already, for what opens them. Each comes with its sheet.
 		case "new":
+			return <NewSheet dialog={dialog} onClose={onClose} roles={roles} write={write} />;
 		case "where":
+			return <WhereSheet at={at} onClose={onClose} part={dialog.part} />;
 		case "more":
+			return <MoreSheet onClose={onClose} />;
 		case "card":
+			return <CardSheet at={at} id={dialog.id} onClose={onClose} />;
 		case "plan":
+			return <PlanSheet id={dialog.id} onClose={onClose} />;
 		case "uplinks":
+			return <UplinksSheet id={dialog.id} onClose={onClose} />;
 		case "toSector":
+			return <ToSectorSheet ids={dialog.ids} onClose={onClose} />;
 		case "running":
+			return <RunningSheet onClose={onClose} />;
 		case "activity":
-			return null;
+			return <ActivitySheet onClose={onClose} />;
 	}
 }

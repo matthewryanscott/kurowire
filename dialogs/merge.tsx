@@ -1,14 +1,17 @@
-// A sector whose work goes into the project's branch.
+// A sector whose work goes into the project's branch. On a phone it says the same in another order: what comes of it first.
 
 import { Button, Field, Input } from "@earendil-works/elanor-react";
+import { WarningIcon } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
+import { usePhone } from "../phone/form.ts";
 import { RunEnds, useEndRuns } from "../runs/ends.tsx";
-import { CORE, type GitState, type Sector } from "../shapes.ts";
+import { type Agent, CORE, type GitState, type Sector } from "../shapes.ts";
 import { useStatuses } from "../stores/statuses.ts";
-import { counted, plainWords } from "../words.ts";
+import { capital, counted, plainWords } from "../words.ts";
 import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { LeaveEnds, NotesEnd, namesOf, wordsFor } from "./ends.tsx";
@@ -73,30 +76,18 @@ export function MergeDialog({ sector: id, onClose }: { readonly sector: string; 
 	);
 }
 
-function Merge({
-	sector,
-	isThere,
-	isFresh,
-	onClose,
-}: {
-	readonly sector: Sector;
-	/** Whether it is open still. */
-	readonly isThere: boolean;
-	/** Whether git was read since this was asked. */
-	readonly isFresh: boolean;
-	readonly onClose: () => void;
-}) {
-	const { acts, git } = useKurowire();
+/** What is picked in it and what it does, in a window and in a sheet. */
+function useMerging({ id, name }: Sector, onClose: () => void) {
+	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const { id, name, branch } = sector;
 	const state = git.get(id);
 	const into = state?.base ?? "the project's branch";
 	const [written, setMessage] = useState("");
 	const [squash, setSquash] = useState(false);
 	const [close, setClose] = useState(true);
 	const message = written.trim();
-	const { data } = useKurowire();
-	const ids = data.agents.filter((agent) => agent.sector === id).map((agent) => agent.id);
+	const agents = data.agents.filter((agent) => agent.sector === id);
+	const ids = agents.map((agent) => agent.id);
 	const [wanted, setWanted] = useState<boolean>();
 	// Closed, its folder goes: what runs there would go on without.
 	const also = wanted ?? close;
@@ -124,37 +115,39 @@ function Merge({
 		};
 		await run(doing, { stay: true, say: "Committed" });
 	};
+	return {
+		...{ state, into, agents, pending, error, merge, commit },
+		...{ written, setMessage, squash, setSquash, close, setClose, also, setWanted },
+	};
+}
+interface Merging extends ReturnType<typeof useMerging> {
+	readonly sector: Sector;
+	/** Whether git was read since this was asked. */
+	readonly isFresh: boolean;
+}
+
+function Merge({
+	sector,
+	isThere,
+	isFresh,
+	onClose,
+}: Pick<Merging, "sector" | "isFresh"> & {
+	/** Whether it is open still. */
+	readonly isThere: boolean;
+	readonly onClose: () => void;
+}) {
+	const merging = { ...useMerging(sector, onClose), sector, isFresh };
+	const { pending, error, merge, into, close, state } = merging;
+	const isPhone = usePhone();
+	const { name } = sector;
 	if (!(isThere || pending)) {
 		return <Over name="merge" onClose={onClose} title={`Merge ${name}`} words={`${name} was closed meanwhile.`} />;
 	}
+	const Parts = isPhone ? InSheet : InWindow;
 	return (
-		<Frame name="merge" onClose={onClose} title={`Merge ${name}`}>
+		<Frame low={true} name="merge" onClose={onClose} title={`Merge ${name}`}>
 			<div className={styles.form}>
-				<p>
-					Merges the branch <code>{branch}</code>, this sector's worktree, into <code>{into}</code> on this
-					machine. Nothing is pushed.
-				</p>
-				<p className={shared.muted}>{isFresh ? factsOf(state, into).join(" · ") : "Looking…"}</p>
-				{/* What changes by itself comes first: what one presses, below it, stays where it is. */}
-				{close ? <Closing sector={id} /> : <Staying sector={id} />}
-				<RunEnds also={also} ids={ids} lost={close ? "without that folder" : ""} onAlso={setWanted} />
-				<ProjectChanges />
-				{state === undefined ? null : <Conflicts paths={state.conflicts} into={into} />}
-				{state === undefined ? null : (
-					<Uncommitted
-						isFresh={isFresh}
-						onCommit={(words) => void commit(words)}
-						pending={pending}
-						proposed={plainWords(sector.report?.text ?? "") || name}
-						state={state}
-					/>
-				)}
-				<Field.Root>
-					<Field.Label>Message</Field.Label>
-					<Input onValueChange={setMessage} placeholder={`Merge ${name}`} value={written} />
-				</Field.Root>
-				<Toggle checked={squash} label="As a single commit" onChange={setSquash} />
-				<Toggle checked={close} label="Close the sector after" name="close" onChange={setClose} />
+				<Parts {...merging} />
 				<p className={shared.muted}>There is no undo here: git can take a merge back.</p>
 				<Actions error={error} holds={true} onClose={onClose}>
 					<Submit
@@ -164,13 +157,117 @@ function Merge({
 						pending={pending}
 					>
 						Merge into {into}
-						{close ? " and close" : ""}
+						{close ? `${isPhone ? "," : ""} and close` : ""}
 					</Submit>
 				</Actions>
 			</div>
 		</Frame>
 	);
 }
+
+function InWindow(merging: Merging) {
+	const { sector, isFresh, state, into, close, setClose } = merging;
+	return (
+		<>
+			<p>
+				Merges the branch <code>{sector.branch}</code>, this sector's worktree, into <code>{into}</code> on this
+				machine. Nothing is pushed.
+			</p>
+			<p className={shared.muted}>{isFresh ? factsOf(state, into).join(" · ") : "Looking…"}</p>
+			{/* What changes by itself comes first: what one presses, below it, stays where it is. */}
+			{close ? <Closing sector={sector.id} /> : <Staying sector={sector.id} />}
+			<Runs {...merging} />
+			<InTheWay {...merging} />
+			<Uncommitted {...merging} />
+			<Message {...merging} />
+			<AsOne {...merging} />
+			<Toggle checked={close} label="Close the sector after" name="close" onChange={setClose} />
+		</>
+	);
+}
+
+/** On a phone what comes of it is first, and only what there is to say of it. */
+function InSheet(merging: Merging) {
+	const { sector, isFresh, state, into, close, setClose, squash, agents } = merging;
+	return (
+		<>
+			<Uncommitted {...merging} />
+			<p className={shared.muted}>
+				<code>{sector.branch}</code> goes into <code>{into}</code> on this machine. Nothing is pushed.
+			</p>
+			{isFresh ? <Facts into={into} state={state} /> : <p className={shared.muted}>Looking…</p>}
+			<InTheWay {...merging} />
+			<Toggle
+				checked={close}
+				hint={close ? closesWith(agents) : "It stays as it is"}
+				label="Close the sector after"
+				name="close"
+				onChange={setClose}
+			/>
+			{close ? <Ending agents={agents} sector={sector.id} /> : <Busy sector={sector.id} />}
+			<Runs {...merging} />
+			<AsOne {...merging} />
+			{squash ? <Message {...merging} /> : null}
+		</>
+	);
+}
+
+const Runs = ({ agents, also, close, setWanted }: Merging) => (
+	<RunEnds also={also} ids={agents.map(({ id }) => id)} lost={close ? "without that folder" : ""} onAlso={setWanted} />
+);
+const InTheWay = ({ state, into }: Merging) => (
+	<>
+		<ProjectChanges />
+		{state === undefined ? null : <Conflicts into={into} paths={state.conflicts} />}
+	</>
+);
+const Message = ({ written, setMessage, sector }: Merging) => (
+	<Field.Root>
+		<Field.Label>Message</Field.Label>
+		<Input onValueChange={setMessage} placeholder={`Merge ${sector.name}`} value={written} />
+	</Field.Root>
+);
+const AsOne = ({ squash, setSquash }: Merging) => (
+	<Toggle checked={squash} label="As a single commit" name="squash" onChange={setSquash} />
+);
+
+/** What is in it, for the eye of somebody who walks. */
+function Facts({ state, into }: { readonly state: GitState | undefined; readonly into: string }) {
+	if (state === undefined || state.merged !== null || state.ahead === 0) {
+		return <p className={shared.muted}>{capital(factsOf(state, into).join(" · "))}</p>;
+	}
+	const { ahead, added, removed, behind, conflicts } = state;
+	return (
+		<p className={styles.facts}>
+			<span>
+				<b>{ahead}</b> {ahead === 1 ? "commit" : "commits"}
+			</span>
+			<span>
+				<b data-more="">+{added}</b> <b data-less="">−{removed}</b>
+			</span>
+			{conflicts.length === 0 ? <span>no conflicts</span> : null}
+			{behind > 0 ? (
+				<span>
+					{behind} behind {into}
+				</span>
+			) : null}
+		</p>
+	);
+}
+
+/** What closing it does with `agents`, in a line. */
+const closesWith = (agents: readonly Agent[]): string =>
+	agents.length === 0
+		? "Its folder and its branch go"
+		: `${namesOf(agents)} ${agents.length === 1 ? "goes" : "go"} to Pi's Archive, and its folder goes`;
+
+/** What else ends then, if anything does. */
+const Ending = ({ agents, sector }: { readonly agents: readonly Agent[]; readonly sector: string }) => (
+	<ul className={styles.list}>
+		<LeaveEnds agents={agents} archive={true} />
+		<NotesEnd sector={sector} />
+	</ul>
+);
 
 /** What goes with the sector, once its work is in the project's branch. */
 function Closing({ sector }: { readonly sector: string }) {
@@ -191,44 +288,39 @@ function Closing({ sector }: { readonly sector: string }) {
 }
 
 /** That the sector is kept, and who still works in it. */
-function Staying({ sector }: { readonly sector: string }) {
+const Staying = ({ sector }: { readonly sector: string }) => (
+	<>
+		<p className={shared.muted}>The sector stays as it is.</p>
+		<Busy sector={sector} />
+	</>
+);
+/** Who still works in `sector`. */
+function Busy({ sector }: { readonly sector: string }) {
 	const { data, statuses } = useKurowire();
 	useStatuses(statuses);
 	const busy = data.agents.filter((agent) => agent.sector === sector && statuses.of(agent.id).activity === "working");
-	return (
-		<>
-			<p className={shared.muted}>The sector stays as it is.</p>
-			{busy.length === 0 ? null : (
-				<p className={styles.warning}>
-					{namesOf(busy)} {busy.length === 1 ? "is" : "are"} still working on it.
-				</p>
-			)}
-		</>
+	return busy.length === 0 ? null : (
+		<p className={styles.warning}>
+			{namesOf(busy)} {busy.length === 1 ? "is" : "are"} still working on it.
+		</p>
 	);
 }
 
 /** What isn't committed yet, and the way to commit it. */
-function Uncommitted({
-	state: { dirty, files },
-	isFresh,
-	proposed,
-	pending,
-	onCommit,
-}: {
-	readonly state: GitState;
-	readonly isFresh: boolean;
-	/** What the commit may be called. */
-	readonly proposed: string;
-	readonly pending: boolean;
-	readonly onCommit: (message: string) => void;
-}) {
-	const [message, setMessage] = useState(proposed);
-	if (dirty === 0) {
+function Uncommitted({ state, isFresh, sector, pending, commit }: Merging) {
+	const [message, setMessage] = useState(plainWords(sector.report?.text ?? "") || sector.name);
+	const isPhone = usePhone();
+	if (state === undefined || state.dirty === 0) {
 		return null;
 	}
+	const { dirty, files } = state;
 	return (
-		<section className={styles.block}>
-			<b>{counted(dirty, "file")} not committed yet</b>
+		<section className={styles.block} data-warns={flag(isPhone)}>
+			<b>
+				{isPhone ? <WarningIcon /> : null}
+				{counted(dirty, "file")} not committed yet
+			</b>
+			{isPhone ? <p>Only what is committed can be merged.</p> : null}
 			<ul className={styles.files}>
 				{files.slice(0, LISTED).map(({ path, status }) => (
 					<li key={path}>
@@ -242,7 +334,7 @@ function Uncommitted({
 				data-kurowire-commit=""
 				disabled={!isFresh || message.trim() === ""}
 				hierarchy="secondary"
-				onClick={() => onCommit(message.trim())}
+				onClick={() => void commit(message.trim())}
 				pending={pending}
 			>
 				Commit them
