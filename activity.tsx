@@ -60,18 +60,14 @@ function Tasks() {
 			</p>
 		);
 	}
-	return (
-		<>
-			{open.length === 0 ? null : <h3>Under way</h3>}
-			{open.map((task) => (
-				<Row key={task.id} task={task} />
-			))}
-			{over.length === 0 ? null : <h3>Earlier</h3>}
-			{over.map((task) => (
-				<Row key={task.id} task={task} />
-			))}
-		</>
-	);
+	const row = (task: TaskLine) => <Row key={task.id} task={task} />;
+	// One list: a task that one reads stays unfolded as its answer comes and it goes down to the earlier ones.
+	return [
+		open.length === 0 ? null : <h3 key="open">Under way</h3>,
+		...open.map(row),
+		over.length === 0 ? null : <h3 key="over">Earlier</h3>,
+		...over.map(row),
+	];
 }
 
 function Row({ task }: { readonly task: TaskLine }) {

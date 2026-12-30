@@ -1625,8 +1625,9 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			for (let n = 0; n < 4; n++) {
 				await h.wheel({ x: 1000, y: 450 }, { down: 40 }, { ctrl: true });
 			}
-			await h.there(`${CELL}[data-far]`);
-			await h.there(`${card("Ann")}[data-far]`);
+			// What they say from afar comes a picture after they are far away.
+			await h.there(`${CELL}[data-far] [class*="cells_far"]`);
+			await h.there(`${card("Ann")}[data-far] [class*="glance_far"]`);
 			assert.deepEqual(await papers(), near);
 			await h.shot("cell-far");
 			const through = await h.js<string[]>(`(() => {
