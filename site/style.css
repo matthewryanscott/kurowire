@@ -852,7 +852,9 @@ footer a {
 }
 /* Its body: a dark edge between two lines. */
 .rim {
-	inset: calc(-9 * var(--px));
+	inset: calc(-9 * var(--px)) auto auto calc(-9 * var(--px));
+	inline-size: calc(408 * var(--px));
+	block-size: calc(818 * var(--px));
 	border: 1px solid #4c7390;
 	border-radius: calc(53 * var(--px));
 	box-shadow:
@@ -1030,9 +1032,12 @@ footer a {
 		clip-path: inset(calc(30 * var(--px)) calc(330 * var(--px)) calc(1.4 * var(--px)) round calc(6 * var(--px)));
 	}
 }
+/* It is moved by a transform: a corner that moves by itself is a page that jumps, to who counts that. */
 @keyframes rim {
 	from {
-		inset: calc(60.82 * var(--px)) calc(-459.55 * var(--px)) calc(2.82 * var(--px));
+		inline-size: calc(1309.09 * var(--px));
+		block-size: calc(736.36 * var(--px));
+		transform: translate(calc(-450.55 * var(--px)), calc(69.82 * var(--px)));
 		border-color: #24364a;
 		border-radius: 0;
 		box-shadow:
@@ -1042,7 +1047,9 @@ footer a {
 			0 0 0 rgb(0 0 0 / 0%);
 	}
 	60% {
-		inset: calc(30 * var(--px)) calc(-129.55 * var(--px)) calc(1.4 * var(--px));
+		inline-size: calc(649.1 * var(--px));
+		block-size: calc(768.6 * var(--px));
+		transform: translate(calc(-120.55 * var(--px)), calc(39 * var(--px)));
 		border-color: var(--arc);
 		border-radius: calc(6 * var(--px));
 		box-shadow:
