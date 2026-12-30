@@ -107,7 +107,7 @@ const Row = memo(function RowView({
 				{scope === "global" ? <ScopeMark scope={scope} /> : null}
 			</button>
 			{mayEdit ? (
-				<div className={cells.acts} onPointerDown={(event) => event.stopPropagation()}>
+				<div className={`${cells.acts} ${styles.acts}`} onPointerDown={(event) => event.stopPropagation()}>
 					<DotsMenu handle="menu" label={`${name}'s menu`}>
 						<PinItems menu={Menu} pin={note} />
 					</DotsMenu>

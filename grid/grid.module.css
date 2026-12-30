@@ -29,6 +29,11 @@
 	block-size: 0;
 	transform-origin: 0 0;
 }
+/* What is on the move is a picture of its own: it is carried along, and neither it nor what it passes over is painted anew. */
+.world > [data-lifted] {
+	will-change: transform;
+	transition: none;
+}
 /* While the grid moves nothing on it takes the pointer. */
 .stage:is([data-tool="hand"], [data-panning]) .world {
 	pointer-events: none;

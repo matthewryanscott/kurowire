@@ -114,7 +114,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					{data.agents.map(({ id }) => (
 						<Watch id={id} key={id} statuses={scene.statuses} />
 					))}
-					<Rail over={marks.overSector} />
+					<Rail marks={marks} />
 					<div className={styles.middle}>
 						<Stage
 							cards={cards}
