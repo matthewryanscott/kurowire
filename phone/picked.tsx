@@ -38,7 +38,7 @@ export function Picked({
 		onClose();
 	};
 	return (
-		<div className={styles.picked} data-kurowire-picked={ids.length} data-kurowire-solid="">
+		<div className={styles.picked} data-kurowire-foot="" data-kurowire-picked={ids.length} data-kurowire-solid="">
 			<Act name="Stop picking" onPress={onClose}>
 				<CloseIcon />
 			</Act>

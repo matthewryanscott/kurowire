@@ -5,7 +5,7 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { dialog, text } from "./elements.ts";
+import { dialog, text, type What } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -18,6 +18,10 @@ const NAME = `${BAR} [data-place="0"] strong`;
 const BACK = `${BAR} [data-kurowire-back]`;
 /** As long as a page grows, and a little. */
 const GROWS = 420;
+const GROUP = "[data-kurowire-stage] [data-kurowire-group]";
+/** What a note is written in, and what stands in it: that is in a tree of its own. */
+const NOTE_EDITOR = `${HERE} [data-text-editor]`;
+const WRITTEN: What = `js:document.querySelector('${NOTE_EDITOR}')?.shadowRoot.querySelector("[contenteditable]")`;
 
 describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
@@ -27,7 +31,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		const { left, top, width, height } = await h.box(what);
 		return { x: left + width / 2, y: top + height / 2 };
 	};
-	const tap = async (what: string) => h.tap(await h.at(what));
+	const tap = async (what: What) => h.tap(await h.at(what));
 	const enters = async (name: string) => {
 		await tap(onMap(name));
 		await h.says(NAME, name);
@@ -38,6 +42,26 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone("[data-kurowire-page]");
 	};
 	const address = () => h.js<string>("location.pathname");
+	/** Holds card `name` near its corner, and carries it until its middle is on that of `over`. The finger stays down. */
+	const carries = async (name: string, over: string) => {
+		const [box, to] = [await h.box(onMap(name)), await middle(onMap(over))];
+		const from = { x: box.right - 8, y: box.bottom - 8 };
+		const by = { x: to.x - box.left - box.width / 2, y: to.y - box.top - box.height / 2 };
+		await h.fingers("touchStart", from);
+		await nap(520);
+		await h.there(`${onMap(name)}[data-held]`);
+		const steps = 12;
+		for (let step = 1; step <= steps; step++) {
+			await h.fingers("touchMove", { x: from.x + (by.x * step) / steps, y: from.y + (by.y * step) / steps });
+			await nap(16);
+		}
+	};
+	const stands = async (name: string, at: Point) => {
+		const now = await middle(onMap(name));
+		assert.ok(Math.hypot(now.x - at.x, now.y - at.y) < 1, JSON.stringify([now, at]));
+	};
+	/** What comes of letting go of the card in the hand, said over the other one. */
+	const SAID = "[data-kurowire-in-hand][data-on]";
 
 	before(async () => {
 		d = await desk({ phone: true });
@@ -48,6 +72,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await w.add("Bob", ["Read it twice."], { x: 520, y: 0 });
 		await w.as(async ({ edit }, ctx) => {
 			await edit.addNote({ name: "Plan", text: "# Plan\n\nFirst this.", x: 0, y: 600 }, ctx);
+			await edit.addNote({ name: "Ideas", text: "# Ideas\n\nLater that.", x: 520, y: 600 }, ctx);
 			const cell = await edit.makeCell({ name: "Pair", members: [], x: 1040, y: 0, goal: "Keep it green" }, ctx);
 			await edit.addAgent({ name: "Cy", cell: cell.id }, ctx);
 		});
@@ -131,6 +156,19 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await nap(700);
 		assert.equal(await foot(), was);
 	});
+	it("goes to whom one picks in the list, however far away, and back to the map from there", async () => {
+		await enters("Ann");
+		await tap(`${BAR} [data-kurowire-names]`);
+		await h.there(dialog("where"));
+		await h.click(`${dialog("where")} [data-kurowire-here="Cy"]`);
+		await h.says(NAME, "Cy");
+		// The sheet's own step back is over only then.
+		await nap(1200);
+		await h.says(NAME, "Cy");
+		await h.js("history.back()");
+		await h.gone("[data-kurowire-page]");
+		await noErrors(h);
+	});
 	it("goes back to the map by the phone's own way, wherever one swiped", async () => {
 		await enters("Ann");
 		await h.swipe({ x: 330, y: 400 }, { x: -280 }, 14, true);
@@ -205,19 +243,107 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		assert.ok(bottom > 760 && right > 340, JSON.stringify([bottom, right]));
 		await h.shot("phone-note");
 	});
-	it("picks several by tapping them, and groups them", async () => {
+	it("reads a note in its group, and comes back to the list first, then to the map", async () => {
+		await carries("Ideas", "Plan");
+		await h.fingers("touchEnd");
+		await h.there(GROUP);
+		await nap(500);
+		await tap(GROUP);
+		await h.there(HERE);
+		await nap(GROWS);
+		const row = text(`${HERE} button`, "Ideas");
+		await h.click(row);
+		await h.says(`${HERE} [data-kurowire-trail]`, "Ideas");
+		await h.says(HERE, "Later that.");
+		await h.js("history.back()");
+		await h.there(row);
+		await h.click(row);
+		await h.there(`${HERE} [data-kurowire-trail]`);
+		// From the note to who stands before the group: back leads to the map from there, too.
+		await h.swipe({ x: 60, y: 420 }, { x: 280 }, 14, true);
+		await h.gone(`${HERE} [data-kurowire-trail]`);
+		await nap(500);
+		await h.js("history.back()");
+		await h.gone("[data-kurowire-page]");
+		await tap(GROUP);
+		await nap(GROWS);
+		await tap(BACK);
+		await h.gone("[data-kurowire-page]");
+		await h.js(`document.querySelector('[data-kurowire-stage]').focus()`);
+		await h.gridKey("z", { meta: true });
+		await h.gone(GROUP);
+		await noErrors(h);
+	});
+	it("makes one of two notes by laying one on the other, says so over that, and takes it back", async () => {
+		await carries("Ideas", "Plan");
+		await h.says(SAID, "Group with Plan");
+		await h.there(`${onMap("Plan")}[data-takes]`);
+		const [said, plan] = [await h.box(SAID), await h.box(onMap("Plan"))];
+		assert.ok(said.bottom <= plan.top || said.top <= 60, JSON.stringify([said, plan]));
+		assert.equal(
+			await h.js(`getComputedStyle(document.querySelector("[data-kurowire-thumb]")).pointerEvents`),
+			"none",
+		);
+		await h.shot("phone-in-hand");
+		await h.fingers("touchEnd");
+		await h.there(GROUP);
+		await h.gone(onMap("Plan"));
+		await h.click(text("[data-kurowire-toast] button", "Undo"));
+		await h.there(onMap("Plan"));
+		await h.there(onMap("Ideas"));
+		await h.gone(GROUP);
+	});
+	it("gives a note to a cell by laying it there, and it stays where it stood", async () => {
+		const was = await middle(onMap("Plan"));
+		await carries("Plan", "Pair");
+		await h.says(SAID, "Give to Pair");
+		// A second finger puts it back.
+		await h.fingers("touchStart", await middle(onMap("Pair")), { x: 40, y: 700 });
+		await h.gone("[data-held]");
+		await h.gone(SAID);
+		await h.fingers("touchEnd");
+		await stands("Plan", was);
+		await carries("Plan", "Pair");
+		await h.says(SAID, "Give to Pair");
+		await h.fingers("touchEnd");
+		await h.there("[data-kurowire-toast]");
+		await nap(400);
+		await stands("Plan", was);
+	});
+	it("writes in a note, with Done over the keyboard", async () => {
+		await enters("Plan");
+		await tap(`${HERE} [data-markdown-documents-edit]`);
+		await h.there(NOTE_EDITOR);
+		await tap(NOTE_EDITOR);
+		await h.write("Then all of it. ");
+		await h.says(WRITTEN, "Then all of it.");
+		await h.page.browser.size({ width: 390, height: 508, phone: true });
+		await nap(700);
+		const { top, bottom, height } = await h.box(`${HERE} [data-markdown-documents-done]`);
+		assert.ok(height >= 44 && top > 380 && bottom <= 508 - 16, JSON.stringify([top, bottom, height]));
+		await h.shot("phone-note-written");
+		await tap(`${HERE} [data-markdown-documents-done]`);
+		await h.page.browser.size({ width: 390, height: 844, phone: true });
+		await h.there(`${HERE} [data-markdown-documents-edit]`);
+		await h.says(HERE, "Then all of it.");
+		await noErrors(h);
+	});
+	it("picks several by tapping them, and puts two notes on one card", async () => {
 		await tap('[data-kurowire-thumb] button[aria-label="Everything else"]');
 		await h.there(dialog("more"));
 		await h.click(text(`${dialog("more")} button`, "Pick several"));
 		await h.gone(dialog("more"));
 		await h.there('[data-kurowire-picked="0"]');
-		await tap(onMap("Ann"));
-		await tap(onMap("Bob"));
+		await tap(onMap("Plan"));
+		await tap(onMap("Ideas"));
 		await h.there('[data-kurowire-picked="2"]');
 		await h.shot("phone-picked");
-		await tap('[data-kurowire-picked] button[aria-label="Stop picking"]');
+		await tap('[data-kurowire-picked] button[aria-label="Put them on one card"]');
+		await h.there(GROUP);
 		await h.there("[data-kurowire-thumb]");
 		assert.equal(await h.has(HERE), false);
+		await h.click(text("[data-kurowire-toast] button", "Undo"));
+		await h.gone(GROUP);
 	});
 	it("moves the map by one finger, and opens nothing by that", async () => {
 		const was = await middle(onMap("Ann"));

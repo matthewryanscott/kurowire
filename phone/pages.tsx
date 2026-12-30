@@ -1,7 +1,7 @@
 // What one sees inside of a card on a phone, as wide as that: a conversation with its box, who is in a cell, a note, the notes
 // of a group.
 
-import { AddIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, CloseIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
@@ -75,7 +75,7 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 						</Either>
 					</AboveBoxOnly>
 				</AnswerFoot.Provider>
-				<div className={styles.answers} hidden={!isAsking} ref={setFoot} />
+				<div className={styles.answers} data-kurowire-foot="" hidden={!isAsking} ref={setFoot} />
 			</div>
 		</>
 	);
@@ -130,7 +130,8 @@ const NotePage = ({ pin }: { readonly pin: Pin }) => (
 );
 
 /** Its notes in a list, or the one of them that is open. */
-const GroupPage = ({ view: { notes }, open }: { readonly view: GroupView; readonly open: string | undefined }) => {
+const GroupPage = ({ view, open }: { readonly view: GroupView; readonly open: string | undefined }) => {
+	const { group, notes } = view;
 	const { acts } = useStill();
 	const note = notes.find(({ id }) => id === open);
 	return note === undefined ? (
@@ -142,7 +143,13 @@ const GroupPage = ({ view: { notes }, open }: { readonly view: GroupView; readon
 			</Rows>
 		</div>
 	) : (
-		<NotePage pin={note} />
+		<>
+			<button className={styles.trail} data-kurowire-trail="" onClick={() => acts.focus(group.id)} type="button">
+				<CloseIcon />
+				{note.name}
+			</button>
+			<NotePage pin={note} />
+		</>
 	);
 };
 

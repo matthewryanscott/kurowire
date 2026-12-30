@@ -5,9 +5,11 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { boundsOf, type Camera, type Placed, type Point, toGrid } from "../geometry.ts";
 import type { Gesture } from "../grid/gestures.ts";
+import { NO_MARKS } from "../grid/marks.tsx";
 import type { Scene } from "../grid/scene.ts";
 import { did } from "./known.ts";
 import { abreastAt, atCard, HIT, nearest, pastEnd, rangeOf, readingAt, restOf, softly, TOUGH } from "./sizes.ts";
+import { elementOf } from "./world.ts";
 
 /** What a finger is on. */
 const CARD = ":is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group])";
@@ -53,7 +55,7 @@ type Doing =
 			readonly kind: "lift";
 			readonly id: string;
 			readonly from: Point;
-			readonly held: Gesture | undefined;
+			readonly held: Gesture;
 			moved: boolean;
 	  }
 	| { readonly kind: "none" };
@@ -64,8 +66,12 @@ export interface Told {
 	readonly open: (id: string) => void;
 	/** Held and let go of where it was: what one can do with it. On bare ground: what can be put there. */
 	readonly menu: (id: string | undefined, at: Point) => void;
-	/** Lifts a card, as one moves it. */
-	readonly lift: (id: string, event: ReactPointerEvent) => Gesture | undefined;
+	/** Lifts a card, as one moves it. `aims`: how far from the finger what counts is, in pixels. */
+	readonly lift: (id: string, event: ReactPointerEvent, aims: Point) => Gesture;
+	/** Lets go of it where it is. */
+	readonly land: (id: string, end: () => void) => void;
+	/** Which one is in the hand; `undefined`: none is any more. */
+	readonly hold: (id: string | undefined) => void;
 }
 
 const apart = (a: Point, b: Point): number => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
@@ -207,20 +213,31 @@ export class Hand {
 		}
 		this.#scene.pinching.current = true;
 		did("hold");
-		const held = this.#told.lift(on, event as unknown as ReactPointerEvent);
+		const held = this.#told.lift(on, event as unknown as ReactPointerEvent, this.#aimsOf(on, from));
+		this.#told.hold(on);
 		this.#cardOf(on)?.setAttribute("data-held", "");
 		this.#doing = { kind: "lift", id: on, from, held, moved: false };
 	}
+	/** From the finger to the middle of the card: the finger hides what is under it, so one aims with the card. */
+	#aimsOf(id: string, from: Point): Point {
+		const { boxes, camera } = this.#scene;
+		const { x, y, zoom } = camera.value;
+		const box = boxes.of(id);
+		return box === undefined
+			? { x: 0, y: 0 }
+			: { x: (box.x + box.w / 2 - x) * zoom - from.x, y: (box.y + box.h / 2 - y) * zoom - from.y };
+	}
 	#cardOf(id: string): HTMLElement | undefined {
-		const of = ["card", "cell", "group"].map((name) => `[data-kurowire-${name}="${id}"]`);
-		return this.#scene.stage.current?.querySelector<HTMLElement>(of.join()) ?? undefined;
+		return elementOf(this.#scene.stage, id);
 	}
 	/** What was lifted stands where it was. */
 	#letDown(): void {
 		if (this.#doing.kind === "lift") {
-			this.#doing.held?.drop?.();
+			this.#doing.held.drop?.();
 			this.#scene.boxes.drop();
+			this.#scene.mark(NO_MARKS);
 			this.#cardOf(this.#doing.id)?.removeAttribute("data-held");
+			this.#told.hold(undefined);
 		}
 		this.#doing = { kind: "none" };
 	}
@@ -258,7 +275,7 @@ export class Hand {
 			case "lift":
 				doing.moved ||= apart(doing.from, at) > SLACK;
 				if (doing.moved) {
-					doing.held?.move(event as unknown as ReactPointerEvent);
+					doing.held.move(event as unknown as ReactPointerEvent);
 				}
 				break;
 			case "none":
@@ -330,11 +347,12 @@ export class Hand {
 				this.#throw(event.timeStamp);
 				break;
 			case "lift":
-				this.#cardOf(doing.id)?.removeAttribute("data-held");
 				if (doing.moved) {
-					doing.held?.end(event as unknown as ReactPointerEvent);
+					this.#told.land(doing.id, () => doing.held.end(event as unknown as ReactPointerEvent));
+					this.#cardOf(doing.id)?.removeAttribute("data-held");
 				} else {
-					doing.held?.drop?.();
+					this.#doing = doing;
+					this.#letDown();
 					this.#told.menu(doing.id, toGrid(this.#scene.camera.value, doing.from));
 				}
 				break;

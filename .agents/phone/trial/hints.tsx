@@ -2,7 +2,8 @@
 //
 // Three, and no more: one finger moves the map and two zoom it; a swipe goes to the next one; a card that is held comes off the
 // ground. Each comes once, when nobody has touched anything for a moment, and stands in nobody's way: any touch goes through
-// it, and ends it. Who does by himself what one of them would show never sees it. That is kept on the device.
+// it, and ends it, and it doesn't come again until one is back there another time. Who has seen it once from its beginning to its
+// end has seen it, and who does by himself what it would show never does. That is kept on the device.
 
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { asked } from "./asked.ts";
@@ -245,6 +246,8 @@ export function Hints({
 	const [hint, setHint] = useState<Hint>();
 	/** Whether one has been inside a card: only then one knows the map well enough to put it in order. */
 	const wasInside = useRef(false);
+	/** Where one was as one came last. */
+	const shown = useRef<{ readonly at: string } | undefined>(undefined);
 	const fingers = useRef<HTMLDivElement>(null);
 	const hereId = here?.id;
 	const nextName = next?.name;
@@ -263,12 +266,18 @@ export function Hints({
 			return known.has("move") ? (known.has("hold") || !wasInside.current ? undefined : "hold") : "move";
 		};
 		let wait: ReturnType<typeof setTimeout> | undefined;
-		/** One for each time one comes here: a second one right after it would be a lesson. */
+		/** One for each time one comes here, and once: a second one right after it would be a lesson. */
 		const mine = due();
+		if (shown.current?.at !== (hereId ?? "")) {
+			shown.current = undefined;
+		}
 		const begin = () => {
 			clearTimeout(wait);
-			if (mine !== undefined && !known.has(mine)) {
-				wait = setTimeout(() => setHint(mine), CALM[mine]);
+			if (mine !== undefined && !known.has(mine) && shown.current === undefined) {
+				wait = setTimeout(() => {
+					shown.current = { at: hereId ?? "" };
+					setHint(mine);
+				}, CALM[mine]);
 			}
 		};
 		/** Any touch ends it, and is the map's or the page's at once. */
@@ -307,6 +316,7 @@ export function Hints({
 			setHint(undefined);
 		};
 		let stop: () => void;
+		let isSeen = false;
 		if (still()) {
 			const wait = setTimeout(end, STANDS);
 			const rect = id === undefined ? undefined : stage.rect(id);
@@ -323,11 +333,16 @@ export function Hints({
 			stop = play(beats, ROUNDS, (round) => {
 				if (round === ROUNDS) {
 					end();
+				} else {
+					isSeen = true;
 				}
 			});
 		}
 		return () => {
 			stop();
+			if (isSeen && !known.has(hint)) {
+				learn(hint, "seen");
+			}
 			if (hint === "swipe") {
 				inside.current?.unpeek();
 			}

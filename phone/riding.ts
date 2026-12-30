@@ -30,6 +30,8 @@ const FIELD = "[data-composer-field]";
 const WRITES = "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=''], [contenteditable=true]";
 const HERE = "[data-kurowire-page]:not([inert])";
 const RIDES = `${HERE} [data-kurowire-rides]`;
+/** What is said for a moment goes along. */
+const GOES = `${RIDES}, [data-kurowire-said]`;
 /** What stands on the keyboard, the first of them that is there: the box one writes in, or else all of the page. */
 const FEET = [`${HERE} [data-way]:not([data-behind]) ${FIELD}`, `${HERE} ${FIELD}`, RIDES];
 
@@ -72,6 +74,8 @@ class Riding {
 	 * again. Left out: the page is as high as the phone has it.
 	 */
 	#way: "up" | "down" | undefined;
+	/** Whether the phone has told of the keyboard since it is up: before that, none is no news. */
+	#isSeen = false;
 	#rides: readonly Animation[] = [];
 	#told: ReturnType<typeof setTimeout> | undefined;
 	#none: ReturnType<typeof setTimeout> | undefined;
@@ -121,7 +125,7 @@ class Riding {
 			return;
 		}
 		const frames = [from, up].map((by) => ({ transform: `translateY(${-by}px)` }));
-		this.#rides = [...this.#root.querySelectorAll(RIDES)].map((each) =>
+		this.#rides = [...this.#root.querySelectorAll(GOES)].map((each) =>
 			each.animate(frames, { ...RISE, fill: up === 0 ? "none" : "forwards" }),
 		);
 	}
@@ -142,6 +146,7 @@ class Riding {
 	}
 	#release(): void {
 		this.#way = undefined;
+		this.#isSeen = false;
 		this.#root.style.removeProperty("block-size");
 		this.#root.toggleAttribute("data-keyboard", false);
 	}
@@ -161,7 +166,7 @@ class Riding {
 		}
 		clearTimeout(this.#none);
 		this.#none = setTimeout(() => {
-			if (keyboard().height === 0 && this.#way === "up") {
+			if (keyboard().height === 0 && this.#way === "up" && !this.#isSeen) {
 				// Until one is seen, none is expected.
 				localStorage.setItem(keptAs(), "0");
 				this.#fall();
@@ -182,11 +187,15 @@ class Riding {
 			localStorage.setItem(keptAs(), String(height));
 		}
 		if (isHere && height > 0) {
+			// It may come back without a word of the caret, which has been there all along.
+			this.#full = this.#way === undefined ? this.#root.clientHeight + height : this.#full;
 			this.#way = "up";
+			this.#isSeen = true;
 			this.#lay(() => this.#set(height));
 		} else if (this.#way === "down" && height === 0) {
 			this.#release();
-		} else if (this.#way === "up" && !isHere) {
+		} else if (this.#way === "up" && (!isHere || this.#isSeen)) {
+			// One left the field, or sent the keyboard down and kept the caret.
 			this.#fall();
 		}
 	};
@@ -195,6 +204,7 @@ class Riding {
 	#fall(): void {
 		if (this.#way === "up") {
 			this.#way = "down";
+			this.#isSeen = false;
 			this.#lay(() => this.#set(0));
 			this.#onSize();
 		}

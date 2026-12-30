@@ -17,9 +17,15 @@ export interface Camera {
 	readonly y: number;
 	readonly z: number;
 }
-interface Point {
+export interface Point {
 	readonly x: number;
 	readonly y: number;
+}
+export interface Joining {
+	/** Says it: "Group with Roadmap". */
+	readonly words: string;
+	/** Whether the card stands where it was afterwards: it is given to the other, not put into it. */
+	readonly stays?: true;
 }
 export interface Told {
 	/** A tap on a card. */
@@ -27,6 +33,10 @@ export interface Told {
 	/** Held and let go of where it was: its menu. On bare ground: what can be put there. */
 	readonly menu: (id: string | undefined, at: Point) => void;
 	readonly place: (id: string, box: Box) => void;
+	/** What would come of laying card `id` on card `over`; `undefined`: nothing, it only lies there. */
+	readonly joins: (id: string, over: string) => Joining | undefined;
+	/** It was laid on it. */
+	readonly join: (id: string, over: string) => void;
 	/** Which cards are near, which of them say what they have to say, and how large they are laid out. */
 	readonly shows: (near: readonly string[], filled: ReadonlySet<string>, z: number) => void;
 }
@@ -51,6 +61,15 @@ const GIVES = 60;
 /** How far a finger goes, in pixels, before it moves something; how long it stays to hold; how soon a second tap follows. */
 const SLACK = 8;
 const HOLD = 420;
+/** So much of the smaller of two one has to cover for them to be joined, as on the desk (`grid/joining.ts`). */
+const COVERS = 0.4;
+/**
+ * So near an edge of the screen, in pixels, a card one holds takes the map along; so fast at the most, in pixels for a
+ * millisecond; and so long it takes until it does.
+ */
+const BRINK = { px: 44, speed: 0.6, ms: 400 };
+/** How far the words stand from the card they are about, and from the screen's edge. */
+const OFF = { card: 24, edge: 8 };
 const TWICE = 300;
 const NEAR = 32;
 /** What is left of a throw's speed after a millisecond. */
@@ -79,6 +98,10 @@ const apart = (a: Point, b: Point) => Math.max(1, Math.hypot(a.x - b.x, a.y - b.
 interface Finger extends Point {
 	readonly id: number;
 }
+interface Over {
+	readonly id: string;
+	readonly joining: Joining;
+}
 type Doing =
 	| {
 			readonly kind: "press";
@@ -90,8 +113,21 @@ type Doing =
 	| { readonly kind: "pan"; last: Point }
 	| { readonly kind: "slide"; readonly from: Point; readonly camera: Camera }
 	| { readonly kind: "pinch"; readonly from: readonly [Point, Point]; readonly camera: Camera }
-	| { readonly kind: "lift"; readonly id: string; readonly from: Point; readonly box: Box; moved: boolean; at: Point }
+	| {
+			readonly kind: "lift";
+			readonly id: string;
+			readonly from: Point;
+			/** Where it stood, and where in it the finger is. */
+			readonly box: Box;
+			readonly grip: Point;
+			moved: boolean;
+			at: Point;
+			/** What it lies on: let go now, the two are joined. */
+			over: Over | undefined;
+	  }
 	| { readonly kind: "none" };
+
+type Lift = Extract<Doing, { kind: "lift" }>;
 
 export class Stage {
 	camera: Camera = { x: 0, y: 0, z: 0.26 };
@@ -100,6 +136,7 @@ export class Stage {
 	#element: HTMLElement | undefined;
 	#world: HTMLElement | undefined;
 	#ground: HTMLElement | undefined;
+	#words: HTMLElement | undefined;
 	#told: Told | undefined;
 	readonly #fingers: Finger[] = [];
 	#doing: Doing = { kind: "none" };
@@ -115,8 +152,12 @@ export class Stage {
 	#laid = 0.26;
 	#seen = "";
 
-	attach(element: HTMLElement, world: HTMLElement, ground: HTMLElement, told: Told): () => void {
-		[this.#element, this.#world, this.#ground, this.#told] = [element, world, ground, told];
+	attach(
+		[element, world, ground, words]: readonly [HTMLElement, HTMLElement, HTMLElement, HTMLElement],
+		told: Told,
+	): () => void {
+		[this.#element, this.#world, this.#ground, this.#words] = [element, world, ground, words];
+		this.#told = told;
 		const heard = new AbortController();
 		const { signal } = heard;
 		element.addEventListener("pointerdown", this.#down, { signal });
@@ -184,6 +225,23 @@ export class Stage {
 		this.#look(Number.POSITIVE_INFINITY);
 	}
 
+	/** Cards that go, and come, while it is looked at. */
+	change(gone: readonly string[], come: readonly (readonly [string, Box])[]): void {
+		for (const id of gone) {
+			this.boxes.delete(id);
+		}
+		for (const [id, box] of come) {
+			this.boxes.set(id, box);
+		}
+		this.#look(Number.POSITIVE_INFINITY);
+	}
+	/** Card `id` has only just come to be: it settles. */
+	settles(id: string): void {
+		if (!still()) {
+			this.#cardOf(id)?.animate([{ scale: 1.1 }, { scale: 1 }], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+		}
+	}
+
 	// ---- Where it is
 
 	set(camera: Camera): void {
@@ -202,6 +260,9 @@ export class Stage {
 			const shift = (value: number) => -((((value * z) % square) + square) % square);
 			const drawn = this.#square(this.#laid);
 			this.#ground.style.transform = `translate3d(${shift(x)}px, ${shift(y)}px, 0)${square === drawn ? "" : ` scale(${square / drawn})`}`;
+		}
+		if (this.#doing.kind === "lift" && this.#doing.over !== undefined) {
+			this.#label(this.#doing.over.id);
 		}
 		const now = performance.now();
 		const { at, camera } = this.#painted;
@@ -257,11 +318,15 @@ export class Stage {
 		if (isFurther || fills > AT_ONCE) {
 			this.#looked = this.camera;
 		}
+		const held = this.#inHand;
 		const within = (part: number): string[] => {
 			const [mx, my] = [(w / z) * part, (h / z) * part];
 			const ids: string[] = [];
 			for (const [id, box] of this.boxes) {
-				if (box.x < x + w / z + mx && box.x + box.w > x - mx && box.y < y + h / z + my && box.y + box.h > y - my) {
+				// What one holds is there wherever the map goes with it.
+				if (id === held) {
+					ids.push(id);
+				} else if (box.x < x + w / z + mx && box.x + box.w > x - mx && box.y < y + h / z + my && box.y + box.h > y - my) {
 					ids.push(id);
 				}
 			}
@@ -385,7 +450,7 @@ export class Stage {
 		const { left, top } = this.#element?.getBoundingClientRect() ?? { left: 0, top: 0 };
 		return { x: clientX - left, y: clientY - top };
 	}
-	#under({ x, y }: Point): Point {
+	#pointAt({ x, y }: Point): Point {
 		return { x: this.camera.x + x / this.camera.z, y: this.camera.y + y / this.camera.z };
 	}
 	readonly #down = (event: PointerEvent): void => {
@@ -449,24 +514,181 @@ export class Stage {
 		const box = on === undefined ? undefined : this.boxes.get(on);
 		if (on === undefined || box === undefined) {
 			this.#doing = { kind: "none" };
-			this.#told?.menu(undefined, this.#under(at));
+			this.#told?.menu(undefined, this.#pointAt(at));
 			return;
 		}
 		did("hold");
 		this.#cardOf(on)?.toggleAttribute("data-lifted", true);
-		this.#doing = { kind: "lift", id: on, from: at, box, moved: false, at };
+		this.#element?.toggleAttribute("data-lifting", true);
+		this.#inHand = on;
+		const { x, y } = this.#pointAt(at);
+		const grip = { x: x - box.x, y: y - box.y };
+		this.#doing = { kind: "lift", id: on, from: at, box, grip, moved: false, at, over: undefined };
 	}
 	#cardOf(id: string): HTMLElement | null {
 		return this.#world?.querySelector<HTMLElement>(`[data-card="${id}"]`) ?? null;
 	}
 	/** What was lifted stands where it was. */
 	#letDown(): void {
-		if (this.#doing.kind === "lift") {
-			const { id, box } = this.#doing;
-			this.#put(id, box);
-			this.#cardOf(id)?.removeAttribute("data-lifted");
-		}
+		const doing = this.#doing;
 		this.#doing = { kind: "none" };
+		if (doing.kind === "lift") {
+			this.#leave(doing);
+			this.#put(doing.id, doing.box);
+			this.#drop(doing.id);
+		}
+	}
+	/** Which card one has in the hand, until it is where it goes. */
+	#inHand: string | undefined;
+	/** It is on the ground again. */
+	#drop(id: string): void {
+		this.#inHand = undefined;
+		this.#cardOf(id)?.removeAttribute("data-lifted");
+		this.#element?.removeAttribute("data-lifting");
+	}
+
+	// ---- A card in the hand, over another one
+
+	/** Where what one holds is now: under the finger, wherever the map went meanwhile. */
+	#boxOf({ at, box, grip }: Lift): Box {
+		const { x, y } = this.#pointAt(at);
+		return { ...box, x: x - grip.x, y: y - grip.y };
+	}
+	/** It goes with the finger, and says what would come of letting go here: at once, and no longer once it is moved on. */
+	#carry(doing: Lift): void {
+		const box = this.#boxOf(doing);
+		this.#put(doing.id, box);
+		const over = this.#under(doing.id, box);
+		if (over?.id === doing.over?.id) {
+			return;
+		}
+		this.#leave(doing);
+		if (over === undefined) {
+			return;
+		}
+		doing.over = over;
+		this.#cardOf(over.id)?.toggleAttribute("data-joins", true);
+		this.#cardOf(doing.id)?.toggleAttribute("data-joining", true);
+		if (this.#words) {
+			this.#words.textContent = over.joining.words;
+			this.#words.toggleAttribute("data-on", true);
+		}
+		this.#label(over.id);
+	}
+	/**
+	 * What card `id`, now at `box`, is laid on: the one its middle is on, else the one it covers most of. Its middle, not the
+	 * finger: that hides what is under it, and one aims with the card.
+	 */
+	#under(id: string, box: Box): Over | undefined {
+		const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+		const others = [...this.boxes].filter(([other]) => other !== id);
+		const over = (other: string): Over | undefined => {
+			const joining = this.#told?.joins(id, other);
+			return joining && { id: other, joining };
+		};
+		const on = others.findLast(([, other]) => gap(other, middle) === 0);
+		if (on !== undefined) {
+			return over(on[0]);
+		}
+		return others
+			.map(([other, there]) => ({ other, share: overlap(box, there) / Math.min(box.w * box.h, there.w * there.h) }))
+			.filter(({ share }) => share >= COVERS)
+			.toSorted((a, b) => b.share - a.share)
+			.map(({ other }) => over(other))
+			.find((each) => each !== undefined);
+	}
+	#leave(doing: Lift): void {
+		if (doing.over !== undefined) {
+			this.#cardOf(doing.over.id)?.removeAttribute("data-joins");
+			this.#cardOf(doing.id)?.removeAttribute("data-joining");
+			// The words stay in it while it fades.
+			this.#words?.removeAttribute("data-on");
+		}
+		doing.over = undefined;
+	}
+	/** The words stand over the card they are about, clear of the finger, and never off the screen. */
+	#label(id: string): void {
+		const [rect, words] = [this.rect(id), this.#words];
+		if (rect === undefined || words === undefined) {
+			return;
+		}
+		const { offsetWidth: w, offsetHeight: h } = words;
+		const most = Math.max(OFF.edge, this.size.w - w - OFF.edge);
+		const x = Math.min(Math.max(rect.x + rect.width / 2 - w / 2, OFF.edge), most);
+		const y = Math.max(rect.y - h - OFF.card, OFF.edge);
+		words.style.transform = `translate(${x}px, ${y}px)`;
+	}
+	/** Near an edge the map goes along under what one holds: what it is meant for may be out of sight. */
+	#goAlong(): void {
+		if (this.#along !== undefined) {
+			return;
+		}
+		const began = performance.now();
+		let before = began;
+		const step = (now: number) => {
+			const doing = this.#doing;
+			const ms = Math.min(40, Math.max(0, now - before));
+			before = now;
+			const by = doing.kind === "lift" && doing.moved ? this.#pull(doing.at) : { x: 0, y: 0 };
+			if (doing.kind !== "lift" || (by.x === 0 && by.y === 0)) {
+				this.#along = undefined;
+				return;
+			}
+			const past = this.#past(this.camera);
+			const part = Math.min(1, (now - began) / BRINK.ms) * BRINK.speed * ms;
+			// Past the last card there is nothing to find.
+			const go = (gone: number, to: number) => (Math.sign(gone) === Math.sign(to) ? 0 : (to * part) / this.camera.z);
+			const { x, y, z } = this.camera;
+			this.set({ x: x + go(past.x, by.x), y: y + go(past.y, by.y), z });
+			this.#carry(doing);
+			this.#along = requestAnimationFrame(step);
+		};
+		this.#along = requestAnimationFrame(step);
+	}
+	#along: number | undefined;
+	/** Whereto it goes for a finger at `at`, and how fast, -1 to 1: the nearer the edge the faster. */
+	#pull({ x, y }: Point): Point {
+		const to = (at: number, long: number) => {
+			const near = Math.min(1, Math.max(0, 1 - at / BRINK.px));
+			const far = Math.min(1, Math.max(0, 1 - (long - at) / BRINK.px));
+			return far ** 2 - near ** 2;
+		};
+		return { x: to(x, this.size.w), y: to(y, this.size.h) };
+	}
+	/** Let go over what it joins: it goes into that, or back to where it stood. */
+	#lands(doing: Lift, over: Over): void {
+		const { id, box } = doing;
+		const card = this.#cardOf(id);
+		const { z } = this.camera;
+		const [from, to] = [this.#boxOf(doing), over.joining.stays ? undefined : this.boxes.get(over.id)];
+		const placed = ({ x, y }: Point) => `${x * z}px ${y * z}px`;
+		const done = () => {
+			this.#leave(doing);
+			this.#put(id, box);
+			this.#drop(id);
+			this.#told?.join(id, over.id);
+		};
+		if (card === null || still()) {
+			done();
+			return;
+		}
+		const into =
+			to === undefined
+				? { translate: placed(box), scale: 1, opacity: 1 }
+				: {
+						translate: placed({ x: to.x + (to.w - box.w) / 2, y: to.y + (to.h - box.h) / 2 }),
+						scale: 0.3,
+						opacity: 0,
+					};
+		const goes = card.animate([{ translate: placed(from) }, into], {
+			duration: to === undefined ? 260 : 170,
+			easing: to === undefined ? "cubic-bezier(0.2, 0.8, 0.2, 1)" : "ease-in",
+			fill: "forwards",
+		});
+		goes.onfinish = () => {
+			done();
+			goes.cancel();
+		};
 	}
 	#put(id: string, box: Box): void {
 		const card = this.#cardOf(id);
@@ -524,12 +746,8 @@ export class Stage {
 				doing.moved ||= apart(doing.from, at) > SLACK;
 				doing.at = at;
 				if (doing.moved) {
-					const { z } = this.camera;
-					this.#put(doing.id, {
-						...doing.box,
-						x: doing.box.x + (at.x - doing.from.x) / z,
-						y: doing.box.y + (at.y - doing.from.y) / z,
-					});
+					this.#carry(doing);
+					this.#goAlong();
 				}
 				return;
 			}
@@ -614,18 +832,20 @@ export class Stage {
 				return;
 			}
 			case "lift": {
-				this.#cardOf(doing.id)?.removeAttribute("data-lifted");
 				if (!doing.moved) {
-					this.#told?.menu(doing.id, this.#under(at));
+					this.#drop(doing.id);
+					this.#told?.menu(doing.id, this.#pointAt(at));
 					return;
 				}
-				const { z } = this.camera;
+				if (doing.over !== undefined) {
+					this.#lands(doing, doing.over);
+					return;
+				}
+				this.#leave(doing);
+				this.#drop(doing.id);
 				const on = (value: number) => Math.round(value / 20) * 20;
-				const box = {
-					...doing.box,
-					x: on(doing.box.x + (at.x - doing.from.x) / z),
-					y: on(doing.box.y + (at.y - doing.from.y) / z),
-				};
+				const { x, y, ...long } = this.#boxOf(doing);
+				const box = { ...long, x: on(x), y: on(y) };
 				this.boxes.set(doing.id, box);
 				this.#put(doing.id, box);
 				this.#told?.place(doing.id, box);
@@ -650,13 +870,13 @@ export class Stage {
 			this.glide(this.#held3(at));
 			return;
 		}
-		const under = this.#under(at);
+		const under = this.#pointAt(at);
 		const near = [...this.boxes].toSorted(([, a], [, b]) => gap(a, under) - gap(b, under))[0];
 		this.glide(near === undefined ? this.#around(under, reading) : this.at(near[0], reading));
 	}
 	/** Three beside each other, around what is under `at`. */
 	#held3(at: Point): Camera {
-		const under = this.#under(at);
+		const under = this.#pointAt(at);
 		const near = [...this.boxes].toSorted(([, a], [, b]) => gap(a, under) - gap(b, under))[0];
 		return near === undefined ? this.all : this.at(near[0], this.abreast);
 	}
@@ -725,5 +945,9 @@ export class Stage {
 }
 /** What floats over the map has presses of its own. */
 const isSolid = ({ target }: Event) => target instanceof Element && target.closest("[data-solid]") !== null;
+/** How much of each other two boxes cover. */
+const overlap = (a: Box, b: Box) =>
+	Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+	Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 const gap = (box: Box, { x, y }: Point) =>
 	Math.hypot(Math.max(box.x - x, 0, x - box.x - box.w), Math.max(box.y - y, 0, y - box.y - box.h));

@@ -576,6 +576,8 @@ const Go = ({
 
 // ---- Everything else
 
+/** So far inside its map what one sees is framed. */
+const EDGE = 10;
 /** The sector as a map: a press goes there. */
 function Map({
 	stage,
@@ -593,6 +595,12 @@ function Map({
 	const w = Math.max(...boxes.map(([, box]) => box.x + box.w)) + 60 - x;
 	const h = Math.max(...boxes.map(([, box]) => box.y + box.h)) + 60 - y;
 	const { camera, size } = stage;
+	/** What one sees, as far as it is on this: a whole frame, never two lines of one that stands out. */
+	const from = { x: Math.max(camera.x, x + EDGE), y: Math.max(camera.y, y + EDGE) };
+	const to = {
+		x: Math.min(camera.x + size.w / camera.z, x + w - EDGE),
+		y: Math.min(camera.y + size.h / camera.z, y + h - EDGE),
+	};
 	return (
 		<button
 			aria-label="Go somewhere on the map"
@@ -624,10 +632,11 @@ function Map({
 				})}
 				<rect
 					className={styles.mapView}
-					height={size.h / camera.z}
-					width={size.w / camera.z}
-					x={camera.x}
-					y={camera.y}
+					height={Math.max(0, to.y - from.y)}
+					rx={36}
+					width={Math.max(0, to.x - from.x)}
+					x={from.x}
+					y={from.y}
 				/>
 			</svg>
 		</button>
@@ -739,6 +748,7 @@ interface OfCard {
 	readonly onOpen: () => void;
 	readonly onShow: (sheet: "plan" | "file") => void;
 	readonly onPick: () => void;
+	readonly onUngroup: () => void;
 }
 export function CardSheet({ onClose, ...card }: OfCard & { readonly onClose: () => void }) {
 	const { item } = card;
@@ -768,7 +778,7 @@ export function CardSheet({ onClose, ...card }: OfCard & { readonly onClose: () 
 		</Sheet>
 	);
 }
-const CardRows = ({ item, isInside, onOpen, onShow, onPick }: OfCard) => {
+const CardRows = ({ item, isInside, onOpen, onShow, onPick, onUngroup }: OfCard) => {
 	const close = useClose();
 	const isAgent = item.kind === "agent";
 	return (
@@ -821,6 +831,14 @@ const CardRows = ({ item, isInside, onOpen, onShow, onPick }: OfCard) => {
 				name={isAgent ? "Uplinks…" : "Visible to…"}
 			/>
 			<Row icon={<SectorIcon />} name="Move to another sector…" />
+			{item.kind === "group" ? (
+				<Row
+					icon={<NotesIcon />}
+					line="Each note on a card of its own"
+					name="Ungroup"
+					onPress={() => close(onUngroup)}
+				/>
+			) : null}
 			{isAgent && item.tone === "working" ? (
 				<Row ends={true} icon={<StopCircleIcon />} name={`Stop ${item.name}…`} />
 			) : null}
