@@ -780,6 +780,27 @@ await flow(
 	{ query: "keyboard=0", forms: ["radius", "told"] },
 );
 await flow(
+	"after Send the keyboard goes down, and the answer has the screen",
+	async ({ page, wait, foot }) => {
+		await card(page, "tomas").tap();
+		await wait();
+		for (const words of ["And in March?", "And in October?"]) {
+			await page.locator(`${FIELD} [contenteditable]`).tap();
+			await keyboardComes(page);
+			await page.keyboard.type(words);
+			await page.locator(`${FIELD} button[type="submit"]`).tap();
+			await wait(100);
+			is(await page.evaluate(() => document.activeElement?.closest("[data-composer-field]") ?? null), null, "nobody writes");
+			await page.setViewportSize({ width: 390, height: HIGH });
+			await wait(600);
+			is(await page.locator("[data-keyboard]").count(), 0, "it is down");
+			between(await foot(), HIGH - 12, HIGH - 8, "the box ends at");
+			is(await page.locator(HERE).getByText(words, { exact: true }).count(), 1, "said");
+		}
+	},
+	{ query: "keyboard=0", forms: ["radius", "told"] },
+);
+await flow(
 	"a page that gets lower while nobody writes has no keyboard",
 	async ({ page, wait, foot }) => {
 		// As a tab that was loaded behind another one, and is shown now.

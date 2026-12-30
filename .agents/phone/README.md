@@ -9,8 +9,8 @@ Inside there is one conversation, and one writes.
 27.3.1) 440 × 735 are left there of a screen of 440 × 956; on a smaller one it is about 390 × 662. A page of its own is the other
 case. Where the two differ, it says so.
 
-Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." Since then new: the keyboard, as his phone has
-shown it (he has looked at it once more, and sees all of the box); three hints for the first time; and cards one lays on each other.
+Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." On the same day he has tried the real one, as
+Suri has built it, on his iPhone: "All good", the box, the swipe and the gesture back.
 
 ## Principles
 
@@ -167,7 +167,7 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 | --- | --- |
 | Opening | the page itself begins as small as fits into its card, in the middle of it, and grows to the whole screen: 300 ms, `cubic-bezier(0.25, 1, 0.5, 1)` (`movement.navigation`). It comes in over the card in the first 50 ms. One transform and nothing that is cut |
 | What grows | is the end, still, with its box. **The box is real from the first picture on**: Pi's bare `Composer` with the conversation's own draft, which doesn't start the agent (Kei). Only what one sends does, and then Pi's whole view takes the place of both, at the same words. No spinner |
-| The caret then | goes over from one box to the other while the keyboard is up. Whether an iPhone keeps it up for that, `handover.html` of the trial asks the phone |
+| **After Send** | the keyboard goes down, and the answer has the screen. That is Pi's own way, with every Send (`transcript/composer.tsx`), and Ghost has found it good on his iPhone. So nothing has to hand the caret from the still box to Pi's. The box of a cell and that of an empty sector are ours: they do the same |
 | The keyboard | comes with the first tap on the box, never with the one that opens |
 | Going back | the same the other way in 280 ms. In the last 100 the card shows through. The map was moved there before, if one had swiped on, and the bar is the map's from the start |
 | Pulled down by the name | the page follows at 0.7 and gets a little smaller. Past 90 px, or thrown, it goes |
@@ -340,7 +340,6 @@ page of its own. All commands from the repository's root.
 | `node .agents/phone/trial/build.ts` | makes it, in `~/.cache/kurowire-phone/site` |
 | `node .agents/phone/trial/serve.ts` | gives it out on `localhost:4390`. A phone reaches it by a port forward of Pi's. `/` is where one starts |
 | `node .agents/phone/trial/measured.ts` | **what a phone said of itself**: how much of the page was seen before, while and after the keyboard came, where the box stood and whether it was covered, when it was told, and how many pictures came late. Sizes and times, nothing one writes |
-| `handover.html`, beside the trial | asks a phone whether its keyboard stays while one box hands its caret to another: tap, Send, and both once more |
 | `node .agents/phone/trial/flows.ts [chromium\|webkit] [radius\|alone\|told]` | goes the ways a person goes, and says which don't lead where they should |
 | `node .agents/phone/trial/speed.ts 6` | how many pictures come late on a processor six times slower |
 | `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page one starts from with today's beside them |

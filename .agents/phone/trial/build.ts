@@ -42,9 +42,7 @@ const faces = [
 	face("Niphra Mono", "NiphraMono-latin", "normal"),
 ].join("");
 await writeFile(join(out, "app.css"), faces + (await readFile(join(out, "app.css"), "utf8")));
-for (const page of ["trial.html", "handover.html"]) {
-	await copyFile(join(HERE, page), join(out, page));
-}
+await copyFile(join(HERE, "trial.html"), join(out, "trial.html"));
 // Inside Radius's page: as that is, and as it would be if it asked to be told of the keyboard, as Pi's own page does.
 const framed = await readFile(join(HERE, "framed.html"), "utf8");
 await writeFile(join(out, "radius.html"), framed);

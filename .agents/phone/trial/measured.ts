@@ -42,7 +42,6 @@ const WHERE: Readonly<Record<string, string>> = {
 	alone: "a page of its own",
 	radius: "inside Radius's page",
 	told: "inside Radius's page, told of the keyboard",
-	handover: "a box that hands its caret over",
 };
 const pair = (value: unknown) => (Array.isArray(value) ? value.join(" × ") : String(value));
 /** What a page sees of itself: `662` as it is, `409 of 662, moved 253` with something in the way. */
@@ -111,12 +110,6 @@ for (const [id, { form, began, said }] of visits) {
 		const sum = (key: string) => all.reduce((total, one) => total + Number(one[key]), 0);
 		console.log(
 			`  ${of}: ${all.length} times, ${sum("late")} of ${sum("pictures")} pictures late, slowest ${Math.max(...all.map((one) => Number(one.slowest)))} ms`,
-		);
-	}
-	for (const { how, kept, took, stayed, wasUp, heights } of said.filter(({ what }) => what === "handover")) {
-		const keyboard = wasUp ? (stayed ? "stayed" : "DIDN'T STAY") : "wasn't up";
-		console.log(
-			`  the other box took the caret ${how}: ${took ? "it has it" : "it DOESN'T HAVE it"}, the keyboard ${keyboard}${kept ? "" : "; Send had taken the caret away before"} (${(heights as number[][]).map(([at, height]) => `${at} ms ${height}`).join(", ")})`,
 		);
 	}
 	for (const { asked, answer, more, line } of said.filter(({ what }) => what === "check")) {

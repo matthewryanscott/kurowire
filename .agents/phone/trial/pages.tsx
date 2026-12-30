@@ -51,6 +51,10 @@ export function Box({
 		if (text.trim() !== "") {
 			onSend(text.trim());
 			change("");
+			// As Pi's own box does: the answer has the screen.
+			if (matchMedia("(pointer: coarse)").matches && document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur();
+			}
 		}
 	};
 	return (
