@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.18.0]
+
+**Your whole grid now travels with you - reshaped for mobile.** Swipe from one agent to the next, answer what they ask on the
+way, and stay focused. The grid is a map on your phone, and a card is a place you step into: one finger moves the map, two zoom
+it, and a tap opens a card over the whole screen.
+
+- **Swipe** to the side for the next card. The phone's own way back leads to the map. What you began to write to somebody stays
+  with them.
+- **3 for you** at the foot goes to those who need you, one after the other. What an agent asks has answers as wide as the
+  screen.
+- **Hold a card** to move it, or let go for what you can do with it. Laid on another card it goes into that: two notes become
+  one card, an agent joins a cell. Near the edge the map goes along. **Undo** takes it back.
+- **Everything else comes up from below**, as wide as the screen: new agents, notes and cells, who is here, the sectors,
+  settings, merging. What a sheet is there for stands at its foot, in reach of a thumb, and the keyboard never covers it.
+- **It wears the theme you chose**, in every sheet, note and hint. The first time, a few hints show you the gestures.
+
+You open it as you open Pi on your phone. [On a phone](https://www.kurowire.com/docs/phone) has all of it.
+
+**Smooth with 300 agents.** In case you're crazy. For those who like numbers, this is what the page has to do for one picture;
+under 17 ms it is smooth:
+
+| | Before | Now |
+| --- | --- | --- |
+| iPhone, moving | 26 ms | 1.6 ms |
+| iPhone, zooming far out | 91 ms | 1.9 ms |
+| Mac app, moving near the cards | 616 ms | 7 ms |
+| Mac app, zooming from afar | 159 ms | 15 ms |
+
+- **Looking at the grid no longer starts anybody.** With 15 agents at rest, opening it started all 15, with 2 GB of memory. Now
+  it starts none. A card has the end of its conversation as text, and the agent wakes when you write to it, open something in it
+  or ask for what was said before.
+- **Read many agents at work at once.** Each card near enough to be read gets what is new once a second. Press what it says and
+  the conversation itself comes, word by word: three at a time, on a phone one.
+- **From afar** a card is its face, how it does and its name, in letters you can read. Furthest out it is a colour: who needs you
+  and who failed is filled, all others aren't, so among hundreds you see at once where to go.
+- **A grid that is long in use opens with less to load.** The words of a task come as you press it in the activity (**I**), and
+  all of them do: a long one was cut off there.
+
+**Also better:**
+
+- **Group notes with your finger, wherever you hold them.** On a touch screen a note you could read only lifted by its head.
+- On a tablet, a finger on a card with nothing to scroll moves the grid, as it does elsewhere.
+- What an agent asks by Pi's own way, for a right it needs, is on its card also while it sleeps.
+- A daemon can be switched off right after **Run now**.
+- "Ready" has a dot. The empty ring was easy to take for one that runs.
+- Once after this update, each agent is still started when you first look at it from near, to read what it said last.
+
 ## [0.17.1]
 
 **A card in sight never stands empty.** On a busy machine a card could be there with its head and no conversation, until you
