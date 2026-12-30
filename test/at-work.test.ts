@@ -23,7 +23,7 @@ const short = (row: Row): string => {
 		case "said":
 			return `${row.final ? "answers" : "says"}: ${row.text}`;
 		case "request":
-			return `asks Pi: ${row.request}`;
+			return `asks Pi: ${row.request} at ${row.entry}`;
 		default:
 			return row.how;
 	}

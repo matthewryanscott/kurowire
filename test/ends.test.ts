@@ -35,7 +35,7 @@ const short = (row: Row): string => {
 		case "said":
 			return `${row.final ? "answers" : "says"}: ${row.text}`;
 		case "request":
-			return `asks Pi: ${row.request}`;
+			return `asks Pi: ${row.request} at ${row.entry}`;
 		default:
 			return `${row.how}: ${row.why}`;
 	}
@@ -117,7 +117,7 @@ describe("the end of a conversation", () => {
 		assert.deepEqual(end.rows.map(short), [
 			"Ghost: Look into the other project.",
 			"pi__things__workspace__ask_elevation 1; 1 steps, 0 failed",
-			"asks Pi: r1",
+			"asks Pi: r1 at 2",
 			"says: I asked for it.",
 			"ask_person 1; 1 steps, 0 failed",
 		]);

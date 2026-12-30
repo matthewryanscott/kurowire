@@ -57,8 +57,8 @@ const Row = union([
 	}),
 	/** `final`: its answer; else what it said on the way. */
 	obj({ kind: lit("said"), at: EpochMs, final: bool(), ...KEPT }),
-	/** It asked somebody by Pi's own way, for a right or an answer: Pi has a card for that. */
-	obj({ kind: lit("request"), request: str<RequestId>({ min: 1 }) }),
+	/** It asked somebody by Pi's own way, for a right or an answer: Pi has a card for that, and says there what at `entry` alone. */
+	obj({ kind: lit("request"), request: str<RequestId>({ min: 1 }), entry: str({ min: 1 }) }),
 	/** It ended without an answer: its answer failed, its run did, or somebody stopped it; `why`: in the words of whoever says so. */
 	obj({ kind: lit("ended"), how: oneOf("answer", "run", "stopped"), why: str() }),
 ]);
@@ -206,7 +206,7 @@ class Rows {
 		if (asked !== undefined) {
 			if (!this.#asks.has(asked.call)) {
 				this.#flush();
-				this.all.push({ kind: "request", request: asked.request });
+				this.all.push({ kind: "request", request: asked.request, entry: `${entry.id}` });
 			}
 		} else if (by !== undefined && told !== undefined) {
 			this.#flush();
