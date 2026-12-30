@@ -1,0 +1,77 @@
+/* The roles as one picks one with a thumb. */
+
+/* Two lines of them; where there are more, one sees that it goes on to the side. */
+.chips {
+	display: grid;
+	grid-auto-columns: max-content;
+	grid-auto-flow: column;
+	grid-template-rows: auto auto;
+	gap: 8px;
+	margin-inline: calc(-1 * var(--edge));
+	padding-inline: var(--edge);
+	overflow-x: auto;
+	scroll-padding-inline: var(--edge);
+	scrollbar-width: none;
+}
+.chip {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-block-size: 44px;
+	padding: 0 16px;
+	box-sizing: border-box;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--kurowire-round-part, 10px);
+	background: var(--paper);
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	white-space: nowrap;
+}
+.chip > input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+}
+.chip > svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+.chip[data-on] {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	color: var(--accent);
+	font-weight: 600;
+}
+.chip:focus-within {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+/* As high as a finger asks for, around words that are quiet. */
+.says {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-block-size: 44px;
+	margin-block: 0 -14px;
+	padding: 4px 0;
+	border: 0;
+	background: none;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+.says > span {
+	display: -webkit-box;
+	flex: 1;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.says > svg {
+	flex: none;
+	inline-size: 18px;
+	block-size: 18px;
+}

@@ -9,9 +9,11 @@ import { Does } from "../action-icons.tsx";
 import { calledFor, clashOf, takenOn } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { named } from "../roles/here.ts";
 import type { Agent, Role } from "../shapes.ts";
+import { PiRows } from "../sheets/row.tsx";
 import { capital } from "../words.ts";
 import styles from "./dialogs.module.css";
 import { Actions, Form, Frame, Submit, sendOnEnter, useCalls } from "./frame.tsx";
@@ -94,7 +96,7 @@ function Spawn({
 	roles,
 	write,
 }: Given & { readonly dialog: Asked; readonly write: (ids: readonly SessionId[], text: string) => Promise<void> }) {
-	const { acts, data, sector: shown, workspace } = useKurowire();
+	const { acts, data, sector: shown } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const cell = data.cells.find(({ id }) => id === dialog.cell);
 	const sector = cell?.sector ?? shown;
@@ -116,7 +118,6 @@ function Spawn({
 	const clash = clashOf(data, said.name);
 	const [first, setFirst] = useState("");
 	const [model, setModel] = useState<ModelChoice | null>(null);
-	const models = useSessionModels(workspace, "new");
 	const spawn = async () => {
 		let made: SessionId | undefined;
 		const done = await run(async (edit, ctx) => {
@@ -147,32 +148,13 @@ function Spawn({
 					having={having}
 					cell={cell}
 					draft={draft}
+					first={<First onSay={setFirst} words={first} />}
 					isNew={true}
+					model={<Model onPick={setModel} picked={model} />}
 					onChange={change}
 					onPick={pick}
 					roles={roles}
 				/>
-				<Field.Root>
-					<Field.Label>First message (optional)</Field.Label>
-					<TextArea
-						data-kurowire-field="first"
-						onKeyDown={sendOnEnter}
-						onValueChange={setFirst}
-						placeholder="What should it start on?"
-						rows={2}
-						value={first}
-					/>
-				</Field.Root>
-				<div className={styles.inline}>
-					<span>Model</span>
-					<ModelPicker
-						models={models.kind === "ready" ? models.rows : undefined}
-						onChange={setModel}
-						onNone={() => setModel(null)}
-						value={model}
-					/>
-					<span className={shared.muted}>{model === null ? "The project's own" : ""}</span>
-				</div>
 				<Actions error={error ?? (clash && capital(clash))} onClose={onClose}>
 					<Submit icon={<Does.Make />} disabled={said.name === "" || clash !== undefined} pending={pending}>
 						Spawn agent
@@ -180,5 +162,51 @@ function Spawn({
 				</Actions>
 			</Form>
 		</Frame>
+	);
+}
+
+const FIRST = { label: "First message (optional)", placeholder: "What should it start on?", rows: 2 };
+const FIRST_ON_PHONE = { label: "What should it start on?", placeholder: "It can wait, too", rows: 3 };
+/** What it is told as it comes. */
+function First({ words, onSay }: { readonly words: string; readonly onSay: (words: string) => void }) {
+	const { label, ...field } = usePhone() ? FIRST_ON_PHONE : FIRST;
+	return (
+		<Field.Root>
+			<Field.Label>{label}</Field.Label>
+			<TextArea data-kurowire-field="first" onKeyDown={sendOnEnter} onValueChange={onSay} value={words} {...field} />
+		</Field.Root>
+	);
+}
+
+/** What it runs on. */
+function Model({
+	picked,
+	onPick,
+}: {
+	readonly picked: ModelChoice | null;
+	readonly onPick: (model: ModelChoice | null) => void;
+}) {
+	const { workspace } = useKurowire();
+	const isPhone = usePhone();
+	const models = useSessionModels(workspace, "new");
+	const picker = (
+		<ModelPicker
+			models={models.kind === "ready" ? models.rows : undefined}
+			onChange={onPick}
+			onNone={() => onPick(null)}
+			value={picked}
+			variant={isPhone ? "rows" : "field"}
+		/>
+	);
+	const own = picked === null ? "The project's own" : "";
+	if (isPhone) {
+		return <PiRows says={own === "" ? undefined : { name: "Model", line: own }}>{picker}</PiRows>;
+	}
+	return (
+		<div className={styles.inline}>
+			<span>Model</span>
+			{picker}
+			<span className={shared.muted}>{own}</span>
+		</div>
 	);
 }
