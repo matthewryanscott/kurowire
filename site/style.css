@@ -225,12 +225,12 @@ dialog {
 dialog video {
 	aspect-ratio: 16 / 9;
 }
-/* Upright, as the phone is that is held upright (src/films.ts). */
+/* One that stands upright on a phone that is held so (src/films.ts). */
 @media (max-width: 860px) and (orientation: portrait) {
-	dialog[data-cinema="phone"] {
+	dialog[data-upright] {
 		inline-size: min(90vw, 47svh);
 	}
-	dialog[data-cinema="phone"] video {
+	dialog[data-upright] video {
 		aspect-ratio: 9 / 16;
 	}
 }
