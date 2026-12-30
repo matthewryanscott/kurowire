@@ -69,7 +69,12 @@ describe("what one has typed into a widget", { skip: BROWSER_SKIP }, () => {
 		await h.point({ x: left + width / 2, y: top + height * part });
 		await nap(150);
 	};
-	const goesFar = async (what: string, frame: string, name: string) => {
+	const goesFar = async (
+		what: string,
+		frame: string,
+		name: string,
+		levels: readonly ("glance" | "name" | "mark")[],
+	) => {
 		await h.fit();
 		await h.there(frame);
 		await nap(800);
@@ -78,7 +83,7 @@ describe("what one has typed into a widget", { skip: BROWSER_SKIP }, () => {
 		await press(frame, 0.75);
 		assert.equal(await said(name, 1), "Half a thought", "it can't be typed into: this proves nothing");
 		const isSeen = `${found(frame)}?.checkVisibility({ visibilityProperty: true }) === true`;
-		for (const level of ["glance", "name", "mark"] as const) {
+		for (const level of levels) {
 			await h.away(what, level);
 			await nap(300);
 			assert.equal(await h.js(isSeen), false, `it is seen through a ${level}`);
@@ -96,7 +101,9 @@ describe("what one has typed into a widget", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await said(name, 2), "Half a thought", "it was loaded anew");
 	};
 
-	it("is there after a look from afar", () => goesFar(card("Alone"), `${card("Alone")} iframe`, "Alone"));
-	it("is there in a group too", () => goesFar(GROUP, `${GROUP} iframe`, "Grouped"));
+	it("is there after a look from afar", () =>
+		goesFar(card("Alone"), `${card("Alone")} iframe`, "Alone", ["glance", "name", "mark"]));
+	// It is so wide that it says its name from furthest away.
+	it("is there in a group too", () => goesFar(GROUP, `${GROUP} iframe`, "Grouped", ["glance", "name"]));
 	it("wrote no error to the page", () => noErrors(h));
 });
