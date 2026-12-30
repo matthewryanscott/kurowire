@@ -64,17 +64,15 @@ function goDown(sheet: HTMLElement): void {
 	});
 }
 
-/** Looks what is seen of `list`, whose rows are all as high, and leaves it that alone: of hundreds the rest had to be laid out again. */
+/** Looks which rows of `list` are seen, all of them as high, and leaves it these alone: the others had to be styled again. */
 function trimOf(list: HTMLElement): () => void {
 	const rows = [...list.children];
-	const { top = 0, height = 0 } = rows[0]?.getBoundingClientRect() ?? {};
-	const from = Math.max(0, Math.floor(-top / height)) || 0;
-	const to = from + Math.ceil(innerHeight / height) + 1;
+	const { top = 0, height = 1 } = rows[0]?.getBoundingClientRect() ?? {};
+	const rowAt = (y: number) => Math.min(rows.length, Math.max(0, (y - top) / height));
+	const [from, to] = [Math.floor(rowAt(0)), Math.ceil(rowAt(innerHeight))];
 	return () => {
-		if (rows.length > to - from) {
-			list.style.paddingBlock = `${from * height}px ${Math.max(0, rows.length - to) * height}px`;
-			list.replaceChildren(...rows.slice(from, to));
-		}
+		list.style.paddingBlock = `${from * height}px ${(rows.length - to) * height}px`;
+		list.replaceChildren(...rows.slice(from, to));
 	};
 }
 

@@ -15,6 +15,7 @@ Everything else comes up from below, as wide as the screen: new agents, notes an
 - **Close it** by pulling it down or with the phone's own way back. Inside the settings that leads one step back first.
 - **What you began in New is kept** when a sheet closes before you meant it to.
 - **What an agent asks** has answers as wide as the screen, and **Skip**, **All as suggested** and **Send** stand where the box was. While you write the box stays, and they come once you are through. A second tap on **Send** sends nothing of what you had begun in the box.
+- **Who is here** has everybody in the sector in one list, however many, and opens at the one you are with.
 - **Uplinks** have a list: a tick beside each card this one is linked with.
 - **What there is nothing of isn't there**: an agent's menu has a row for its plan only while it has one, and for what it left running only while that runs.
 

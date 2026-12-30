@@ -10,10 +10,20 @@ import styles from "./long.module.css";
 /** From how many on it is a long one. */
 const LONG = 40;
 /** How many there are at first, and how many of these stand over the one one is at. */
-const SCREEN = 14;
+export const SCREEN = 14;
 const OVER = 6;
 /** When the sheet has come up. */
 const COMES_MS = 520;
+
+/** Whether the sheet one is in has come up. Until then a screen of what is long will do: it comes the sooner. */
+export function useStands(): boolean {
+	const [stands, setStands] = useState(false);
+	useEffect(() => {
+		const timer = setTimeout(() => startTransition(() => setStands(true)), COMES_MS);
+		return () => clearTimeout(timer);
+	}, []);
+	return stands;
+}
 
 interface Given<T> {
 	readonly rows: readonly T[];
@@ -45,11 +55,7 @@ export function LongList<T>({ rows, draw, after = 0, here = -1 }: Given<T>) {
 
 function Many<T>({ rows, draw, after, here }: Required<Given<T>>) {
 	const told = useAllFacts();
-	const [isWhole, setWhole] = useState(false);
-	useEffect(() => {
-		const timer = setTimeout(() => startTransition(() => setWhole(true)), COMES_MS);
-		return () => clearTimeout(timer);
-	}, []);
+	const isWhole = useStands();
 	const from = isWhole ? 0 : Math.max(0, here - OVER);
 	const to = isWhole ? rows.length : Math.min(rows.length, from + Math.max(1, SCREEN - after));
 	const roomFor = (many: number) =>

@@ -18,6 +18,7 @@ import { usePast, useTaskWords } from "./past.ts";
 import { whoOf } from "./roles/reading.tsx";
 import type { DeletedNote } from "./seen.ts";
 import type { TaskLine, Traffic } from "./shapes.ts";
+import { SCREEN, useStands } from "./sheets/long.tsx";
 import { plainWords, wordFor } from "./words.ts";
 
 /** What went by has the same dots as the tasks. */
@@ -62,6 +63,7 @@ export function Activity({ onClose }: { readonly onClose: () => void }) {
 /** The same on a phone, where there is no other side of the grid. */
 export function ActivitySheet({ onClose }: { readonly onClose: () => void }) {
 	const [shows, setShows] = useState<Part>("tasks");
+	const most = useStands() ? ALL : SCREEN;
 	return (
 		<Frame
 			name="activity"
@@ -69,12 +71,18 @@ export function ActivitySheet({ onClose }: { readonly onClose: () => void }) {
 			parts={<Choice handle="activity-part" label="What to show" of={PARTS} onPick={setShows} value={shows} />}
 			title="Activity"
 		>
-			<div className={styles.inSheet}>{shows === "all" ? <Everything /> : <Tasks />}</div>
+			<div className={styles.inSheet}>{shows === "all" ? <Everything most={most} /> : <Tasks most={most} />}</div>
 		</Frame>
 	);
 }
 
-function Tasks() {
+/** Those it shows at most, where that isn't all of them. */
+interface Most {
+	readonly most?: number;
+}
+const ALL = Number.POSITIVE_INFINITY;
+
+function Tasks({ most = ALL }: Most) {
 	const { data } = useKurowire();
 	const open = data.tasks.filter((task) => task.state === "open");
 	const over = data.tasks.filter((task) => task.state !== "open");
@@ -89,9 +97,9 @@ function Tasks() {
 	// One list: a task that one reads stays unfolded as its answer comes and it goes down to the earlier ones.
 	return [
 		open.length === 0 ? null : <h3 key="open">Under way</h3>,
-		...open.map(row),
+		...open.slice(0, most).map(row),
 		over.length === 0 ? null : <h3 key="over">Earlier</h3>,
-		...over.map(row),
+		...over.slice(0, Math.max(0, most - open.length)).map(row),
 	];
 }
 
@@ -154,7 +162,7 @@ function Words({ task }: { readonly task: TaskLine }) {
 
 const DELETED = ["deletedNotes"] as const;
 
-function Everything() {
+function Everything({ most = ALL }: Most) {
 	const { grid, workspace } = useKurowire();
 	// Read here alone: the grid itself has no use for it.
 	const hold = useThing(GridKind, workspace, grid as never, DELETED);
@@ -172,7 +180,7 @@ function Everything() {
 	}
 	return (
 		<ol className={styles.feed}>
-			{all.map(({ id, line }) => (
+			{all.slice(0, most).map(({ id, line }) => (
 				<li key={id}>{line}</li>
 			))}
 		</ol>

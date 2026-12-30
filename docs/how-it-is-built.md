@@ -25,7 +25,9 @@ A file is about one thing, and says in its first lines which.
   it. The map is `map.tsx`, its fingers `hand.ts`, and `world.ts` has it follow the view: cards are laid out as large as they are
   shown, so a move shifts one layer. Inside a card is `inside.tsx`: `pager.tsx` has the cards side by side in the browser's own
   scroller, `riding.ts` keeps the box on the keyboard, and `place.ts` keeps which card is open in the address. `bar.tsx` puts the
-  names into Pi's bar.
+  names into Pi's bar. A list of hundreds (`sheets/long.tsx`) has a screen of rows as its sheet comes and all of them once that
+  stands: Chrome styles the whole page anew for each row that comes or goes. What such a row says is worked out for all of them
+  together (`sheets/facts.ts`).
 - **What is on a card** goes by how large it is on the screen and whether it is in sight (`stores/sight.ts`): all of it, a
   glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
   so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
