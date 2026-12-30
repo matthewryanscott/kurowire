@@ -1,5 +1,5 @@
 // What each agent on a grid came to last (`shape.ts`), kept by the server. It is a copy of words that are the session's: it
-// goes as soon as the session is on no grid any more, or is gone.
+// goes with the session, and soon after that is on no grid any more. An agent put back within minutes still has it.
 
 import {
 	type Context,
@@ -15,6 +15,7 @@ import {
 	sleep,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
+import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { runAsServer } from "../as-server.ts";
 import { stateOf } from "../ops/settling.ts";
 import { kurowirePlugin } from "../plugin.ts";
@@ -69,6 +70,9 @@ export function serveEndStore(host: PluginHost): void {
 		};
 	});
 	contribute(host, kurowirePlugin.id("ends-gone"), (self) => {
+		self.contribute(SessionRemoved, async (session, ctx) => {
+			await (await ctx.get(EndStore, {})).forget({ session }, ctx);
+		});
 		const runtime = self.registry(ServerRuntime);
 		self.onLive((ctx) => lookAfter((run) => runAsServer(runtime.value.host, run, ctx), ctx));
 	});

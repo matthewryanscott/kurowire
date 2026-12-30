@@ -71,6 +71,19 @@ wherever you read an agent on the grid, also in a [cell](cells.md). In an agent 
 
 A line named with a path, such as `docs/plan.md:12`, isn't gone to: the file opens at its top, as it does in Pi.
 
+## What is kept of a conversation
+
+To show what an agent said last without starting it, Kurowire keeps a copy of the end of its conversation:
+
+- **What:** the last things that were asked and said, at most 8,000 letters in 40 rows for each agent, and which tools it used
+  how often. What it read, what a command printed and what it thought aren't in it.
+- **Where:** in your own Pi, with the rest of the grid. It is sent nowhere. Only who may read the session in Pi gets it.
+- **How long:** until the agent's next answer, whose end takes its place. It goes with the session as that is deleted, and
+  within ten minutes after the agent was taken off the grid.
+
+Your browser also remembers what each agent was last asked for, in one line, with its tools, its time and what it cost. A card
+seen from afar has that at once. It stays in that browser until you clear its data.
+
 ## How it uses Pi
 
 - **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi. So is

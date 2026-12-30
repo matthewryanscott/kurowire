@@ -38,7 +38,7 @@ export function useEnd(id: SessionId, { answeredAt, touchedAt, activity, main }:
 	/** Up to when it was read to no avail. */
 	const [read, setRead] = useState(-1);
 	const isNew = activity === "new" || main === undefined;
-	const isKept = kept !== undefined && kept !== null && kept.at >= since;
+	const isKept = kept !== undefined && kept !== null && kept.conversation === main && kept.at >= since;
 	const isMissing = kept !== undefined && !isKept && !isNew && activity !== "working";
 	const isRead = read >= since;
 	const mayRead = reads && isMissing && !isRead;

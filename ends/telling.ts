@@ -28,6 +28,7 @@ export function telling(host: PluginHost, held: () => Held | undefined) {
 			if (session === undefined || main?.known !== true || main.main !== String(api.conversationId)) {
 				return;
 			}
+			const conversation = main.main;
 			try {
 				const [{ items, next }, usage] = await Promise.all([
 					api.entries({ order: "descending" }, PAGE, undefined, context),
@@ -35,6 +36,7 @@ export function telling(host: PluginHost, held: () => Held | undefined) {
 				]);
 				const isFailed = run.kind === "unanswered" && run.reason !== "aborted";
 				const end = endOf({ docs: { "pi.usage": usage ?? null }, entries: items.toReversed() } as never, {
+					conversation,
 					failed: isFailed ? (run.detail ?? run.reason) : undefined,
 					at: api.now(),
 					isWhole: next === undefined,

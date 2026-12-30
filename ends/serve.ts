@@ -76,17 +76,19 @@ async function readEnd(session: SessionId, root: Root): Promise<void> {
 	const { ends, put } = await root.get(EndStore, {});
 	const [run, { items }] = await Promise.all([runNow(session, root), ends.of.page({ session }, 1, root)]);
 	const since = Math.max(run.touchedAt, run.answeredAt);
-	if (run.state === "new" || run.state === "working" || (items[0]?.end.at ?? -1) >= since) {
+	const conversation = await mainOf(session, root);
+	const kept = items[0]?.end;
+	const isKept = kept !== undefined && kept.conversation === conversation && kept.at >= since;
+	if (run.state === "new" || run.state === "working" || isKept) {
 		return;
 	}
-	const conversation = await mainOf(session, root);
 	const feed = withTicks(await root.get(AgentConversation, { session, conversation }), "read");
 	if (feed === undefined) {
 		return;
 	}
 	const view = (await until(feed.view, (now) => now !== null, root)) as ConversationView;
 	const failed = run.state === "failed" ? run.reason : undefined;
-	const end = endOf(view, { failed, isWhole: view.before === undefined });
+	const end = endOf(view, { conversation, failed, isWhole: view.before === undefined });
 	// As new as what Pi says of it: it isn't read again for that.
 	await put({ session, end: { ...end, at: epochOf(Math.max(end.at, since)) } }, root);
 }

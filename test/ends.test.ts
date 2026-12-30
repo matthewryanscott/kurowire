@@ -2,7 +2,15 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as context, type SessionId, until } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as context,
+	type SessionId,
+	until,
+	Workspace,
+	type WorkspaceId,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import { ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { person } from "@earendil-works/pi-roam/v1/testing";
 import { Ends } from "../ends/contract.ts";
 import { type End, endOf, endOfText, type Row } from "../ends/shape.ts";
@@ -12,7 +20,7 @@ import { sure } from "../sure.ts";
 import { answer, BOSS, call, GHOST, input, text, view } from "./entries.ts";
 import { kurowireServer, type World, world } from "./kit.ts";
 
-const whole = { isWhole: true };
+const whole = { conversation: ROOT_MAIN, isWhole: true };
 const thought = (thinking: string) => ({ type: "thinking", thinking });
 const result = (isError = false) => ({ kind: "pi.tool-result", model: [{ role: "toolResult", isError, content: [] }] });
 /** A row in short. */
@@ -220,6 +228,33 @@ describe("what an agent came to last", () => {
 			asOwner(async (root) => (await root.get(Ends, { session: ann })).tell(end, root)),
 			/only the session itself/u,
 		);
+	});
+	const all = () => w.asServer(async (root) => (await root.get(EndStore, {})).ends.all.page({}, 100, root));
+	it("has nothing left of an answer that is long past", async () => {
+		const long = `Later. ${"And more of it. ".repeat(600)}`;
+		const cy = await w.add("Cy", ["The word is porcupine.", long], { x: 0, y: 700 });
+		await w.tell(cy, "Speak");
+		await keptOnce(cy, /porcupine/u);
+		await w.tell(cy, "Speak on");
+		await keptOnce(cy, /more of it/u);
+		const { items } = await all();
+		assert.equal(items.filter(({ session }) => session === cy).length, 1);
+		assert.doesNotMatch(JSON.stringify(items), /porcupine/u);
+	});
+	it("goes with its session as that is deleted for good", async () => {
+		const cy = sure((await w.agents()).find(({ name }) => name === "Cy")).id;
+		await stops();
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [cy], archive: true }, ctx));
+		assert.match(JSON.stringify((await all()).items), /more of it/u);
+		await asOwner(async (root) => {
+			const place = sure(withTicks(await root.get(Workspace, { workspace: w.home }), "move"));
+			await place.removeWorkspace({ workspace: cy as string as WorkspaceId }, root);
+		});
+		// Pi cleans up after a session once it is gone from the page.
+		for (let tries = 0; JSON.stringify((await all()).items).includes("more of it"); tries++) {
+			assert.ok(tries < 100, "its words are still kept");
+			await nap(100);
+		}
 	});
 	it("goes once the agent is off the grid", async () => {
 		const bob = sure((await w.agents()).find(({ name }) => name === "Bob")).id;

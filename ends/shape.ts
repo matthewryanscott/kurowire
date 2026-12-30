@@ -3,7 +3,7 @@
 // starting anybody (`still.tsx`).
 
 import { arr, bool, EpochMs, epochOf, int, lit, obj, oneOf, type Static, str, union } from "@earendil-works/pi-roam/v1";
-import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
+import { ConversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
 import { answerIn, glimpseOf, PAST, toldIn } from "../glimpses.ts";
 
@@ -48,6 +48,8 @@ const Row = union([
 export type Row = Static<typeof Row>;
 
 export const End = obj({
+	/** Which of the session's conversations it is the end of: the main one, which may be another later. */
+	conversation: ConversationKey,
 	/** When that run was over: what is said to the agent after that isn't in here. */
 	at: EpochMs,
 	past: obj(PAST),
@@ -219,6 +221,7 @@ class Rows {
 }
 
 interface Ending {
+	readonly conversation: ConversationKey;
 	/** Why the run failed, where it did without an answer. */
 	readonly failed?: string | undefined;
 	/** When, where that is known for sure. */
@@ -230,7 +233,7 @@ interface Ending {
 /** The end of a conversation in which nothing runs. */
 export function endOf(
 	{ docs, entries }: Pick<ConversationView, "docs" | "entries">,
-	{ failed, at, isWhole }: Ending,
+	{ conversation, failed, at, isWhole }: Ending,
 ): End {
 	const { job, startedAt, endedAt, using, tokens, cost } = glimpseOf({ docs, entries });
 	const all = new Rows();
@@ -244,6 +247,7 @@ export function endOf(
 	const last = all.all.findLast((row) => row.kind === "said" || row.kind === "asked");
 	const isOver = at ?? (last !== undefined && "at" in last ? last.at : 0);
 	return {
+		conversation,
 		at: epochOf(isOver),
 		past: { job, startedAt, endedAt: endedAt || isOver, using: [...using], tokens, cost },
 		...all.end(),
