@@ -5,19 +5,12 @@
 	flex-direction: column;
 	margin-inline: calc(-1 * var(--edge));
 }
-.plan {
-	display: flex;
-	align-items: center;
-	padding-inline-end: 6px;
-}
 .press {
 	display: grid;
-	flex: 1;
 	grid-template-columns: 72px minmax(0, 1fr);
 	gap: 0 14px;
-	min-inline-size: 0;
 	min-block-size: 64px;
-	padding: 8px 8px 8px var(--edge);
+	padding: 8px var(--edge);
 	border: 0;
 	background: none;
 	color: inherit;
@@ -48,7 +41,12 @@
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-secondary);
 }
-.ways {
-	display: flex;
-	flex: none;
+/* The one that is open, large. */
+.shape {
+	margin-block: 14px 6px;
+}
+.shape > svg {
+	inline-size: 100%;
+	block-size: 132px;
+	margin: 0;
 }

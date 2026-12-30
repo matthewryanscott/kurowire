@@ -70,6 +70,14 @@ const Words = ({ name, line }: { readonly name: ReactNode; readonly line?: React
 
 export const Rows = ({ children }: { readonly children: ReactNode }) => <div className={styles.rows}>{children}</div>;
 
+/** A row with one thing more to press at its end, such as a switch. */
+export const Beside = ({ children, end }: { readonly children: ReactNode; readonly end: ReactNode }) => (
+	<div className={styles.beside}>
+		{children}
+		{end}
+	</div>
+);
+
 /** What stands over some of them, and how many they are. */
 export const Heading = ({ children, count }: { readonly children: ReactNode; readonly count?: number }) => (
 	<h3 className={styles.heading}>

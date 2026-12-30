@@ -243,7 +243,7 @@ function Facts({ state, into }: { readonly state: GitState | undefined; readonly
 				<b>{ahead}</b> {ahead === 1 ? "commit" : "commits"}
 			</span>
 			<span>
-				<b data-more="">+{added}</b> <b data-less="">−{removed}</b>
+				<b data-more={flag(added > 0)}>+{added}</b> <b data-less={flag(removed > 0)}>−{removed}</b>
 			</span>
 			{conflicts.length === 0 ? <span>no conflicts</span> : null}
 			{behind > 0 ? (

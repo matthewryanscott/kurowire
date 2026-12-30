@@ -12,6 +12,7 @@ import { Sign } from "../parts/sign.tsx";
 import { usePhone } from "../phone/form.ts";
 import { type Daemon, type DaemonRule, NAME_MAX } from "../shapes.ts";
 import { SheetStep } from "../sheets/frame.tsx";
+import { Beside, Row, Rows } from "../sheets/row.tsx";
 import { DeleteDaemon } from "./delete.tsx";
 import styles from "./dialogs.module.css";
 import { Actions, Choice, Form, Frame, Refusal, Submit, useCalls, useCaretFirst } from "./frame.tsx";
@@ -51,16 +52,17 @@ function List() {
 	// It takes as long as its agent needs to start, and nothing else has to wait for that.
 	const { error: unsent, run: send } = useCalls();
 	const [deleting, setDeleting] = useState<Daemon>();
+	const isPhone = usePhone();
 	if (data.daemons.length === 0) {
 		return null;
 	}
+	const each = (Drawn: typeof Item) =>
+		data.daemons.map((daemon) => (
+			<Drawn daemon={daemon} key={daemon.id} onDelete={() => setDeleting(daemon)} run={run} send={send} />
+		));
 	return (
 		<>
-			<ul className={styles.daemons}>
-				{data.daemons.map((daemon) => (
-					<Row daemon={daemon} key={daemon.id} onDelete={() => setDeleting(daemon)} run={run} send={send} />
-				))}
-			</ul>
+			{isPhone ? <Rows>{each(ItemOnPhone)}</Rows> : <ul className={styles.daemons}>{each(Item)}</ul>}
 			<Refusal error={error ?? unsent} />
 			{deleting === undefined ? null : <DeleteDaemon daemon={deleting} onClose={() => setDeleting(undefined)} />}
 		</>
@@ -75,41 +77,80 @@ const CAME: Partial<Record<ReturnType<typeof cameOf>, string>> = {
 
 type Run = ReturnType<typeof useCalls>["run"];
 
-function Row({
-	daemon,
-	run,
-	send,
-	onDelete,
-}: {
+interface Given {
 	readonly daemon: Daemon;
 	readonly run: Run;
 	readonly send: Run;
 	readonly onDelete: () => void;
-}) {
+}
+
+/** What is said of a daemon, and what one does with it. */
+function useDaemon({ daemon, run, send }: Given) {
 	const { data } = useKurowire();
 	const { id, name, prompt, to, rule, skipBusy, on, last } = daemon;
 	const agent = data.agents.find((each) => each.id === to);
 	const change = (next: boolean) =>
-		run((edit, ctx) => edit.putDaemon({ id, name, prompt, to, rule, skipBusy, on: next }, ctx), { stay: true });
-	const onRun = () => void send((edit, ctx) => edit.runDaemon({ id }, ctx), { stay: true, say: "Sent" });
+		void run((edit, ctx) => edit.putDaemon({ id, name, prompt, to, rule, skipBusy, on: next }, ctx), { stay: true });
+	return {
+		name,
+		prompt,
+		line: (
+			<>
+				{[agent?.name ?? "?", ruleWords(rule), ...(last === null ? [] : ["last"])].join(" · ")}{" "}
+				{last === null ? null : <TimeAgo at={last} />}
+				{CAME[cameOf(daemon)]}
+			</>
+		),
+		onRun: () => void send((edit, ctx) => edit.runDaemon({ id }, ctx), { stay: true, say: "Sent" }),
+		turns: (
+			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={change}>
+				<Switch.Thumb />
+			</Switch.Root>
+		),
+	};
+}
+
+function Item(given: Given) {
+	const { name, line, onRun, turns } = useDaemon(given);
 	return (
 		<li>
 			<div>
 				<strong>{name}</strong>
-				<small>
-					{[agent?.name ?? "?", ruleWords(rule), ...(last === null ? [] : ["last"])].join(" · ")}{" "}
-					{last === null ? null : <TimeAgo at={last} />}
-					{CAME[cameOf(daemon)]}
-				</small>
+				<small>{line}</small>
 			</div>
 			<span>
 				<Sign Icon={Does.Run} label="Run now" of={name} onClick={onRun} />
-				<Sign ends={true} Icon={Does.Delete} label="Delete…" of={name} onClick={onDelete} />
+				<Sign ends={true} Icon={Does.Delete} label="Delete…" of={name} onClick={given.onDelete} />
 			</span>
-			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>
-				<Switch.Thumb />
-			</Switch.Root>
+			{turns}
 		</li>
+	);
+}
+
+/** One row, and one press: it opens what one can do with it. */
+function ItemOnPhone(given: Given) {
+	const { name, prompt, line, onRun, turns } = useDaemon(given);
+	const [isOpen, setOpen] = useState(false);
+	const close = () => setOpen(false);
+	const does = (then: () => void) => () => {
+		close();
+		then();
+	};
+	return (
+		<>
+			<Beside end={turns}>
+				<Row handle={{ "data-kurowire-daemon": name }} line={line} name={name} onPress={() => setOpen(true)} />
+			</Beside>
+			{isOpen ? (
+				<Frame low={true} name="daemon" onClose={close} title={name}>
+					<p className={shared.muted}>{prompt}</p>
+					<Rows>
+						<Row icon={<Does.Run />} name="Run now" onPress={does(onRun)} />
+						<Row ends={true} icon={<Does.Delete />} name="Delete…" onPress={does(given.onDelete)} />
+					</Rows>
+				</Frame>
+			) : null}
+		</>
 	);
 }
 

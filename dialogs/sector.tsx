@@ -7,6 +7,7 @@ import { branchName } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { OPENS_SECTORS, ownFirst } from "../library.ts";
+import { usePhone } from "../phone/form.ts";
 import { CORE, NAME_MAX, type Protocol } from "../shapes.ts";
 import { useForget, useKept } from "../sheets/kept.tsx";
 import { Sketch } from "../sketch.tsx";
@@ -187,26 +188,44 @@ function BranchFields({
 
 /** What a sector is to who knows git: a worktree, what that gives, and when to want one. */
 function WorktreeWords() {
+	const isPhone = usePhone();
+	if (isPhone) {
+		return (
+			<div className={styles.explained} data-kurowire-worktree="">
+				<p>A folder and a branch of its own. Nothing of yours changes until you merge it.</p>
+				<details className={styles.details}>
+					<summary>More</summary>
+					<WorktreeGives />
+				</details>
+			</div>
+		);
+	}
 	return (
 		<div className={styles.explained} data-kurowire-worktree="">
 			<p>
 				This sector gets a <b>git worktree</b>: a second checkout of this repository, in a folder of its own, on a
 				branch of its own.
 			</p>
-			<ul>
-				<li>What agents change there touches neither your files nor another sector's.</li>
-				<li>
-					It is ready to run: dependencies and local settings such as <code>.env</code> are copied along.
-				</li>
-				<li>You see its diff, and merge it into your branch when it is good. Or close it, and nothing happened.</li>
-			</ul>
-			<p className={shared.muted}>
-				For example for features built at the same time, a risky refactor, a fix while something else is under way,
-				two attempts at one problem, or a look at a pull request.
-			</p>
+			<WorktreeGives />
 		</div>
 	);
 }
+
+const WorktreeGives = () => (
+	<>
+		<ul>
+			<li>What agents change there touches neither your files nor another sector's.</li>
+			<li>
+				It is ready to run: dependencies and local settings such as <code>.env</code> are copied along.
+			</li>
+			<li>You see its diff, and merge it into your branch when it is good. Or close it, and nothing happened.</li>
+		</ul>
+		<p className={shared.muted}>
+			For example for features built at the same time, a risky refactor, a fix while something else is under way, two
+			attempts at one problem, or a look at a pull request.
+		</p>
+	</>
+);
 
 const NOBODY = "Open it empty, and add whom you like.";
 const wordsOf = ({ agents, description }: Protocol) => description || `${agents.length} agents, saved by you.`;

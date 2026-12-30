@@ -209,7 +209,7 @@ function OnPhone({
 			) : (
 				<RoleSays
 					onOpen={() => setWrites(true)}
-					words={isNone ? originOf(standing, { name: "", who, isNew }) : gist(said)}
+					words={isNone ? originOf(standing, { name: "", who, isNew, isBare: true }) : gist(said)}
 				/>
 			)}
 		</>
@@ -229,7 +229,12 @@ function Origin({
 	return (
 		<div className={styles.boxFoot} data-kurowire-role-origin="">
 			<span aria-live="polite">
-				{originOf(standing, { name: saved?.name ?? role, who: who || "this agent", isNew })}
+				{originOf(standing, {
+					name: saved?.name ?? role,
+					who: who || "this agent",
+					isNew,
+					isBare: brief.trim() === "",
+				})}
 			</span>
 			{former === undefined ? null : (
 				<button className={shared.textButton} onClick={() => type(former.brief)} type="button">
@@ -296,10 +301,21 @@ function Keep({
 /** Whose words they are that stand there. */
 function originOf(
 	standing: Standing,
-	{ name, who, isNew }: { readonly name: string; readonly who: string; readonly isNew: boolean },
+	{
+		name,
+		who,
+		isNew,
+		isBare,
+	}: {
+		readonly name: string;
+		readonly who: string;
+		readonly isNew: boolean;
+		/** Whether it is told nothing. */
+		readonly isBare: boolean;
+	},
 ): string {
 	const words: Readonly<Record<Standing, string>> = {
-		none: "No role: it does what you ask of it.",
+		none: isBare ? "No role: it does what you ask of it." : "Your own text, for this agent alone.",
 		own: `Only ${who} has this role.`,
 		deleted: `The saved ${name} was deleted. ${who} keeps what it said.`,
 		same: `This is the saved ${name}. What you change here is for ${who} only.`,

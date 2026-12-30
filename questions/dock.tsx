@@ -356,19 +356,23 @@ function Head({
 	readonly onTurn: () => void;
 }) {
 	const count = left.length < all ? `${left.length} left of ${all}` : counted(all, "question");
+	const isPhone = usePhone();
 	return (
 		<header className={styles.head}>
 			<QuestionIcon />
 			<strong>{plainWords(about)}</strong>
 			<span>{count}</span>
 			<TimeAgo at={at} />
-			<IconButton
-				aria-expanded={isOpen}
-				aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
-				onClick={onTurn}
-			>
-				{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
-			</IconButton>
+			{/* On a phone one scrolls away from it. */}
+			{isPhone && isOpen ? null : (
+				<IconButton
+					aria-expanded={isOpen}
+					aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
+					onClick={onTurn}
+				>
+					{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
+				</IconButton>
+			)}
 		</header>
 	);
 }

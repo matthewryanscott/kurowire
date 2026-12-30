@@ -606,6 +606,9 @@
 	gap: 4px 14px;
 	font: var(--semantic-typography-ui-lead);
 }
+.facts b:not([data-more], [data-less]):not(:only-of-type) {
+	color: var(--quiet);
+}
 .facts [data-more] {
 	color: var(--good);
 }

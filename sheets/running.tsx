@@ -44,11 +44,11 @@ export function RunningSheet({ onClose }: { readonly onClose: () => void }) {
 					/>
 				)}
 			</Rows>
+			<RunEnds also={also} ids={everybody} onAlso={setAlso} />
 			<p className={`${shared.muted} ${styles.ways}`}>
 				<b>Freeze</b> lets them finish, and holds what they send each other. Nothing is lost. The <b>kill switch</b>{" "}
 				ends every run now.
 			</p>
-			<RunEnds also={also} ids={everybody} onAlso={setAlso} />
 			<Actions onClose={onClose}>
 				<Button
 					data-kurowire-freeze=""

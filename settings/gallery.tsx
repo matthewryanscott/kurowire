@@ -8,13 +8,14 @@ import { changeOf } from "../defaults.ts";
 import { Ask } from "../dialogs/ask.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
 import { DeleteSaved } from "../dialogs/delete.tsx";
-import type { Context } from "../dialogs/frame.tsx";
+import { Actions, type Context, Frame, Submit } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { isBuiltIn, ownFirst } from "../library.ts";
 import { Sign } from "../parts/sign.tsx";
 import { usePhone } from "../phone/form.ts";
 import styles from "../protocols.module.css";
 import type { Protocol } from "../shapes.ts";
+import { Row, Rows } from "../sheets/row.tsx";
 import { Sketch } from "../sketch.tsx";
 import { worded } from "../words.ts";
 import rows from "./plan-rows.module.css";
@@ -147,10 +148,6 @@ function Do({
 	);
 }
 
-/** Cards side by side, or rows on a phone. */
-const CARDS = { all: styles.gallery, plan: styles.plan, press: styles.planPress, ways: styles.ways };
-const ROWS = { all: rows.plans, plan: rows.plan, press: rows.press, ways: rows.ways };
-
 function Plans({
 	plans,
 	onPress,
@@ -161,9 +158,12 @@ function Plans({
 	readonly plans: readonly Protocol[];
 	readonly onDo: ((doing: Doing) => void) | undefined;
 }) {
-	const css = usePhone() ? ROWS : CARDS;
+	const isPhone = usePhone();
+	if (isPhone) {
+		return <PlanRows applying={applying} onDo={onDo} onPress={onPress} pending={pending} plans={plans} />;
+	}
 	return (
-		<div className={css.all}>
+		<div className={styles.gallery}>
 			{plans.map((plan) => {
 				const drawn = (
 					<>
@@ -173,15 +173,15 @@ function Plans({
 					</>
 				);
 				return (
-					<article className={css.plan} key={plan.id}>
+					<article className={styles.plan} key={plan.id}>
 						{onPress === undefined ? (
-							<div className={css.press} data-kurowire-protocol={plan.name}>
+							<div className={styles.planPress} data-kurowire-protocol={plan.name}>
 								{drawn}
 							</div>
 						) : (
 							<button
 								aria-label={`Put ${plan.name} on the grid`}
-								className={css.press}
+								className={styles.planPress}
 								data-kurowire-protocol={plan.name}
 								disabled={pending}
 								onClick={() => onPress(plan)}
@@ -191,8 +191,18 @@ function Plans({
 							</button>
 						)}
 						{onDo === undefined ? null : (
-							<div className={css.ways}>
-								<Ways onDo={onDo} plan={plan} />
+							<div className={styles.ways}>
+								{waysOf(plan).map(([what, words, Icon]) => (
+									<Sign
+										data-kurowire-protocol-way={what}
+										ends={what === "delete"}
+										Icon={Icon}
+										key={what}
+										label={words}
+										of={plan.name}
+										onClick={() => onDo({ plan, what })}
+									/>
+								))}
 							</div>
 						)}
 					</article>
@@ -202,23 +212,68 @@ function Plans({
 	);
 }
 
-function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: Doing) => void }) {
-	const ways = [
+/** What one can do with one, beside putting it on. */
+const waysOf = ({ id, ...plan }: Protocol) =>
+	[
 		["rename", "Rename…", Does.Edit],
-		...(isBuiltIn(plan.id) && changeOf("protocol", plan) !== undefined
+		...(isBuiltIn(id) && changeOf("protocol", { id, ...plan }) !== undefined
 			? ([["reset", "Set back…", Does.SetBack]] as const)
 			: []),
 		["delete", "Delete…", Does.Delete],
 	] as const;
-	return ways.map(([what, words, Icon]) => (
-		<Sign
-			data-kurowire-protocol-way={what}
-			ends={what === "delete"}
-			Icon={Icon}
-			key={what}
-			label={words}
-			of={plan.name}
-			onClick={() => onDo({ plan, what })}
-		/>
-	));
+
+/** On a phone a row each, with its shape where others have an icon. A press opens what one can do with it. */
+function PlanRows({ plans, onPress, onDo, pending = false, applying }: Parameters<typeof Plans>[0]) {
+	const [picked, setPicked] = useState<string>();
+	const open = plans.find(({ id }) => id === picked);
+	const close = () => setPicked(undefined);
+	const does = (then: () => void) => () => {
+		close();
+		then();
+	};
+	return (
+		<div className={rows.plans}>
+			{plans.map((plan) => (
+				<button
+					className={rows.press}
+					data-kurowire-protocol={plan.name}
+					disabled={pending}
+					key={plan.id}
+					onClick={() => setPicked(plan.id)}
+					type="button"
+				>
+					<Sketch plan={plan} />
+					<strong>{applying === plan.id ? "Setting up…" : plan.name}</strong>
+					<span>{plan.description}</span>
+				</button>
+			))}
+			{open === undefined ? null : (
+				<Frame low={true} name="protocol" onClose={close} title={open.name}>
+					<p className={shared.muted}>{open.description}</p>
+					<div className={rows.shape}>
+						<Sketch plan={open} />
+					</div>
+					{onDo === undefined ? null : (
+						<Rows>
+							{waysOf(open).map(([what, words, Icon]) => (
+								<Row
+									ends={what === "delete"}
+									handle={{ "data-kurowire-protocol-way": what }}
+									icon={<Icon />}
+									key={what}
+									name={words}
+									onPress={does(() => onDo({ plan: open, what }))}
+								/>
+							))}
+						</Rows>
+					)}
+					<Actions onClose={close}>
+						{onPress === undefined ? null : (
+							<Submit onClick={does(() => onPress(open))}>Put it in this sector</Submit>
+						)}
+					</Actions>
+				</Frame>
+			)}
+		</div>
+	);
 }

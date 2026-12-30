@@ -94,7 +94,7 @@ export function undocumented(): readonly string[] {
 		...against("docs/tools.md", "tool", /^\| `(?<name>\w+)` \|/gmu, toolNames()),
 		...against("docs/settings.md", "setting", /^\| \*\*(?<name>[^*]+)\*\* \|/gmu, [
 			...sections,
-			...namesIn(settings, /\slabel="(?<name>[^"]+)"/gu),
+			...namesIn(settings, /\slabel(?:=|: )"(?<name>[^"]+)"/gu),
 			"Delete this grid…",
 		]),
 		...against("docs/themes.md", "theme", /^- \*\*(?<name>[^*]+)\*\* is /gmu, [

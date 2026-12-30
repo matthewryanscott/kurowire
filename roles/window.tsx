@@ -5,13 +5,12 @@ import { Button, Search } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
-import { Frame } from "../dialogs/frame.tsx";
+import { Frame, Ways } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
 import shared from "../kurowire.module.css";
 import { usePhone } from "../phone/form.ts";
 import type { Role } from "../shapes.ts";
 import { SheetStep } from "../sheets/frame.tsx";
-import { Row, Rows } from "../sheets/row.tsx";
 import { asNew, type Drafts, isNew, type Start, useDrafts } from "./drafts.ts";
 import { RoleForm } from "./form.tsx";
 import type { RolesHeld } from "./held.ts";
@@ -142,7 +141,7 @@ export function RolesPanel({
 					<p className={styles.none}>No role has that in it</p>
 				) : null}
 			</RoleList>
-			{may.length === 0 ? null : <MakeRow onMake={make} />}
+			{may.length === 0 ? null : <MakeAtFoot onMake={make} />}
 		</div>
 	);
 	const opened = (
@@ -164,7 +163,7 @@ export function RolesPanel({
 	);
 }
 
-/** What one looks for among them, and the way to a new one. On a phone that is a row below all of them. */
+/** What one looks for among them, and the way to a new one. On a phone that is at the foot. */
 function Seek({
 	count,
 	query,
@@ -198,11 +197,13 @@ function Seek({
 		</div>
 	);
 }
-const MakeRow = ({ onMake }: { readonly onMake: () => void }) =>
+const MakeAtFoot = ({ onMake }: { readonly onMake: () => void }) =>
 	usePhone() ? (
-		<Rows>
-			<Row handle={{ "data-kurowire-make-role": "" }} icon={<Does.Make />} name="New role" onPress={onMake} />
-		</Rows>
+		<Ways>
+			<Button data-kurowire-make-role="" hierarchy="secondary" iconStart={<Does.Make />} onClick={onMake}>
+				New role
+			</Button>
+		</Ways>
 	) : null;
 
 /** The list beside the one that is open; on a phone the one or the other. */

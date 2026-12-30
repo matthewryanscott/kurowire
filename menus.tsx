@@ -214,6 +214,9 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 	);
 }
 
+/** Where that leads, for who has "Open" above it. */
+const placeOf = (pin: Pin): string => (wordFor([pin]) === "note" ? "Go to its document" : "Open it in Pi");
+
 export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const { acts, data, selected, workspace } = useKurowire();
 	const links = useLinks();
@@ -232,7 +235,7 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 				</KeyItem>
 			)}
 			<M.Item icon={<Does.GoTo />} onClick={() => links.open({ kind: "thing", workspace, thing: pin.thing })}>
-				Go to it
+				{isPhone ? placeOf(pin) : "Go to it"}
 			</M.Item>
 			{group === undefined ? <CollapseItem ids={[pin.id]} kind="pin" menu={M} /> : null}
 			<M.Separator />
