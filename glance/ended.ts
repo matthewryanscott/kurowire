@@ -1,8 +1,8 @@
 // What a conversation came to when it last ended: read once and kept on this device, so a grid of many wakes no sessions.
 
 import { nullable, obj, type SessionId, str } from "@earendil-works/pi-roam/v1";
-import { plugin, usePageSlot } from "@earendil-works/pi-roam/v1/web";
-import { useMemo, useSyncExternalStore } from "react";
+import { plugin, slotOf, useHost, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { End as KeptEnd } from "../ends/shape.ts";
 import { type Glimpse, NO_STEP, PAST, type Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
@@ -27,12 +27,25 @@ export function nameOf({ activity, answeredAt }: Status): string {
 	return answeredAt === 0 ? "" : String(answeredAt);
 }
 
-/** What is kept here of `end`, the one called `of`; `before`: of the one before it. */
-export const pastOf = ({ past }: Pick<KeptEnd, "past">, of: string, before: End | null): End =>
-	// Asked further back than what was read: the job stays the one known.
-	past.job === "" && before !== null
-		? { ...before, tokens: past.tokens, cost: past.cost, of }
-		: { ...past, using: [...past.using], of };
+/** Has what agent `id`'s work came to be known here, once that was told as `end`. */
+export function useTakenOver(id: SessionId, end: KeptEnd | undefined, status: Status): void {
+	const { glimpses } = useStill();
+	const ended = slotOf(useHost(), Ended, id);
+	const of = nameOf(status);
+	useEffect(() => {
+		if (end === undefined) {
+			return;
+		}
+		const { using, ...past } = end.past;
+		ended.set((before) =>
+			// Asked further back than what was read: the job stays the one known.
+			past.job === "" && before !== null
+				? { ...before, tokens: past.tokens, cost: past.cost, of }
+				: { ...past, using: [...using], of },
+		);
+		glimpses.forget(id);
+	}, [end, of, id, ended, glimpses]);
+}
 
 /** What one knows of a conversation nobody could read. */
 export const UNREAD: Past = { job: "", startedAt: 0, endedAt: 0, using: [], tokens: 0, cost: 0 };

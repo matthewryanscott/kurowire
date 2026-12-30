@@ -461,15 +461,33 @@ button.asks {
 	cursor: grab;
 	touch-action: none;
 	user-select: none;
-	animation: fade 140ms;
 }
 .far:active {
 	cursor: grabbing;
 }
-@keyframes fade {
-	from {
-		opacity: 0;
-	}
+/* Where there is room for no more: its name, as large on the screen from anywhere, under its face and a sign. */
+.named {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	box-sizing: border-box;
+	block-size: 100%;
+	gap: 0.35em;
+	padding: 0 0.5em;
+	font-size: calc(11px * var(--kurowire-unzoom, 1));
+	line-height: 1.2;
+}
+.named > span {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 0.8em;
+}
+.named > strong {
+	overflow: hidden;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 /* Never smaller on the screen than can be read, as long as the card holds it. */
 .farIn {
@@ -563,7 +581,7 @@ button.asks {
 	.spinner {
 		animation-duration: 6s;
 	}
-	:is(.far, .toolMark, .cost > span) {
+	:is(.toolMark, .cost > span) {
 		animation: none;
 	}
 }

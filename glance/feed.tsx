@@ -4,43 +4,34 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
-import { type ConversationView, slotOf, useHeld, useHost, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { type ConversationView, useHeld, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { memo, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useEnd } from "../ends/held.ts";
 import { glimpseOf } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
 import { useStatus } from "../stores/statuses.ts";
-import { useTurn } from "../stores/turns.ts";
-import { Ended, nameOf, pastOf, UNREAD } from "./ended.ts";
+import { Ended, nameOf, useTakenOver } from "./ended.ts";
 
 /** Reads what a card shown in a glance says, while it is in view; draws nothing. */
 export const GlanceFeed = memo(function GlanceFeedView({ id }: { readonly id: SessionId }) {
-	const { statuses, turns } = useStill();
+	const { statuses } = useStill();
 	const status = useStatus(statuses, id);
 	const [ended] = usePageSlot(Ended, id);
-	const working = status.activity === "working";
 	const end = nameOf(status);
-	const unread = end !== "" && ended?.of !== end;
-	const turn = useTurn(turns, id, status.main !== undefined && unread && !working);
-	if (status.main === undefined || !(working || turn)) {
+	if (status.main === undefined) {
 		return null;
 	}
-	return working ? <Follow id={id} main={status.main as ConversationKey} /> : <Kept id={id} of={end} />;
+	if (status.activity === "working") {
+		return <Follow id={id} main={status.main as ConversationKey} />;
+	}
+	return end === "" || ended?.of === end ? null : <Kept id={id} />;
 });
 
-/** Takes over how it ended, once; `of`: which end that is. */
-const Kept = memo(function KeptView({ id, of }: { readonly id: SessionId; readonly of: string }) {
+/** Takes over how it ended, once that was told. Until then what is known from before stays. */
+const Kept = memo(function KeptView({ id }: { readonly id: SessionId }) {
 	const { statuses } = useStill();
-	const { end, state } = useEnd(id, useStatus(statuses, id), false);
-	const ended = slotOf(useHost(), Ended, id);
-	useEffect(() => {
-		if (end !== undefined) {
-			ended.set((before) => pastOf(end, of, before));
-		} else if (state !== "coming") {
-			// Nobody told it: what is known from before stays, and it isn't asked again.
-			ended.set((before) => ({ ...(before ?? UNREAD), of }));
-		}
-	}, [end, state, of, ended]);
+	const status = useStatus(statuses, id);
+	useTakenOver(id, useEnd(id, status, false).end, status);
 	return null;
 });
 

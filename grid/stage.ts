@@ -26,6 +26,37 @@ function measureNow({ stage, camera }: Pick<Scene, "stage" | "camera">): void {
 	camera.resize(width, height);
 }
 
+/** How often it is looked who comes into sight, while the view goes slowly. */
+const LOOK_MS = 120;
+
+/** Has the cards filled and cleared as the view rests, or goes slowly, and as they come, go or change their size. */
+export function useSight({ boxes, camera, sight }: Scene): void {
+	useLayoutEffect(() => {
+		let last = 0;
+		const onMove = () => {
+			const now = performance.now();
+			if (!camera.moving || (camera.isSlow && now - last >= LOOK_MS)) {
+				last = now;
+				sight.look();
+			}
+		};
+		const onBoxes = () => {
+			// Whoever is carried is filled as it was, wherever it goes.
+			if (boxes.dragging.size === 0) {
+				sight.look();
+			}
+		};
+		const heard = [camera.rests.subscribe(sight.look), camera.subscribe(onMove), boxes.subscribe(onBoxes)];
+		sight.look();
+		return () => {
+			for (const leave of heard) {
+				leave();
+			}
+			sight.stop();
+		};
+	}, [boxes, camera, sight]);
+}
+
 /** Has the world follow the camera: a pan is one style written. */
 export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): void {
 	useLayoutEffect(() => {

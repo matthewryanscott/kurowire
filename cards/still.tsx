@@ -3,7 +3,6 @@
 // server keeps (`ends/`). So a look starts nobody. What only Pi's own conversation can do has that come first.
 
 import { epochOf, type SessionId } from "@earendil-works/pi-roam/v1";
-import { slotOf, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
@@ -20,7 +19,7 @@ import {
 } from "react";
 import { useEnd } from "../ends/held.ts";
 import type { End, Row } from "../ends/shape.ts";
-import { Ended, nameOf, pastOf } from "../glance/ended.ts";
+import { useTakenOver } from "../glance/ended.ts";
 import type { Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
 import { QuestionDock } from "../questions/dock.tsx";
@@ -54,12 +53,7 @@ export const StillConversation = memo(function StillConversationView({
 	const isPointed = usePointed(talk);
 	const [sent, setSent] = useState<readonly string[]>([]);
 	const onSent = useCallback((text: string) => setSent((all) => [...all, text]), []);
-	const ended = slotOf(useHost(), Ended, id);
-	useEffect(() => {
-		if (end !== undefined) {
-			ended.set((before) => pastOf(end, nameOf(status), before));
-		}
-	}, [end, ended, status]);
+	useTakenOver(id, end, status);
 	useEffect(() => {
 		if (state === "lost") {
 			onLost();

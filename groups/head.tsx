@@ -3,6 +3,7 @@
 import { Menu } from "@earendil-works/elanor-react";
 import { type PointerEvent, useState } from "react";
 import cells from "../cells/cells.module.css";
+import glances from "../glance/glance.module.css";
 import { NotesIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { GroupItems } from "../menus.tsx";
@@ -75,17 +76,23 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 	);
 }
 
-/** As a cell is seen from there: what it is called, and how many are in it. */
-export const FarGroup = ({ group: { name }, size, onGrab }: Shown) => (
+/** As a cell is seen from there: what it is called, and how many are in it. `isBrief`: there is room for its name alone. */
+export const FarGroup = ({ group: { name }, size, isBrief, onGrab }: Shown & { readonly isBrief: boolean }) => (
 	<div className={`${cells.far} ${styles.far}`} onPointerDown={onGrab}>
-		<FromAfar className={cells.farIn}>
-			<span aria-hidden="true" className={cells.mark}>
-				<NotesIcon />
-			</span>
-			<div className={cells.farWho}>
+		{isBrief ? (
+			<FromAfar className={glances.named}>
 				<strong>{plainWords(name)}</strong>
-				<span>{counted(size, "note")}</span>
-			</div>
-		</FromAfar>
+			</FromAfar>
+		) : (
+			<FromAfar className={cells.farIn}>
+				<span aria-hidden="true" className={cells.mark}>
+					<NotesIcon />
+				</span>
+				<div className={cells.farWho}>
+					<strong>{plainWords(name)}</strong>
+					<span>{counted(size, "note")}</span>
+				</div>
+			</FromAfar>
+		)}
 	</div>
 );

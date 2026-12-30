@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 import { glimpseOf } from "../glimpses.ts";
 import { type Mood, moodOf, SMALL_EYES } from "../kuro.ts";
-import { sure } from "../sure.ts";
 import "./proof.ts";
 import type { Data } from "../kurowire.ts";
 import { doing } from "../kurowire.ts";
 import { makerOf, modelWords } from "../makers.ts";
 import { StatusStore } from "../stores/statuses.ts";
-import { Turns } from "../stores/turns.ts";
 import { lasted } from "../time.ts";
 import { toolWords, usingOf } from "../tool-words.ts";
 import { costWords, plainLines, plainWords } from "../words.ts";
@@ -191,17 +189,6 @@ it("has a look of its own for each thing an agent does", () => {
 	assert.deepEqual(looks, ["works", "waits", "calls", "hurt", "glad", "awake", "asleep"]);
 	assert.equal(moodOf("stopped", true), "asleep");
 	assert.equal(new Set(looks.map((mood) => SMALL_EYES[mood])).size, looks.length);
-});
-
-it("gives turns to a few at once, in the order asked", () => {
-	const turns = new Turns();
-	const leave = ["a", "b", "c", "d"].map((id) => turns.join(id));
-	assert.deepEqual(
-		["a", "c", "d"].map((id) => turns.has(id)),
-		[true, true, false],
-	);
-	sure(leave[0])();
-	assert.deepEqual([turns.has("a"), turns.has("d")], [false, true]);
 });
 
 describe("an answer the person has on the screen", () => {

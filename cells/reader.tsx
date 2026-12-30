@@ -15,15 +15,14 @@ import type { Agent } from "../shapes.ts";
 import { useLive } from "../stores/live.ts";
 import styles from "./cells.module.css";
 
+/** `reads`: whether it can be read now, or is only kept for when one comes back. */
 export const Reader = memo(function ReaderView({
 	agent,
 	cell,
-	isFar,
 	reads,
 }: {
 	readonly agent: Agent;
 	readonly cell: string;
-	readonly isFar: boolean;
 	readonly reads: boolean;
 }) {
 	const { acts, live } = useStill();
@@ -35,11 +34,10 @@ export const Reader = memo(function ReaderView({
 	return (
 		<div
 			className={styles.reader}
-			data-far={isFar ? "" : undefined}
 			data-kurowire-card={agent.id}
 			data-kurowire-name={agent.name}
 			data-kurowire-reader=""
-			{...onPress((event) => (event.button === 0 && !isFar ? acts.pressUndrawn(agent.id, event) : undefined))}
+			{...onPress((event) => (event.button === 0 ? acts.pressUndrawn(agent.id, event) : undefined))}
 		>
 			<header className={styles.readerHead}>
 				<strong>{agent.name}</strong>
@@ -61,10 +59,10 @@ export const Reader = memo(function ReaderView({
 				</Hint>
 			</header>
 			<PlanLine agent={agent} />
-			{shows === "shown" || isFar ? null : <div className={styles.coming}>{job}</div>}
+			{shows === "shown" ? null : <div className={styles.coming}>{job}</div>}
 			<div className={cards.body} data-kurowire-scrolls="" data-shows={shows}>
 				{shows === "none" ? null : (
-					<Either id={agent.id} isSeen={shows === "shown" && !isFar}>
+					<Either id={agent.id} isSeen={shows === "shown"}>
 						<div className={styles.coming}>{job}</div>
 					</Either>
 				)}

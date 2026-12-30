@@ -50,7 +50,7 @@ press on the number folds them away behind it, and shows them again. The button 
 card selected. **⇧C**, the button by the zoom, or **Settings → Look → Collapse every agent**
 make it how all agents start, those here now and every new one; any card still opens by itself. A double click opens the
 conversation large without opening the card. It is yours alone, kept on your device. Zoomed out, every card shows the same
-in letters that can still be read.
+in letters that can still be read, as long as there is room for it.
 
 ## Open what an agent names
 

@@ -21,6 +21,10 @@ A file is about one thing, and says in its first lines which.
   writes in it keeps the caret. The stage and what holds the cards never get a style or a variable
   that is handed down and changes while one moves: every open conversation would be styled anew. What has to know how far away
   one is has it for itself (`stores/unzoom.ts`).
+- **What is on a card** goes by how large it is on the screen and whether it is in sight (`stores/sight.ts`): all of it, a
+  glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
+  so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
+  places Kurowire knows. A part that asks the page for something on a card has to reckon with a bare one.
 - **An agent's conversation on a card** is Pi's own while the agent works, and while somebody is with it (`stores/awake.ts`,
   `grid/awake.ts`): Pi runs a process for each agent whose conversation is shown. Any other card has the end of it as still
   text, from the same parts (`cards/still.tsx`), so a look starts nobody. The agent's own process says that end as a run of

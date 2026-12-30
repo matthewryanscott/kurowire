@@ -12,6 +12,7 @@ import {
 	zoomedTo,
 } from "../geometry.ts";
 import { keyOf } from "../kept-key.ts";
+import { Bell } from "./bell.ts";
 import { foundAgain, type Left, leftAt } from "./framing.ts";
 import { Signal } from "./signal.ts";
 import { Unzoom } from "./unzoom.ts";
@@ -42,6 +43,9 @@ interface Moved {
 	readonly boxes: readonly Placed[];
 }
 
+/** Slower than this, in pixels of the screen in a millisecond, the eye takes in what comes while the view moves. */
+const SLOW = 0.45;
+
 /** The camera of the sector shown, kept per grid and sector on this device. */
 export class CameraStore extends Signal {
 	value: Camera = { x: 0, y: 0, zoom: 1 };
@@ -49,6 +53,11 @@ export class CameraStore extends Signal {
 	/** Whether it is too far away for a card's text: decided once the view rests, so a zoom swaps nothing under way. */
 	far = false;
 	moving = false;
+	/** Whether it moves so slowly that what comes into sight can be filled under way. A zoom never does. */
+	isSlow = false;
+	/** Told as it has come to rest. */
+	readonly rests = new Bell();
+	#at = 0;
 	/** How far away one is, as one moves; and where the view last rested. */
 	readonly unzoom = new Unzoom();
 	readonly resting = new Unzoom();
@@ -186,17 +195,30 @@ export class CameraStore extends Signal {
 
 	#settle(): void {
 		this.moving = false;
+		this.isSlow = false;
 		this.resting.follow(this.value.zoom);
 		const far = this.value.zoom < FAR;
-		if (far === this.far) {
-			return;
+		if (far !== this.far) {
+			this.far = far;
+			this.tell();
 		}
-		this.far = far;
-		this.tell();
+		this.rests.ring();
+	}
+
+	/** How fast it goes there from where it is. */
+	#paceTo({ x, y, zoom }: Camera): number {
+		const now = performance.now();
+		const ms = now - this.#at;
+		this.#at = now;
+		const { value } = this;
+		return zoom === value.zoom
+			? (Math.hypot(x - value.x, y - value.y) * zoom) / Math.max(1, ms)
+			: Number.POSITIVE_INFINITY;
 	}
 
 	/** Is at `next` now, on its way to `to`. */
 	#put(next: Camera, to = next): void {
+		this.isSlow = this.#paceTo(next) < SLOW;
 		this.value = next;
 		this.moving = true;
 		this.unzoom.follow(next.zoom);

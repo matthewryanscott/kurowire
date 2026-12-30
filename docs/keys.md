@@ -52,6 +52,8 @@ While you write in a card or a note, the keys are that field's: Undo and Select 
 
 In Pi's settings for keys a command has its whole id: `pasevin.kurowire.` before the one here.
 
+From afar, **Tab** goes from card to card, and each is selected as you come to it. Near, it goes through what is on a card.
+
 ## With the mouse
 
 | Do | What happens |

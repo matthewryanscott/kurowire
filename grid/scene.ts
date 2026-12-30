@@ -12,6 +12,7 @@ import { BodyStore } from "../stores/bodies.ts";
 import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { LiveStore } from "../stores/live.ts";
+import { SightStore } from "../stores/sight.ts";
 import { StatusStore } from "../stores/statuses.ts";
 import { type Say, ToastStore } from "../stores/toasts.ts";
 import { UndoStack } from "../stores/undo.ts";
@@ -27,6 +28,7 @@ interface Stores {
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
+	readonly sight: SightStore;
 	readonly awake: AwakeStore;
 	readonly history: UndoStack;
 	readonly toasts: ToastStore;
@@ -101,6 +103,7 @@ export function useScene(now: Now, set: Setters): Scene {
 			boxes,
 			camera,
 			statuses: new StatusStore(),
+			sight: new SightStore(camera, () => boxes.all()),
 			live: new LiveStore(() => camera.moving),
 			awake: new AwakeStore(),
 			history: new UndoStack(),

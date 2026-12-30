@@ -131,6 +131,25 @@ export function viewOf(scene: Scene) {
 		show(sector, id);
 	};
 
+	/** Moves the view as far as it must to have card `id` whole in it, and no nearer. */
+	const goAlong = (id: string): void => {
+		const box = boxes.of(id);
+		if (box === undefined) {
+			return;
+		}
+		const { x, y, zoom } = camera.value;
+		const by = toShow(box, camera.view(), zoom, INSETS);
+		if (by.x !== 0 || by.y !== 0) {
+			camera.glide({ x: x + by.x, y: y + by.y, zoom });
+		}
+	};
+
+	/** The keys came to card `id`, by Tab: it is the one selected, and the view goes along. */
+	const reach = (id: string): void => {
+		setSelected(new Set([id]));
+		goAlong(id);
+	};
+
 	/** Shows an agent's conversation in its cell, or none there. */
 	const read = (cell: string, agent: string | undefined): void => {
 		readCell(cell, agent);
@@ -140,17 +159,7 @@ export function viewOf(scene: Scene) {
 			return;
 		}
 		// The conversation opens beside the rows: at the edge of the window the view goes along, as far as it must.
-		requestAnimationFrame(() => {
-			const box = boxes.of(cell);
-			if (box === undefined) {
-				return;
-			}
-			const { x, y, zoom } = camera.value;
-			const by = toShow(box, camera.view(), zoom, INSETS);
-			if (by.x !== 0 || by.y !== 0) {
-				camera.glide({ x: x + by.x, y: y + by.y, zoom });
-			}
-		});
+		requestAnimationFrame(() => goAlong(cell));
 	};
 
 	/** Has the person write to agent or cell `id`. */
@@ -173,5 +182,5 @@ export function viewOf(scene: Scene) {
 		putCaret(scene, id);
 	};
 
-	return { showAll, showThese, open, unfold, show, showCell, read, write };
+	return { showAll, showThese, open, unfold, show, showCell, reach, read, write };
 }

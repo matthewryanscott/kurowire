@@ -126,9 +126,7 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 	});
 	it("is a bar on the card from afar, whether that is small or not", async () => {
 		await h.fit();
-		for (let step = 0; step < 6; step++) {
-			await h.gridKey("-");
-		}
+		await h.away(card("Eve"), "glance");
 		for (const name of ["Ann", "Eve"]) {
 			const bar = `${card(name)}[data-far] > div > div > [data-kurowire-plan="goes"]`;
 			await h.there(bar);

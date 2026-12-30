@@ -323,11 +323,10 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gone(row("Plan"));
 		await h.click("[data-kurowire-group-back]");
 		await h.there(row("Plan"));
-		for (let steps = 0; steps < 7; steps++) {
-			await h.gridKey("-");
-		}
-		await h.there(`${GROUP}[data-far]`);
+		await h.away(GROUP, "glance");
 		assert.ok((await h.words(GROUP)).includes("Work2 notes"));
+		await h.away(GROUP, "name");
+		assert.equal(await h.words(GROUP), "Work");
 		await h.fit();
 	});
 	it("keeps what one writes in it while a note is put beside it", async () => {

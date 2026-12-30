@@ -15,14 +15,12 @@ import styles from "./groups.module.css";
 
 export const OpenNote = memo(function OpenNoteView({
 	note,
-	isFar,
 	reads,
 	back,
 	onGrab,
 }: {
 	readonly note: Pin;
-	readonly isFar: boolean;
-	/** Whether it can be read from here. */
+	/** Whether it can be read now, or is only kept for when one comes back. */
 	readonly reads: boolean;
 	/** Goes back to the list, where there is no room for both. */
 	readonly back: (() => void) | undefined;
@@ -36,7 +34,6 @@ export const OpenNote = memo(function OpenNoteView({
 	return (
 		<div
 			className={`${cells.reader} ${styles.reader}`}
-			data-far={isFar ? "" : undefined}
 			data-kurowire-card={id}
 			data-kurowire-name={name}
 			data-kurowire-note-id={id}

@@ -34,13 +34,13 @@ import type {
 import type { AwakeStore } from "./stores/awake.ts";
 import type { BodyStore } from "./stores/bodies.ts";
 import type { BoxStore } from "./stores/boxes.ts";
-import { type CameraStore, useCamera } from "./stores/camera.ts";
+import type { CameraStore } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
 import type { LiveStore } from "./stores/live.ts";
 import { type NowStore, useNow } from "./stores/now.ts";
+import { type Look, NEAR, type SightStore, useLookOf } from "./stores/sight.ts";
 import { listenTo } from "./stores/signal.ts";
 import type { StatusStore } from "./stores/statuses.ts";
-import type { Turns } from "./stores/turns.ts";
 import { OPERATOR, plainWords } from "./words.ts";
 
 export type Edit = Access<typeof GridKind.contract, "edit">;
@@ -218,6 +218,8 @@ export interface Acts {
 	readonly foldCrew: (operator: string, folded: boolean) => void;
 	/** Lights up whom operator `id`'s card would fold away; `undefined`: nobody. */
 	readonly hint: (id: string | undefined) => void;
+	/** The keys came to card `id`: it is selected, and the view goes along. */
+	readonly reach: (id: string) => void;
 	/** Shows an agent's conversation in its cell, or none there. */
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
@@ -270,8 +272,8 @@ export type Still = Pick<
 	readonly now: NowStore<Now>;
 	readonly bodies: BodyStore;
 	readonly awake: AwakeStore;
+	readonly sight: SightStore;
 	readonly glimpses: GlimpseStore;
-	readonly turns: Turns;
 	/** The models offered here, for their names and how much they hold. */
 	readonly models: readonly ProviderRows[] | undefined;
 };
@@ -285,11 +287,12 @@ export function useStill(): Still {
 	return still;
 }
 
-/** Whether card `id` is too far away to be read. The one the person writes in never is: its field would lose the caret. */
-export function useFar(id: string): boolean {
-	const { camera, now } = useStill();
+/** What card `id` has on it. The one the person writes in is always whole, or its field would lose the caret. */
+export function useLook(id: string): Look {
+	const { now, sight } = useStill();
 	const kept = useNow(now, (value) => value.kept === id);
-	return useCamera(camera, ({ far }) => far) && !kept;
+	const look = useLookOf(sight, id);
+	return kept ? NEAR : look;
 }
 
 export const KurowireContext = createContext<Kurowire | undefined>(undefined);
@@ -310,7 +313,7 @@ export interface Doing {
 /** What agent `id` does now, for its card: rendered again only when that changes. */
 export function useDoing(id: string): Doing {
 	const { now, statuses } = useStill();
-	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const subscribe = useMemo(() => listenTo([now, statuses.one(id)]), [now, statuses, id]);
 	const said = useSyncExternalStore(subscribe, () => {
 		const { tone, words } = doing({ data: now.value.data, statuses }, id);
 		return `${tone} ${words}`;
@@ -366,7 +369,7 @@ export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, 
 /** The title of that task, on its card; `""`: none. */
 export function useTask(id: string): string {
 	const { now, statuses } = useStill();
-	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const subscribe = useMemo(() => listenTo([now, statuses.one(id)]), [now, statuses, id]);
 	return useSyncExternalStore(subscribe, () => taskOf({ data: now.value.data, statuses }, id)?.title ?? "");
 }
 

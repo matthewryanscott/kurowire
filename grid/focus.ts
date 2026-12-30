@@ -37,6 +37,8 @@ const cardOf = (event: Happened): string | undefined => {
 	return card?.dataset.kurowireCard ?? "";
 };
 
+const CARDS = "[data-kurowire-stage] > * > :is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group])";
+
 /** Follows what the person means by pressing and typing: the card it is in. In a menu that is still the one that opened it. */
 export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage">) => {
 	const touched = (event: Happened): void => {
@@ -51,8 +53,8 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 			}
 		},
 		onKeyDownCapture: (event: Happened & { readonly key: string }): void => {
-			// A key of the grid's own is meant for no card, one that comes by it too.
-			if (event.target === stage.current) {
+			// A key of the grid's own is meant for no card, one that comes by it too. A card Tab came to is of the grid then.
+			if (event.target === stage.current || (event.target instanceof Element && event.target.matches(CARDS))) {
 				intent.current = NO_INTENT;
 			}
 			// Any other: a menu's Enter may give the focus back to its composer.

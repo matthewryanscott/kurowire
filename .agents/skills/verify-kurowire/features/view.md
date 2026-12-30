@@ -7,6 +7,7 @@ Pan, zoom, fit, find, tidy, select, and go to whoever needs the person, all by m
 - `view-zoom` buttons, keys, wheel, 100%.
 - `view-pinch` two fingers, on a trackpad and on a screen.
 - `view-pan` hand, Space, map, wheel.
+- `view-afar` what is on a card, by how far away it is and whether it is in sight.
 - `view-find` by name or role.
 - `view-come` a sector one comes to, its agents well placed.
 - `view-next` who waits for the person.
@@ -41,13 +42,14 @@ Preconditions:
 - **Keep a view of one's own.** Run `verify prove "keeps a view of one's own while everybody is in it, though somebody moved a little or the window did"`. Run `verify prove "one chose oneself is the same as long as all of it is in sight, though a card moved or the window is another"`. Run `verify prove "that was fitted to all is fitted to all there is then"`. As near as it was, everybody in sight.
 - **Clear of the controls.** Run `verify prove "shows a card clear of the map in the corner"`. Run `verify prove "shows a card clear of the controls that lie over the grid"`. Run `verify prove "shows a card clear of the map, or its middle where the window is too small for it"`. Nothing lies over the card.
 - **Who needs me.** Run `verify prove "goes round those that need the person with the full stop"`. Each in turn, then none. Run `verify prove "is seen, though its session's row says only later that there is one"`. Run `verify prove "leaves a newer one to be seen"`. What is on the screen is no longer waited for.
-- **From afar.** Run `verify prove "says who is who from far away, and tidies up"`. Names stay readable.
+- **From afar.** Run `verify prove "says who is who from far away, and tidies up"`. Names stay readable. Run `verify prove "goes by how large it is on the screen"`. Run `verify prove "is there only in sight, and a little around it, from the middle outwards"`. Run `verify prove "changes only once the view rests, and not on the way"`. Run `verify prove "comes under way too where the view goes slowly, a few at a time"`. Run `verify prove "is forgotten of a card that is gone, and unknown of one that comes"`. A card has on it what there is room for: all, a glance, its name, or nothing but its colour. Out of sight it has nothing. Run `verify prove "has nothing on a card out of sight, and all of it as one goes there"`. Run `verify prove "has the name alone on a card that small, and nothing on a mark, where who needs one is filled"`. Run `verify prove "carries a mark, selects it and opens it, as any card"`. Run `verify prove "comes to each by Tab, which selects it, and the view goes along"`. It is there all the same.
 - **Tidy.** Run `verify prove "tidies into columns from the operator, nothing overlapping"`. No card on another.
 - **Command menu.** Run `verify prove "offers every command in Pi's command menu, and freezes from there"`. Every command is listed while the grid is shown.
 - **On a phone, and in a narrow window.** Run `verify prove "has every control in reach where the grid is narrow"`. Merge, the dock and the zoom lie beside each other at 390, 760 and 1024 pixels.
 
 ## Gotchas
 
+- A card out of sight is bare: `[data-kurowire-card][data-bare]` has its name and its state, and nothing in it. Go there, or fit the view, before you look for a row or a button. `h.away(card, "glance" | "name" | "mark")` zooms out until it has only that on it.
 - What rolls on after a trackpad's pinch is nobody's for as long as less than 200 ms are between two turns: a swipe begun sooner than that moves nothing until it rests. By hand: `verify do swipe <spot> 0,-4 10 ctrl`, then `swipe <spot> 20,0 90` at once.
 - Chromium moves a touch to a button that is near it: zoomed out, a finger on a short name takes the tag beside it, and drags nothing. Take an agent's head, and see that it was dragged before you say what came of it.
 - Touches and pinches here are the browser's own input in Chromium, and events made by a script in WebKit. How a real trackpad and a real screen feel, only those tell.

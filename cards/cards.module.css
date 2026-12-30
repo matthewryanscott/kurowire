@@ -157,6 +157,34 @@
 	box-shadow: 0 0 0 calc(2px * var(--kurowire-unzoom, 1)) var(--good);
 }
 
+/* Tab came to it: it is selected, and looks so. */
+.card:focus-visible {
+	outline: none;
+}
+
+/* With nothing on it a card is its colour alone. Who needs the person, and who failed, is all of that: so it is seen among
+   hundreds, and without telling colours apart. */
+.card[data-bare] {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.card[data-bare]:active {
+	cursor: grabbing;
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--warn);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--bad);
+}
+
 /* ---- The head ---- */
 
 .head {
@@ -273,9 +301,6 @@
 }
 .body[data-shows="none"] {
 	display: none;
-}
-.card[data-far] .body {
-	content-visibility: hidden;
 }
 .card[data-operator] .body {
 	--semantic-color-background-fill-secondary: var(--field);
