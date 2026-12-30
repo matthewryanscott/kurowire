@@ -2,7 +2,7 @@
 // `/tmp/heavy.sh node .agents/phone/iphone/iphone.ts <file of steps>`: see README.md.
 //
 // It is a load for the Mac. So it comes only when nobody sits at that, stays five minutes at the most, and is always switched
-// off again. All places are points of its screen, from the upper left: 440 × 956, as Ghost's iPhone has it.
+// off again. All places are points of its screen, from the upper left: 440 × 956, as the maintainer's iPhone has it.
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
