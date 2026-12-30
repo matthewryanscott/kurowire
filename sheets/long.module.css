@@ -2,8 +2,21 @@
 .long small {
 	-webkit-line-clamp: 1;
 }
-.long[data-measured] > * {
+.long > i {
+	display: block;
+}
+/* Those that aren't in sight aren't there: nothing has to find out which are. */
+.long > div > * {
+	content-visibility: visible;
+}
+.long[data-measured] > div > * {
 	display: grid;
 	box-sizing: border-box;
 	block-size: var(--row);
+}
+/* Among so many only the sign of who runs moves, and no eyes open as they go by. */
+.long[data-measured] [data-kurowire-mood],
+.long[data-measured] [data-kurowire-mood] > svg + svg {
+	animation: none;
+	will-change: auto;
 }

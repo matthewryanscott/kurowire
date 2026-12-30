@@ -47,18 +47,11 @@ function Windowed<T>({ rows, draw, after, here }: Required<Given<T>>) {
 	const last = Math.min(rows.length, to);
 	const first = Math.min(from, last);
 	return (
-		<div
-			className={styles.long}
-			data-measured={flag(height > 0)}
-			ref={list}
-			style={
-				{
-					"--row": `${height}px`,
-					paddingBlock: `${first * height}px ${(rows.length - last) * height}px`,
-				} as CSSProperties
-			}
-		>
-			{rows.slice(first, last).map(draw)}
+		// What changes as one scrolls is said of the two that stand for the rest: said of all of it, each row would be looked at again.
+		<div className={styles.long} data-measured={flag(height > 0)} style={{ "--row": `${height}px` } as CSSProperties}>
+			<i style={{ blockSize: first * height }} />
+			<div ref={list}>{rows.slice(first, last).map(draw)}</div>
+			<i style={{ blockSize: (rows.length - last) * height }} />
 		</div>
 	);
 }
@@ -84,7 +77,8 @@ function useWindow(
 			return;
 		}
 		let height = 0;
-		const topOf = () => element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+		const whole = element.parentElement ?? element;
+		const topOf = () => whole.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
 		const look = () => {
 			if (height === 0) {
 				return;
