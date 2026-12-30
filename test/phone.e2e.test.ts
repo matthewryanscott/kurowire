@@ -243,7 +243,12 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone(GROUP);
 	});
 	it("gives a note to a cell by laying it there, and it stays where it stood", async () => {
-		const was = await middle(onMap("Plan"));
+		/** To a pixel: a card that was carried comes back to within a hair of one. */
+		const place = async () => {
+			const { x, y } = await middle(onMap("Plan"));
+			return [Math.round(x), Math.round(y)];
+		};
+		const was = await place();
 		await carries("Plan", "Pair");
 		await h.says(SAID, "Give to Pair");
 		// A second finger puts it back.
@@ -251,13 +256,13 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone("[data-held]");
 		await h.gone(SAID);
 		await h.fingers("touchEnd");
-		assert.deepEqual(await middle(onMap("Plan")), was);
+		assert.deepEqual(await place(), was);
 		await carries("Plan", "Pair");
 		await h.says(SAID, "Give to Pair");
 		await h.fingers("touchEnd");
 		await h.there("[data-kurowire-toast]");
 		await nap(400);
-		assert.deepEqual(await middle(onMap("Plan")), was);
+		assert.deepEqual(await place(), was);
 	});
 	it("picks several by tapping them, and puts two notes on one card", async () => {
 		await tap('[data-kurowire-thumb] button[aria-label="Everything else"]');

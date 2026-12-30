@@ -22,6 +22,7 @@ import type { Agent, Pin } from "../shapes.ts";
 import { AgentRow } from "../sheets/agent-row.tsx";
 import { Row, Rows } from "../sheets/row.tsx";
 import { counted, plainWords } from "../words.ts";
+import { useWriting, writesInBox } from "../writing.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
@@ -54,8 +55,17 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 	const { tone } = useDoing(id);
 	/** Where the buttons of what it asks stand: in the place of the box, for as long as that is in sight. */
 	const [foot, setFoot] = useState<HTMLElement | null>(null);
-	const [isAsking, setAsking] = useState(false);
-	const place = useMemo(() => ({ element: foot, onSeen: setAsking }), [foot]);
+	const [asking, setAsking] = useState(0);
+	// Nobody has the box taken from under the caret.
+	const isInBox = useWriting(writesInBox);
+	const isAsking = asking > 0 && !isInBox;
+	const place = useMemo(() => {
+		const onSeen = () => {
+			setAsking((now) => now + 1);
+			return () => setAsking((now) => now - 1);
+		};
+		return { element: foot, onSeen };
+	}, [foot]);
 	return (
 		<>
 			<PlanStrip agent={agent} />

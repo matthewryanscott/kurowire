@@ -27,6 +27,7 @@ Preconditions:
 - **Write.** Run `verify prove "has what one writes and the button that sends it over the keyboard, both"`. Run `verify prove "keeps what was begun in New, from part to part and until it is sent"`. The agent gets its first message; the field isn't empty as one comes back to it.
 - **Find and go.** Run `verify prove "lists who is here and who asks something, finds them by name, and goes inside at a tap"`. The bar has the name of whom one tapped.
 - **Answer.** Run `verify prove "puts the answers under a thumb, and sends them from where the box was"`. The agent goes on with the answers.
+- **Write as a question comes.** Run `verify prove "leaves the box to who writes as a question comes, and has the answers in its place once they are through"`. The caret stays in the box; once one is through, the answers stand there, whichever way the conversation is shown by then.
 - **Do something with a card.** Run `verify prove "says what one can do with a card, and links it by a tick"`. Run `verify prove "asks before somebody goes, and whether the session stays"`. The uplink is on the grid and gone again; the session is still in Pi.
 - **Step into the settings.** Run `verify prove "goes from the list of settings into one and back, and asks before what one wrote is lost"`. Back leads one step up, Close asks.
 - **Merge.** Run `verify prove "merges a sector from the list of them"`. What isn't committed is named first; the sector is closed after.

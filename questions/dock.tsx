@@ -34,8 +34,11 @@ export const DockedContext = createContext(false);
 /** The place a page gives a question's buttons, in that of the box one writes in. */
 export interface FootPlace {
 	readonly element: HTMLElement | null;
-	/** Told as the question comes into sight, and as it goes: the box stands there while it is away. */
-	readonly onSeen: (isSeen: boolean) => void;
+	/**
+	 * Told as the question comes into sight; what it answers is called as that goes: the box stands there while it is away.
+	 * Two may say so at once, as one way to show the conversation takes the place of the other.
+	 */
+	readonly onSeen: () => () => void;
 }
 /** Without one its buttons stand below it. */
 export const AnswerFoot = createContext<FootPlace | undefined>(undefined);
@@ -86,7 +89,8 @@ function Asks({
 	const by = useRef<HTMLElement>(null);
 	const asked = useAsked(id);
 	const { open } = asked;
-	const isThere = open.length > 0 || endedOf(asked).length > 0;
+	const ended = endedOf(asked);
+	const isThere = open.length > 0 || ended.length > 0;
 	const end = useEnd(by, isThere);
 	const isAway = useAway(end);
 	useEffect(() => (end === undefined ? undefined : stickFoot(end, zoom)), [end, zoom]);
@@ -162,10 +166,7 @@ function Asks({
 /** Where the buttons stand while the question `isSeen`; `undefined`: below it, `null`: nowhere now. */
 function useFootPlace(isSeen: boolean): HTMLElement | null | undefined {
 	const { element, onSeen } = useContext(AnswerFoot) ?? {};
-	useEffect(() => {
-		onSeen?.(isSeen);
-		return () => onSeen?.(false);
-	}, [onSeen, isSeen]);
+	useEffect(() => (isSeen ? onSeen?.() : undefined), [onSeen, isSeen]);
 	return isSeen || element === undefined ? element : null;
 }
 

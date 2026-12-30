@@ -189,6 +189,33 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says(HERE, "It is amber, then.");
 		await noErrors(h);
 	});
+	it("leaves the box to who writes as a question comes, and has the answers in its place once they are through", async () => {
+		const box = `${HERE} [data-way]:not([data-behind]) [data-composer-field] [contenteditable]`;
+		const answers = text(`${HERE} button`, "All as suggested");
+		const writes = (words: string) => h.page.browser.call("Input.insertText", { text: words });
+		// Its conversation comes alive for this and rests again: whichever of the two is there last, the answers are.
+		for (const [n, name] of ["Dee", "Dot", "Dag"].entries()) {
+			const id = await w.add(name, ["Ready.", ASKS, "I have asked."], { x: n * 520, y: 1200 });
+			await w.tell(id, "Hello");
+			await w.heard(id, /Ready/u);
+			await enters(name);
+			await tap(box);
+			await writes("Half a ");
+			await w.tell(id, "Ask me");
+			await h.says(HERE, "How should a late boat look?");
+			await w.heard(id, /I have asked/u);
+			await nap(1200);
+			await writes("message");
+			await h.says(box, "Half a message");
+			await h.js("document.activeElement.blur()");
+			await h.there(answers);
+			await nap(100);
+			assert.ok(await isSeen(answers), `${name}'s answers are in the place of the box`);
+			await goesBack();
+			await h.gone("[data-kurowire-page]");
+		}
+		await noErrors(h);
+	});
 	it("says what one can do with a card, and links it by a tick", async () => {
 		await enters("Ann");
 		await about();
