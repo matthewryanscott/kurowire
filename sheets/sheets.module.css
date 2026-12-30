@@ -4,6 +4,8 @@
 /* In an app the window's own buttons stay in reach, as over Pi's sheets. */
 .view {
 	--under: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+	/* How much of it a keyboard covers, as told or as taken (`untold.ts`). */
+	--keys: max(var(--drawer-keyboard-inset, 0px), var(--covered, 0px));
 	inset-block-start: max(
 		var(--safe-area-inset-top, 0px),
 		calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))
@@ -11,7 +13,7 @@
 }
 /* A low one stands on the keyboard. One over the whole screen reaches behind it, and gives its room up inside. */
 .view[data-low] {
-	inset-block-end: var(--drawer-keyboard-inset, 0px);
+	inset-block-end: var(--keys);
 }
 .sheet {
 	--edge: 16px;
@@ -20,7 +22,7 @@
 	inline-size: 100%;
 	max-inline-size: 640px;
 	block-size: 100%;
-	padding: env(safe-area-inset-top, 0px) 0 var(--drawer-keyboard-inset, 0px);
+	padding: env(safe-area-inset-top, 0px) 0 var(--keys);
 	overflow: hidden;
 	border: 0;
 	-webkit-tap-highlight-color: transparent;

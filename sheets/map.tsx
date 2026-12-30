@@ -9,6 +9,17 @@ import styles from "./more.module.css";
 const AROUND = 60;
 /** How round their corners are: the edge that is drawn around each in its own colour is as wide. */
 const ROUND = 40;
+/** What one sees is framed, so far inside the edge of the drawing at least, and so round. */
+const FRAME = { inside: 10, round: 36 };
+
+/** The part of `view` that is in `all`: always a whole frame, never two lines of one. */
+function framed(view: Box, all: Box): Box | undefined {
+	const x = Math.max(view.x, all.x + FRAME.inside);
+	const y = Math.max(view.y, all.y + FRAME.inside);
+	const w = Math.min(view.x + view.w, all.x + all.w - FRAME.inside) - x;
+	const h = Math.min(view.y + view.h, all.y + all.h - FRAME.inside) - y;
+	return w > 0 && h > 0 ? { x, y, w, h } : undefined;
+}
 
 /** Card `box` as a piece of a shape, smaller by the edge that is drawn around it. */
 const pieceOf = ({ x, y, w, h }: Box): string => {
@@ -51,7 +62,13 @@ export function SectorMap({ onGo }: { readonly onGo: () => void }) {
 			camera.glide({ x: at.x - width / 2 / zoom, y: at.y - height / 2 / zoom, zoom });
 		}
 	};
-	const { x, y, w, h } = bounds;
+	const drawn = {
+		x: bounds.x - AROUND,
+		y: bounds.y - AROUND,
+		w: bounds.w + 2 * AROUND,
+		h: bounds.h + 2 * AROUND,
+	};
+	const frame = framed(view, drawn);
 	return (
 		<button
 			aria-label="Go somewhere on the map"
@@ -63,12 +80,21 @@ export function SectorMap({ onGo }: { readonly onGo: () => void }) {
 			<svg
 				aria-hidden="true"
 				preserveAspectRatio="xMidYMid meet"
-				viewBox={`${x - AROUND} ${y - AROUND} ${w + 2 * AROUND} ${h + 2 * AROUND}`}
+				viewBox={`${drawn.x} ${drawn.y} ${drawn.w} ${drawn.h}`}
 			>
 				{shapes.map(([tone, path]) => (
 					<path d={path} data-tone={tone} key={tone} strokeWidth={ROUND} />
 				))}
-				<rect className={styles.view} height={view.h} width={view.w} x={view.x} y={view.y} />
+				{frame === undefined ? null : (
+					<rect
+						className={styles.view}
+						height={frame.h}
+						rx={FRAME.round}
+						width={frame.w}
+						x={frame.x}
+						y={frame.y}
+					/>
+				)}
 			</svg>
 		</button>
 	);

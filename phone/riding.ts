@@ -42,6 +42,8 @@ const isFramed = (): boolean => globalThis.parent !== globalThis.self;
 const keptAs = () => keyOf(`keyboard.${innerWidth}`);
 /** How high it was last; 0: none is expected, or nothing is known of it. */
 const known = (): number => Number(localStorage.getItem(keptAs()) ?? (isFramed() ? 0 : USUAL));
+/** Whether a word comes of it here: never yet in a frame where none did. */
+export const isTold = (): boolean => !isFramed() || known() > 0;
 
 /** How much what stands on it keeps clear of it. It grows with the letters the person has in their phone. */
 function airOf(): number {
