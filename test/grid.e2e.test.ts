@@ -111,9 +111,10 @@ describe("the grid", { skip: BROWSER_SKIP }, () => {
 			const all = [...document.querySelectorAll("svg g[data-flowing]")].flatMap((each) => each.getAnimations({ subtree: true }));
 			return all.length === 2 && all.every((each) => each.playState === "running" && each.startTime === 0);
 		})()`);
-		await nap(700);
+		// Once Kaito's own turn is over.
+		await h.says(`${card("Kaito")} header`, "Waiting on Iris");
+		await h.says(sectorRow("Core"), "2 of 5");
 		await shot("03-working");
-		assert.match(await h.words(`${card("Kaito")} header`), /Waiting on Iris/u);
 		assert.match(await h.words(sectorRow("Core")), /Iris · Review slugify.*2 of 5/u);
 		await h.thereAre(0, "[data-kurowire-flow]");
 		await h.says(card("Nova"), "seven tests");

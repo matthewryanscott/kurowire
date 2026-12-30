@@ -5,11 +5,11 @@ The design, for whoever builds it. How it feels is in the trial, how it looks in
 **In a sentence: the grid is a map, and a card is a place one steps into.** On the map one sees who is where and who needs one.
 Inside there is one conversation, and one writes.
 
-**The case that counts is Pi inside Radius's page**, in a phone's browser: that is how it is opened. On Ghost's iPhone (Brave, iOS
+**The case that counts is Pi inside Radius's page**, in a phone's browser: that is how it is opened. On the maintainer's iPhone (Brave, iOS
 27.3.1) 440 × 735 are left there of a screen of 440 × 956; on a smaller one it is about 390 × 662. A page of its own is the other
 case. Where the two differ, it says so.
 
-Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." On the same day he has tried the real one, as
+The maintainer has held the trial in his hand on 30 December 2026: "Yes, build it like this." On the same day he has tried the real one, as
 Suri has built it, on his iPhone: "All good", the box, the swipe and the gesture back.
 
 ## Principles
@@ -167,7 +167,7 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 | --- | --- |
 | Opening | the page itself begins as small as fits into its card, in the middle of it, and grows to the whole screen: 300 ms, `cubic-bezier(0.25, 1, 0.5, 1)` (`movement.navigation`). It comes in over the card in the first 50 ms. One transform and nothing that is cut |
 | What grows | is the end, still, with its box. **The box is real from the first picture on**: Pi's bare `Composer` with the conversation's own draft, which doesn't start the agent (Kei). Only what one sends does, and then Pi's whole view takes the place of both, at the same words. No spinner |
-| **After Send** | the keyboard goes down, and the answer has the screen. That is Pi's own way, with every Send (`transcript/composer.tsx`), and Ghost has found it good on his iPhone. So nothing has to hand the caret from the still box to Pi's. The box of a cell and that of an empty sector are ours: they do the same |
+| **After Send** | the keyboard goes down, and the answer has the screen. That is Pi's own way, with every Send (`transcript/composer.tsx`), and the maintainer has found it good on his iPhone. So nothing has to hand the caret from the still box to Pi's. The box of a cell and that of an empty sector are ours: they do the same |
 | The keyboard | comes with the first tap on the box, never with the one that opens |
 | Going back | the same the other way in 280 ms. In the last 100 the card shows through. The map was moved there before, if one had swiped on, and the bar is the map's from the start |
 | Pulled down by the name | the page follows at 0.7 and gets a little smaller. Past 90 px, or thrown, it goes |
@@ -178,14 +178,14 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 
 ### The keyboard
 
-What Ghost's iPhone did on 30 December 2026, inside Radius's page:
+What the maintainer's iPhone did on 30 December 2026, inside Radius's page:
 
 | | |
 | --- | --- |
 | It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing**, and moves the whole page up instead, until the field stands over its own little address pill: seen on a simulated iPhone, the box is all in sight there, the bar with the name isn't. In a page of its own it tells it at once |
 | It doesn't tell | that Brave, with its address bar at the bottom, folds that to a thin line and floats it over the page, right above the keyboard. It is one line of the phone's small letters high, about 15, and counted nowhere. It covered the box, which stood 6 over the keyboard |
 
-With the air below Ghost has said at 13:31 that he sees all of the box, and that he sees Brave's line, too: 22 px on his phone. So this is
+With the air below the maintainer has said at 13:31 that he sees all of the box, and that he sees Brave's line, too: 22 px on his phone. So this is
 how it goes, there and in a page of its own:
 
 | | |
@@ -265,9 +265,9 @@ A finger of light does it, and the map or the page goes along. Three and no more
 - **It is in nobody's way.** Nothing of it can be touched. Any touch ends it and is the map's or the page's at once: a tap on a card opens
   that card. It never comes while a sheet is open, while one writes or picks.
 - **It never comes back.** Once it has appeared it counts as seen, broken off by a touch or not, and who does it by himself before
-  never sees it. Pi keeps that for the person, not the device: what a page inside Radius's page keeps on an iPhone is gone once the
-  browser is quit. (The first trial had it come again after every touch: Ghost got one three times in three seconds, while he was
-  moving the map.)
+  never sees it. Pi keeps that for the person, not only the device: what a page inside Radius's page keeps on an iPhone is gone once
+  the browser is quit. (The first trial had it come again after every touch: The maintainer got one three times in three seconds,
+  while he was moving the map.)
 - **Less motion**: the finger and the words stand still for five seconds.
 - **A screen reader** hears the words, and the other way there is: each card is a button; the name at the top has all of them; holding
   also says what one can do with a card.
@@ -282,7 +282,7 @@ page with its notes in a list. A cell is one too: what it is for, who is in it, 
 
 ### In every theme
 
-Ghost, 30 December 2026: every new part can be themed, and wears each theme as if it had been drawn for it. Looked at in all seven (Pi
+the maintainer, 30 December 2026: every new part can be themed, and wears each theme as if it had been drawn for it. Looked at in all seven (Pi
 dark and light, Neon, Deep Field by night and by day, Flight Plan) and in a loud made-up one in which all that a theme can set is
 something else: **what keeps its old look there has a fixed value.**
 
@@ -347,7 +347,7 @@ await page.route((to) => to.origin === pi.origin, async (route) => {
 });
 ```
 
-The keyboard of Ghost's iPhone, as a test can make it: `setViewportSize` to what was left of 735, one after the other: 700, 663, 626,
+The keyboard of the maintainer's iPhone, as a test can make it: `setViewportSize` to what was left of 735, one after the other: 700, 663, 626,
 594, 567, 545, 528, 515, 505, 498, 493, 489, 486, 484, 483, 481, 481, 480, 479, from 100 ms after the tap on. `flows.ts` of the trial
 does it.
 
@@ -375,17 +375,17 @@ hints as on the first day. `?keyboard=336` draws a keyboard, for a computer. `?s
 
 **Tried**, 30 December 2026. The ways a person goes: `flows.ts` says how many there are. Inside Radius's page all of them went, in
 Chromium under real touches and in WebKit, where a finger can only tap from outside, so that three of them are left out. Among them
-the keyboard of Ghost's iPhone, step by step as it was told, with Brave's line over the page. In a page of its own, and once Radius's
+the keyboard of the maintainer's iPhone, step by step as it was told, with Brave's line over the page. In a page of its own, and once Radius's
 page tells of the keyboard, all went before the keyboard was changed; since then in WebKit those that have to do with it. With the
 processor six times slower and other work on the Mac, inside Radius's page, late pictures: with ten cards none, in moving, zooming,
 opening and swiping. With three hundred 1 or 2 of 107 in moving, 2 of 65 in zooming, none or one of 19 in opening, none in swiping.
 
-**On Ghost's iPhone** (Brave, iOS 27.3.1, 440 × 735 inside Radius's page), two visits on 30 December 2026, late pictures: moving the map
+**On the maintainer's iPhone** (Brave, iOS 27.3.1, 440 × 735 inside Radius's page), two visits on 30 December 2026, late pictures: moving the map
 20 of 1,464, zooming 2 of 307, a swipe 12 of 965, opening 10 of 172 (about one each time), going back none of 151. The slowest took
 42 ms. All cards he opened were in "Core", which has ten.
 
 **What it can't show**
 
 - Pi's real conversations: what an agent runs, files, pictures, dictation, words as they come. So not how fast those are either.
-- A keyboard in Safari, inside Radius's page. Ghost's phone has Brave. What Safari does there comes from the simulated iPhone.
+- A keyboard in Safari, inside Radius's page. the maintainer's phone has Brave. What Safari does there comes from the simulated iPhone.
 - Pi's sidebar and menus. They are drawn, and stay as they are.

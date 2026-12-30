@@ -490,6 +490,8 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		];
 		await w.tell(await w.add("Lead", [assign(tasks), "Asked.", "ok", "ok"], { operator: true, x: 1560, y: 0 }), "Go");
 		await w.settled("tasks", (all) => all.filter(({ state }) => state === "open").length === 3);
+		// One who hasn't begun can't be stopped, and would begin after that.
+		await h.says(card("Lou"), "sleep 90");
 		await h.calm();
 		await h.gridKey("i");
 		const takeBack = async (title: string) => {

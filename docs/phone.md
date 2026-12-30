@@ -35,6 +35,9 @@ What letting go would do stands over the other card, and **Undo** takes it back.
 At the foot, **3 for you** goes to those who need you, one after the other. **⋯** has everything else, and **+** makes
 something new.
 
+The first time, a finger of light shows you what yours can do. Each of these hints comes once and never again, on whatever
+device you are.
+
 ![Three phones. Vera's card is held over the cell Rehearsal, and above it stands "Join Rehearsal". A thumb swipes from Vera's conversation to Ash's. The sheet with everything else is up, with a small map of the grid.](media/phone-thumb.webp)
 
 ## Inside a card
@@ -60,7 +63,7 @@ Pull it down to close it. What you began in New is kept.
 
 ## How it uses Pi
 
-- **From Pi:** the way from your phone to your machine, the bar at the top, the conversation and its box, and how a sheet
-  comes and goes.
+- **From Pi:** the way from your phone to your machine, the bar at the top, the conversation and its box, how a sheet comes
+  and goes, and which hints you have had, with your own preferences.
 - **Kurowire adds:** the map, going inside and to the next card, and what is in the sheets.
 - **Without Kurowire:** each agent is a session in Pi's sidebar.

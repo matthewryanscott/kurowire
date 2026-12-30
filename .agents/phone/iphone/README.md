@@ -1,7 +1,7 @@
 # A simulated iPhone
 
 The real Safari of iOS 27.3 with its keyboard, on this Mac, and a finger that taps, holds, drags and types. It opens no window and
-asks for no password. 440 × 956 points, as Ghost's iPhone has it. **Brave isn't in it**: what is special there stands in
+asks for no password. 440 × 956 points, as the maintainer's iPhone has it. **Brave isn't in it**: what is special there stands in
 [the design](../README.md#the-keyboard), and `&line` of the replica draws its line.
 
 ```sh
