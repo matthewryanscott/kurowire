@@ -1370,7 +1370,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 			const there = await w.agents();
 			for (const [n, name] of ["Eve", "Fay", "Gil", "Hal"].entries()) {
 				await w.as(({ edit }, ctx) => edit.addAgent({ name, x: -480 + n * 200, y: 640 }, ctx));
-				await h.there(card(name));
+				await h.there(head(name));
 				const { left, top } = await h.box(head(name));
 				await h.point({ x: left + 8, y: top + 6 });
 				await h.there(`${card(name)} [data-composer-field]`);
