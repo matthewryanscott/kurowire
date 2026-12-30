@@ -57,7 +57,7 @@ export function marquee(scene: Scene, event: PointerEvent, before: ReadonlySet<s
 }
 
 /** How far a press moves, in screen pixels, before it is a drag. */
-const SLACK = 4;
+export const SLACK = 4;
 
 /** How far a drag has come, and where the pointer is. */
 interface Dragged {
