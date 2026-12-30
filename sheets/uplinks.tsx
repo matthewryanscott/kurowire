@@ -9,9 +9,11 @@ import { PinIcon } from "../cards/pin-card.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { FaceOf } from "../glance/face.tsx";
 import { CellIcon, NotesIcon } from "../icons.tsx";
+import { Kuro } from "../kuro.tsx";
 import shared from "../kurowire.module.css";
 import { type Data, roleOf, useDoing, useKurowire } from "../kurowire.ts";
 import type { Agent, Pin } from "../shapes.ts";
+import type { Facts } from "./facts.ts";
 import { LongList } from "./long.tsx";
 import { Heading, Row, Rows } from "./row.tsx";
 import styles from "./uplinks.module.css";
@@ -83,23 +85,24 @@ export function UplinksSheet({ id: asked, onClose }: { readonly id: string; read
 	const agent = data.agents.find((each) => each.id === id);
 	const name =
 		[...data.agents, ...data.cells, ...data.groups, ...data.pins].find((each) => each.id === id)?.name ?? "";
-	const rowOf = (end: End) => {
+	const rowOf = (end: End, told?: (agent: Agent) => Facts) => {
 		const is = isLinked(end.id);
 		return (
-			<Row
-				end={
-					<span aria-hidden="true" className={styles.tick} data-on={is ? "" : undefined}>
-						<CheckIcon />
-					</span>
-				}
-				handle={{ "data-kurowire-uplink": end.name }}
-				icon={<EndIcon of={end.icon} />}
-				isOn={is}
-				key={end.id}
-				line={end.line}
-				name={end.name}
-				onPress={() => (is ? acts.unlink(id, end.id) : acts.link(id, end.id))}
-			/>
+			<li key={end.id}>
+				<Row
+					end={
+						<span aria-hidden="true" className={styles.tick} data-on={is ? "" : undefined}>
+							<CheckIcon />
+						</span>
+					}
+					handle={{ "data-kurowire-uplink": end.name }}
+					icon={<EndIcon of={end.icon} told={told} />}
+					isOn={is}
+					line={end.line}
+					name={end.name}
+					onPress={() => (is ? acts.unlink(id, end.id) : acts.link(id, end.id))}
+				/>
+			</li>
 		);
 	};
 	const [linked, others] = [all.filter((end) => first.has(end.id)), all.filter((end) => !first.has(end.id))];
@@ -115,7 +118,7 @@ export function UplinksSheet({ id: asked, onClose }: { readonly id: string; read
 			)}
 			<Rows>
 				{linked.length === 0 ? null : <Heading count={linked.length}>Linked</Heading>}
-				{linked.map(rowOf)}
+				<LongList draw={rowOf} rows={linked} />
 				{others.length === 0 || linked.length === 0 ? null : <Heading count={others.length}>Others</Heading>}
 				<LongList after={linked.length} draw={rowOf} rows={others} />
 			</Rows>
@@ -124,13 +127,16 @@ export function UplinksSheet({ id: asked, onClose }: { readonly id: string; read
 	);
 }
 
-function EndIcon({ of }: { readonly of: End["icon"] }) {
+function EndIcon({ of, told }: { readonly of: End["icon"]; readonly told: ((agent: Agent) => Facts) | undefined }) {
 	if (of === "cell") {
 		return <CellIcon />;
 	}
 	if (of === "group") {
 		return <NotesIcon />;
 	}
-	return "pin" in of ? <PinIcon kind={of.pin} /> : <Face agent={of.agent} />;
+	if ("pin" in of) {
+		return <PinIcon kind={of.pin} />;
+	}
+	return told === undefined ? <Face agent={of.agent} /> : <Kuro mood={told(of.agent).mood} />;
 }
 const Face = ({ agent: { id } }: { readonly agent: Agent }) => <FaceOf id={id} tone={useDoing(id).tone} />;

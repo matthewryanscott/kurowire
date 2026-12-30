@@ -55,16 +55,19 @@ export function useGlimpse(id: SessionId): Glimpse {
 	const { glimpses } = useStill();
 	const [ended] = usePageSlot(Ended, id);
 	const live = useSyncExternalStore(glimpses.subscribe, () => glimpses.of(id));
-	return useMemo(() => {
-		const before: Glimpse = { ...(ended ?? UNREAD), ...NO_STEP };
-		if (live === undefined) {
-			return before;
-		}
-		// Asked further back than what was read: the job stays the one known.
-		if (live.job === "") {
-			const { now, stepAt, inScript, using } = live;
-			return { ...before, now, stepAt, inScript, using, cost: Math.max(live.cost, before.cost) };
-		}
-		return live;
-	}, [live, ended]);
+	return useMemo(() => glimpseFrom(live, ended), [live, ended]);
+}
+
+/** The same out of both: what is seen of it while it is followed, and what it came to as it last ended. */
+export function glimpseFrom(live: Glimpse | undefined, ended: Past | null): Glimpse {
+	const before: Glimpse = { ...(ended ?? UNREAD), ...NO_STEP };
+	if (live === undefined) {
+		return before;
+	}
+	// Asked further back than what was read: the job stays the one known.
+	if (live.job === "") {
+		const { now, stepAt, inScript, using } = live;
+		return { ...before, now, stepAt, inScript, using, cost: Math.max(live.cost, before.cost) };
+	}
+	return live;
 }

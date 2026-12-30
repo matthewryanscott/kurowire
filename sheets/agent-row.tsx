@@ -1,51 +1,15 @@
 // An agent as a row of a sheet: its face, its name, what it does now or wants of the person, and how it does as a sign.
 
-import { memo, type ReactNode } from "react";
-import { FaceOf } from "../glance/face.tsx";
-import { useJob } from "../glance/job.tsx";
-import { StatusPill } from "../glance/pill.tsx";
-import { usePlan } from "../glance/plan.tsx";
-import { roleOf, useDoing } from "../kurowire.ts";
-import { useAsking } from "../questions/here.tsx";
+import { memo } from "react";
+import { PillView } from "../glance/pill.tsx";
+import { Kuro } from "../kuro.tsx";
+import { flag } from "../parts/flag.ts";
 import type { Agent } from "../shapes.ts";
 import styles from "./agent-row.module.css";
+import { type Facts, useFacts } from "./facts.ts";
 import { Row } from "./row.tsx";
 
-/** What it wants of the person, or else what it is at; at rest what it was asked last, and before anything was, what it is. */
-function useLine(agent: Agent): ReactNode {
-	const { tone, words } = useDoing(agent.id);
-	const asking = useAsking(agent.id);
-	const plan = usePlan(agent);
-	const job = useJob(agent);
-	switch (tone) {
-		case "needs":
-			return (
-				<>
-					<b className={styles.needs}>Needs you</b> {asking?.about}
-				</>
-			);
-		case "failed":
-			return (
-				<>
-					<b className={styles.failed}>Failed</b> {words.replace(FAILED, "")}
-				</>
-			);
-		case "working":
-		case "waiting":
-			return (tone === "working" ? plan?.steps[plan.done] : undefined) ?? words;
-		default:
-			return plan?.steps[plan.done] ?? (job || roleOf(agent));
-	}
-}
-const FAILED = /^Failed(?:: )?/u;
-
-export const AgentRow = memo(function AgentRowView({
-	agent,
-	where,
-	isHere = false,
-	isIn = false,
-	onPick,
-}: {
+interface Given {
 	readonly agent: Agent;
 	/** Said in the place of what it does: where it is, among those of other sectors. */
 	readonly where?: string | undefined;
@@ -53,24 +17,50 @@ export const AgentRow = memo(function AgentRowView({
 	/** Whether it stands below the cell it is in. */
 	readonly isIn?: boolean;
 	readonly onPick: (agent: Agent) => void;
-}) {
-	const does = useDoing(agent.id);
-	const line = useLine(agent);
+}
+
+/** One that listens for itself. */
+const AgentRow = memo(function AgentRowView(given: Given) {
+	return <AgentLine {...given} facts={useFacts(given.agent)} />;
+});
+
+/** One of hundreds: `facts` is told it. */
+const AgentLine = memo(function AgentLineView({
+	agent,
+	facts: { mood, pill, title, lead, line },
+	where,
+	isHere = false,
+	isIn = false,
+	onPick,
+}: Given & { readonly facts: Facts }) {
+	const says =
+		lead === "" ? (
+			line
+		) : (
+			<>
+				<b className={styles[pill.look]}>{lead}</b> {line}
+			</>
+		);
 	return (
-		<div className={styles.agent} data-in={isIn ? "" : undefined}>
+		<li className={styles.agent} data-in={flag(isIn)}>
 			<Row
 				end={
 					<span className={styles.sign}>
-						<StatusPill brief={true} does={does} id={agent.id} now="" />
+						{/* What is new stands under a heading that says so. */}
+						<PillView brief={true} fresh={false} pill={pill} title={title} />
 					</span>
 				}
 				handle={{ "data-kurowire-here": agent.name }}
-				icon={<FaceOf id={agent.id} tone={does.tone} />}
+				icon={<Kuro mood={mood} />}
 				isHere={isHere}
-				line={where ?? line}
+				line={where ?? says}
 				name={agent.name}
 				onPress={() => onPick(agent)}
 			/>
-		</div>
+		</li>
 	);
 });
+
+/** An agent: told what is said of it, or listening for itself. */
+export const OneAgent = ({ facts, ...given }: Given & { readonly facts: Facts | undefined }) =>
+	facts === undefined ? <AgentRow {...given} /> : <AgentLine {...given} facts={facts} />;

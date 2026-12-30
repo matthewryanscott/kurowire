@@ -38,8 +38,9 @@ the top leads back to the map, and so does the phone's own way back.
 A cell shows what it is for and who is in it, with a box to give all of them something to do. A group shows its notes; one that
 you open there leads back to them first. **Edit** in a note is where your thumb is, and **Done** stands over the keyboard.
 
-Tap the name at the top for everybody in this sector, with a search over the whole grid. **⋮** beside it is what you can do
-with this card. The line under it is the agent's plan: a tap shows all its steps.
+Tap the name at the top for everybody in this sector, with a search over the whole grid. All of them are in that list, however
+many there are, and it opens at the one you are with. **⋮** beside the name is what you can do with this card. The line under it
+is the agent's plan: a tap shows all its steps.
 
 ## Everything else comes from below
 
