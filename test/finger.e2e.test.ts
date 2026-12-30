@@ -246,7 +246,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	});
 	it("selects by a tap, and lets go of it by one beside", async () => {
 		await near(card("Ann"));
-		await h.tap(await middle(head("Ann")));
+		await h.tap(await h.at(head("Ann")));
 		await h.there(`${SELECTED}${card("Ann")}`);
 		const { left, bottom } = await h.box(card("Ann"));
 		await h.tap({ x: Math.max(left + 60, 110), y: bottom + 50 });
@@ -314,10 +314,12 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		);
 		await h.gridKey("z", { meta: true });
 		await h.thereAre(2, `${GROUP} [data-kurowire-note-row]`);
+		// What is said of it lies over what the next one presses.
+		await h.thereAre(0, "[data-kurowire-toast]");
 	});
 	it("draws an uplink from a card's dot at once, which a second finger drops, in another sector too", async () => {
 		await near(card("Ann"));
-		await h.tap(await middle(head("Ann")));
+		await h.tap(await h.at(head("Ann")));
 		await h.there(`${SELECTED}${card("Ann")}`);
 		const loose = '[class*="links_loose"]';
 		const { x, y } = await middle(`${card("Ann")} [data-kurowire-port="bottom"]`);
