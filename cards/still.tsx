@@ -33,6 +33,7 @@ import cards from "./cards.module.css";
 import { Gone, writeAt } from "./conversation.tsx";
 import { onwardFrom } from "./onward.ts";
 import { Asked, RowView } from "./rows.tsx";
+import { useStays } from "./stays.ts";
 import styles from "./still.module.css";
 import { Field } from "./still-field.tsx";
 
@@ -214,7 +215,7 @@ function Rows({
 }) {
 	const { awake } = useStill();
 	const last = useRef<HTMLDivElement>(null);
-	const scroller = useStays(runs);
+	const scroller = useStays();
 	useSeen(last, id, kept === undefined ? 0 : answeredAt);
 	const many = sent.length;
 	useLayoutEffect(() => {
@@ -272,28 +273,6 @@ function Rows({
 			<div aria-hidden="true" className={styles.fade} />
 		</div>
 	);
-}
-
-/** This close to the end one is at it, and stays there. */
-const NEAR = 40;
-/** For what scrolls: keeps what one reads further up where it is while more is said below it. `grows`: more comes. */
-function useStays(grows: boolean): RefObject<HTMLDivElement | null> {
-	const scroller = useRef<HTMLDivElement>(null);
-	const was = useRef(0);
-	useLayoutEffect(() => {
-		const box = scroller.current;
-		if (box === null || !grows) {
-			was.current = 0;
-			return;
-		}
-		// Its place is counted from its end: that moves away from under what is read.
-		const { scrollHeight, scrollTop } = box;
-		if (was.current > 0 && scrollTop < -NEAR) {
-			box.scrollTop = scrollTop - Math.max(0, scrollHeight - was.current);
-		}
-		was.current = scrollHeight;
-	});
-	return scroller;
 }
 
 /** What stands before the first of them: whether there is more. */

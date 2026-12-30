@@ -264,11 +264,13 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.there(text(`${card("Zoe")} p`, "Line 39"));
 			await nap(500);
 			await wheel(text(`${card("Zoe")} p`, "Line 39"), -900);
-			const up = await position(card("Zoe"));
+			// Where it is scrolled to is counted from the end in one way and from the top in another: a line is what one reads.
+			const line = async () => (await h.box(text(`${card("Zoe")} p`, "Line 12"))).top;
+			const up = await line();
 			await w.tell(zoe, "Go");
 			await h.there(form("Zoe"));
 			await nap(1200);
-			const now = await position(card("Zoe"));
+			const now = await line();
 			assert.ok(Math.abs(now - up) < 5, `from ${up} to ${now}`);
 			await h.there(text(`${card("Zoe")} [data-kurowire-to-question]`, "3 questions"));
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [zoe], archive: true }, ctx));
@@ -421,10 +423,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 
 		it("open from afar at one press", async () => {
 			await h.gridKey("c", { shift: true });
-			for (let n = 0; n < 5; n++) {
-				await h.gridKey("-");
-			}
-			await h.there(`${card("Bob")}[data-far]`);
+			await h.away(card("Bob"), "glance");
 			await h.click(answer("Bob"));
 			await h.there(`${HERE} [data-question="0"] input:focus`);
 			await h.key("Enter", { meta: true });
