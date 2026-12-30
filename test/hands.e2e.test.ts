@@ -1138,8 +1138,9 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.page.browser.call("Emulation.setDeviceMetricsOverride", size);
 			try {
 				await h.page.browser.reload();
-				// The sectors leave the room to the grid there, until somebody wants to see them.
-				await h.there("[data-kurowire-rail][data-folded]");
+				// It has a phone's form there, without the list of sectors.
+				await h.there("[data-kurowire-goal]");
+				await h.gone("[data-kurowire-rail]");
 				const at = await h.at("[data-kurowire-goal]");
 				await h.shot("kuro-small");
 				await h.wheel(at, { down: 3000 });

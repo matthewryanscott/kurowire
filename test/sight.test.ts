@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import type { Placed } from "../geometry.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { type Level, levelAt, SightStore } from "../stores/sight.ts";
+import "./proof.ts";
 
 const CARD = { w: 420, h: 520 };
 /** Twenty in a row, 500 apart. */
