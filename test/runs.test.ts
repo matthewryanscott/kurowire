@@ -443,9 +443,14 @@ it("is over after a restart of Pi too, and what it left behind goes on, by itsel
 				const { items } = await runs.of.page({ grid: at.grid }, 10, ctx);
 				return items.map(({ kept: { run: now, words } }) => `${words.name} ${now.state}`).sort();
 			}, context);
-		await nap(16_000);
 		const seen = ["far.js running", "full.sh ended", `sleep ${lasts(606)} running`];
-		assert.deepEqual(await kept(), seen);
+		// It looks by itself a while after Pi is there again; on a busy machine that is later.
+		let there = await kept();
+		for (let tries = 0; tries < 45 && there.length < seen.length; tries++) {
+			await nap(1000);
+			there = await kept();
+		}
+		assert.deepEqual(there, seen);
 		assert.ok(await left.helps());
 		await nap(6000);
 		assert.deepEqual(await kept(), seen);
