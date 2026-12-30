@@ -102,6 +102,8 @@
 	min-block-size: 0;
 	padding: 4px var(--edge) calc(16px + var(--under));
 	overflow-y: auto;
+	/* So much of what is around a field is seen with it: its name over it, and a little air. */
+	scroll-padding-block: 36px 12px;
 }
 .body[data-bare] {
 	display: flex;

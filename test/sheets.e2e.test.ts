@@ -5,7 +5,6 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
 import { text, type What } from "./elements.ts";
@@ -32,7 +31,6 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
 	let h: Hands;
 	let w: World;
-	let ann: SessionId;
 	const tap = async (what: What) => h.tap(await h.at(what));
 	const row = (name: string, words: string) => text(`${sheet(name)} button`, words);
 	const size = (height: number) => h.page.browser.size({ width: WIDE, height, phone: true });
@@ -69,7 +67,7 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	before(async () => {
 		d = await desk({ phone: true });
 		({ h, w } = d);
-		ann = await w.add("Ann", ["All of it is built."], { x: 0, y: 0, role: "Builder", brief: "Build it." });
+		await w.add("Ann", ["All of it is built."], { x: 0, y: 0, role: "Builder", brief: "Build it." });
 		await w.add("Bob", ["Read it twice."], { x: 520, y: 0, role: "Reader" });
 		await w.add("Cid", [ASKS, "It is amber, then."], { x: 1040, y: 0 });
 		await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", text: "# Plan", x: 0, y: 600 }, ctx));
@@ -118,6 +116,12 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		assert.ok(await isSeen('[data-kurowire-field="first"]'), "what one writes");
 		assert.ok(await isSeen(`${sheet("new")} [data-kurowire-foot] button`), "what sends it");
 		await h.shot("phone-new-keys");
+		// One further down goes up as the keyboard comes.
+		await size(HIGH);
+		await tap('[data-kurowire-field="name"]');
+		await size(OVER_KEYS);
+		await nap(300);
+		assert.ok(await isSeen('[data-kurowire-field="name"]'), "a field that was behind it");
 		await size(HIGH);
 		await h.js("document.activeElement.blur()");
 		await tap(`${sheet("new")} [data-kurowire-role="Tester"]`);
@@ -242,13 +246,40 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await w.settled("sectors", (all) => all.length === 1);
 		await noErrors(h);
 	});
-	it("shows a plan by its line, and what somebody left running", async () => {
-		await w.tell(ann, "Thanks");
-		await more();
-		await tap(row("more", "Activity"));
-		await h.there(sheet("activity"));
+	it("shows a plan by its line, holds what goes on and ends it", async () => {
+		const says = (args: object) => call("report_status", args as never);
+		const steps = ["Read the code", "Write it", "Test it"];
+		const dot = await w.add(
+			"Dot",
+			[says({ steps }), says({ done: 1 }), call("bash", { command: "sleep 120" }), "Tested."],
+			{ x: 520, y: 600 },
+		);
+		await w.tell(dot, "Mend the clock");
+		await enters("Dot");
+		await tap(`${HERE} [data-kurowire-plan="goes"]`);
+		await h.says(`${sheet("plan")} li[aria-current]`, "Write it");
+		assert.equal(await h.count(`${sheet("plan")} li`), steps.length);
+		await h.says(sheet("plan"), "Mend the clock");
 		await goesBack();
 		await h.gone(SHEET);
+		await goesBack();
+		await h.gone("[data-kurowire-page]");
+		await more();
+		await tap(row("more", "1 running"));
+		await h.says(sheet("running"), "Dot");
+		await tap("[data-kurowire-freeze]");
+		await h.gone(SHEET);
+		await w.settled("settings", ({ frozen }) => frozen);
+		await more();
+		await tap(row("more", "Frozen: 1 running"));
+		await tap("[data-kurowire-freeze]");
+		await w.settled("settings", ({ frozen }) => !frozen);
+		await more();
+		await tap(row("more", "1 running"));
+		await tap("[data-kurowire-kill]");
+		await h.gone(SHEET);
+		await more();
+		await h.there(row("more", "Nobody at work"));
 		await noErrors(h);
 	});
 });

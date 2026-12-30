@@ -16,6 +16,7 @@ import {
 import dialogs from "../dialogs/dialogs.module.css";
 import { flag } from "../parts/flag.ts";
 import { useKeyboardUp } from "../phone/keyboard.ts";
+import { keepsInSight } from "./in-sight.ts";
 import { useLeaves } from "./leaves.ts";
 import styles from "./sheets.module.css";
 import { useWayBack } from "./way-back.ts";
@@ -112,7 +113,11 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 								{head}
 							</Head>
 							{parts === undefined ? null : <div className={styles.parts}>{parts}</div>}
-							<div className={`${styles.body} ${bare ? "" : dialogs.dialogBody}`} data-bare={flag(bare)}>
+							<div
+								className={`${styles.body} ${bare ? "" : dialogs.dialogBody}`}
+								data-bare={flag(bare)}
+								ref={keepsInSight}
+							>
 								<StepsContext.Provider value={enter}>
 									<CloseContext.Provider value={onClose}>
 										<FootContext.Provider value={foot}>{children}</FootContext.Provider>

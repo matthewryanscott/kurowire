@@ -67,7 +67,7 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 			/>
 			<div className={styles.pickList}>
 				{found.map((one, index) => (
-					<PickRow current={index === at} key={one.id} onPick={() => pick(index)}>
+					<PickRow current={hasCaret && index === at} key={one.id} onPick={() => pick(index)}>
 						{"notes" in one ? <NotesIcon /> : <DescriptionIcon />}
 						<span>{one.name}</span>
 						<small>{"notes" in one ? counted(one.notes.length, "note") : ""}</small>

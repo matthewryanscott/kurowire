@@ -30,7 +30,7 @@ Preconditions:
 - **Do something with a card.** Run `verify prove "says what one can do with a card, and links it by a tick"`. Run `verify prove "asks before somebody goes, and whether the session stays"`. The uplink is on the grid and gone again; the session is still in Pi.
 - **Step into the settings.** Run `verify prove "goes from the list of settings into one and back, and asks before what one wrote is lost"`. Back leads one step up, Close asks.
 - **Merge.** Run `verify prove "merges a sector from the list of them"`. What isn't committed is named first; the sector is closed after.
-- **See what goes on.** Run `verify prove "shows a plan by its line, and what somebody left running"`.
+- **See what goes on.** Run `verify prove "shows a plan by its line, holds what goes on and ends it"`. The plan's sheet has every step; Freeze holds the grid, and the kill switch leaves nobody at work.
 
 ## Gotchas
 
