@@ -64,6 +64,8 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		pressUndrawn: (id, event) => pressUndrawn(scene, id, event),
 		look,
 		fit: () => afterDrawing(() => view.showAll()),
+		showAll: () => view.showAll(),
+		tidy: () => void layout.tidy(),
 	};
 	return {
 		acts,

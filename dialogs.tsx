@@ -98,5 +98,16 @@ export function Dialogs({
 			return <PartWindow dialog={dialog} onClose={onClose} />;
 		case "thing":
 			return <ThingWindow dialog={dialog} onClose={onClose} />;
+		// Named already, for what opens them. Each comes with its sheet.
+		case "new":
+		case "where":
+		case "more":
+		case "card":
+		case "plan":
+		case "uplinks":
+		case "toSector":
+		case "running":
+		case "activity":
+			return null;
 	}
 }
