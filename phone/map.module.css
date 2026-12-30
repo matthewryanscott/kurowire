@@ -425,6 +425,15 @@
 .card[data-far] > .many > header > :is(small, [data-kurowire-pill]) {
 	display: none;
 }
+/* Too low for both, as with large letters: the sign and one line of the name, beside each other. */
+.card[data-far="glance"][data-room="flat"] > :is(.note, .many) > header {
+	flex-direction: row;
+	align-items: center;
+}
+.card[data-far="glance"][data-room="flat"] > :is(.note, .many) > header > strong {
+	flex: 1;
+	-webkit-line-clamp: 1;
+}
 /* Whom it holds, by their faces alone. */
 .card[data-far] > .many > ul {
 	display: flex;
