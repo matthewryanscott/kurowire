@@ -19,6 +19,7 @@ where it stands there. A tablet has the grid as a desk has it, with fingers.
 
 At the foot, in reach of a thumb, is one line. **3 for you** goes to those who need you, one after the other: who asks
 something, who failed, and whose answer you haven't seen. **⋯** has everything else, and **+** makes something new.
+A frozen grid says so under the sector's name, and **⋯** has **Unfreeze** first.
 
 What a card says goes by how large it is on your screen. No card is collapsed here.
 
@@ -39,6 +40,8 @@ screen. It does and says what the same window does on your desk.
 - **Close it** with **Close**, by pulling it down, or with the phone's own way back. Inside the settings that leads one step
   back first.
 - **The keyboard comes when you tap a field**, never by itself.
+- **What you began in New is kept** when a sheet closes before you meant it to: open it again, and it is there, until you
+  send it or load the page anew.
 
 A few things are asked another way here:
 
