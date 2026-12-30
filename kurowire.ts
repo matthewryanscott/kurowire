@@ -136,7 +136,30 @@ export type Dialog =
 	| (Opened & { readonly kind: "part"; readonly part: string })
 	| (Opened & { readonly kind: "thing"; readonly thing: ThingId })
 	/** A cell to make, at `at`, or one there is. */
-	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
+	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point }
+	| OnPhone;
+
+/** What only a phone has: there everything but the map and a card comes up from below. */
+type OnPhone =
+	/** Whatever can be made, side by side; `at`: where on the grid it goes. */
+	| { readonly kind: "new"; readonly part?: NewPart; readonly at?: Point }
+	/** Who is here, to go to, or the sectors. */
+	| { readonly kind: "where"; readonly part?: "here" | "sectors" }
+	/** All else one does with the grid. */
+	| { readonly kind: "more" }
+	/** What one can do with an agent, a note, a group or a cell. */
+	| { readonly kind: "card"; readonly id: string }
+	/** All steps of an agent's plan. */
+	| { readonly kind: "plan"; readonly id: SessionId }
+	/** With whom somebody or something is linked. */
+	| { readonly kind: "uplinks"; readonly id: string }
+	/** Where agents, notes and groups are to go. */
+	| { readonly kind: "toSector"; readonly ids: readonly string[] }
+	/** Who is at work, and the ways to hold or to end that. */
+	| { readonly kind: "running" }
+	| { readonly kind: "activity" };
+/** What can be made there. */
+export type NewPart = "agent" | "note" | "cell" | "other";
 
 export type Tool = "select" | "hand";
 
@@ -230,6 +253,10 @@ export interface Acts {
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
 	readonly fit: () => void;
+	/** Shows all of the sector as it is. */
+	readonly showAll: () => void;
+	/** Puts the cards of the sector in order. */
+	readonly tidy: () => void;
 }
 
 export interface Kurowire {
