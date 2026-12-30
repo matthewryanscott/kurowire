@@ -15,6 +15,8 @@ import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
 
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
+/** Longer than a finger is held before it lifts something. */
+const HELD = 480;
 const SCROLLER = `document.querySelector('${card("Ann")} [data-transcript-scroller]')`;
 
 describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
@@ -148,6 +150,8 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const at = await h.at(head("Ann"));
 		const moved = { x: at.x + 60, y: at.y + 90 };
 		await h.fingers("touchStart", at);
+		// Held for so long, it lifts the card.
+		await nap(HELD);
 		for (let step = 1; step <= 5; step++) {
 			await h.fingers("touchMove", { x: at.x + step * 12, y: at.y + step * 18 });
 		}
@@ -201,6 +205,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const { left, top, width, height } = await h.box(card("Ann"));
 		const up = { x: left + width / 2, y: top + height / 2 };
 		await h.fingers("touchStart", at);
+		await nap(HELD);
 		await h.fingers("touchMove", { x: (at.x + up.x) / 2, y: (at.y + up.y) / 2 });
 		await h.fingers("touchMove", up);
 		await h.there(`${SELECTED}${card("Ann")}`);
@@ -214,8 +219,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 			"Long",
 		);
 		// One finger is a press again.
-		await h.fingers("touchStart", at);
-		await h.fingers("touchEnd");
+		await h.tap(at);
 		await h.thereAre(0, SELECTED);
 	});
 	it("do nothing to it from a file that is open over it", async () => {

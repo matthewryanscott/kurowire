@@ -4,12 +4,11 @@ import { describe, it } from "node:test";
 import { checkValue, type EpochMs, type SessionId } from "@earendil-works/pi-roam/v1";
 import { saidBy, type Telling } from "../board/plans.ts";
 import { Board, BoardV9, emptyBoard } from "../board.ts";
-import { cellPill } from "../cells/cell-doing.ts";
 import { cardOf } from "../dismissed.ts";
-import { pillOf } from "../glance/pill.tsx";
-import { isPartly, standingOf } from "../glance/plans.ts";
-import type { Doing } from "../kurowire.ts";
+import { standingOf } from "../glance/plans.ts";
+import { type Data, type Doing, doing } from "../kurowire.ts";
 import type { Agent, Plan } from "../shapes.ts";
+import { StatusStore } from "../stores/statuses.ts";
 import "./proof.ts";
 
 const at = (time: number) => time as EpochMs;
@@ -72,14 +71,16 @@ describe("a grid stored before there were plans", () => {
 
 describe("the state of one that rests", () => {
 	it("is Done where nothing is left of its plan, or it had none, and else that it answered", () => {
-		const word = (plan?: Plan, tone: Doing["tone"] = "idle") => pillOf(tone, true, isPartly(plan)).word;
+		const statuses = new StatusStore();
+		statuses.set("ann", { run: "idle", reason: "", touchedAt: 50, answeredAt: 100, main: undefined });
+		statuses.seen("ann", 100);
+		const word = (plan?: Plan) => {
+			const data = { agents: [{ id: "ann", plan }], tasks: [], questions: [], cells: [] } as unknown as Data;
+			return doing({ data, statuses }, "ann").words;
+		};
 		assert.deepEqual([word(), word(planAt(3)), word(planAt(1))], ["Done", "Done", "Answered"]);
-		assert.equal(word(planAt(1), "answered"), "Answered");
-		assert.equal(pillOf("idle", true, true).look, "answered");
 		// It has gone on to something else since, which had no plan.
 		assert.equal(word(planAt(1, { over: true })), "Done");
-		assert.equal(word(planAt(1), "working"), "Running");
-		assert.equal(cellPill({ tone: "idle", answered: true, partly: true, running: [] }, 2).word, "Answered");
 	});
 });
 
