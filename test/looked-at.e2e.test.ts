@@ -10,7 +10,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { EndStore } from "../ends/store.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { card, composer, dialog, SELECTED, STAGE, text } from "./elements.ts";
+import { card, composer, dialog, SELECTED, STAGE, talk, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, type World } from "./kit.ts";
 
@@ -223,6 +223,35 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 			await h.says(way(name, "still"), said);
 		}
 		await asleep();
+	});
+	it("has of a long answer what fills its card, and all of it once one scrolls, there and back", async () => {
+		const long = Array.from({ length: 160 }, (_, n) => `- Point ${n} of **all** there is to say`).join("\n");
+		const eve = await w.add("Eve", [long], { x: 0, y: 640 });
+		await w.tell(eve, "Go");
+		await w.heard(eve, /Point 159/u);
+		await open();
+		const point = (which: "alive" | "still", n: number) => text(`${way("Eve", which)} li`, `Point ${n} of`);
+		await h.there(point("still", 159));
+		const drawn = () => h.js<number>(`document.querySelector('${card("Eve")}').querySelectorAll("li").length`);
+		assert.ok((await drawn()) < 80, `${await drawn()} of 160 are drawn`);
+		const up = async (which: "alive" | "still", by: number) => {
+			const { x, y } = await h.at(point(which, 156));
+			await h.page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: -by });
+			await nap(600);
+		};
+		await up("still", 60);
+		await h.see(`document.querySelector('${card("Eve")}').querySelectorAll("li").length === 160`);
+		assert.equal(await h.js(`Math.round(document.querySelector('${talk("Eve")}').scrollTop)`), -60);
+		// Further up in its own conversation one reads on at the same line once that goes.
+		await h.click(field("Eve"));
+		await h.there(way("Eve", "alive"));
+		await up("alive", 900);
+		const line = async (which: "alive" | "still") => (await h.box(point(which, 128))).top;
+		const was = await line("alive");
+		await h.gridKey("Escape");
+		await h.hover(await h.bare());
+		await h.there(way("Eve", "still"));
+		assert.ok(Math.abs((await line("still")) - was) < 4, `from ${was} to ${await line("still")}`);
 	});
 	it("reads what one said from its session once, where nobody kept it", async () => {
 		await leave();

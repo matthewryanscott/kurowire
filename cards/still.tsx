@@ -41,7 +41,7 @@ import styles from "./still.module.css";
 import { Field } from "./still-field.tsx";
 
 /** So many letters fill a card of the usual size, and leave some to scroll to. */
-const A_CARD = 1000;
+const A_CARD = 700;
 /** How many of them are drawn before anybody scrolls. All of a long answer is one to two thousand elements a card. */
 export const FillsContext = createContext(A_CARD);
 /** There is at least so much more than one sees. */
@@ -224,19 +224,17 @@ function useFilling(scroller: RefObject<HTMLElement | null>, rows: readonly Row[
 	const [times, setTimes] = useState(1);
 	const letters = isAll ? Number.POSITIVE_INFINITY : fills * times;
 	const end = useMemo(() => endOfRows(rows, letters), [rows, letters]);
-	useLayoutEffect(() => {
+	useEffect(() => {
 		const box = scroller.current;
 		if (box === null || !end.isCut) {
 			return;
 		}
-		const fill = () => {
+		// Asked once the browser has laid it all out anyway: asked any sooner, it does that once more for each card.
+		const sized = new ResizeObserver(() => {
 			if (box.scrollHeight < box.clientHeight * ROOM) {
 				setTimes((now) => now * 2);
 			}
-		};
-		fill();
-		// Somebody may make the card larger.
-		const sized = new ResizeObserver(fill);
+		});
 		sized.observe(box);
 		return () => sized.disconnect();
 	}, [scroller, end]);

@@ -7,7 +7,7 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, COMPACT_COMMAND } from "@earendil-works/pi-roam/v1/sessions";
 import { useHost } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useStill } from "../kurowire.ts";
 import { DockedContext } from "../questions/dock.tsx";
 import { keysDown } from "../writing.ts";
@@ -39,6 +39,37 @@ async function submit(feed: Feed, text: string, [parts, { whenBusy, to }]: Reado
 	await sender.submit({ parts: [...parts], whenBusy, to, requestId: uuidv7() }, ctx);
 }
 
+/** What has the focus while fields are drawn, and how many of them are. */
+let kept: { readonly element: Element; fields: number } | undefined;
+
+/**
+ * Leaves the focus where it is as the field is drawn. Pi's takes it then, unless what has it is busy. Here one comes with each
+ * card and for nobody: for each the browser laid out all of the page twice, once to take the focus and once to give it back.
+ */
+function useKeptFocus(): void {
+	// All that are drawn at once do this first, and what Pi's field does comes after it.
+	useLayoutEffect(() => {
+		const { activeElement: element } = document;
+		if (kept === undefined && element !== null && element.ariaBusy !== "true") {
+			kept = { element, fields: 0 };
+			element.ariaBusy = "true";
+		}
+		if (kept !== undefined) {
+			kept.fields += 1;
+		}
+	}, []);
+	useEffect(() => {
+		if (kept === undefined) {
+			return;
+		}
+		kept.fields -= 1;
+		if (kept.fields === 0) {
+			kept.element.ariaBusy = null;
+			kept = undefined;
+		}
+	}, []);
+}
+
 export const Field = memo(function FieldView({
 	id,
 	main,
@@ -60,6 +91,7 @@ export const Field = memo(function FieldView({
 }) {
 	const host = useHost();
 	const { awake } = useStill();
+	useKeptFocus();
 	const where = useMemo(() => ({ workspace: id, session: id, conversation: main }), [id, main]);
 	const send = useCallback<Send>(
 		async (parts, how, context: Context) => {

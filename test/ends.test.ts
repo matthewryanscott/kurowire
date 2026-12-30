@@ -186,7 +186,9 @@ describe("the end of a conversation", () => {
 		assert.match(code, /line 49\n```$/u);
 		// A gap in code is none between two paragraphs.
 		const gaps = `Here:\n\n\`\`\`ts\n${lines.replaceAll("\n", "\n\n")}\n\`\`\`\n\nEnd.`;
-		assert.equal(endOfText(gaps, 40).text, "End.");
+		assert.equal(endOfText(gaps, 8).text, "End.");
+		// So little is no use: what stands before it comes too, as code.
+		assert.match(endOfText(gaps, 60).text, /^```ts\n[\s\S]*line 49\n```\n\nEnd\.$/u);
 	});
 });
 

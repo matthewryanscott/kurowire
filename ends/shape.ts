@@ -105,8 +105,9 @@ export function endOfText(text: string, most: number): { readonly text: string; 
 		return { text, more: false };
 	}
 	const late = linesOf(text).filter(({ at }) => at >= text.length - most);
-	// Where none begins so late it is cut in the middle of one, and code is opened anew.
-	const from = late.find(({ isStart }) => isStart) ?? late[0] ?? { at: text.length - most, open: "" };
+	// Where that leaves less than half of it, it is cut in the middle of one, and code is opened anew.
+	const from = late.find(({ isStart, at }) => isStart && text.length - at >= most / 2) ??
+		late[0] ?? { at: text.length - most, open: "" };
 	return { text: from.open + text.slice(from.at), more: true };
 }
 
