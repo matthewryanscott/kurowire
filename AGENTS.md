@@ -27,6 +27,8 @@ with no build step.
 - `npm run check` before each commit: types, every lint rule, Pi's own check. No `biome-ignore` without its reason.
 - `node --test` with one file from `test/` while you work; `verify prove <feature>` for what one sees.
 - A change that people see comes with its page in `docs/` and a changeset.
+- **What one sees wears every theme**, light and dark, on a desk and on a phone. It has no colour, font, corner or shadow of its
+  own. Look at it in each with `verify themes` before you call it done, and say in your answer that you did.
 - Comments are few, short and plain, and say why.
 - Don't push, merge, publish, comment or open an issue unless you were asked to.
 - Never open an app or a window on the person's machine. Name the path of a picture instead.
