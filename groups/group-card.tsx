@@ -41,9 +41,10 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 	const { acts, boxes, mayEdit, now } = useStill();
 	const { id, name } = group;
 	const size = useSize(boxes, id);
-	const isFar = useFar(id);
+	/** The note in it that one writes in. */
+	const kept = useNow(now, (value) => (value.kept === id ? id : group.notes.find((note) => note === value.kept)));
+	const isFar = useFar(kept ?? id);
 	const selected = useNow(now, (value) => value.selected.has(id));
-	const kept = useNow(now, (value) => value.kept === id);
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
 	const inView = useInView(element, size !== undefined);
@@ -72,7 +73,8 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 				both={both}
 				group={group}
 				isFar={isFar}
-				near={kept || (inView && !isFar)}
+				kept={kept}
+				near={kept !== undefined || (inView && !isFar)}
 				notes={notes}
 				onGrab={onGrab}
 				target={target}
@@ -111,10 +113,13 @@ function Inside({
 	both,
 	near,
 	isFar,
+	kept,
 	target,
 	before,
 	onGrab,
 }: Shown & {
+	/** The one that is open whatever was before: somebody writes in it. */
+	readonly kept: string | undefined;
 	readonly both: boolean;
 	/** Whether a note in it can be read from here. */
 	readonly near: boolean;
@@ -124,7 +129,10 @@ function Inside({
 	const { acts } = useStill();
 	const { id } = group;
 	const reads = useSyncExternalStore(onCollapse, () => readIn(id));
-	const open = notes.find((note) => note.id === reads) ?? (both ? notes[0] : undefined);
+	const open =
+		notes.find((note) => note.id === kept) ??
+		notes.find((note) => note.id === reads) ??
+		(both ? notes[0] : undefined);
 	return (
 		<>
 			{both || open === undefined ? (

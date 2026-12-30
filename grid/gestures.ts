@@ -75,13 +75,11 @@ function drag(
 		readonly move: (by: Dragged) => void;
 		readonly end: (event: PointerEvent) => void;
 		readonly press: () => void;
-		readonly drop?: () => void;
 	},
 ): Gesture {
 	const from = pointAt(scene, pressed);
 	let moved = false;
 	return {
-		...(doing.drop === undefined ? {} : { drop: doing.drop }),
 		move: (event) => {
 			const at = pointAt(scene, event);
 			const [dx, dy] = [at.x - from.x, at.y - from.y];
@@ -137,9 +135,8 @@ export function moveCards(
 		const { groups, pins } = now().data;
 		return moving.every(({ id }) => [...pins, ...groups].some((each) => each.id === id));
 	};
-	const joins = new JoinTarget(scene, which);
+	const joins = new JoinTarget(scene, which, press);
 	return drag(scene, event, {
-		drop: joins.drop,
 		move: ({ dx, dy, at, event: moved }) => {
 			const bounds = boundsOf(moving);
 			// Alt moves freely.
@@ -181,7 +178,6 @@ export function moveCards(
 				return;
 			}
 			if (row !== undefined && row !== now().sector && areNotes()) {
-				joins.drop();
 				boxes.drop();
 				void steps.moveNotes([...which], row);
 				return;
@@ -275,14 +271,13 @@ export function pullOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 /** A note's row: to another place in its group, out of it, or into another one. */
 export function takeOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: string): Gesture {
 	const { mark, now } = scene;
-	const joins = new JoinTarget(scene, new Set([id]));
+	const joins = new JoinTarget(scene, new Set([id]), id);
 	const itself = () => {
 		const { data } = now();
 		return { note: data.pins.find((pin) => pin.id === id), group: groupWith(data, id) };
 	};
 	const landingAt = (at: Point) => onCrossing({ x: at.x - HELD.x, y: at.y - HELD.y });
 	return drag(scene, event, {
-		drop: joins.drop,
 		move: ({ at, event: moved }) => {
 			const { note, group } = itself();
 			if (note === undefined || group === undefined) {
@@ -306,7 +301,6 @@ export function takeOut(scene: Scene, steps: AllSteps, event: PointerEvent, id: 
 			}
 			const row = sectorUnder(released);
 			if (row !== undefined) {
-				joins.drop();
 				void (row === now().sector ? undefined : steps.moveNotes([id], row));
 				return;
 			}
