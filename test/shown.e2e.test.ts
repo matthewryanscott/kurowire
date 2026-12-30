@@ -7,7 +7,21 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, composer, dialog, fileChip, head, LARGE, member, READER, SELECTED, text } from "./elements.ts";
+import {
+	CELL,
+	card,
+	composer,
+	dialog,
+	fileChip,
+	head,
+	LARGE,
+	member,
+	opens,
+	READER,
+	SELECTED,
+	stepsOf,
+	text,
+} from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, script, type World } from "./kit.ts";
 
@@ -163,7 +177,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			/Changed/u,
 		);
 		await h.fit();
-		await h.click(`${card("Dee")} [data-transcript-activity]`);
+		await h.click(stepsOf(card("Dee")));
 		const step = `${SHOWN} [data-transcript-step="edit"]`;
 		await h.click(`${step} button`);
 		await h.says(step, "Line two hundred");
@@ -180,12 +194,12 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	it("opens a document an agent made, once one presses its card and not by itself", async () => {
 		const makes = `const { document } = await tools.pi__markdown_documents__document__make({ name: "Report", markdown: "# All of it" });
 			await tools.pi__things__workspace__open({ thing: document });`;
-		await answered("Fay", [script(makes), "Read it."], { x: 1100, y: 0 }, /Read it/u);
+		await answered("Fay", [script(makes), "Read it."], { x: 1580, y: 700 }, /Read it/u);
 		await h.fit();
-		await h.there(`${card("Fay")} [data-things-shown]`);
+		await h.there(opens(card("Fay")));
 		await nap(500);
 		assert.equal(await h.count(SHOWN), 0, "it came over what one looks at");
-		await h.click(`${card("Fay")} [data-things-shown-open]`);
+		await h.click(opens(card("Fay")));
 		await h.says(`${SHOWN} h1`, "All of it");
 		await h.says(`${SHOWN} > h2`, "Report");
 		await h.key("Escape");
@@ -197,7 +211,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			await tools.pi__things__workspace__open({ thing: widget });`;
 		await answered("Gus", [script(makes), "Made it."], { x: 1580, y: 0 }, /Made it/u);
 		await h.fit();
-		await h.click(`${card("Gus")} [data-things-shown-open]`);
+		await h.click(opens(card("Gus")));
 		await h.there(`${SHOWN} [data-html-widgets-view="2"]`);
 		await h.click(`${SHOWN} [data-html-widgets-older]`);
 		await h.there(`${SHOWN} [data-html-widgets-view="1"]`);
@@ -213,7 +227,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			/runs/u,
 		);
 		await h.fit();
-		await h.click(`${card("Eve")} [data-terminals-open]`);
+		await h.click(opens(card("Eve")));
 		await h.click(`${SHOWN} [data-terminals-pane]`);
 		await h.see(`document.activeElement?.matches(${JSON.stringify(`${SHOWN} textarea`)})`);
 		const got = () => readFile(join(w.folder, "keys.txt"), "utf8");
@@ -229,7 +243,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${SHOWN} [aria-label="Close"]`);
 	});
 	it("opens another terminal beside the first, in the same window", async () => {
-		await h.click(`${card("Eve")} [data-terminals-open]`);
+		await h.click(opens(card("Eve")));
 		const shown = () =>
 			h.js<string | null>(
 				`document.querySelector('${SHOWN} [data-terminals-footer]')?.dataset.terminalsFooter ?? null`,

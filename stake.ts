@@ -2,14 +2,14 @@
 // tasks that have no answer yet, their daemons.
 
 import type { Data } from "./kurowire.ts";
-import type { Agent, Daemon, Task } from "./shapes.ts";
+import type { Agent, Daemon, TaskLine } from "./shapes.ts";
 import type { StatusStore } from "./stores/statuses.ts";
 
 export interface Stake {
 	readonly working: readonly Agent[];
 	/** Tasks they have, and tasks they gave whose answer they wait for. */
-	readonly had: readonly Task[];
-	readonly gave: readonly Task[];
+	readonly had: readonly TaskLine[];
+	readonly gave: readonly TaskLine[];
 	readonly daemons: readonly Daemon[];
 }
 

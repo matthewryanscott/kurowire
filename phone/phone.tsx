@@ -1,7 +1,16 @@
 // The grid on a phone. It is a map, and a card is a place one steps into: over the map lies one line for the thumb, inside
 // there is one conversation, and the names of both stand in Pi's bar.
 
-import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { Does } from "../action-icons.tsx";
 import { AboveBoxProvider } from "../cards/above-box.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
@@ -15,6 +24,7 @@ import { SectorIcon } from "../icons.tsx";
 import { type Still, StillContext, useKurowire } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
+import { MOST } from "../stores/awake.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useWriting } from "../writing.ts";
 import bar from "./bar.module.css";
@@ -34,6 +44,8 @@ import { useRiding } from "./riding.ts";
 
 /** How long a card one wants to go into is waited for: one just made arrives with the grid's next state. */
 const PATIENCE = 8000;
+/** So long after the way back a tap on the bar may still be meant for that. */
+const TWICE_MS = 500;
 
 /** The card one is inside of, once it is there; one that is taken off the grid leaves one on the map. */
 function useThere(at: Place, isThere: boolean, onGone: () => void): Place {
@@ -90,6 +102,11 @@ export function Phone({
 	// Behind another page the bar is that one's.
 	const isOnPage = useCamera(scene.camera, ({ size }) => size.width > 0);
 	useShownBack();
+	const { allow } = scene.awake;
+	useLayoutEffect(() => {
+		allow(MOST.phone);
+		return () => allow(MOST.desk);
+	}, [allow]);
 	const root = useRef<HTMLDivElement>(null);
 	useRiding(root);
 	const [held] = useState(() => new HeldStore());
@@ -99,7 +116,14 @@ export function Phone({
 	const neighbour = order[placeIn(order, at) + 1];
 	const nextName = at === undefined || neighbour === undefined ? undefined : nameOf(neighbour);
 	const { forYou, next, go } = useRound(at, scene.setFocused);
-	const name = <SectorName />;
+	/** When one came back to the map: a second tap on the arrow falls on the name that stands in its place by then. */
+	const cameBack = useRef(Number.NEGATIVE_INFINITY);
+	useLayoutEffect(() => {
+		if (at === undefined) {
+			cameBack.current = performance.now();
+		}
+	}, [at]);
+	const name = <SectorName isMeant={() => performance.now() - cameBack.current > TWICE_MS} />;
 	const line = isPicking ? (
 		<Picked onClose={() => scene.setPicking(false)} onLink={(ids) => void hands.steps.linkAll(ids)} />
 	) : (
@@ -144,7 +168,7 @@ function Said({ scene, hands, foot }: { readonly scene: Scene; readonly hands: H
 	useOverFoot(said, isOn, foot);
 	return (
 		<div className={styles.said} data-kurowire-said="" ref={said}>
-			<Toasts history={history} onUndo={(step) => void hands.steps.undo(step)} store={toasts} />
+			<Toasts history={history} isOne={true} onUndo={(step) => void hands.steps.undo(step)} store={toasts} />
 		</div>
 	);
 }
@@ -176,7 +200,7 @@ function useRound(at: Place, onOpen: (id: string) => void) {
 }
 
 /** Which sector the map shows, and the way to the others; and that the grid is frozen, for as long as it is. */
-function SectorName() {
+function SectorName({ isMeant }: { readonly isMeant: () => boolean }) {
 	const { acts, data, sector } = useKurowire();
 	const here = data.sectors.find(({ id }) => id === sector);
 	return (
@@ -185,7 +209,7 @@ function SectorName() {
 			data-hue={here?.hue}
 			data-kurowire-sector-name=""
 			data-kurowire-solid=""
-			onClick={() => acts.open({ kind: "where", part: "sectors" })}
+			onClick={() => (isMeant() ? acts.open({ kind: "where", part: "sectors" }) : undefined)}
 			type="button"
 		>
 			<SectorIcon />

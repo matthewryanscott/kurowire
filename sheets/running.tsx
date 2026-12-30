@@ -46,8 +46,16 @@ export function RunningSheet({ onClose }: { readonly onClose: () => void }) {
 			</Rows>
 			<RunEnds also={also} ids={everybody} onAlso={setAlso} />
 			<p className={`${shared.muted} ${styles.ways}`}>
-				<b>Freeze</b> lets them finish, and holds what they send each other. Nothing is lost. The <b>kill switch</b>{" "}
-				ends every run now.
+				{frozen ? (
+					<>
+						<b>Unfreeze</b> has them send each other tasks and messages again, those that were held too.
+					</>
+				) : (
+					<>
+						<b>Freeze</b> lets them finish, and holds what they send each other. Nothing is lost.
+					</>
+				)}{" "}
+				The <b>kill switch</b> ends every run now.
 			</p>
 			<Actions onClose={onClose}>
 				<Button

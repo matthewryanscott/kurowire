@@ -23,12 +23,13 @@ import { PillView, StatusPill } from "../glance/pill.tsx";
 import { PlanBar } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { CellIcon, NotesIcon } from "../icons.tsx";
-import { roleOf, useDoing, useLook, useStill } from "../kurowire.ts";
+import { roleOf, useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
+import { type Look, useLookOf } from "../stores/sight.ts";
 import { counted } from "../words.ts";
 import { AgentEnd } from "./end.tsx";
 import { letters } from "./letters.ts";
@@ -36,6 +37,9 @@ import styles from "./map.module.css";
 import { saysOf, useSays } from "./says.ts";
 import { type Room, roomOn } from "./sizes.ts";
 import { useStandsOn } from "./world.ts";
+
+/** From how far it is seen. The one that is written in, too: that is done inside, and what it shows is there meanwhile. */
+const useLook = (id: string): Look => useLookOf(useStill().sight, id);
 
 /** What a card is, and what is on it. */
 interface Framed {

@@ -16,6 +16,7 @@ import {
 import dialogs from "../dialogs/dialogs.module.css";
 import { flag } from "../parts/flag.ts";
 import { useKeyboardUp } from "../phone/keyboard.ts";
+import { keepsCalm } from "./calm.ts";
 import { keepsInSight } from "./in-sight.ts";
 import { useLeaves } from "./leaves.ts";
 import styles from "./sheets.module.css";
@@ -71,6 +72,16 @@ function useSteps() {
 	return { step: steps.at(-1), enter };
 }
 
+/** What goes on with a sheet from the moment it is on the page. */
+function hasView(view: HTMLElement | null): () => void {
+	const ends = [keepsCalm(view), keepsClear(view)];
+	return () => {
+		for (const end of ends) {
+			end?.();
+		}
+	};
+}
+
 /** Where a sheet has its buttons; `undefined`: there is no sheet around. `null`: not for now. */
 const FootContext = createContext<HTMLElement | null | undefined>(undefined);
 export const useFoot = (): HTMLElement | null | undefined => useContext(FootContext);
@@ -99,7 +110,7 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 			<Drawer.VirtualKeyboardProvider>
 				<Drawer.Portal>
 					<Drawer.Backdrop forceRender={true} />
-					<Drawer.Viewport className={styles.view} data-low={flag(low)} ref={keepsClear}>
+					<Drawer.Viewport className={styles.view} data-low={flag(low)} ref={hasView}>
 						<Drawer.Popup
 							className={`${dialogs.sheet} ${styles.sheet}`}
 							data-kurowire-dialog={name}

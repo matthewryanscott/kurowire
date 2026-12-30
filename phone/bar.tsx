@@ -2,7 +2,7 @@
 // bar of all of Pi, so whatever isn't the grid's goes through as it came. The grid puts into it what it says from where it
 // is drawn itself.
 
-import { createPortal } from "@earendil-works/pi-roam/v1/web";
+import { createPortal, useNarrowViewport } from "@earendil-works/pi-roam/v1/web";
 import type { TitleBarViewProps } from "@earendil-works/pi-roam/v1/web/chrome";
 import { type ReactNode, type RefCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import { Signal } from "../stores/signal.ts";
@@ -64,8 +64,12 @@ export function PhoneBar(model: TitleBarViewProps) {
 }
 const Slot = () => <div className={styles.slot} data-kurowire-bar="" data-kurowire-look="" ref={hasSlot} />;
 
-/** Whether the bar has no room for the names: then the grid has a line of its own for them. */
-export const useNarrowBar = (): boolean => useSyncExternalStore(bar.subscribe, () => !bar.isRoomy);
+/** Whether the bar has no room for the names, or is a desktop's as the phone is turned: then the grid has a line of its own for them. */
+export const useNarrowBar = (): boolean => {
+	const isPhones = useNarrowViewport();
+	const isTight = useSyncExternalStore(bar.subscribe, () => !bar.isRoomy);
+	return isTight || !isPhones;
+};
 
 /** Puts `children` into the bar, for as long as it is drawn. */
 export function InBar({ children }: { readonly children: ReactNode }) {

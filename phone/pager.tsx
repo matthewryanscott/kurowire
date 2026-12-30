@@ -168,8 +168,8 @@ function useRested(index: number): boolean {
 	return rested === index;
 }
 
-/** `beside`: a neighbour, seen as one swipes; `here`: it is read; `alive`: one has rested there, on none since. */
-export type Standing = "beside" | "here" | "alive";
+/** `beside`: a neighbour, seen as one swipes; `here`: it is read; `rested`: for a while, and on none since. */
+export type Standing = "beside" | "here" | "rested";
 
 export function Pager({
 	order,
@@ -200,12 +200,15 @@ export function Pager({
 	const standing = (n: number): Standing => {
 		// The one that was left stays as it is until one has come to rest on the next: nothing is taken down under a swipe.
 		if (n === drawn && wasRested) {
-			return "alive";
+			return "rested";
 		}
 		return n === index ? "here" : "beside";
 	};
+	// Pi has each step of the history put every scroller back where it was, and knows one by its class: a sheet that closes is
+	// such a step. Which page it is at is in the class, so that another one isn't scrolled back to it.
+	const here = `at-${order[index]?.id}`;
 	return (
-		<div className={styles.pager} data-kurowire-pager="" ref={pager}>
+		<div className={`${styles.pager} ${here}`} data-kurowire-pager="" ref={pager}>
 			<div
 				className={styles.pages}
 				style={{ inlineSize: `calc(${order.length} * (100cqi + ${BETWEEN}px) - ${BETWEEN}px)` }}

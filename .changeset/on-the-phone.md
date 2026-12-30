@@ -2,7 +2,14 @@
 "kurowire": minor
 ---
 
-**The grid fits a phone.** Everything but the map and a card comes up from below now, as wide as the screen: new agents, notes and cells, who is here, the sectors, settings, merging, and each question before something ends.
+**The grid fits a phone.** It is a map there, and a card is a place you step into. One finger moves the map, two zoom it, and a tap opens a card over the whole screen: its conversation, and the box you write in.
+
+- **Swipe** to the side for the next card. The phone's own way back leads to the map, from wherever you swiped to. What you began to write to somebody stays with them.
+- **3 for you** at the foot goes to those who need you, one after the other.
+- **Hold a card** to move it, or let go for what you can do with it. Laid on another card it goes into that: two notes become one card, an agent joins a cell. **Undo** takes it back.
+- **What a card says goes by how large it is** on your screen: a colour, a name, what it does, the end of its conversation. The letters keep their size.
+
+Everything else comes up from below, as wide as the screen: new agents, notes and cells, who is here, the sectors, settings, merging, and each question before something ends.
 
 - **What a sheet is there for is at its foot**, in reach of a thumb. The keyboard covers neither that nor what you write.
 - **Close it** by pulling it down or with the phone's own way back. Inside the settings that leads one step back first.

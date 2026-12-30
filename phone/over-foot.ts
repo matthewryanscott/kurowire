@@ -3,7 +3,8 @@
 
 import { type RefObject, useLayoutEffect } from "react";
 
-const HERE = "[data-kurowire-page]:not([inert])";
+/** One on its way back into its card isn't looked at any more. */
+const HERE = "[data-kurowire-page]:not([inert], [inert] *)";
 /** What stands at the foot: lines and buttons of ours, Pi's box, and what one presses in a note. */
 const FEET = "[data-kurowire-foot], [data-main-foot], [data-markdown-documents-view] > :first-child";
 

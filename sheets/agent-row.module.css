@@ -1,6 +1,7 @@
 /* An agent among the rows of a sheet. Out of sight it isn't laid out: there may be hundreds. */
 
 .agent {
+	--lines: 1;
 	content-visibility: auto;
 	contain-intrinsic-block-size: auto 60px;
 }

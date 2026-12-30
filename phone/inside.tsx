@@ -144,7 +144,10 @@ function Layer({
 			}
 		};
 	}, [isLeaving]);
-	const leave = () => acts.focus(undefined);
+	const here = order[index];
+	/** A note that is open in its group leads back to all of those first. */
+	const outer = here?.kind === "group" && here.id !== shown ? here : undefined;
+	const leave = () => acts.focus(outer?.id);
 	usePinchOut(layer, leave);
 	const onIndex = (to: number) => {
 		const next = order[to];
@@ -153,7 +156,8 @@ function Layer({
 			flushSync(() => onOpened(next.id));
 		}
 	};
-	const head = <Head index={index} layer={layer} onLeave={leave} order={order} />;
+	const back = `Back to ${outer === undefined ? "the map" : nameOf(outer)}`;
+	const head = <Head back={back} index={index} layer={layer} onLeave={leave} order={order} />;
 	return (
 		<div className={styles.layer} inert={isLeaving} ref={layer}>
 			{isLeaving || isOwnLine ? null : <InBar>{head}</InBar>}
@@ -172,11 +176,14 @@ function Head({
 	order,
 	index,
 	layer,
+	back,
 	onLeave,
 }: {
 	readonly order: readonly Page[];
 	readonly index: number;
 	readonly layer: RefObject<HTMLElement | null>;
+	/** What the way back is called. */
+	readonly back: string;
 	readonly onLeave: () => void;
 }) {
 	const { acts } = useStill();
@@ -188,7 +195,7 @@ function Head({
 	const name = nameOf(page);
 	return (
 		<>
-			<IconButton aria-label="Back to the map" className={bar.button} data-kurowire-back="" onClick={onLeave}>
+			<IconButton aria-label={back} className={bar.button} data-kurowire-back="" onClick={onLeave}>
 				<ArrowBackIcon />
 			</IconButton>
 			<button

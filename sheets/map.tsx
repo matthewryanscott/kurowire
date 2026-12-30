@@ -7,8 +7,8 @@ import styles from "./more.module.css";
 
 /** The room around the cards, in the grid's own units. */
 const AROUND = 60;
-/** How round their corners are: the edge that is drawn around each in its own colour is as wide. */
-const ROUND = 40;
+/** How round their corners are. */
+const ROUND = 24;
 /** What one sees is framed, so far inside the edge of the drawing at least, and so round. */
 const FRAME = { inside: 10, round: 36 };
 
@@ -21,11 +21,12 @@ function framed(view: Box, all: Box): Box | undefined {
 	return w > 0 && h > 0 ? { x, y, w, h } : undefined;
 }
 
-/** Card `box` as a piece of a shape, smaller by the edge that is drawn around it. */
-const pieceOf = ({ x, y, w, h }: Box): string => {
-	const [left, top] = [x + ROUND / 2, y + ROUND / 2];
-	return `M${left} ${top}h${Math.max(1, w - ROUND)}v${Math.max(1, h - ROUND)}h${-Math.max(1, w - ROUND)}z`;
-};
+/** Card `box` as a piece of a shape. */
+function pieceOf({ x, y, w, h }: Box): string {
+	const [across, down] = [Math.max(0, w - 2 * ROUND), Math.max(0, h - 2 * ROUND)];
+	const turn = (dx: number, dy: number) => `a${ROUND} ${ROUND} 0 0 1 ${dx * ROUND} ${dy * ROUND}`;
+	return `M${x + ROUND} ${y}h${across}${turn(1, 1)}v${down}${turn(-1, 1)}h${-across}${turn(-1, -1)}v${-down}${turn(1, -1)}z`;
+}
 
 /** The cards of one state each as one shape. */
 function shapesOf(kurowire: Kurowire, all: readonly Placed[]): readonly (readonly [tone: string, path: string])[] {
@@ -83,7 +84,7 @@ export function SectorMap({ onGo }: { readonly onGo: () => void }) {
 				viewBox={`${drawn.x} ${drawn.y} ${drawn.w} ${drawn.h}`}
 			>
 				{shapes.map(([tone, path]) => (
-					<path d={path} data-tone={tone} key={tone} strokeWidth={ROUND} />
+					<path d={path} data-tone={tone} key={tone} />
 				))}
 				{frame === undefined ? null : (
 					<rect

@@ -117,6 +117,34 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.there("[data-kurowire-thumb]");
 		await noErrors(h);
 	});
+	it("take no second tap of the one that opened them", async () => {
+		const many = (await w.agents()).length;
+		for (const pause of [40, 200, 350]) {
+			const plus = await h.at('[aria-label="Something new"]');
+			await h.tap(plus);
+			await nap(pause);
+			await h.tap(plus);
+			await nap(700);
+			await h.there(sheet("new"));
+			assert.equal(
+				await h.js("document.activeElement?.matches('input, textarea')"),
+				false,
+				`${pause} ms: the keyboard`,
+			);
+			await tap("[data-kurowire-close]");
+			await h.gone(SHEET);
+			const dots = await h.at('[aria-label="Everything else"]');
+			await h.tap(dots);
+			await nap(pause);
+			await h.tap(dots);
+			await nap(700);
+			await h.there(sheet("more"));
+			await goesBack();
+			await h.gone(SHEET);
+		}
+		assert.equal((await w.agents()).length, many);
+		await noErrors(h);
+	});
 	it("has what one writes and the button that sends it over the keyboard, both", async () => {
 		await anew();
 		await tap('[data-kurowire-field="first"]');
@@ -228,7 +256,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await tap(bob);
 		await h.there(`${bob}[aria-pressed="true"]`);
 		await w.settled("links", (all) => all.length === 1);
-		assert.equal(Math.round((await h.box(bob)).top), Math.round(at.top), "it stays under the finger");
+		const now = await h.box(bob);
+		assert.equal(Math.round(now.top), Math.round(at.top), "it stays under the finger");
 		await tap(bob);
 		await w.settled("links", (all) => all.length === 0);
 		await noErrors(h);
@@ -304,7 +333,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await w.tell(dot, "Mend the clock");
 		await enters("Dot");
 		await tap(`${HERE} [data-kurowire-plan="goes"]`);
-		await h.says(`${sheet("plan")} li[aria-current]`, "Write it");
+		await h.there(`${sheet("plan")} li[aria-current]`);
+		assert.match(await h.words(`${sheet("plan")} li[aria-current]`), /^Write it/u);
 		assert.equal(await h.count(`${sheet("plan")} li`), steps.length);
 		await h.says(sheet("plan"), "Mend the clock");
 		await goesBack();

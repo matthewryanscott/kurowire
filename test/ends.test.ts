@@ -32,6 +32,8 @@ const short = (row: Row): string => {
 			return `${row.tools.map(({ tool, times }) => `${tool} ${times}`).join(", ")}; ${row.steps} steps, ${row.failed} failed`;
 		case "said":
 			return `${row.final ? "answers" : "says"}: ${row.text}`;
+		case "request":
+			return `asks Pi: ${row.request}`;
 		default:
 			return `${row.how}: ${row.why}`;
 	}
@@ -94,6 +96,29 @@ describe("the end of a conversation", () => {
 		);
 		assert.deepEqual(rows.slice(0, 2).map(short), ["Ghost: Look at @notes.md", "codemode 1; 1 steps, 0 failed"]);
 		assert.deepEqual(rows[1]?.kind === "did" && rows[1].inside, [{ tool: "open", times: 2 }]);
+	});
+	it("has what it asked by Pi's own way where it did, between its steps", () => {
+		const request = { kind: "pi.things.request", data: { request: "r1", toolCall: "1" } };
+		const end = endOf(
+			view([
+				input("Look into the other project.", GHOST, 1000),
+				answer([call("1", "pi__things__workspace__ask_elevation")], { at: 1100 }),
+				request,
+				result(),
+				answer([text("I asked for it."), call("2", "ask_person")], { at: 1200 }),
+				// Ours: it stands at the end, with all else it asks.
+				{ kind: "pi.things.request", data: { request: "r2", toolCall: "2" } },
+				result(),
+			]),
+			whole,
+		);
+		assert.deepEqual(end.rows.map(short), [
+			"Ghost: Look into the other project.",
+			"pi__things__workspace__ask_elevation 1; 1 steps, 0 failed",
+			"asks Pi: r1",
+			"says: I asked for it.",
+			"ask_person 1; 1 steps, 0 failed",
+		]);
 	});
 	it("says how it ended without an answer, once", () => {
 		const cut = [input("Go.", GHOST, 1), answer([text("I beg")], { at: 2, stopReason: "aborted" })];

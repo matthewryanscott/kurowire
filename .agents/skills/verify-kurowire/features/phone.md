@@ -5,6 +5,7 @@ Below Pi's phone width the grid is a map, and a card is a place one steps into: 
 ## Sub-features
 
 - `phone-map` the sector as a map, three cards beside each other; one finger moves it, two zoom it.
+- `phone-in-hand` a card held and laid on another one goes into it.
 - `phone-inside` a tap opens a card over the whole screen; back is a button, the phone's own gesture, and the address.
 - `phone-swipe` the next card, in the grid's order: agents, then notes.
 - `phone-write` the box over the keyboard; what one had begun to write stays with whom it was for.
@@ -12,7 +13,7 @@ Below Pi's phone width the grid is a map, and a card is a place one steps into: 
 
 ## How to get to it (user POV)
 
-- Pi in a phone's browser, by itself or inside Radius's page, or any window narrower than 768 pixels.
+- Pi in a phone's browser, upright or turned, by itself or inside Radius's page, or any window narrower than 768 pixels.
 - A tap on a card, `3 for you` in the line at the foot, an agent's row in Pi's sidebar.
 - An address with a card in it, opened anew.
 
@@ -23,11 +24,14 @@ Preconditions:
 - `verify doctor` is good. The page is a phone's, 390 pixels wide, and its fingers are the browser's own input.
 
 - **Look at the map.** Run `verify prove "shows the sector as a map, with its name in Pi's bar and one line for the thumb"`. Run `verify prove "moves the map by one finger, and opens nothing by that"`. No sectors at the side, no second bar.
-- **Fingers on the map.** Run `verify prove "zooms by two fingers about what is between them, and goes near by two taps where nothing is"`. Run `verify prove "lifts a card that is held, and asks what to do with one let go where it was"`. Run `verify prove "picks several by tapping them, and groups them"`. Held, a card comes along; let go where it was, its sheet comes.
+- **Fingers on the map.** Run `verify prove "zooms by two fingers about what is between them, and goes near by two taps where nothing is"`. Run `verify prove "lifts a card that is held, and asks what to do with one let go where it was"`. Run `verify prove "picks several by tapping them, and puts two notes on one card"`. Held, a card comes along; let go where it was, its sheet comes.
+- **One card on another.** Run `verify prove "makes one of two notes by laying one on the other, says so over that, and takes it back"`. Run `verify prove "gives a note to a cell by laying it there, and it stays where it stood"`. The finger is at the card's corner: what counts is the card's middle. The words stand over the lower card, and the line at the foot is gone meanwhile.
 - **Step in and out.** Run `verify prove "steps into a card by a tap, says so in the address, and is there again once the page is loaded anew"`. Run `verify prove "goes back to the map by the phone's own way, wherever one swiped"`. The address names the card, and back leads to the map.
-- **Cells and notes.** Run `verify prove "opens a cell with who is in it, and a note with its button where the thumb is"`.
+- **Go to somebody by the list.** Run `verify prove "goes to whom one picks in the list, however far away, and back to the map from there"`. The one that was picked is still named in the bar once the sheet's own step in the history is over.
+- **Cells and notes.** Run `verify prove "opens a cell with who is in it, and a note with its button where the thumb is"`. Run `verify prove "reads a note in its group, and comes back to the list first, then to the map"`. Run `verify prove "writes in a note, with Done over the keyboard"`.
 - **Write and swipe.** Run `verify prove "writes to who is inside, and goes on with it after a look at the next"`. The draft is there again, and the agent gets it.
 - **The keyboard.** Run `verify prove "has the box stand clear of a keyboard, and at the foot again once that is gone"`. The page gets lower in many steps, as a phone tells it; the box rests over the end of it.
+- **Turned.** Run `verify prove "is the same turned on its side, with its names in a line of its own"`. The desktop's form never comes on a phone, and whom one is with stays.
 - **Sizes and places.** Run `verify prove "has three cards beside each other, or one as wide as the screen"`. Run `verify prove "shows really all of it, however many there are"`. Run `verify prove "begins with a card in sight, and no more bare ground beside the cards than there has to be"`. Run `verify prove "gives way a little past its smallest and its largest size"`. Run `verify prove "comes back from past its end, and to a card in the middle where one reads"`. Run `verify prove "finds the card nearest to a tap"`. Run `verify prove "says on a card what there is room for, less with larger letters"`. Run `verify prove "is the card in the address, or the map"`. These are pure: no page.
 
 ## Gotchas

@@ -2,26 +2,28 @@
 
 import { Does } from "../action-icons.tsx";
 import { useKurowire } from "../kurowire.ts";
-import type { Task } from "../shapes.ts";
+import { useTaskWords } from "../past.ts";
+import type { TaskLine } from "../shapes.ts";
 import { listed, plainWords } from "../words.ts";
 import { Ask } from "./ask.tsx";
 import { whenTold } from "./ends.tsx";
 import { useCalls } from "./frame.tsx";
 
 /** Why there is nothing to take back any more. */
-const OVER: Readonly<Record<Exclude<Task["state"], "open">, (taker: string, result: string) => string>> = {
+const OVER: Readonly<Record<Exclude<TaskLine["state"], "open">, (taker: string, result: string) => string>> = {
 	done: (taker) => `${taker} answered it meanwhile.`,
 	failed: () => "It ended without an answer meanwhile.",
 	// Taken back by somebody else, or its agent was stopped.
-	cancelled: (_taker, result) => result,
+	cancelled: (_taker, result) => result || "It is over by now.",
 };
 
-export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonly onClose: () => void }) {
+export function TakeBackDialog({ task, onClose }: { readonly task: TaskLine; readonly onClose: () => void }) {
 	const { data } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const nameOf = (id: string) => data.agents.find((agent) => agent.id === id)?.name ?? "an agent no longer here";
 	const [giver, taker] = [nameOf(task.from), nameOf(task.to)];
-	const { state, result } = data.tasks.find(({ id }) => id === task.id) ?? task;
+	const { state } = data.tasks.find(({ id }) => id === task.id) ?? task;
+	const words = useTaskWords(state === "open" ? undefined : { id: task.id, state });
 	const helped = data.tasks.filter((each) => each.state === "open" && each.from === task.to);
 	return (
 		<Ask
@@ -29,7 +31,7 @@ export function TakeBackDialog({ task, onClose }: { readonly task: Task; readonl
 			name="takeBack"
 			onClose={onClose}
 			onYes={() => void run((edit, ctx) => edit.takeBack({ id: task.id }, ctx), { say: "Task taken back" })}
-			over={state === "open" ? undefined : OVER[state](taker, result)}
+			over={state === "open" ? undefined : OVER[state](taker, words?.result ?? "")}
 			pending={pending}
 			title={`Take back “${plainWords(task.title)}”?`}
 			icon={<Does.Undo />}

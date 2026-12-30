@@ -11,7 +11,7 @@ import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, SELECTED, STAGE, text } from "./elements.ts";
+import { card, SELECTED, STAGE, TALK, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -19,7 +19,7 @@ const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
 const BUTTON = `<button style="position:fixed;inset:0;width:100%" onclick="this.textContent='Pressed'">Roll</button>`;
 /** What a pan goes over: a conversation, a note, a board and a widget. */
 const OVER = {
-	Ann: "[data-transcript-scroller]",
+	Ann: TALK,
 	Long: "[data-markdown-documents-view]",
 	Sketch: "[data-canvas-surface]",
 	Dice: "iframe",
@@ -92,7 +92,7 @@ describe("the view, moved over what is on the grid", { skip: BROWSER_SKIP }, () 
 					letters: letters === undefined ? 0 : Number(of(letters)),
 					size: letters === undefined ? 0 : parseFloat(getComputedStyle(letters).fontSize),
 					inside: [...new Set(all.filter((each) => !takers.includes(each)).map(of))],
-					talk: takers.filter((each) => each.querySelector("[data-row-key]") !== null).length,
+					talk: takers.filter((each) => each.querySelector("[data-row-key], [data-kurowire-rows]") !== null).length,
 					above: ["${STAGE}", "${STAGE} > div"].map((each) => document.querySelector(each).style.cssText).join(" "),
 				};
 			})()`);

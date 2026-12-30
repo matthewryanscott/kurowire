@@ -20,7 +20,7 @@ import { protocolCalls } from "./protocols.ts";
 import { roleCalls } from "./roles.ts";
 import { runCalls } from "./runs.ts";
 import { sectorCalls } from "./sectors.ts";
-import { gridState } from "./state.ts";
+import { gridState, readCalls } from "./state.ts";
 import { taskCalls } from "./tasks.ts";
 import { wholeCalls } from "./whole.ts";
 
@@ -51,6 +51,7 @@ export function serveGrid(host: PluginHost): void {
 			const calls = callsOf(args);
 			return {
 				...gridState(args),
+				...readCalls(calls),
 				...agentCalls(calls),
 				...cellCalls(calls),
 				...groupCalls(calls),

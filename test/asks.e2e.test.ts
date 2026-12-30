@@ -103,9 +103,11 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		// It is still the step an undo takes back.
 		await h.gridKey("z", { meta: true });
 		await h.click(submit("move"));
-		await w.settled("agents", (all) => named(all, "Ann").sector === "core");
-		const { x, y } = await w.agent("Ann");
-		assert.deepEqual([x, y], [520, 0], "it isn't where it was");
+		// Back in its sector first, and then where it was.
+		await w.settled("agents", (all) => {
+			const { sector: at, x, y } = named(all, "Ann");
+			return at === "core" && x === 520 && y === 0;
+		});
 		await h.gridKey("z", { meta: true, shift: true });
 		await h.says(dialog("move"), "Move Ann to Side?");
 		await h.key("Escape");
