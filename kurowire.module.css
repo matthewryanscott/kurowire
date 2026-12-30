@@ -241,7 +241,10 @@ body:has([data-kurowire-dialog]) {
 /* Where a finger is the pointer, all there is to press is as large as one. On a card it is that on the screen, however far
    away the card is, and what is around it takes it though it isn't seen. */
 @media (pointer: coarse) {
-	[data-kurowire-stage] {
+	[data-kurowire-look] [role^="menuitem"] {
+		min-block-size: 44px;
+	}
+	:is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]) {
 		--finger: calc(44px * var(--kurowire-unzoom, 1));
 	}
 	[data-kurowire-rail] :is(button, [data-kurowire-show-sector]) {

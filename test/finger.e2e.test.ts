@@ -257,6 +257,11 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const [ann, was, at] = [await w.agent("Ann"), await view(), await middle(head("Ann"))];
 		await holds(at);
 		await h.there(`${card("Ann")}[data-held]`);
+		assert.notEqual(
+			await h.js(`getComputedStyle(document.querySelector('${card("Ann")}')).outlineStyle`),
+			"none",
+			"nothing shows it",
+		);
 		await h.shot("finger-lifted");
 		await goes(at, { x: 40, y: 80 });
 		await lifts();
@@ -275,6 +280,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await lifts();
 		await h.there(MENU);
 		await h.there(item("Open large"));
+		assert.ok((await h.box(item("Open large"))).height >= 44, "too small for a finger");
 		await nap(300);
 		await h.shot("finger-menu");
 		assert.equal(await h.count(MENU), 1);

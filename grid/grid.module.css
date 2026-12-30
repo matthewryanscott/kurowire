@@ -230,7 +230,6 @@
 /* What a finger holds: a little larger than it is, and above the others until it is let go. */
 .stage [data-held] {
 	z-index: 5;
-	box-shadow:
-		0 0 0 calc(5px * var(--kurowire-unzoom, 1)) color-mix(in srgb, var(--accent) 55%, transparent),
-		var(--lift-high);
+	outline: calc(6px * var(--kurowire-unzoom, 1)) solid color-mix(in srgb, var(--accent) 45%, transparent);
+	outline-offset: calc(1px * var(--kurowire-unzoom, 1));
 }
