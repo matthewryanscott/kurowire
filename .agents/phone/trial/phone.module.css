@@ -625,11 +625,12 @@
 .card[data-far="mark"][data-tone="answered"] {
 	background: color-mix(in srgb, var(--good) 22%, var(--paper));
 }
+/* In the colour its face's eyes have (`kuro.module.css`), by day too: what warns in letters is brown there, and calls nobody. */
 .card[data-far="mark"][data-tone="needs"] {
-	background: var(--warn);
+	background: #ffb62e;
 }
 .card[data-far="mark"][data-tone="failed"] {
-	background: var(--bad);
+	background: #ff6680;
 }
 .card[data-far="name"] .farName {
 	font-size: 1.05em;
@@ -645,11 +646,11 @@
 }
 /* What moves there: the ring of who works, and the face of who calls. In between only so much that one sees it. */
 .card[data-far] [data-kurowire-mood]:not([data-kurowire-mood="calls"]),
-.card[data-far] [data-kurowire-mood] > svg {
-	animation: none;
-}
+.card[data-far] [data-kurowire-mood] > svg,
 .card[data-far="name"] :is([data-kurowire-mood], .sign > i) {
 	animation: none;
+	/* Else each of them is a layer of its own, moving or not. */
+	will-change: auto;
 }
 
 /* From near: the end of its conversation, laid out as wide as it is shown. */

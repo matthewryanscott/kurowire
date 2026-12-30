@@ -345,6 +345,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 	"fleet-all": { query: "sector=fleet&calls", run: (page) => glide(page, "all") },
 	"light-map": { query: "theme=pi", scheme: "light" },
 	"light-inside": { query: "theme=pi", scheme: "light", run: (page) => inside(page, "tomas") },
+	"light-all": { query: "theme=pi&sector=fleet&calls", scheme: "light", run: (page) => glide(page, "all") },
 	"dark-map": { query: "theme=pi", scheme: "dark" },
 	"plan-inside": { query: "theme=flight-plan", scheme: "light", run: (page) => inside(page, "tomas") },
 	"deep-map": { query: "theme=deep-field", scheme: "dark" },

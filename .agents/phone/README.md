@@ -98,8 +98,8 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 
 | Width | It shows | Elements | At once |
 | --- | --- | ---: | ---: |
-| under 46: **mark** | its colour and an edge. **Who needs you and who failed is filled**, all others aren't: that is seen without telling colours apart. No face, no letters | 1 | all |
-| 46 to 90: **name** | face, sign, name. Letters keep their size on the phone, so a name can be read here | 4 to 10 | 60 |
+| under 46: **mark** | its colour and an edge. **Who needs you and who failed is filled**, all others aren't: that is seen without telling colours apart. It has the colour of its face's eyes, `#ffb62e` and `#ff6680`, by day too: the warning colour for letters is brown there, and calls nobody. No face, no letters | 1 | all |
+| 46 to 90: **name** | at its upper edge face and sign, both 12 to 14 high, below them the name, 11. Letters keep their size on the phone, so a name can be read here | 12 | 60 |
 | 90 to 260: **glance** | face, sign, name 13, role 11, what it does in two lines of 11, the plan's bar. Lower than 100: no role, one line. Lower than 68: neither | 15 | 25 |
 | from 260: **end** | its head (face, name, role, how it does), its plan in one line, the last words of the conversation as still text. Who asks says what about, at the foot | 100 | 4 |
 | opened | the same end as a page, with Pi's own box from the first picture on. Then **alive**: Pi's whole conversation | 3,500 | 1 |
@@ -107,6 +107,7 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 - **An end on the map doesn't scroll, has no field and no buttons.** One finger is the map's, and a tap opens. So the height of the card
   is enough there. As a page, while one swipes or opens, it is one screen high: up to 700.
 - Larger letters count as a smaller card.
+- What is on a card is decided from places alone, in `stores/sight.ts` (Kei, for the desktop's grid). The phone takes the same.
 - The map in the ⋯ is one drawing, not an element for each card.
 
 **While it moves**
@@ -119,7 +120,10 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
   rests, or goes slower than 0.45 px in a millisecond: three cards in every second picture, from the middle outwards.
 - Only place, size as a whole and transparency change over time. No cut, no height, no shadow, and no blur anywhere.
 - By themselves move: the ring of who runs, in eight steps a second and all on one beat; and the face of who calls. On marks and names
-  nothing does.
+  nothing does. A face that could move is a layer of its own even while it doesn't (`will-change` in `kuro.module.css`), so where it
+  stands still that goes, too.
+- Kuro stays as he is, five elements. As one picture he would save 1 ms of 16.7 while names come in, and lose the theme's colours
+  (Kei).
 
 ### The thumb's line
 
