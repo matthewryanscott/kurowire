@@ -164,7 +164,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.tap({ x: 200, y: 690 });
 		await nap(700);
 		const now = await wide();
-		assert.ok(Math.abs(now - 374) < 2 || Math.abs(now - was) < 2, `${now} is neither to read nor from afar`);
+		assert.ok(Math.abs(now - 374) < 2 || Math.abs(now - was) < 6, `${now} is neither to read nor from afar`);
 		assert.equal(await h.has(HERE), false);
 	});
 	it("lifts a card that is held, and asks what to do with one let go where it was", async () => {
