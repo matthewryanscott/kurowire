@@ -18,7 +18,7 @@ export function useContexts(
 		away,
 		kept,
 	}: Pick<Kurowire, "sector" | "selected" | "hinted"> & Pick<Still["now"]["value"], "crews" | "away" | "kept">,
-	{ boxes, camera, statuses, live }: Scene,
+	{ bodies, boxes, camera, statuses, live }: Scene,
 	{ acts, git, book }: Pick<Kurowire, "acts" | "git" | "book">,
 ): { readonly kurowire: Kurowire; readonly still: Still } {
 	const [now] = useState(() => new NowStore<Still["now"]["value"]>({ data, selected, crews, hinted, away, kept }));
@@ -50,8 +50,22 @@ export function useContexts(
 		[workspace, grid, data, mayEdit, sector, selected, hinted, git, acts, boxes, camera, statuses, live, book],
 	);
 	const still = useMemo(
-		(): Still => ({ workspace, mayEdit, acts, boxes, camera, statuses, live, book, now, glimpses, turns, models }),
-		[workspace, mayEdit, acts, boxes, camera, statuses, live, book, now, glimpses, turns, models],
+		(): Still => ({
+			workspace,
+			mayEdit,
+			acts,
+			bodies,
+			boxes,
+			camera,
+			statuses,
+			live,
+			book,
+			now,
+			glimpses,
+			turns,
+			models,
+		}),
+		[workspace, mayEdit, acts, bodies, boxes, camera, statuses, live, book, now, glimpses, turns, models],
 	);
 	return { kurowire, still };
 }

@@ -6,10 +6,20 @@ import { useKurowire } from "../kurowire.ts";
 import { Hosted } from "../parts/hosted.tsx";
 import type { Pin } from "../shapes.ts";
 import styles from "./grid.module.css";
-export function LargeCard({ id, onClose }: { readonly id: string | undefined; readonly onClose: () => void }) {
+
+export function LargeCard({
+	id,
+	off,
+	onClose,
+}: {
+	readonly id: string | undefined;
+	/** A note somebody took off the grid while one writes in it: it stays until one is through. */
+	readonly off: Pin | undefined;
+	readonly onClose: () => void;
+}) {
 	const { data } = useKurowire();
 	const agent = data.agents.find((each) => each.id === id);
-	const pin = data.pins.find((each) => each.id === id);
+	const pin = data.pins.find((each) => each.id === id) ?? (off?.id === id ? off : undefined);
 	if (agent === undefined && pin === undefined) {
 		return null;
 	}
@@ -23,7 +33,7 @@ export function LargeCard({ id, onClose }: { readonly id: string | undefined; re
 				}
 			}}
 		>
-			<div className={styles.largeCard}>
+			<div className={styles.largeCard} data-kurowire-note={pin?.id}>
 				{agent === undefined ? null : <SessionFrame session={agent.id} />}
 				{pin === undefined ? null : <LargePin pin={pin} />}
 			</div>
