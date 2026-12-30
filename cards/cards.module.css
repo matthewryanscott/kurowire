@@ -241,8 +241,6 @@
 /* ---- What it holds ---- */
 
 .body {
-	/* What nobody can read from here costs nothing, and hears nothing of the zoom. */
-	--kurowire-unzoom: 1;
 	/* What a conversation or a note lays over its own page (the fade at its top, a bar) is of its card's paper. */
 	--semantic-color-background-canvas: var(--paper);
 
@@ -368,6 +366,15 @@
 
 /* ---- At its edges: where an uplink is drawn from, and where it is made larger ---- */
 
+/* It takes no pointer itself: what is on it does. */
+.rim {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.rim > * {
+	pointer-events: auto;
+}
 .port {
 	position: absolute;
 	z-index: 3;
@@ -440,6 +447,9 @@
 /* For a finger the dots are as large as one, most of that beside the card: on its head one moves the grid. They are there on
    the card that is selected, and nowhere else is one drawn by accident. */
 @media (pointer: coarse) {
+	.rim {
+		--finger: calc(44px * var(--kurowire-unzoom, 1));
+	}
 	.port {
 		inline-size: var(--finger);
 		block-size: var(--finger);
@@ -450,7 +460,7 @@
 		block-size: 10px;
 	}
 	.card:not([data-selected]) .port,
-	:is([data-kurowire-cell], [data-kurowire-group]):not([data-selected]) > .port {
+	:is([data-kurowire-cell], [data-kurowire-group]):not([data-selected]) > .rim > .port {
 		opacity: 0;
 		pointer-events: none;
 	}

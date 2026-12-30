@@ -11,10 +11,6 @@ import type { View } from "./view.ts";
 
 type Ref = RefObject<HTMLDivElement | null>;
 
-/** How finely the letters and edges sized against the zoom follow it: by 5%. */
-const FINE = 1.05;
-const UNZOOM_STEP = Math.log(FINE);
-const DIGITS = 3;
 /** From how far away on the lines of the grid stand further apart, and how many units then. */
 const COARSE = [
 	{ below: 0.35, units: 4 },
@@ -37,19 +33,12 @@ export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): voi
 		if (element === null) {
 			return;
 		}
-		let step = Number.NaN;
 		const paint = () => {
 			const { x, y, zoom } = camera.value;
 			world.current?.style.setProperty("transform", `scale(${zoom}) translate(${-x}px, ${-y}px)`);
 			const unit = UNIT * spread(zoom) * zoom;
 			element.style.setProperty("background-size", `${unit}px ${unit}px`);
 			element.style.setProperty("background-position", `${-x * zoom}px ${-y * zoom}px`);
-			// Every edge and letter sized by it is worked out again when it changes: in steps too small to see.
-			const next = Math.round(Math.log(1 / zoom) / UNZOOM_STEP);
-			if (next !== step) {
-				step = next;
-				element.style.setProperty("--kurowire-unzoom", Math.exp(step * UNZOOM_STEP).toFixed(DIGITS));
-			}
 		};
 		const stop = camera.subscribe(paint);
 		const measure = new ResizeObserver(([entry]) => {

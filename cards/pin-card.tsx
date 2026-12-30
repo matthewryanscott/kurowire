@@ -8,6 +8,7 @@ import { NotesIcon } from "../icons.tsx";
 import { useFar, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
+import { FromAfar } from "../parts/from-afar.tsx";
 import { NotePlace } from "../parts/note-place.tsx";
 import { ScopeMark, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
@@ -82,7 +83,7 @@ export function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
 
 function FarPin({ pin: { name, scope } }: { readonly pin: Pin }) {
 	return (
-		<div className={afar.farPin}>
+		<FromAfar className={afar.farPin}>
 			<div className={afar.farHead}>
 				<span className={afar.farNote}>
 					<NotesIcon />
@@ -90,6 +91,6 @@ function FarPin({ pin: { name, scope } }: { readonly pin: Pin }) {
 				<strong className={afar.farName}>{name}</strong>
 			</div>
 			<ScopeMark scope={scope} />
-		</div>
+		</FromAfar>
 	);
 }

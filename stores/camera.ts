@@ -14,6 +14,7 @@ import {
 import { keyOf } from "../kept-key.ts";
 import { foundAgain, type Left, leftAt } from "./framing.ts";
 import { Signal } from "./signal.ts";
+import { Unzoom } from "./unzoom.ts";
 
 const still = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -48,6 +49,9 @@ export class CameraStore extends Signal {
 	/** Whether it is too far away for a card's text: decided once the view rests, so a zoom swaps nothing under way. */
 	far = false;
 	moving = false;
+	/** How far away one is, as one moves; and where the view last rested. */
+	readonly unzoom = new Unzoom();
+	readonly resting = new Unzoom();
 	#key = "";
 	#frame = 0;
 	#coasts = false;
@@ -182,6 +186,7 @@ export class CameraStore extends Signal {
 
 	#settle(): void {
 		this.moving = false;
+		this.resting.follow(this.value.zoom);
 		const far = this.value.zoom < FAR;
 		if (far === this.far) {
 			return;
@@ -194,6 +199,7 @@ export class CameraStore extends Signal {
 	#put(next: Camera, to = next): void {
 		this.value = next;
 		this.moving = true;
+		this.unzoom.follow(next.zoom);
 		clearTimeout(this.#rest);
 		this.#rest = setTimeout(() => this.#settle(), REST);
 		this.tell();
