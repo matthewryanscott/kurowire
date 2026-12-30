@@ -4,7 +4,7 @@ description: "The grid on a phone: a map, one conversation over the whole screen
 ---
 
 On a phone the grid is a map, and a card is a place you step into. It is the same grid as on your desk, with every card
-where it stands there. A tablet has the grid as a desk has it, with fingers.
+where it stands there, whichever way you hold the phone. A tablet has the grid as a desk has it, with fingers.
 
 ## The map
 

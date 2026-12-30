@@ -345,6 +345,19 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.click(text("[data-kurowire-toast] button", "Undo"));
 		await h.gone(GROUP);
 	});
+	it("is the same turned on its side, with its names in a line of its own", async () => {
+		await h.page.browser.size({ width: 844, height: 390, phone: true });
+		await h.there("[data-kurowire-thumb]");
+		await h.there("[data-kurowire-stage] ~ * [data-kurowire-sector-name]");
+		assert.equal(await h.has("[data-kurowire-rail]"), false, "the sectors at the side");
+		await h.shot("phone-turned");
+		await tap(onMap("Ann"));
+		await h.says(`${HERE}`, "All of it is built.");
+		await nap(GROWS);
+		await h.page.browser.size({ width: 390, height: 844, phone: true });
+		await h.says(NAME, "Ann");
+		await noErrors(h);
+	});
 	it("moves the map by one finger, and opens nothing by that", async () => {
 		const was = await middle(onMap("Ann"));
 		await h.swipe({ x: 200, y: 560 }, { x: 40, y: -120 }, 10);
