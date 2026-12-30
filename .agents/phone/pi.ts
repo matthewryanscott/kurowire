@@ -9,10 +9,19 @@
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, request } from "node:http";
 import { connect } from "node:net";
-import { BACKGROUND_CONTEXT as context, type SessionId, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT as context,
+	type SessionId,
+	SIGN_IN_STORAGE,
+	ThingsList,
+	until,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
+import { type SessionDefaultsId, SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { ids, targetPath, testModelProvider, testServer } from "@earendil-works/pi-roam/v1/testing";
 import { inTurn } from "../../lists.ts";
+import { sure } from "../../sure.ts";
 import { pluginCopy, world } from "../../test/kit.ts";
 import { loaded, talking } from "../../test/speed.ts";
 import { ASK, answer, filesFor, job, ON, PLAN } from "../../test/speed-model.ts";
@@ -54,6 +63,15 @@ async function small(): Promise<Open> {
 		context,
 	);
 	const model = { provider, model: ids.model("faux-slow"), thinking: "off" as const };
+	// Whoever one spawns there by hand answers, too.
+	await w.link.root(async (ctx) => {
+		const kind = SessionDefaultsKind.name;
+		const { list } = await ctx.get(ThingsList, { workspace: w.home, kind, from: "here" });
+		const { rows } = await until(list, (all) => all.rows.length > 0, ctx);
+		const defaults = sure(rows[0]).thing as SessionDefaultsId;
+		const held = await ctx.get(SessionDefaultsKind.contract, { workspace: w.home, thing: defaults });
+		await sure(withTicks(held, "edit")).setFields({ model }, ctx);
+	}, context);
 	type More = Omit<Parameters<Parameters<Parameters<typeof w.as>[0]>[0]["edit"]["addAgent"]>[0], "name" | "model">;
 	const add = (who: string, more: More) =>
 		w.as(async ({ edit }, ctx) => (await edit.addAgent({ name: who, model, ...more }, ctx)).id);

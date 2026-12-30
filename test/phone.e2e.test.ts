@@ -56,8 +56,13 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 			await nap(16);
 		}
 	};
+	/** Where card `name` stands beside Ann's: at the edge the map itself goes along with what is in the hand. */
+	const besideAnn = async (name: string): Promise<Point> => {
+		const [one, ann] = [await middle(onMap(name)), await middle(onMap("Ann"))];
+		return { x: one.x - ann.x, y: one.y - ann.y };
+	};
 	const stands = async (name: string, at: Point) => {
-		const now = await middle(onMap(name));
+		const now = await besideAnn(name);
 		assert.ok(Math.hypot(now.x - at.x, now.y - at.y) < 1, JSON.stringify([now, at]));
 	};
 	/** What comes of letting go of the card in the hand, said over the other one. */
@@ -349,7 +354,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone(GROUP);
 	});
 	it("gives a note to a cell by laying it there, and it stays where it stood", async () => {
-		const was = await middle(onMap("Plan"));
+		const was = await besideAnn("Plan");
 		await carries("Plan", "Pair");
 		await h.says(SAID, "Give to Pair");
 		// A second finger puts it back.
@@ -407,6 +412,31 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await w.as(({ edit }, ctx) => edit.remove({ ids: [id], archive: false }, ctx));
 		await h.gone("[data-kurowire-page]");
 		await h.says("[data-kurowire-toast]", "Eda was taken off the grid");
+	});
+	it("has the box at the foot where nobody is yet, and the way to all the rest in the bar", async () => {
+		await tap(`${BAR} [data-kurowire-sector-name]`);
+		await h.there(dialog("where"));
+		await h.click("[data-kurowire-new-sector]");
+		await h.there(dialog("sector"));
+		await h.click(`${dialog("sector")} input`);
+		await h.write("Lights");
+		await h.click(text(`${dialog("sector")} button`, "Open the first sector"));
+		await h.there("[data-kurowire-goal]");
+		await nap(600);
+		const { bottom } = await h.box("[data-kurowire-welcome] form");
+		assert.ok(bottom > 800 && bottom <= 844, `the box ends at ${bottom}`);
+		assert.equal(await h.has("[data-kurowire-thumb]"), false);
+		await h.shot("phone-nobody");
+		await tap(`${BAR} [data-kurowire-about]`);
+		await h.there(dialog("more"));
+		await nap(600);
+		await h.js("history.back()");
+		await h.gone(dialog("more"));
+		await noErrors(h);
+		await tap(`${BAR} [data-kurowire-sector-name]`);
+		await h.there(dialog("where"));
+		await h.click('[data-kurowire-show-sector="Core"]');
+		await h.there(onMap("Ann"));
 	});
 	it("is the same turned on its side, with its names in a line of its own", async () => {
 		await h.page.browser.size({ width: 844, height: 390, phone: true });
