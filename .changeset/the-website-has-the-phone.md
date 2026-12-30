@@ -1,4 +1,4 @@
 ---
 ---
 
-The website has a part about the phone, and its page in the documentation is short and says how to open it there.
+The documentation's page about the phone is short, has two pictures and says how to open Kurowire there. The website leads to it.

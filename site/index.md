@@ -6,7 +6,7 @@ Create your own workflow on an infinite grid for AI agents. Put them where they 
 
 [Get started](https://www.kurowire.com/#start)
 
-[New: Kurowire on your phone](https://www.kurowire.com/#phone)
+[New: Kurowire on your phone](https://www.kurowire.com/docs/phone)
 
 ## The thread was a wrong turn.
 
@@ -44,28 +44,6 @@ At a whiteboard you put things side by side, group them, draw arrows and step ba
 Zoom from one message to a project of months. From far away every card still says in large letters who it is and how it is doing.
 
 (Film) Nova has given out 24 tasks. The view moves out until four groups of six agents are there, all at work, then into one of them.
-
-## The whole grid, in your hand.
-
-Your phone is a window onto the same grid. Everything stands where you put it, and what you do there happens on your desk in the same moment.
-
-### Swipe from agent to agent
-
-Each one gets the whole screen. Swipe, and the next is there. What you had begun to write waits for you.
-
-(Film) A thumb pulls Vera’s conversation to the side, and Ash’s comes in beside it. Then the same way back.
-
-### Made to keep you focused
-
-No tiny desktop to pinch around in. Just one conversation, the keyboard and your answer. One tap takes you to whoever is waiting.
-
-### Smooth with 300 agents
-
-In case you’re crazy.
-
-Start an agent, merge a branch, change a setting: all of it comes up where your thumb is.
-
-**To have it on your phone,** turn on Remote access in Pi, and open its address in any browser. [Step by step](https://www.kurowire.com/docs/phone)
 
 ## What you can do.
 
