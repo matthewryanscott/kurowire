@@ -22,6 +22,7 @@ import type { End, Row } from "../ends/shape.ts";
 import { useTakenOver } from "../glance/ended.ts";
 import type { Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import { QuestionDock } from "../questions/dock.tsx";
 import { useStatus } from "../stores/statuses.ts";
 import cards from "./cards.module.css";
@@ -47,7 +48,7 @@ export const StillConversation = memo(function StillConversationView({
 }) {
 	const { acts, awake, statuses } = useStill();
 	const status = useStatus(statuses, id);
-	const { end, state, may } = useEnd(id, status, true);
+	const { end, last, state, may } = useEnd(id, status, true);
 	const main = useMainConversation(id);
 	const talk = useRef<HTMLDivElement>(null);
 	const isPointed = usePointed(talk);
@@ -81,7 +82,7 @@ export const StillConversation = memo(function StillConversationView({
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the field in it is what takes the keys.
 		// biome-ignore lint/a11y/noStaticElementInteractions: the field in it is what takes the keys.
 		<div className={cards.talk} onClickCapture={onClick} onFocusCapture={onFocus} onMouseDown={writeAt} ref={talk}>
-			{end === undefined && state !== "new" && sent.length === 0 ? (
+			{last === undefined && state !== "new" && sent.length === 0 ? (
 				<div
 					className={styles.unsaid}
 					data-kurowire-unsaid=""
@@ -90,11 +91,17 @@ export const StillConversation = memo(function StillConversationView({
 					{children}
 				</div>
 			) : (
-				<Rows answeredAt={status.answeredAt} end={end} id={id} sent={sent} />
+				<Rows
+					answeredAt={status.answeredAt}
+					end={last}
+					id={id}
+					isOlder={end === undefined && state !== "new"}
+					sent={sent}
+				/>
 			)}
 			<QuestionDock id={id} />
 			{may && main.kind === "ready" ? (
-				<Field id={id} isPointed={isPointed} main={main.main} onSent={onSent} past={end?.past ?? NONE} />
+				<Field id={id} isPointed={isPointed} main={main.main} onSent={onSent} past={last?.past ?? NONE} />
 			) : null}
 		</div>
 	);
@@ -118,15 +125,17 @@ function usePointed(within: RefObject<HTMLElement | null>): boolean {
 	return isPointed;
 }
 
-/** What was said; `sent`: by the person here, just now. */
+/** What was said; `sent`: by the person here, just now. `isOlder`: the agent was told something since, which isn't in it. */
 function Rows({
 	id,
 	end,
+	isOlder,
 	sent,
 	answeredAt,
 }: {
 	readonly id: SessionId;
 	readonly end: End | undefined;
+	readonly isOlder: boolean;
 	readonly sent: readonly string[];
 	readonly answeredAt: number;
 }) {
@@ -142,7 +151,12 @@ function Rows({
 	const rows = end?.rows ?? [];
 	return (
 		<div className={styles.list}>
-			<div className={styles.scroller} data-before={end?.before ? "" : undefined} data-kurowire-still="">
+			<div
+				className={styles.scroller}
+				data-before={flag(end?.before === true)}
+				data-kurowire-still=""
+				data-older={flag(isOlder)}
+			>
 				<TranscriptColumn>
 					<div className={styles.rows} data-kurowire-rows="">
 						<div className={styles.row}>

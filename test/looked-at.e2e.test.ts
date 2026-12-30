@@ -149,8 +149,19 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.says(way("Ann", "alive"), "It counts once now.");
 		assert.match(await w.spoken((await w.agent("Ann")).id), /one more two/u);
 	});
-	it("shows one alive while it works, though nobody asked for it", async () => {
+	it("shows one alive while it works, though nobody asked for it, but not while one presses on it", async () => {
+		const at = await h.at(text(`${way("Cy", "still")} p`, "Nothing failed."));
+		await h.hover(at);
+		await h.grab(at);
 		await w.tell((await w.agent("Cy")).id, "Look again");
+		await h.there(`${card("Cy")} [data-way="alive"][data-behind] [data-row-key]`);
+		await nap(1500);
+		assert.match(
+			await h.words(way("Cy", "still")),
+			/Nothing failed/u,
+			"what one presses on went from under the pointer",
+		);
+		await h.drop(at);
 		await h.there(way("Cy", "alive"));
 		await h.says(way("Cy", "alive"), "One failed.");
 	});

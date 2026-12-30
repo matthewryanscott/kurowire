@@ -6,6 +6,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { carryCaret } from "../grid/caret-place.ts";
 import { useStill } from "../kurowire.ts";
+import { isPressed } from "../press.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
 import { useStatus } from "../stores/statuses.ts";
 import styles from "./cards.module.css";
@@ -55,7 +56,7 @@ function alignTo(other: Body, body: Body): void {
 }
 
 const FIELD = "[data-composer-field]";
-const WORDS = "[data-row-key], [data-kurowire-still]";
+const WORDS = "[data-row-key], [data-kurowire-still]:not([data-older])";
 const has = (body: Body, what: string): boolean => (body?.querySelector(what) ?? null) !== null;
 
 /** Whether what is in `body` can take the place of what is in `other`: it has its words, and a field if that has one. */
@@ -147,8 +148,9 @@ export function Either({
 		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
 		// One that is alive stays until its end is there.
 		patience: front === "alive" ? Number.POSITIVE_INFINITY : PATIENCE,
-		// A menu of the field would close, and words one selects would be gone.
-		isHeld: () => composes.current || has(now.current, OPEN_MENU) || hasSelected(now.current),
+		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing.
+		isHeld: () =>
+			composes.current || has(now.current, OPEN_MENU) || hasSelected(now.current) || isPressed(now.current),
 		onReady: () => {
 			standAs(now.current, next.current);
 			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).

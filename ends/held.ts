@@ -10,8 +10,10 @@ import type { End } from "./shape.ts";
 const READ = ["end", "may"] as const;
 
 export interface HeldEnd {
-	/** `undefined`: it isn't there, or older than what Pi says of the session: then it isn't shown. */
+	/** `undefined`: it isn't there, or older than what Pi says of the session. */
 	readonly end: End | undefined;
+	/** What it said last, though it was told something since: that stands there until more is known. */
+	readonly last: End | undefined;
 	/**
 	 * `new`: the agent said nothing yet; `coming`: it isn't known yet whether there is one, or it is being read; `lost`:
 	 * there is none to be had this way.
@@ -33,13 +35,14 @@ export function useEnd(id: SessionId, { answeredAt, touchedAt, activity, main }:
 	const params = useMemo(() => ({ session: id }), [id]);
 	const hold = useHeld(Ends, params, READ);
 	const held = hold.kind === "ready" ? hold.held : undefined;
-	const kept = held?.data.end;
+	const kept = held?.data.end ?? undefined;
 	const since = Math.max(answeredAt, touchedAt);
 	/** Up to when it was read to no avail. */
 	const [read, setRead] = useState(-1);
 	const isNew = activity === "new" || main === undefined;
-	const isKept = kept !== undefined && kept !== null && kept.conversation === main && kept.at >= since;
-	const isMissing = kept !== undefined && !isKept && !isNew && activity !== "working";
+	const last = kept !== undefined && kept.conversation === main && kept.at >= answeredAt ? kept : undefined;
+	const isKept = last !== undefined && last.at >= since;
+	const isMissing = held !== undefined && !isKept && !isNew && activity !== "working";
 	const isRead = read >= since;
 	const mayRead = reads && isMissing && !isRead;
 	useEffect(() => {
@@ -57,12 +60,12 @@ export function useEnd(id: SessionId, { answeredAt, touchedAt, activity, main }:
 	}, [mayRead, host, id, since]);
 	const may = held?.data.may === true;
 	if (isKept) {
-		return { end: kept, state: "kept", may };
+		return { end: last, last, state: "kept", may };
 	}
 	if (isNew) {
-		return { end: undefined, state: "new", may };
+		return { end: undefined, last, state: "new", may };
 	}
 	const isRefused = hold.kind === "failed" || hold.kind === "unavailable";
 	const isLost = isRefused || (isMissing && (isRead || !reads));
-	return { end: undefined, state: isLost ? "lost" : "coming", may };
+	return { end: undefined, last, state: isLost ? "lost" : "coming", may };
 }
