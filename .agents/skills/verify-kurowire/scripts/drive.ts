@@ -78,8 +78,6 @@ function answerOf(answer: Answer): string {
 }
 
 const SPOT = /^(?<x>\d+),(?<y>\d+)$/u;
-/** How long a note is held over another one that means it: longer than that asks for (`grid/joining.ts`). */
-const RESTS = 700;
 
 type Steps = Readonly<Record<string, (...args: string[]) => Promise<unknown>>>;
 /** What can be done with the hands `h`, on their page. */
@@ -111,12 +109,11 @@ function stepsOf(h: Hands): Steps {
 			return h.choose(sure(words));
 		},
 		drag: async (from, ...to) => {
-			const rests = to.at(-1) === "rest";
 			const through: Point[] = [];
-			for (const each of rests ? to.slice(0, -1) : to) {
+			for (const each of to) {
 				through.push(await at(each));
 			}
-			return h.drag(await at(from), through, { hold: rests ? RESTS : 120 });
+			return h.drag(await at(from), through, { hold: 120 });
 		},
 		hover: async (on) => h.hover(await at(on)),
 		// As a swipe comes: one turn of the wheel after the other, at one place.

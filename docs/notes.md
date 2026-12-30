@@ -23,9 +23,9 @@ grid, one you make from a cell's menu for that cell.
 
 ![Four notes as a group on one card, the list at the left and the open one beside it, and a single note in pink beside it. Three of the four have a tint.](media/group.webp)
 
-Drag a note onto another and let it rest there for a moment: "Group with Roadmap" says what comes of letting go. They are one
-card then, a **group**, with the list of its notes on the left and the one you press on the right. Boards and widgets can be in
-one too.
+Drag a note onto another, head on head or anywhere over it: "Group with Roadmap" says at once what comes of letting go. They are
+one card then, a **group**, with the list of its notes on the left and the one you press on the right. Boards and widgets can be
+in one too. Laid beside another, or with only a corner over it, a note stays by itself.
 
 - **In and out:** drop a note on a group, or drag its row out of the list; it stands where you let go. In the list, dragging
   puts them in order. Escape lets go of what you drag, and with Alt a note never joins anything.
