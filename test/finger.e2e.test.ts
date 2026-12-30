@@ -422,7 +422,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await h.there(`${card("Bob")} [data-way="alive"]:not([data-behind])`);
 		await h.says(`${card("Bob")} [data-way="alive"]`, "Are you there?");
 		assert.equal(await front(), "none", "the keys stayed");
-		await w.heard(bob.id, /^ok/u);
+		await w.heard(bob.id, /^ok$/mu);
 	});
 	it("finds what floats over the grid, and a card's dots and menu, as large as it is", async () => {
 		await h.calm();
