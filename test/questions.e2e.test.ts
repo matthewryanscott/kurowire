@@ -232,6 +232,38 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: by });
 			await nap(500);
 		};
+		/** Notes in each picture where what is asked stands in the conversation in front on card `within`; answers what it was. */
+		const watched = async (within: string) => {
+			await h.js(`(() => {
+				const seen = (globalThis.seen = new Set());
+				globalThis.watches = true;
+				const look = () => {
+					const way = document.querySelector(${JSON.stringify(`${within} [data-way]:not([data-behind])`)});
+					const all = way?.querySelector("[data-transcript-scroller], [data-kurowire-still]");
+					const it = way?.querySelector("[data-kurowire-dock]");
+					const top = (element) => element.getBoundingClientRect().top;
+					seen.add((way?.dataset.way ?? "none") + " " + (all && it ? Math.round(top(it) - top(all)) : "gone"));
+					if (globalThis.watches) requestAnimationFrame(look);
+				};
+				look();
+			})()`);
+			return () => h.js<string[]>("(() => { globalThis.watches = false; return [...globalThis.seen]; })()");
+		};
+		const front = (way: "alive" | "still") => `${card("Ann")} [data-way="${way}"]:not([data-behind])`;
+		/** Goes to Ann's message box, by which her own conversation comes: what she asks is at `top` in each picture of that. */
+		const staysAt = async (top: number) => {
+			const seen = await watched(card("Ann"));
+			await h.click(`${front("still")} [data-composer-field] [contenteditable]`);
+			await h.there(front("alive"));
+			await nap(1200);
+			const all = await seen();
+			assert.ok(
+				all.some((one) => one.startsWith("still ")) && all.some((one) => one.startsWith("alive ")),
+				`${all}`,
+			);
+			const moved = all.filter((one) => !(Math.abs(Number(one.split(" ")[1]) - top) <= 4));
+			assert.deepEqual(moved, [], `it stood at ${top}`);
+		};
 		const PILL = `${card("Ann")} [data-kurowire-to-question]`;
 		let ann: SessionId;
 		before(async () => {
@@ -252,12 +284,18 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			assert.ok(top.bottom > top.high, "it is no taller than the card: this proves nothing");
 			const send = await place(button("Ann", "send"));
 			assert.ok(send.bottom <= send.high && send.bottom > send.high - 30, JSON.stringify(send));
-			await h.click(`${card("Ann")} [data-composer-field] [contenteditable]`);
+			await staysAt(top.top);
 			await h.gone(PILL);
-			// The agent's own conversation comes by that: one reads on where one was.
-			await nap(1500);
-			const now = await place(`${card("Ann")} [data-kurowire-dock]`);
-			assert.ok(Math.abs(now.top - top.top) < 5, `from ${top.top} to ${now.top}`);
+		});
+
+		it("stay where one has read them to as one goes to the message box", async () => {
+			await h.gridKey("Escape");
+			await h.hover(await h.bare());
+			await h.there(front("still"));
+			await wheel(`${form("Ann")} [data-question="0"] p`, 900);
+			const { top } = await place(`${card("Ann")} [data-kurowire-dock]`);
+			assert.ok(top < 0, `it begins at ${top}`);
+			await staysAt(top);
 		});
 
 		it("leave one who reads further up where they are as they come, and say so at the edge", async () => {
