@@ -3,7 +3,7 @@
 // behind the other and takes its place within one picture: as far down as the other was, the caret where it was.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { carryCaret } from "../grid/caret-place.ts";
 import { useStill } from "../kurowire.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
@@ -55,11 +55,17 @@ function alignTo(other: Body, body: Body): void {
 }
 
 const FIELD = "[data-composer-field]";
-const WORDS = "[data-row-key], [data-kurowire-still], [data-kurowire-unsaid='missing']";
+const WORDS = "[data-row-key], [data-kurowire-still]";
 const has = (body: Body, what: string): boolean => (body?.querySelector(what) ?? null) !== null;
 
 /** Whether what is in `body` can take the place of what is in `other`: it has its words, and a field if that has one. */
 const isReady = (body: Body, other: Body): boolean => has(body, WORDS) && (has(body, FIELD) || !has(other, FIELD));
+const OPEN_MENU = "[data-composer] [aria-expanded='true']";
+/** Whether somebody has words selected in `body`. */
+function hasSelected(body: Body): boolean {
+	const words = document.getSelection();
+	return words?.isCollapsed === false && body?.contains(words.anchorNode) === true;
+}
 /** How long it is waited for the rest of it once it is ready: what is in it is drawn as text first. */
 const REST = 1000;
 
@@ -69,6 +75,8 @@ interface Asks {
 	readonly isWhole: () => boolean;
 	/** Whether it has to wait, however long. */
 	readonly isHeld: () => boolean;
+	/** How long it is waited for until it comes as it is. */
+	readonly patience: number;
 	readonly onReady: () => void;
 }
 
@@ -82,7 +90,7 @@ function useOnce(wanted: boolean, asks: Asks): void {
 		if (!wanted) {
 			return;
 		}
-		let until = performance.now() + PATIENCE;
+		let until = performance.now() + latest.current.patience;
 		let isNear = false;
 		let frame = 0;
 		const look = () => {
@@ -115,7 +123,13 @@ export function Either({
 	const { awake, statuses } = useStill();
 	const { runs: works } = useStatus(statuses, id);
 	const isAsked = useAsked(awake, id);
-	const wanted: Way = works || isAsked ? "alive" : "still";
+	/** Its end can't be had: then it is alive, whatever that takes. */
+	const [isLost, setLost] = useState(false);
+	const onLost = useCallback(() => setLost(true), []);
+	if (isLost && works) {
+		setLost(false);
+	}
+	const wanted: Way = works || isAsked || isLost ? "alive" : "still";
 	const [front, setFront] = useState<Way>(wanted);
 	const alive = useRef<HTMLDivElement>(null);
 	const end = useRef<HTMLDivElement>(null);
@@ -131,8 +145,10 @@ export function Either({
 	useOnce(isComing && isSeen, {
 		isReady: () => isReady(next.current, now.current),
 		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
-		// A menu of the field would close.
-		isHeld: () => composes.current || has(now.current, "[data-composer] [aria-expanded='true']"),
+		// One that is alive stays until its end is there.
+		patience: front === "alive" ? Number.POSITIVE_INFINITY : PATIENCE,
+		// A menu of the field would close, and words one selects would be gone.
+		isHeld: () => composes.current || has(now.current, OPEN_MENU) || hasSelected(now.current),
 		onReady: () => {
 			standAs(now.current, next.current);
 			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).
@@ -166,7 +182,6 @@ export function Either({
 	return (
 		<div
 			className={styles.either}
-			data-coming={isComing ? "" : undefined}
 			onCompositionEnd={() => {
 				composes.current = false;
 			}}
@@ -174,7 +189,12 @@ export function Either({
 				composes.current = true;
 			}}
 		>
-			{body("still", <StillConversation id={id}>{children}</StillConversation>)}
+			{body(
+				"still",
+				<StillConversation id={id} onLost={onLost}>
+					{children}
+				</StillConversation>,
+			)}
 			{body("alive", <Conversation id={id} />)}
 		</div>
 	);

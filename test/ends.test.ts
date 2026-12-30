@@ -56,17 +56,42 @@ describe("the end of a conversation", () => {
 		]);
 		assert.deepEqual([end.before, end.at, end.past.job], [false, 2100, "Fix the login."]);
 	});
+	it("has only what somebody said to the agent, not what Pi adds to it, and what its scripts used", () => {
+		const said = input("Look at @notes.md", GHOST, 1);
+		const [message] = said.model;
+		const mention = {
+			at: 8,
+			end: 17,
+			label: "notes.md",
+			type: "pi.files.file",
+			subject: null,
+			blocks: 1,
+			outcome: "read",
+		};
+		const { rows } = endOf(
+			view([
+				{
+					...said,
+					data: { ...said.data, mentions: [mention] },
+					model: [{ ...message, content: [...sure(message).content, text("All of notes.md, for the model.")] }],
+				},
+				answer([call("1", "codemode")], { at: 2 }),
+				{
+					kind: "pi.tool-result",
+					model: [{ role: "toolResult", details: { calls: [{ name: "open" }, { name: "open" }] } }],
+				},
+				answer([text("Read.")], { at: 3 }),
+			]),
+			whole,
+		);
+		assert.deepEqual(rows.slice(0, 2).map(short), ["Ghost: Look at @notes.md", "codemode 1; 1 steps, 0 failed"]);
+		assert.deepEqual(rows[1]?.kind === "did" && rows[1].inside, [{ tool: "open", times: 2 }]);
+	});
 	it("says how it ended without an answer, once", () => {
 		const cut = [input("Go.", GHOST, 1), answer([text("I beg")], { at: 2, stopReason: "aborted" })];
-		const stopped = { how: "stopped", why: "aborted" } as const;
-		assert.deepEqual(endOf(view(cut), { ...whole, without: stopped }).rows.map(short), [
-			"Ghost: Go.",
-			"answers: I beg",
-			"stopped: ",
-		]);
-		const refused = { how: "failed", why: "No such model" } as const;
-		const end = endOf(view([input("Go.", GHOST, 1)]), { ...whole, without: refused, at: 9 });
-		assert.deepEqual([end.rows.map(short), end.at], [["Ghost: Go.", "failed: No such model"], 9]);
+		assert.deepEqual(endOf(view(cut), whole).rows.map(short), ["Ghost: Go.", "answers: I beg", "stopped: "]);
+		const end = endOf(view([input("Go.", GHOST, 1)]), { ...whole, failed: "No such model", at: 9 });
+		assert.deepEqual([end.rows.map(short), end.at], [["Ghost: Go.", "run: No such model"], 9]);
 	});
 	it("begins anew after the context was made short, and says that there was something before", () => {
 		const { rows, before: isMore } = endOf(

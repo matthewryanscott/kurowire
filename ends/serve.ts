@@ -85,8 +85,8 @@ async function readEnd(session: SessionId, root: Root): Promise<void> {
 		return;
 	}
 	const view = (await until(feed.view, (now) => now !== null, root)) as ConversationView;
-	const without = run.state === "idle" ? undefined : { how: run.state, why: run.reason };
-	const end = endOf(view, { without, isWhole: view.before === undefined });
+	const failed = run.state === "failed" ? run.reason : undefined;
+	const end = endOf(view, { failed, isWhole: view.before === undefined });
 	// As new as what Pi says of it: it isn't read again for that.
 	await put({ session, end: { ...end, at: epochOf(Math.max(end.at, since)) } }, root);
 }

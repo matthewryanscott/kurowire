@@ -2,7 +2,7 @@
 
 import { BACKGROUND_CONTEXT, type SessionId } from "@earendil-works/pi-roam/v1";
 import { useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Status } from "../stores/statuses.ts";
 import { Ends } from "./contract.ts";
 import type { End } from "./shape.ts";
@@ -12,8 +12,11 @@ const READ = ["end", "may"] as const;
 export interface HeldEnd {
 	/** `undefined`: it isn't there, or older than what Pi says of the session: then it isn't shown. */
 	readonly end: End | undefined;
-	/** `new`: the agent said nothing yet; `coming`: the server hasn't said yet what it keeps; `missing`: it keeps none. */
-	readonly state: "new" | "coming" | "missing" | "kept";
+	/**
+	 * `new`: the agent said nothing yet; `coming`: it isn't known yet whether there is one, or it is being read; `lost`:
+	 * there is none to be had this way.
+	 */
+	readonly state: "new" | "coming" | "kept" | "lost";
 	/** Whether this person may write to the agent. */
 	readonly may: boolean;
 }
@@ -31,19 +34,27 @@ export function useEnd(id: SessionId, { answeredAt, touchedAt, activity, main }:
 	const hold = useHeld(Ends, params, READ);
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const kept = held?.data.end;
+	const since = Math.max(answeredAt, touchedAt);
+	/** Up to when it was read to no avail. */
+	const [read, setRead] = useState(-1);
 	const isNew = activity === "new" || main === undefined;
-	const isKept = kept !== undefined && kept !== null && kept.at >= Math.max(answeredAt, touchedAt);
-	const isMissing = reads && kept !== undefined && !isKept && !isNew && activity !== "working";
+	const isKept = kept !== undefined && kept !== null && kept.at >= since;
+	const isMissing = kept !== undefined && !isKept && !isNew && activity !== "working";
+	const isRead = read >= since;
+	const mayRead = reads && isMissing && !isRead;
 	useEffect(() => {
-		if (!isMissing) {
+		if (!mayRead) {
 			return;
 		}
-		const read = () =>
-			host.root(async (ctx) => (await ctx.get(Ends, { session: id })).read({}, ctx), BACKGROUND_CONTEXT);
-		// It stays without its words then, and says so.
-		const timer = setTimeout(() => void read().catch(() => undefined), LOOKED_AT);
+		const timer = setTimeout(async () => {
+			await host
+				.root(async (ctx) => (await ctx.get(Ends, { session: id })).read({}, ctx), BACKGROUND_CONTEXT)
+				.catch(() => undefined);
+			// What was read is told apart from the answer, and may be on its way.
+			setTimeout(setRead, LOOKED_AT, since);
+		}, LOOKED_AT);
 		return () => clearTimeout(timer);
-	}, [isMissing, host, id]);
+	}, [mayRead, host, id, since]);
 	const may = held?.data.may === true;
 	if (isKept) {
 		return { end: kept, state: "kept", may };
@@ -52,5 +63,6 @@ export function useEnd(id: SessionId, { answeredAt, touchedAt, activity, main }:
 		return { end: undefined, state: "new", may };
 	}
 	const isRefused = hold.kind === "failed" || hold.kind === "unavailable";
-	return { end: undefined, state: isRefused || kept !== undefined ? "missing" : "coming", may };
+	const isLost = isRefused || (isMissing && (isRead || !reads));
+	return { end: undefined, state: isLost ? "lost" : "coming", may };
 }

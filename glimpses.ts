@@ -3,7 +3,7 @@
 // opens it.
 
 import { arr, int, num, str } from "@earendil-works/pi-roam/v1";
-import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
+import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
 import { askedOf } from "./briefing.ts";
 import { toolWords, Using, usingOf } from "./tool-words.ts";
@@ -104,8 +104,11 @@ export function toldIn(entry: EntryRecord): { readonly text: string; readonly at
 		return undefined;
 	}
 	const { content, timestamp: at } = message;
-	const parts = typeof content === "string" ? [{ type: "text", text: content }] : content;
-	const text = parts.map((part) => ("text" in part && !part.text.startsWith("<sender ") ? part.text : "")).join("");
+	const parts: Exclude<typeof content, string> =
+		typeof content === "string" ? [{ type: "text", text: content }] : content;
+	// Pi puts who says it before it, and what a mention in it stands for after it.
+	const said = inputAuthor(entry as never) === undefined ? parts : saidParts(parts, entry as never);
+	const text = said.map((part) => ("text" in part ? part.text : "")).join("");
 	return { text: text.trim(), at };
 }
 

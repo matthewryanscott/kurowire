@@ -33,9 +33,9 @@ export function telling(host: PluginHost, held: () => Held | undefined) {
 					api.entries({ order: "descending" }, PAGE, undefined, context),
 					api.snapshot(UsageDoc, api.conversationId, context),
 				]);
-				const how = run.kind === "unanswered" && run.reason === "aborted" ? "stopped" : "failed";
+				const isFailed = run.kind === "unanswered" && run.reason !== "aborted";
 				const end = endOf({ docs: { "pi.usage": usage ?? null }, entries: items.toReversed() } as never, {
-					without: run.kind === "answered" ? undefined : { how, why: run.detail ?? run.reason },
+					failed: isFailed ? (run.detail ?? run.reason) : undefined,
 					at: api.now(),
 					isWhole: next === undefined,
 				});

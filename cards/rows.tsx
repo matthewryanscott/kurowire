@@ -3,9 +3,16 @@
 
 import { githubTags } from "@earendil-works/elanor-markdown/core";
 import { Markdown, type MarkdownHeadingProps } from "@earendil-works/elanor-markdown/react";
-import { CopyButton, Heading, Marker, Message, Notice, Ticker } from "@earendil-works/elanor-react";
+import { CopyButton, FileCard, Heading, Marker, Message, Notice, Ticker } from "@earendil-works/elanor-react";
 import { formatTime } from "@earendil-works/pi-roam/v1";
-import { ChevronRightIcon, StopCircleIcon, useMe, useMessageText, useRegistry } from "@earendil-works/pi-roam/v1/web";
+import {
+	BuildIcon,
+	ChevronRightIcon,
+	StopCircleIcon,
+	useMe,
+	useMessageText,
+	useRegistry,
+} from "@earendil-works/pi-roam/v1/web";
 import {
 	AnswerFoot,
 	type AnswerFootProps,
@@ -13,8 +20,8 @@ import {
 	SenderLine,
 	ToolCards,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import type { By, Row } from "../ends/shape.ts";
-import { DAY, lasted } from "../time.ts";
+import type { By, Deed, Row } from "../ends/shape.ts";
+import { DAY, lasted, SECOND } from "../time.ts";
 import { counted } from "../words.ts";
 import { CodeOrFile } from "./chips.tsx";
 import styles from "./still.module.css";
@@ -38,7 +45,9 @@ export function RowView({ row }: { readonly row: Row }) {
 			) : (
 				<Notice.Root defaultOpen={true} live={false} semantic="negative">
 					<Notice.Icon />
-					<Notice.Title>The run ended without an answer</Notice.Title>
+					<Notice.Title>
+						{row.how === "answer" ? "The answer failed" : "The run ended without an answer"}
+					</Notice.Title>
 					{row.why === "" ? null : <Notice.Detail>{row.why}</Notice.Detail>}
 				</Notice.Root>
 			);
@@ -79,48 +88,66 @@ export function Asked({ text, by, at }: { readonly text: string; readonly by?: B
 	);
 }
 
-/** What `tools` did, in the words Pi's own cards have for it; without any it only thought. */
-function useDeeds(tools: Extract<Row, { kind: "did" }>["tools"]): string {
+type DidRow = Extract<Row, { kind: "did" }>;
+
+/** How long it took, in whole seconds as Pi counts them. */
+const took = (ms: number): string => lasted(Math.max(0, Math.floor(ms / SECOND)) * SECOND);
+
+/** What it did between two texts, in one line, and in one each what Pi has as a row of its own: what it opened or made. */
+function Did({ tools, inside, steps, failed, from, to }: DidRow) {
 	const known = useRegistry(ToolCards);
 	const say = useMessageText();
-	const deeds = tools.map(({ tool, times }, at) => {
+	/** What was done, in the words Pi's own cards have for it. */
+	const wordsOf = ({ tool, times }: Deed, at: number): string => {
 		const place = at === 0 ? "first" : "later";
 		const { message, count } = known?.get(tool)?.value.card.summary?.(times, place) ?? {};
 		if (message !== undefined) {
 			return say(message.params.length === 0 ? { ...message, params: [count ?? times] } : message);
 		}
-		const often = times === 1 ? "" : ` ${times} times`;
-		return `${at === 0 ? "Used" : "used"} ${tool}${often}`;
-	});
-	return deeds.join(", ") || "Thought";
-}
-
-/** What it did between two texts, in one line. */
-function Did({ tools, steps, failed, from, to }: Extract<Row, { kind: "did" }>) {
-	const deeds = useDeeds(tools);
+		return `${at === 0 ? "Used" : "used"} ${tool}${times === 1 ? "" : ` ${times} times`}`;
+	};
+	const isOwn = ({ tool }: Deed): boolean => known?.get(tool)?.value.card.standalone === true;
+	const rest = tools.filter((deed) => !isOwn(deed));
+	const left = tools.filter(isOwn).reduce((sum, { times }) => sum - times, steps);
 	return (
-		<Ticker.Root active={false}>
-			<Ticker.Line
-				className={styles.line}
-				render={(line) => <button {...line} data-kurowire-onward="steps" title="Show its steps" type="button" />}
-			>
-				<Ticker.Viewport>
-					<Ticker.Item value="done">
-						{deeds}
-						<span className={styles.extra}>{counted(steps, "step")}</span>
-						{failed === 0 ? null : (
-							<span className={styles.extra} data-negative="">
-								{failed} failed
-							</span>
+		<>
+			{left > 0 ? (
+				<Ticker.Root active={false}>
+					<Ticker.Line
+						className={styles.line}
+						render={(line) => (
+							<button {...line} data-kurowire-onward="steps" title="Show its steps" type="button" />
 						)}
-					</Ticker.Item>
-				</Ticker.Viewport>
-				<Ticker.End aria-hidden={true}>
-					<span>{lasted(Math.max(0, to - from))}</span>
-					<ChevronRightIcon />
-				</Ticker.End>
-			</Ticker.Line>
-		</Ticker.Root>
+					>
+						<Ticker.Viewport>
+							<Ticker.Item value="done">
+								{rest.map(wordsOf).join(", ") || "Thought"}
+								<span className={styles.extra}>{counted(left, "step")}</span>
+								{failed === 0 ? null : (
+									<span className={styles.extra} data-negative="">
+										{`${failed} failed`}
+									</span>
+								)}
+							</Ticker.Item>
+						</Ticker.Viewport>
+						<Ticker.End aria-hidden={true}>
+							<span>{took(to - from)}</span>
+							<ChevronRightIcon />
+						</Ticker.End>
+					</Ticker.Line>
+				</Ticker.Root>
+			) : null}
+			{[...tools, ...inside].filter(isOwn).map((deed) => (
+				<FileCard.Root className={styles.made} key={deed.tool}>
+					<FileCard.Icon>
+						<BuildIcon />
+					</FileCard.Icon>
+					<FileCard.Title render={<button data-kurowire-onward="made" title="Show it" type="button" />}>
+						{wordsOf(deed, 0)}
+					</FileCard.Title>
+				</FileCard.Root>
+			))}
+		</>
 	);
 }
 

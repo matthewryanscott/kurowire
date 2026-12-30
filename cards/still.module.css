@@ -86,6 +86,11 @@ button.edge:hover {
 .extra[data-negative] {
 	color: var(--semantic-color-text-negative);
 }
+/* What it opened or made, in a row of its own under the line. */
+.made {
+	max-inline-size: none;
+	margin-block-start: calc(2 * var(--semantic-dimension-space-gap-small));
+}
 .answer {
 	--semantic-typography-code-primary: var(--semantic-typography-code-secondary);
 	overflow-wrap: anywhere;
@@ -179,4 +184,9 @@ button.edge:hover {
 }
 .plenty {
 	background-color: var(--semantic-color-background-fill-primary);
+}
+/* Pressed, and on its way to the agent's own conversation (`onward.ts`). */
+[data-kurowire-onward][aria-busy] {
+	cursor: progress;
+	opacity: 0.6;
 }

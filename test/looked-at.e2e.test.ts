@@ -29,6 +29,16 @@ const SAYS = {
 } as const;
 const HEARD = { Ann: /twice/u, Bob: /empty/u, Cy: /Nothing/u, Dee: /Asked/u } as const;
 
+/** Has the page draw nothing for a second after each key, as on a slow machine, until `fast()`. */
+const SLOW = `(() => {
+	const draw = requestAnimationFrame;
+	let until = 0;
+	addEventListener("keydown", () => { until = performance.now() + 1000; }, true);
+	globalThis.requestAnimationFrame = (then) =>
+		draw(function again(now) { return performance.now() < until ? draw(again) : then(now); });
+	globalThis.fast = () => { globalThis.requestAnimationFrame = draw; };
+})()`;
+
 /** What stands in front on a card: the conversation itself, or its end. */
 const way = (name: string, which: "alive" | "still") => `${card(name)} [data-way="${which}"]:not([data-behind])`;
 /** The field of the one that stands in front. */
@@ -96,12 +106,14 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 	it("starts the one whose field one goes to, and nothing jumps as its own conversation comes", async () => {
 		const said = text(`${way("Ann", "still")} p`, "The parser counts twice.");
 		const was = await h.box(said);
+		await h.js(SLOW);
 		await h.click(field("Ann"));
 		await h.write("one two");
 		for (const _ of "two") {
 			await h.key("ArrowLeft");
 		}
 		await h.there(way("Ann", "alive"));
+		await h.js("fast()");
 		const is = await h.box(text(`${way("Ann", "alive")} p`, "The parser counts twice."));
 		assert.ok(
 			Math.abs(is.top - was.top) < 1 && is.left === was.left,

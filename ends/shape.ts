@@ -19,14 +19,22 @@ const ROWS = 40;
 const By = obj({ kind: oneOf("person", "agent", "subagent", "conversation", "plugin"), id: str(), name: str() });
 export type By = Static<typeof By>;
 
+/** A tool, and how often it was used. */
+const Deed = obj({ tool: str(), times: int() });
+export type Deed = Static<typeof Deed>;
+
 /** `more`: there was more of it than is kept. */
 const KEPT = { text: str(), more: bool() };
 const Row = union([
 	obj({ kind: lit("asked"), at: EpochMs, by: By, ...KEPT }),
-	/** What it did between two texts: each tool with how often, in the order it came to them; `steps`: its thoughts too. */
+	/**
+	 * What it did between two texts: its tools in the order it came to them, those its scripts used, `inside`, and how many
+	 * steps it were, its thoughts among them.
+	 */
 	obj({
 		kind: lit("did"),
-		tools: arr(obj({ tool: str(), times: int() })),
+		tools: arr(Deed),
+		inside: arr(Deed),
 		steps: int(),
 		failed: int(),
 		from: EpochMs,
@@ -34,8 +42,8 @@ const Row = union([
 	}),
 	/** `final`: its answer; else what it said on the way. */
 	obj({ kind: lit("said"), at: EpochMs, final: bool(), ...KEPT }),
-	/** It ended without an answer; `why`: in the words of whoever says so. */
-	obj({ kind: lit("ended"), how: oneOf("failed", "stopped"), why: str() }),
+	/** It ended without an answer: its answer failed, its run did, or somebody stopped it; `why`: in the words of whoever says so. */
+	obj({ kind: lit("ended"), how: oneOf("answer", "run", "stopped"), why: str() }),
 ]);
 export type Row = Static<typeof Row>;
 
@@ -93,12 +101,31 @@ function byOf(entry: EntryRecord): By | undefined {
 /** What makes the agent forget what was before: Pi marks it, and what follows stands by itself. */
 const ANEW = /^pi\.(?:compaction|reset)$/u;
 
+/** How often each of `tools` comes, in the order they come first. */
+function deedsOf(tools: readonly string[]): Deed[] {
+	const times = new Map<string, number>();
+	for (const tool of tools) {
+		times.set(tool, (times.get(tool) ?? 0) + 1);
+	}
+	return [...times].map(([tool, often]) => ({ tool, times: often }));
+}
+
+/** Whether the call whose result `entry` is was cut off as somebody stopped the agent: it didn't fail then. */
+function isCut({ data }: EntryRecord): boolean {
+	const { diagnostics } = (data ?? {}) as { readonly diagnostics?: readonly { readonly code: string }[] };
+	const last = diagnostics?.at(-1)?.code;
+	return last === "aborted" || last === "abandoned";
+}
+
+type Without = Extract<Row, { kind: "ended" }>["how"];
+
 /** The rows a conversation makes, in order. */
 class Rows {
 	readonly all: Row[] = [];
 	/** Whether there was something before the first of them. */
 	before = false;
-	#tools = new Map<string, number>();
+	#tools: string[] = [];
+	#inside: string[] = [];
 	#steps = 0;
 	#failed = 0;
 	#from = 0;
@@ -118,7 +145,10 @@ class Rows {
 		} else {
 			this.#answer(answerIn(entry));
 			const result = entry.model?.find((message) => message.role === "toolResult");
-			this.#failed += result?.isError === true ? 1 : 0;
+			// A script's result lists what it used.
+			const used = (result?.details as { readonly calls?: readonly { readonly name: string }[] } | undefined)?.calls;
+			this.#inside.push(...(used ?? []).map(({ name }) => name));
+			this.#failed += result?.isError === true && !isCut(entry) ? 1 : 0;
 			this.#to = Math.max(this.#to, result?.timestamp ?? 0);
 		}
 	}
@@ -137,33 +167,37 @@ class Rows {
 			this.all.push({ kind: "said", at: epochOf(timestamp), final: calls.length === 0, text, more: false });
 		}
 		this.#steps += calls.length;
-		for (const tool of calls) {
-			this.#tools.set(tool, (this.#tools.get(tool) ?? 0) + 1);
-		}
+		this.#tools.push(...calls);
 		if (this.#steps > 0) {
 			this.#from ||= timestamp;
 			this.#to = Math.max(this.#to, timestamp);
 		}
 		if (stopReason === "aborted" || stopReason === "error") {
-			this.ended(stopReason === "aborted" ? "stopped" : "failed", message.errorMessage ?? "");
+			this.ended(stopReason === "aborted" ? "stopped" : "answer", message.errorMessage ?? "");
 		}
 	}
 
 	#flush(): void {
 		if (this.#steps > 0) {
-			const tools = [...this.#tools].map(([tool, times]) => ({ tool, times }));
-			const [from, to] = [epochOf(this.#from), epochOf(this.#to)];
-			this.all.push({ kind: "did", tools, steps: this.#steps, failed: this.#failed, from, to });
+			this.all.push({
+				kind: "did",
+				tools: deedsOf(this.#tools),
+				inside: deedsOf(this.#inside),
+				steps: this.#steps,
+				failed: this.#failed,
+				from: epochOf(this.#from),
+				to: epochOf(this.#to),
+			});
 		}
-		this.#tools = new Map();
+		[this.#tools, this.#inside] = [[], []];
 		[this.#steps, this.#failed, this.#from, this.#to] = [0, 0, 0, 0];
 	}
 
 	/** It was over without an answer; once, however often it is said. */
-	ended(how: "failed" | "stopped", why: string): void {
+	ended(how: Without, why: string): void {
 		this.#flush();
 		if (this.all.at(-1)?.kind !== "ended") {
-			this.all.push({ kind: "ended", how, why: how === "failed" ? why : "" });
+			this.all.push({ kind: "ended", how, why: how === "stopped" ? "" : why });
 		}
 	}
 
@@ -185,8 +219,8 @@ class Rows {
 }
 
 interface Ending {
-	/** Without an answer, and why. */
-	readonly without?: { readonly how: "failed" | "stopped"; readonly why: string } | undefined;
+	/** Why the run failed, where it did without an answer. */
+	readonly failed?: string | undefined;
 	/** When, where that is known for sure. */
 	readonly at?: number;
 	/** Whether `entries` begin where the conversation does. */
@@ -196,7 +230,7 @@ interface Ending {
 /** The end of a conversation in which nothing runs. */
 export function endOf(
 	{ docs, entries }: Pick<ConversationView, "docs" | "entries">,
-	{ without, at, isWhole }: Ending,
+	{ failed, at, isWhole }: Ending,
 ): End {
 	const { job, startedAt, endedAt, using, tokens, cost } = glimpseOf({ docs, entries });
 	const all = new Rows();
@@ -204,8 +238,8 @@ export function endOf(
 	for (const entry of entries) {
 		all.add(entry);
 	}
-	if (without !== undefined) {
-		all.ended(without.how, without.why);
+	if (failed !== undefined) {
+		all.ended("run", failed);
 	}
 	const last = all.all.findLast((row) => row.kind === "said" || row.kind === "asked");
 	const isOver = at ?? (last !== undefined && "at" in last ? last.at : 0);

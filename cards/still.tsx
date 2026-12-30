@@ -38,9 +38,12 @@ const NONE: Past = { job: "", startedAt: 0, endedAt: 0, using: [], tokens: 0, co
 /** The end of agent `id`'s conversation; `children`: what stands there while that isn't known. */
 export const StillConversation = memo(function StillConversationView({
 	id,
+	onLost,
 	children,
 }: {
 	readonly id: SessionId;
+	/** Called where it can't be had: only the conversation itself is left then. */
+	readonly onLost: () => void;
 	readonly children: ReactNode;
 }) {
 	const { acts, awake, statuses } = useStill();
@@ -57,10 +60,15 @@ export const StillConversation = memo(function StillConversationView({
 			ended.set((before) => pastOf(end, nameOf(status), before));
 		}
 	}, [end, ended, status]);
+	useEffect(() => {
+		if (state === "lost") {
+			onLost();
+		}
+	}, [state, onLost]);
 	const onClick = ({ currentTarget, target }: MouseEvent<HTMLElement>) => {
 		const goOn = onwardFrom(currentTarget, target as Element);
 		if (goOn !== undefined) {
-			void awake.ask(id).then((there) => (there === undefined ? undefined : goOn(there)));
+			void awake.ask(id).then(goOn);
 		}
 	};
 	const onFocus = ({ target }: FocusEvent) => {
@@ -82,7 +90,7 @@ export const StillConversation = memo(function StillConversationView({
 			{end === undefined && state !== "new" && sent.length === 0 ? (
 				<div
 					className={styles.unsaid}
-					data-kurowire-unsaid={state}
+					data-kurowire-unsaid=""
 					onPointerDown={(event) => acts.grab({ kind: "move", id }, event)}
 				>
 					{children}

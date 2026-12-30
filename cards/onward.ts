@@ -5,6 +5,7 @@
 const PIS = {
 	file: "[data-file-chip='name']",
 	steps: "[data-row-key^='act:'] button",
+	made: ":is([data-transcript-call], [data-transcript-shown]) button",
 	context: "[data-figure='context']",
 	cost: "[data-figure='cost']",
 } as const;
@@ -19,8 +20,11 @@ export const hasAll = (still: Element, there: Element): boolean =>
 			there.querySelectorAll(pis).length >= still.querySelectorAll(`[data-kurowire-onward="${kind}"]`).length,
 	);
 
-/** Presses in a conversation what was pressed at `target` in `still`, its end; `undefined`: that is nothing of the kind. */
-export function onwardFrom(still: Element, target: Element): ((there: Element) => void) | undefined {
+/**
+ * Presses in a conversation what was pressed at `target` in `still`, its end, which looks pressed until then; without that
+ * conversation it only stops to. `undefined`: that is nothing of the kind.
+ */
+export function onwardFrom(still: Element, target: Element): ((there: Element | undefined) => void) | undefined {
 	const pressed = target.closest<HTMLElement>(ONWARD);
 	if (pressed === null) {
 		return undefined;
@@ -33,8 +37,10 @@ export function onwardFrom(still: Element, target: Element): ((there: Element) =
 		.filter((one) => one.dataset.kurowireOnward === kind && isAlike(one))
 		.toReversed()
 		.indexOf(pressed);
+	pressed.ariaBusy = "true";
 	return (there) => {
-		const found = [...there.querySelectorAll(PIS[kind])].filter(isAlike).at(-1 - after);
+		pressed.ariaBusy = null;
+		const found = [...(there?.querySelectorAll(PIS[kind]) ?? [])].filter(isAlike).at(-1 - after);
 		found?.closest<HTMLElement>("button, a")?.click();
 	};
 }

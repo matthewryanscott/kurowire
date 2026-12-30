@@ -109,8 +109,8 @@ class FocusKeeper {
 	 * nobody is told where a composer only takes it for itself.
 	 */
 	readonly onLeave = (event: FocusEvent): void => {
-		const { relatedTarget: field } = event;
-		if (!this.#restoring && field instanceof Element && this.#isTaking(field)) {
+		const { relatedTarget: field, target } = event;
+		if (!this.#restoring && field instanceof Element && this.#isTaking(field, target)) {
 			this.onBlur(event);
 			event.stopPropagation();
 		}
@@ -127,16 +127,22 @@ class FocusKeeper {
 		if (composerCard(field) === undefined) {
 			const [inner] = event.composedPath();
 			this.#inner = isFocusable(inner) ? inner : undefined;
-		} else if (this.#isTaking(field)) {
+		} else if (this.#isTaking(field, before)) {
 			this.#giveBack(field, before);
 		}
 	};
 
-	/** Whether `field` is a composer the person didn't mean; one that is only made ready behind another isn't meant either. */
-	#isTaking(field: Element): boolean {
+	/**
+	 * Whether `field` is a composer the person didn't mean, taking the focus from what is in `from`. On a card two may be
+	 * there: the one behind isn't meant, and the one that comes to the front goes on with what the other was given.
+	 */
+	#isTaking(field: Element, from: EventTarget | null): boolean {
 		const card = composerCard(field);
 		if (field.closest("[data-behind]") !== null) {
 			return true;
+		}
+		if (card !== undefined && from instanceof Element && composerCard(from) === card) {
+			return false;
 		}
 		const { at, card: meant, stays } = this.#intent.current;
 		const isMeant = meant === card && (stays === true || performance.now() - at < MEANT);
