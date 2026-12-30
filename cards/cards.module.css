@@ -474,14 +474,17 @@
 	cursor: nwse-resize;
 	touch-action: none;
 }
-.card:hover .corner::after {
-	position: absolute;
-	inset: 6px;
-	border-block-end: 2px solid var(--quiet);
-	border-end-end-radius: 6px;
-	border-inline-end: 2px solid var(--quiet);
-	content: "";
-	opacity: 0.6;
+/* A finger leaves what it tapped pointed at: there it would stand beside a card that isn't selected any more. */
+@media (hover: hover) {
+	.card:hover .corner::after {
+		position: absolute;
+		inset: 6px;
+		border-block-end: 2px solid var(--quiet);
+		border-end-end-radius: 6px;
+		border-inline-end: 2px solid var(--quiet);
+		content: "";
+		opacity: 0.6;
+	}
 }
 
 /* For a finger the dots are as large as one, most of that beside the card: on its head one moves the grid. They are there on

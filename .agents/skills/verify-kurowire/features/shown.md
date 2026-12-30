@@ -10,6 +10,7 @@ A path in an agent's answer opens its file over the grid, as Pi shows it; so do 
 - `shown-missing` said at the chip.
 - `shown-steps` what it did and changed, and the file at a line of that.
 - `shown-terminal` Escape is its program's.
+- `shown-made` a document or a widget an agent made and showed.
 - `shown-close` Escape, the cross, a press beside it.
 
 ## How to get to it (user POV)
@@ -34,6 +35,7 @@ Preconditions:
 - **A question.** Run `verify prove "opens from what a question says to look at first"`. The file is there.
 - **Steps and changes.** Run `verify prove "shows its steps, what it changed, and that file at its line"`. The line is marked and in sight.
 - **A terminal.** Run `verify prove "leaves Escape to a terminal that has the keys"`. The program got the key, and the window stays.
+- **What an agent made.** Run `verify prove "opens a document an agent made, once one presses its card and not by itself"`. Run `verify prove "goes back to a widget's earlier version, in the same window"`. Run `verify prove "opens another terminal beside the first, in the same window"`. Nothing comes over the grid unasked, and there is one window all the while.
 - **In each theme.** Run `verify themes`: `<theme>-file.png`.
 
 ## Gotchas

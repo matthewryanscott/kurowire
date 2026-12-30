@@ -1,5 +1,91 @@
 # Changelog
 
+## [0.17.0]
+
+**What you move sticks to your hand.** Dragging, panning and zooming are fast now, above all in Pi's Mac app, in Safari and on
+the iPhone. Measured on a grid with 20 agents, two of them at work, in pictures a second:
+
+| | Before | Now |
+| --- | --- | --- |
+| Drag a card or a group, Chrome and Edge | 9 | 54 |
+| Drag a card or a group, Mac app and Safari | 41 to 49 | 49 to 60 |
+| Move the grid near the cards, iPhone | 0 to 1 | 33 to 37 |
+| Move the grid from afar, iPhone | 23 | 57 |
+| Zoom near the cards, iPhone | 5 | 39 |
+
+- **Selecting a card is instant** in the Mac app and Safari. With a long conversation in it, that took an eighth of a second,
+  and so did every change of what its agent does.
+- While something is carried, only its own uplinks go along with it, straight. They find their way around the cards again once
+  you let go. Ten cards at once still go at 20 to 25.
+- Grab a card, a cell or a group anywhere on its head, by its name or a tag too. A short press there does what it did.
+
+**The grid by touch.** On a phone or a tablet, one finger moves the grid, and it glides on as a map does. It never drags a card
+away by accident: hold a card for a moment to lift it, then move it. Hold it and let go, and you have its menu. Hold an empty
+place to select with a frame. Text in a card scrolls as it should, and everything to press is as large as a finger.
+
+**Zoom with two fingers**, on a screen and on a trackpad, in Pi's Mac app and in Safari too. On a screen two fingers move and
+zoom at once, over cards as well. What the first finger had begun is dropped as the second comes down.
+
+**A swipe keeps moving the grid.** It no longer stops as a card comes under the pointer, and it moves the grid from a card too,
+where nothing scrolls that way. Text that scrolls in a card still does. In Chrome and Edge, a swipe that begins on a widget
+stays the widget's. Thanks to @dylankilkenny.
+
+**Notes on one card.** Lay a note over another, let go, and they are a group: the list on the left, the open one on the right.
+Drag one out of the list and it stands on its own again. Or select some and press ⌘G, use the menu, or do it all by keys. A
+group has one uplink and one "Visible to". What you drop onto decides who sees it, and the message says who sees more by it,
+with Undo.
+
+- **Tints.** Right-click a note, several or a group for a row of eight. Each theme has its own, light or dark, so they always
+  fit.
+- **Export…** writes a note as a Markdown file, or a group as a folder of them, where you choose. Nothing is replaced unasked.
+- **Whoever writes goes on writing** while others group the note, move it or take it off.
+- A note or a group can move to another sector: drag it onto the sector's row. Operators can do all of this too, with
+  `group_notes`, `ungroup_notes`, `change_note` and `add_note`.
+
+**See what an agent means to do, and how far it is.** With work of several steps, an agent now says its plan as it begins and
+ticks the steps as it gets on. It stands under the head of its card: the step it is at, a bar and "3 of 7". Press it for all
+the steps.
+
+- **It says no more than the agent did.** When the agent stops before the end or begins something else, the plan turns grey and
+  says how long ago it was. Done, it goes by itself.
+- **In short elsewhere:** a bar on collapsed cards, from afar, in a cell's rows and on the sector. Point at it for the steps.
+- **"Answered", not "Done"**, stands on an agent that answered while its plan isn't through.
+
+**Press a path in an agent's answer, and the file opens.** On a card or in a cell nothing happened there until now. Now it comes
+over the grid, as large as there is room, as Pi shows it: text, code and Markdown, a folder you can go on from, a picture in
+full size.
+
+- **The line of steps above an answer** opens too: what the agent did, with every change it made. So do its terminals, and what
+  a question says to look at first.
+- **Escape, the cross or a press beside it** closes it, and the grid is as you left it, with what you had begun to write.
+
+**The sectors are cards, and say more in less room.** What needs you comes first, and what runs in the background has a line of
+its own.
+
+- **Merged** is a state of its own: a tick, when that was, and the card steps back. It is read from git, so it also holds for a
+  merge by hand or as a single commit.
+- **The bar is true.** Agents count their steps and no longer guess a percentage. If nobody counts, Kurowire counts the tasks
+  given there.
+- **Git in signs you can ask:** an arrow up for commits to merge, an arrow down for those you are behind, a pencil for files not
+  committed. A sector has an icon of its own, a field with one part filled.
+
+**In a cell nothing overlaps any more.** Each row has one time, that of its task, and the name stays whole the longest. Nothing
+moves when you point at a row.
+
+**Also better:**
+
+- Short lines show words, not Markdown signs, in the activity, on cards, in cells, sectors and tooltips. Thanks to @rcarmo.
+- The bars at the top never cover each other, at any width, and the page of an empty sector keeps clear of them.
+- The question before a merge names the notes that go with the sector.
+- **Take 2 notes off the grid…** means all that are selected.
+- Undo no longer says it took something back that isn't on the grid any more.
+- An agent that asks to be told when something ends is no longer woken by an earlier one of the same name.
+- A long name stays inside its box in a protocol's small picture.
+- Fixed: a question that came up over the settings could stop the page for half a second.
+
+Kurowire needs nothing but Pi Roam, and that is a rule now: see
+[CONSTITUTION.md](https://github.com/pasevin/kurowire/blob/main/CONSTITUTION.md).
+
 ## [0.16.1]
 
 **Put the sessions you have on the grid, all at once.** In **Add something already here…** you can tick several sessions, or

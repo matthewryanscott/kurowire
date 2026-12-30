@@ -2,6 +2,7 @@
 // only look.
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
 import { BACKGROUND_CONTEXT as context, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { GridKind } from "../contract.ts";
 import { sure } from "../sure.ts";
@@ -201,6 +202,26 @@ if (process.env.PI_ROAM_BROWSER_TESTS === "1") {
 			await h.key("Escape");
 			await h.gone(dialog("delete"));
 			await h.there(panel("grid"));
+		});
+		it("don't take the focus from a question over them for good, while both are behind for a moment", async () => {
+			await open();
+			await h.reach("[data-kurowire-delete-grid]");
+			await h.click("[data-kurowire-delete-grid]");
+			await h.says(dialog("delete"), "There is no undo");
+			await nap(500);
+			// As it is on a slow machine while one of them comes or goes.
+			await h.js(`(() => {
+				const both = [document.querySelector('${WINDOW}'), document.querySelector('${dialog("delete")}')];
+				const was = both.map((each) => each.getAttribute("aria-hidden"));
+				for (const each of both) each.setAttribute("aria-hidden", "true");
+				both[0].querySelector("button").focus();
+				for (const [at, each] of both.entries()) was[at] === null ? each.removeAttribute("aria-hidden") : each.setAttribute("aria-hidden", was[at]);
+			})()`);
+			noErrors(h);
+			await h.key("Escape");
+			await h.gone(dialog("delete"));
+			await h.click(DONE);
+			await h.gone(WINDOW);
 		});
 		it("renames a protocol, a default too, and sets that back", async () => {
 			await open("protocols");

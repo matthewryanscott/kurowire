@@ -99,6 +99,10 @@
 	min-inline-size: 0;
 	max-inline-size: 100%;
 }
+/* A finger's button has a least width of its own: with that it would shrink to it, and be cut. */
+.lasting > [data-kurowire-merge] {
+	flex: none;
+}
 .lasting > code {
 	overflow: hidden;
 	max-inline-size: 32ch;
