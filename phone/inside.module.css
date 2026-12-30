@@ -1,0 +1,172 @@
+/* Inside a card on a phone: as wide as that, and all of its height below the bar. */
+
+.layer {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	transform-origin: 50% 100%;
+}
+.whole {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--ground);
+	transform-origin: 0 0;
+}
+/* Where the bar has no room for the names, they have a line that is the page's: it grows out of the card with it. */
+.line {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	block-size: max(44px, 2.75rem);
+	padding-inline: 4px;
+	border-block-end: 1px solid var(--line);
+}
+
+.pager {
+	flex: 1;
+	min-block-size: 0;
+	container-type: size;
+	overflow: auto hidden;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+.pager::-webkit-scrollbar {
+	display: none;
+}
+/* At its end it neither goes back in the page's history nor takes the page along. */
+@supports (overscroll-behavior: contain) {
+	:is(.pager, .plain) {
+		overscroll-behavior: contain;
+	}
+}
+.pages {
+	position: relative;
+	block-size: 100%;
+}
+.page {
+	--paper: var(--ground);
+	position: absolute;
+	inset-block: 0;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100cqi;
+	contain: strict;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+	background: var(--ground);
+}
+
+/* Its plan: the step it is at, and how far it is along the line's foot. */
+.plan {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	min-block-size: 36px;
+	padding: 5px 14px;
+	border: 0;
+	background: var(--ground);
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	touch-action: manipulation;
+	white-space: nowrap;
+}
+.plan > :first-child {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.plan > small {
+	flex: none;
+	color: var(--quiet);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+.plan > [aria-hidden] {
+	--bar: 3px;
+	position: absolute;
+	inset: auto 0 0;
+}
+.rides {
+	position: relative;
+	border-radius: 0;
+}
+/* While one writes, the plan gives its room to the conversation, and the box keeps clear of what a browser lays over the end of
+   the page (`riding.ts`). */
+[data-keyboard] .plan {
+	display: none;
+}
+[data-keyboard] .page {
+	padding-block-end: var(--air, 0px);
+}
+
+/* ---- Who is in a cell, and the notes of a group ---- */
+
+.plain {
+	flex: 1;
+	min-block-size: 0;
+	padding-block: 16px calc(24px + env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+}
+.plain ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.goal {
+	margin: 0;
+	padding: 0 16px 12px;
+	font: var(--semantic-typography-ui-lead);
+}
+.row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 56px;
+	padding: 8px 16px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	touch-action: manipulation;
+}
+.row > svg {
+	flex: none;
+	color: var(--quiet);
+}
+.rowWords {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+.rowWords > strong {
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rowWords > small {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* ---- A note, on paper of its tint ---- */
+
+.note {
+	--paper: color-mix(in srgb, var(--tinted, var(--note)) calc(var(--kurowire-note-tint, 10%) * 0.7), var(--ground));
+	background: var(--paper);
+}

@@ -184,6 +184,8 @@ export interface Coming {
 export interface Acts {
 	readonly grab: (grab: Grab, event: PointerEvent) => void;
 	readonly select: (ids: readonly string[], add?: boolean) => void;
+	/** On a phone: from now on a tap picks a card, or lets go of it; `id`: with that one picked. */
+	readonly pick: (id?: string) => void;
 	readonly open: (dialog: Dialog) => void;
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */

@@ -23,8 +23,10 @@ import { useTakenOver } from "../glance/ended.ts";
 import type { Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
+import { usePhone } from "../phone/form.ts";
 import { QuestionDock } from "../questions/dock.tsx";
 import { useStatus } from "../stores/statuses.ts";
+import { AboveBox } from "./above-box.tsx";
 import cards from "./cards.module.css";
 import { Gone, writeAt } from "./conversation.tsx";
 import { onwardFrom } from "./onward.ts";
@@ -66,8 +68,14 @@ export const StillConversation = memo(function StillConversationView({
 			void awake.ask(id).then(goOn);
 		}
 	};
+	const isPhone = usePhone();
 	const onFocus = ({ target }: FocusEvent) => {
 		const field = target.closest("[data-composer-field]");
+		// There its keyboard is on its way up, and one box in the place of another could send it down again: so the agent
+		// wakes with what is sent (`still-field.tsx`).
+		if (isPhone) {
+			return;
+		}
 		// Each takes the focus as it is drawn, and has given it back a moment later (`grid/focus.ts`).
 		requestAnimationFrame(() => {
 			if (field?.contains(document.activeElement) === true) {
@@ -100,6 +108,7 @@ export const StillConversation = memo(function StillConversationView({
 				/>
 			)}
 			<QuestionDock id={id} />
+			<AboveBox />
 			{may && main.kind === "ready" ? (
 				<Field id={id} isPointed={isPointed} main={main.main} onSent={onSent} past={last?.past ?? NONE} />
 			) : null}

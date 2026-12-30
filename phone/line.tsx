@@ -1,0 +1,89 @@
+// The thumb's line: what one presses over the map, in one line at its foot. Who needs one, everything else, something new.
+
+import { AddIcon, ChevronRightIcon, MoreHorizIcon } from "@earendil-works/pi-roam/v1/web";
+import { FaceOf } from "../glance/face.tsx";
+import { Kuro } from "../kuro.tsx";
+import { type Doing, doing, useKurowire } from "../kurowire.ts";
+import type { Agent } from "../shapes.ts";
+import { useStatuses } from "../stores/statuses.ts";
+import styles from "./line.module.css";
+
+/** How an agent does that has something for the person, what is most urgent first. */
+const URGENT: readonly Doing["tone"][] = ["needs", "failed", "answered"];
+
+/** Why one goes to somebody next. */
+const NEXT: Readonly<Partial<Record<Doing["tone"], string>>> = {
+	needs: "asks you something",
+	failed: "failed",
+	answered: "is done",
+};
+
+/** Over the box one writes in, once one goes round and is through here: who is next. */
+export function NextOne({ agent, tone, onNext }: ForYou & { readonly onNext: () => void }) {
+	return (
+		<button className={styles.next} data-kurowire-round="" onClick={onNext} type="button">
+			<FaceOf id={agent.id} tone={tone} />
+			<span>
+				Next: <b>{agent.name}</b> {NEXT[tone]}
+			</span>
+			<ChevronRightIcon />
+		</button>
+	);
+}
+
+/** An agent that has something for the person, and how it does. */
+export interface ForYou {
+	readonly agent: Agent;
+	readonly tone: Doing["tone"];
+}
+/** All of them, on the whole grid: those of the sector shown first. */
+export function useForYou(): readonly ForYou[] {
+	const kurowire = useKurowire();
+	useStatuses(kurowire.statuses);
+	const { data, sector } = kurowire;
+	const isElsewhere = ({ agent }: ForYou) => Number(agent.sector !== sector);
+	return data.agents
+		.map((agent): ForYou => ({ agent, tone: doing(kurowire, agent.id).tone }))
+		.filter(({ tone }) => URGENT.includes(tone))
+		.toSorted(
+			(one, other) => isElsewhere(one) - isElsewhere(other) || URGENT.indexOf(one.tone) - URGENT.indexOf(other.tone),
+		);
+}
+
+export function ThumbLine({
+	forYou,
+	onRound,
+}: {
+	readonly forYou: readonly ForYou[];
+	/** Begins to go round among those who have something for one, with the first of them. */
+	readonly onRound: (id: string) => void;
+}) {
+	const { acts, mayEdit } = useKurowire();
+	const [first] = forYou;
+	return (
+		<div className={styles.line} data-kurowire-thumb="">
+			{first === undefined ? null : (
+				<button
+					className={styles.forYou}
+					data-kurowire-next=""
+					data-kurowire-solid=""
+					onClick={() => onRound(first.agent.id)}
+					type="button"
+				>
+					<Kuro mood="calls" />
+					{forYou.length} for you
+				</button>
+			)}
+			<span className={styles.tools} data-kurowire-solid="">
+				<button aria-label="Everything else" onClick={() => acts.open({ kind: "more" })} type="button">
+					<MoreHorizIcon />
+				</button>
+				{mayEdit ? (
+					<button aria-label="Something new" data-new="" onClick={() => acts.open({ kind: "new" })} type="button">
+						<AddIcon />
+					</button>
+				) : null}
+			</span>
+		</div>
+	);
+}

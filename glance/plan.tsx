@@ -61,7 +61,7 @@ const Steps = ({ plan }: { readonly plan: Standing }) => (
 );
 
 /** The step it is at. That it is at work its card says already: nothing moves here. */
-const stepOf = ({ steps, done, look }: Standing): string => (look === "done" ? "All done" : (steps[done] ?? ""));
+export const stepOf = ({ steps, done, look }: Standing): string => (look === "done" ? "All done" : (steps[done] ?? ""));
 
 /** When it last said so. */
 const ago = (ms: number) => `${ms < HOUR ? `${Math.floor(ms / MINUTE)}m` : lasted(ms)} ago`;

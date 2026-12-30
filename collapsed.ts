@@ -24,6 +24,15 @@ interface Kept {
 	readonly reads: Readonly<Record<string, string>>;
 	readonly plans: readonly string[];
 }
+/** Nothing is: so it is on a phone, whatever that kept from before. There a card shows what there is room for. */
+export const ALL_OPEN: Collapses = {
+	all: false,
+	but: new Set(),
+	notes: new Set(),
+	crews: [],
+	reads: {},
+	plans: [],
+};
 export type Kind = "agent" | "pin";
 export interface Which {
 	readonly id: string;
