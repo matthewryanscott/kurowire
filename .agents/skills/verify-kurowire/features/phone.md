@@ -10,7 +10,7 @@ Below Pi's phone width the grid is a map, and a card is a place one steps into: 
 - `phone-swipe` the next card, in the grid's order: agents, then notes.
 - `phone-write` the box over the keyboard; what one had begun to write stays with whom it was for.
 - `phone-sizes` what a card says by how wide it is on the screen.
-- `phone-hints` what the fingers can do, shown the first time.
+- `phone-hints` what the fingers can do, shown the first time and never again: Pi keeps that for each person.
 
 ## How to get to it (user POV)
 
@@ -36,10 +36,10 @@ Preconditions:
 - **Gone meanwhile.** Run `verify prove "says what became of the one somebody else takes off the grid while one is with it"`. One is on the map, and told why.
 - **Turned.** Run `verify prove "is the same turned on its side, with its names in a line of its own"`. The desktop's form never comes on a phone, and whom one is with stays.
 - **Sizes and places.** Run `verify prove "has three cards beside each other, or one as wide as the screen"`. Run `verify prove "shows really all of it, however many there are"`. Run `verify prove "begins with a card in sight, and no more bare ground beside the cards than there has to be"`. Run `verify prove "gives way a little past its smallest and its largest size"`. Run `verify prove "comes back from past its end, and to a card in the middle where one reads"`. Run `verify prove "finds the card nearest to a tap"`. Run `verify prove "says on a card what there is room for, less with larger letters"`. Run `verify prove "is the card in the address, or the map"`. These are pure: no page.
-- **The first time.** Run `verify prove "shows one finger for a swipe, though the two of the hint before were broken off, and none of it again"`. One light goes along with the page; once one has swiped oneself it never comes again.
+- **The first time.** Run `verify prove "shows one finger for a swipe, though the two of the hint before were broken off, and none of it again"`. One light goes along with the page; once one has swiped oneself it never comes again. Run `verify prove "shows none a second time once the browser has forgotten all, also not one that a touch broke off"`: a phone's browser forgets what a page inside another one keeps as soon as it is quit.
 
 ## Gotchas
 
-- A tablet has the desktop's form, with fingers: that is [By touch](touch.md), and its tests open a page 820 pixels wide.
+- A tablet has the desktop's form, with fingers: that is [By touch](touch.md), and its tests open a page 1180 pixels wide.
 - The keyboard of a phone can't be made here, only a page that gets lower as by one. What a phone does with the caret as one box takes the place of another, only a phone tells.
 - The page grows for 300 ms as it opens: what is pressed before that isn't where it will be.

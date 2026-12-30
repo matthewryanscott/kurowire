@@ -1,16 +1,16 @@
 // What the fingers can do, shown the first time it is of use: a finger of light does it, and the map or the page goes along.
-// Each hint comes once, when nobody has touched anything for a moment, and stands in nobody's way: any touch goes through it,
-// and ends it, and it leaves one alone until one is back there another time. Who has seen it once from its beginning to its end
-// has seen it, and who does by themselves what it would show never does.
+// Each hint comes once and never again, when nobody has touched anything for a moment, and stands in nobody's way: any touch goes
+// through it, and ends it. Who does by themselves what it would show never sees it.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Scene } from "../grid/scene.ts";
 import { sure } from "../sure.ts";
 import { holdAt, holdsOf, Light, movesOf, play, putBack, swipesOf } from "./hinting.ts";
 import styles from "./hints.module.css";
-import { type Hint, known } from "./known.ts";
+import { known, useKnown } from "./known.ts";
 import { useOverFoot } from "./over-foot.ts";
 import { unpeek } from "./pager.tsx";
+import type { Hint } from "./seen-hints.ts";
 import { elementOf } from "./world.ts";
 
 /** How long nobody touches anything before one comes: on the map, and inside, where one begins to read. */
@@ -79,15 +79,21 @@ function useDue({
 			return wasInside.current && !known().has("hold") ? "hold" : undefined;
 		};
 		const inside = (): Hint | undefined => (hasNext && !known().has("swipe") ? "swipe" : undefined);
+		const due = isInside ? inside : onMap;
 		let wait: ReturnType<typeof setTimeout> | undefined;
 		const begin = () => {
 			clearTimeout(wait);
-			const due = isInside ? inside() : onMap();
-			if (due !== undefined && isCalm && !isEmpty && shown.current === undefined) {
+			const first = due();
+			if (first !== undefined && isCalm && !isEmpty && shown.current === undefined) {
 				wait = setTimeout(() => {
-					shown.current = { at };
-					setHint(due);
-				}, CALM[due]);
+					// Meanwhile one may have done it by oneself.
+					const now = due();
+					if (now !== undefined) {
+						shown.current = { at };
+						known().learn([now]);
+						setHint(now);
+					}
+				}, CALM[first]);
 			}
 		};
 		/** Any touch ends it, and is the map's or the page's at once. */
@@ -99,23 +105,20 @@ function useDue({
 		const { signal } = heard;
 		addEventListener("pointerdown", onTouch, { capture: true, signal });
 		addEventListener("wheel", onTouch, { capture: true, passive: true, signal });
-		const leave = known().subscribe(onTouch);
 		begin();
 		return () => {
 			heard.abort();
-			leave();
 			clearTimeout(wait);
 			setHint(undefined);
 		};
 	}, [at, isInside, hasNext, isCalm, isEmpty]);
-	return hint;
+	return [hint, setHint] as const;
 }
 
 const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Shows `hint` with the fingers `one` and `two`, and learns it at its end; answers what ends it before. */
-function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light]): () => void {
-	const end = () => known().learn(hint);
+/** Shows `hint` with the fingers `one` and `two`, and says `end` once it is over; answers what ends it before. */
+function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light], end: () => void): () => void {
 	// The hint before may have been broken off with both of them down.
 	one.leaves(1);
 	two.leaves(1);
@@ -166,12 +169,15 @@ export function Hints({
 	readonly isCalm: boolean;
 	readonly isEmpty: boolean;
 }) {
-	const hint = useDue({ ...when, at, next });
+	const isAsked = useKnown();
+	const [hint, setHint] = useDue({ ...when, isCalm: when.isCalm && isAsked, at, next });
 	const fingers = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		const [one, two] = [...(fingers.current?.children ?? [])] as HTMLElement[];
-		return hint === undefined ? undefined : show(hint, scene, [new Light(sure(one)), new Light(sure(two))]);
-	}, [hint, scene]);
+		return hint === undefined
+			? undefined
+			: show(hint, scene, [new Light(sure(one)), new Light(sure(two))], () => setHint(undefined));
+	}, [hint, scene, setHint]);
 	const [words, more] = hint === undefined ? ["", ""] : WORDS[hint](next ?? "");
 	const isHidden = hint === undefined;
 	const all = useRef<HTMLDivElement>(null);
