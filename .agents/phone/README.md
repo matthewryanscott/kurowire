@@ -264,10 +264,10 @@ A finger of light does it, and the map or the page goes along. Three and no more
 - **The words**: one line in a pill, 72 over the foot, where a message stands, too.
 - **It is in nobody's way.** Nothing of it can be touched. Any touch ends it and is the map's or the page's at once: a tap on a card opens
   that card. It never comes while a sheet is open, while one writes or picks.
-- **It never comes back.** Who has done it, or has seen it once from its beginning to its end, is done with it. Who does it by himself
-  before never sees it. Kept on the device, all three together.
-- **Broken off by a touch, it leaves one alone** until one is back there another time. (The first trial had it come again after every
-  touch: Ghost got one three times in three seconds, while he was moving the map.)
+- **It never comes back.** Once it has appeared it counts as seen, broken off by a touch or not, and who does it by himself before
+  never sees it. Pi keeps that for the person, not the device: what a page inside Radius's page keeps on an iPhone is gone once the
+  browser is quit. (The first trial had it come again after every touch: Ghost got one three times in three seconds, while he was
+  moving the map.)
 - **Less motion**: the finger and the words stand still for five seconds.
 - **A screen reader** hears the words, and the other way there is: each card is a button; the name at the top has all of them; holding
   also says what one can do with a card.
