@@ -28,6 +28,7 @@ The plugin runs with access to the user's Pi. Ask the user before you install it
 - Note: the project's shared memory, as a Markdown document that people and agents edit together: context that accumulates over months, a roadmap, tasks, ideas, decisions. Each one is visible to linked agents, to every agent on its grid, or, as a global note, to every agent on every grid in any project. Only a person makes one global. Agents read global notes and can't edit them, unless a person allows it in the grid's settings.
 - Protocol: a saved arrangement of agents with their roles, models and uplinks. Eight come with it as examples, which can be changed and deleted: Build and review, Research desk, Two attempts, Writers' room, Parallel sectors, Second opinions, Bug hunt, Night watch.
 - Daemon: a prompt sent to an agent on a schedule while Pi runs.
+- On a phone: the same grid, as a map for one thumb. Every card stands where it does on the desk, a tap opens one over the whole screen, and what is done there happens on the desk at once: answering a question, a new agent, moving cards, merging, settings. To reach it there, an owner signs in at Global, Radius connection in Pi and turns on Remote access. More: https://www.kurowire.com/docs/phone.md
 - Theme: how it looks to one person on one device. Pi's own look is there from the start; Neon, Deep Field and Flight Plan can be picked in Settings, Look. A theme is in all of Pi unless the person picks "Only the grid".
 
 ## What agents may do

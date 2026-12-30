@@ -1,4 +1,4 @@
-/* The promo, in a dialog that has the window to itself. */
+/* A film in a dialog that has the window to itself. */
 dialog {
 	inline-size: min(94vw, 158vh, 1600px);
 	max-inline-size: none;
@@ -10,6 +10,18 @@ dialog {
 		0 0 0 10px var(--ink),
 		0 0 0 13px var(--red);
 	color: var(--text);
+}
+dialog video {
+	aspect-ratio: 16 / 9;
+}
+/* Upright, as the phone is that is held upright (src/films.ts). */
+@media (max-width: 860px) and (orientation: portrait) {
+	dialog[data-cinema="phone"] {
+		inline-size: min(90vw, 47svh);
+	}
+	dialog[data-cinema="phone"] video {
+		aspect-ratio: 9 / 16;
+	}
 }
 dialog::backdrop {
 	background: rgb(5 7 11 / 90%);

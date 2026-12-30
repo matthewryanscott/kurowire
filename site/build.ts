@@ -65,6 +65,7 @@ const STYLE = [
 	"kuro",
 	"hero",
 	"sections",
+	"hand",
 	"looks",
 	"why",
 	"turns",

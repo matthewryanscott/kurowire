@@ -5,7 +5,7 @@ description: "What Kurowire is, how to start, and where to find each word, key a
 
 Kurowire is a plugin for [Pi Roam](https://pi.dev/roam): an infinite grid where many Pi agents run side by side. You place
 agents where they make sense, draw lines between those who should work together, and zoom from one message to the whole
-project. Every agent is a regular Pi session.
+project. Every agent is a regular Pi session. It is the same grid [on your phone](phone.md), where one thumb is enough.
 
 ![A project on the grid: agents and notes placed by hand, with lines between those that belong together.](media/map.webp)
 

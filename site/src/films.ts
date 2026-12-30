@@ -1,4 +1,4 @@
-// The films of the page that go on by themselves while they are seen, and the promo, which has the window to itself.
+// The films of the page that go on by themselves while they are seen, and those that have the window to themselves.
 import { sure } from "../../sure.ts";
 import { inView } from "./inview.ts";
 
@@ -36,20 +36,25 @@ export function film(box: HTMLElement, still: boolean): void {
 	show();
 }
 
-/** The promo's dialog, and every button that opens it. */
+/** A phone held upright: a film for it stands upright, too, where there is one. */
+const UPRIGHT = "(max-width: 860px) and (orientation: portrait)";
+
+/** The films that have the window to themselves, each in its dialog, and every button that opens one. */
 export function cinema(): void {
-	const dialog = sure(document.querySelector<HTMLDialogElement>("[data-cinema]"));
-	const promo = sure(dialog.querySelector("video"));
-	for (const button of document.querySelectorAll("[data-watch]")) {
-		button.addEventListener("click", () => {
-			dialog.showModal();
-			promo.poster = sure(promo.dataset.poster);
-			promo.currentTime = 0;
-			void promo.play();
-		});
+	for (const dialog of document.querySelectorAll<HTMLDialogElement>("[data-cinema]")) {
+		const video = sure(dialog.querySelector("video"));
+		for (const button of document.querySelectorAll(`[data-watch="${dialog.dataset.cinema}"]`)) {
+			button.addEventListener("click", () => {
+				dialog.showModal();
+				const { poster, posterUpright } = video.dataset;
+				video.poster = sure(matchMedia(UPRIGHT).matches ? (posterUpright ?? poster) : poster);
+				video.currentTime = 0;
+				void video.play();
+			});
+		}
+		sure(dialog.querySelector("[data-close]")).addEventListener("click", () => dialog.close());
+		// What is around the film belongs to the dialog itself.
+		dialog.addEventListener("click", ({ target }) => target === dialog && dialog.close());
+		dialog.addEventListener("close", () => video.pause());
 	}
-	sure(dialog.querySelector("[data-close]")).addEventListener("click", () => dialog.close());
-	// What is around the film belongs to the dialog itself.
-	dialog.addEventListener("click", ({ target }) => target === dialog && dialog.close());
-	dialog.addEventListener("close", () => promo.pause());
 }

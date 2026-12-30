@@ -16,6 +16,14 @@ short() {
 	ffmpeg -y -loglevel error -sseof -0.3 -i "assets/$1.mp4" -update 1 /tmp/poster.png && cwebp -quiet -q 84 /tmp/poster.png -o "assets/$1.webp"
 }
 for each in idea-attempts idea-opinions idea-watch idea-room is-agent is-operator is-uplink is-cell is-sector is-note is-protocol is-daemon; do short "$each"; done
+# The part about the phone (studio/phone.ts): the desk, the phone's pages, the small pieces that change on them, and a swipe.
+phone() { cwebp -quiet -q 82 -m 6 -sharp_yuv ${2:+-resize "$2" 0} "footage/phone/$1.png" -o "assets/phone/${3:-$1}.webp"; }
+if [ -d footage/phone ]; then
+	mkdir -p assets/phone
+	phone desk 2200; for each in map asks sent writes; do phone "$each" 780; done; phone swipe-half 780 swipe
+	for each in mika-asks mika-goes-on picked send six-running; do phone "$each"; done
+	ffmpeg -y -loglevel error -framerate 30 -i footage/phone/swipe/%03d.png -vf "scale=720:900:flags=lanczos" -c:v libx264 -preset slower -crf 24 -pix_fmt yuv420p -movflags +faststart -an assets/phone/swipe.mp4
+fi
 # The same grid in each theme.
 for each in pi neon deep-field deep-field-day flight-plan; do cwebp -quiet -q 86 -resize 1600 0 "footage/still-theme-$each.png" -o "assets/theme-$each.webp"; done
 # promo/render.ts, promo/score.py and promo/takes.py make the film. The page has a lighter one than the press folder.
