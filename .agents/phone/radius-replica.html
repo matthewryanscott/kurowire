@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-color-scheme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<!-- Radius's page around a Pi, as a phone gets it: its viewport line, its layout, its bar, the rights it gives the frame, and
+		     Pi's host bridge (`plugins/host-bridge/spec/README.md` of Pi Roam), so that Pi draws its shared phone bar.
+		     `?pi=<address of a Pi, encoded>`. It has to come from another origin than that Pi: another port is enough.
+		     `&line`: once the page gets lower by a keyboard, a line lies over its end, as Brave has it on an iPhone and tells nobody.
+		     A Pi for tests lets nobody frame it. `route()` of a driven browser takes that off (see `README.md` beside this file). -->
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Radius, a replica</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			html {
+				background: #0e141d;
+				/* biome-ignore lint/suspicious/useBaseline: Radius's page has it, and this is to be as that is. */
+				overscroll-behavior-y: none;
+			}
+			body {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				min-height: 100dvh;
+				margin: 0;
+			}
+			.area {
+				position: relative;
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+				min-height: 0;
+			}
+			iframe {
+				flex: 1;
+				width: 100%;
+				min-height: 0;
+				border: 0;
+				background: #0e141d;
+			}
+			.bar {
+				position: fixed;
+				inset: 0 0 auto;
+				z-index: 2;
+				display: flex;
+				align-items: center;
+				height: 48px;
+				padding: 0 8px;
+				color: #dcecf7;
+				pointer-events: none;
+			}
+			.group {
+				display: flex;
+				flex: 1;
+				align-items: center;
+				/* The room for Pi's button for its sidebar. */
+				padding-left: 40px;
+			}
+			.group > * {
+				display: flex;
+				align-items: center;
+				pointer-events: auto;
+			}
+			button {
+				display: flex;
+				align-items: center;
+				gap: 4px;
+				min-height: 32px;
+				padding: 0 4px;
+				border: 0;
+				background: none;
+				color: inherit;
+			}
+			.dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: #3fcf8e;
+			}
+			.logo {
+				justify-content: center;
+				width: 32px;
+				height: 32px;
+				margin-left: auto;
+			}
+			.line {
+				position: fixed;
+				inset: auto 0 0;
+				z-index: 3;
+				height: 15px;
+				border-top: 1px solid #555;
+				background: #2b2d33;
+				color: #ddd;
+				font: 12px/14px -apple-system, sans-serif;
+				text-align: center;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="area">
+			<iframe
+				title="Pi"
+				sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox allow-modals"
+			></iframe>
+		</div>
+		<div class="bar" data-pi-bar>
+			<div class="group" dir="ltr">
+				<div data-pi-region="pi-phone-switcher">
+					<button aria-label="Switch Pi Roam" type="button">
+						<span class="dot"></span>
+						<svg aria-hidden="true" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor">
+							<path
+								d="M96-144v-72h768v72H96Zm96-120q-29.7 0-50.85-21.15Q120-306.3 120-336v-408q0-29.7 21.15-50.85Q162.3-816 192-816h576q29.7 0 50.85 21.15Q840-773.7 840-744v408q0 29.7-21.15 50.85Q797.7-264 768-264H192Zm0-72h576v-408H192v408Z"
+							/>
+						</svg>
+						<svg aria-hidden="true" width="16" height="16" viewBox="0 -960 960 960" fill="currentColor">
+							<path d="M480-344 240-584l51-51 189 189 189-189 51 51-240 240Z" />
+						</svg>
+					</button>
+				</div>
+				<div class="logo" data-pi-region="radius-link">
+					<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+						<path d="M0 15h5v5H0zM5 10h5v10H5zM10 5h5v15h-5zM15 0h5v20h-5z" />
+					</svg>
+				</div>
+			</div>
+		</div>
+		<script>
+			"use strict";
+			const asks = new URLSearchParams(location.search);
+			const pi = new URL(asks.get("pi"));
+			const frame = document.querySelector("iframe");
+			let sequence = 0;
+			const rect = (element) => {
+				const { left, top, width, height } = element.getBoundingClientRect();
+				return { x: Math.round(left), y: Math.round(top), width: Math.round(width), height: Math.round(height) };
+			};
+			/** Where Radius's own controls are, and what is free between them. */
+			const values = () => {
+				const bar = rect(document.querySelector("[data-pi-bar]"));
+				const regions = [...document.querySelectorAll("[data-pi-region]")].map((each) => ({
+					id: each.dataset.piRegion,
+					...rect(each),
+				}));
+				const [switcher, logo] = regions;
+				const left = switcher.x + switcher.width + 8;
+				return {
+					insets: { top: bar.y + bar.height, right: 0, bottom: 0, left: 0 },
+					titlebarArea: { x: left, y: bar.y, width: logo.x - 8 - left, height: bar.height },
+					regions,
+					linkBase: `${location.origin}/pi/x`,
+				};
+			};
+			const say = (message) => frame.contentWindow.postMessage({ channel: "pi-host", message }, pi.origin);
+			addEventListener("message", ({ data, origin }) => {
+				if (origin === pi.origin && data?.channel === "pi-host" && data.message.kind === "hello") {
+					sequence += 1;
+					say({ kind: "hello", version: 1, sequence, values: values(), capabilities: ["route"] });
+				}
+			});
+			const high = innerHeight;
+			addEventListener("resize", () => {
+				if (sequence > 0) {
+					sequence += 1;
+					say({ kind: "values", version: 1, sequence, values: values() });
+				}
+				document.querySelector(".line")?.remove();
+				if (asks.has("line") && high - innerHeight > 150) {
+					const line = document.createElement("div");
+					line.className = "line";
+					line.textContent = "radius.earendil.com";
+					document.body.append(line);
+				}
+			});
+			frame.src = pi;
+		</script>
+	</body>
+</html>

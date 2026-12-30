@@ -25,8 +25,8 @@ interface Way {
 	readonly scheme?: "dark" | "light";
 	readonly size?: { readonly width: number; readonly height: number };
 	readonly run?: (page: Page) => Promise<unknown>;
-	/** Where the keyboard isn't drawn by the page: it covers the foot of it, or the phone has moved the whole page up. */
-	readonly keys?: "covers" | "moves";
+	/** With a keyboard. In a frame that isn't drawn by the page: the page gets lower, as Brave has it on an iPhone. */
+	readonly keys?: true;
 	/** Not for the form inside Radius's page. */
 	readonly isAlone?: true;
 }
@@ -141,23 +141,61 @@ const WAYS: Readonly<Record<string, Way>> = {
 			await tap(page, "pia");
 		},
 	},
+	// Each is caught where one understands it. The first comes 900 ms after the map is there, of which 500 are over by then.
+	"hint-move": { query: "keyboard=0&first", run: (page) => rest(page, 750) },
+	"hint-zoom": { query: "keyboard=0&first", run: (page) => rest(page, 2650) },
+	"hint-swipe": {
+		query: "keyboard=0&first",
+		run: async (page) => {
+			await tap(page, "tomas");
+			await rest(page, 2050);
+		},
+	},
+	"hint-hold": {
+		query: "keyboard=0&first",
+		run: async (page) => {
+			await page.evaluate(() => {
+				const on = document.elementFromPoint(300, innerHeight - 150);
+				for (const [type, x] of [
+					["pointerdown", 300],
+					["pointermove", 285],
+					["pointermove", 280],
+					["pointerup", 280],
+				] as const) {
+					on?.dispatchEvent(
+						new PointerEvent(type, {
+							bubbles: true,
+							pointerId: 5,
+							pointerType: "touch",
+							isPrimary: true,
+							clientX: x,
+							clientY: innerHeight - 150,
+						}),
+					);
+				}
+			});
+			await inside(page, "tomas");
+			await page.evaluate(() => history.back());
+			await rest(page, 2050);
+		},
+	},
 	inside: { run: (page) => inside(page, "tomas") },
 	"inside-keys": {
-		keys: "moves",
+		keys: true,
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page);
 		},
 	},
 	"inside-long": {
-		keys: "moves",
+		keys: true,
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page, LONG);
 		},
 	},
 	"inside-reads": {
-		keys: "moves",
+		keys: true,
 		run: async (page) => {
 			await inside(page, "tomas");
 			await write(page, LONG);
@@ -188,7 +226,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"list-find": {
-		keys: "covers",
+		keys: true,
 		run: async (page) => {
 			await inside(page, "tomas");
 			await name(page).tap();
@@ -210,7 +248,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"question-own": {
-		keys: "covers",
+		keys: true,
 		run: async (page) => {
 			await inside(page, "lune");
 			await page.locator(`${HERE}`).getByRole("button", { name: "In your words" }).first().tap();
@@ -234,7 +272,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"new-agent-keys": {
-		keys: "covers",
+		keys: true,
 		run: async (page) => {
 			await page.getByLabel("Something new").tap();
 			await rest(page);
@@ -334,7 +372,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		},
 	},
 	"note-writes": {
-		keys: "covers",
+		keys: true,
 		run: async (page) => {
 			await glide(page, "all");
 			await rest(page, 400);
@@ -348,7 +386,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 	empty: { query: "sector=empty" },
 	"empty-keys": {
 		query: "sector=empty",
-		keys: "moves",
+		keys: true,
 		run: (page) => page.locator("[data-composer-field] [contenteditable]").tap(),
 	},
 	fleet: { query: "sector=fleet" },
@@ -386,13 +424,17 @@ async function drawKeyboard(): Promise<void> {
 	await page.screenshot({ path: keyboard, clip: { x: 0, y: 844 - KEYBOARD, width: size.width, height: KEYBOARD } });
 	await context.close();
 }
-/** Puts it where the phone has it, over what the page has there; or over what is left after the page was moved up for it. */
-async function withKeyboard(file: string, how: "covers" | "moves"): Promise<void> {
+/** How high the line is that Brave lays over the page, right above the keyboard. */
+const LINE = 15;
+/** What the phone shows then: what is left of the page, Brave's line over its end, and the keyboard. */
+async function withKeyboard(file: string): Promise<void> {
 	const taken = 2 * (KEYBOARD - BARS);
 	const [across, left] = [2 * size.width, 2 * size.height - taken];
 	const made = `${file}.made.png`;
 	execFileSync("magick", [
-		...["(", file, "-gravity", how === "moves" ? "south" : "north", "-crop", `${across}x${left}+0+0`, "+repage", ")"],
+		...["(", file, "-fill", "#34373d", "-draw", `rectangle 0,${left - 2 * LINE} ${across},${left}`],
+		...["-fill", "#c8ccd4", "-font", "Helvetica", "-pointsize", "22", "-gravity", "south"],
+		...["-annotate", "+0+5", "radius.earendil.com", ")"],
 		...["(", keyboard, "-gravity", "north", "-crop", `${across}x${taken}+0+0`, "+repage", ")"],
 		"-append",
 		made,
@@ -437,12 +479,16 @@ for (const [picture, way] of wanted) {
 		failed += 1;
 		console.log(`${picture}: ${error instanceof Error ? error.message.split("\n").slice(0, 2).join(" ") : error}`);
 	}
+	if (keys !== undefined && !isAlone) {
+		await context.pages()[0]?.setViewportSize({ width: size.width, height: size.height - (KEYBOARD - BARS) });
+		await rest(page, 600);
+	}
 	await rest(page, 450);
 	await page.screenshot({ path: file, caret: "initial" });
 	if (isShort) {
 		execFileSync("magick", [file, keyboard, "-append", file]);
 	} else if (keys !== undefined && !isAlone) {
-		await withKeyboard(file, keys);
+		await withKeyboard(file);
 	}
 	console.log(picture);
 	await context.close();

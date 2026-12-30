@@ -21,6 +21,8 @@ import { asked } from "./asked.ts";
 import { enter } from "./back.ts";
 import { Card, lineOf, said, sizeOf, WORD } from "./cards.tsx";
 import { type Inside, Pages, useGrowing, usePinchOut } from "./inside.tsx";
+import { Check, isCheck } from "./check.tsx";
+import { Hints } from "./hints.tsx";
 import { firstLook, wear } from "./look.ts";
 import { note, noteDevice } from "./measure.ts";
 import { AgentPage, Box, CellPage, type Does, GroupPage, NotePage } from "./pages.tsx";
@@ -394,13 +396,6 @@ function App() {
 	}, [stage, sector]);
 
 	const say = useCallback((words: string) => setToast(words), []);
-	useEffect(() => {
-		// Once on each phone: what the fingers do.
-		if (localStorage.getItem("phone.told") === null && !asked.has("quiet")) {
-			localStorage.setItem("phone.told", "1");
-			setTimeout(() => say("Tap to step in. Two fingers zoom. Hold to lift."), 900);
-		}
-	}, [say]);
 	useEffect(() => {
 		// An answer one has looked at isn't new any more.
 		const wait =
@@ -865,6 +860,14 @@ function App() {
 						</div>
 					</div>
 				)}
+				{isCheck ? <Check onBegin={() => open("tomas")} /> : null}
+				<Hints
+					here={item}
+					inside={pages}
+					isCalm={!isCheck && sheets.length === 0 && picks === undefined && toast === undefined && keyboard === 0 && !isLeaving}
+					next={item === undefined ? undefined : order[index + 1]}
+					stage={stage}
+				/>
 			</main>
 			{toast === undefined ? null : (
 				<output className={styles.toast} data-inside={item === undefined ? undefined : ""} key={toast}>
