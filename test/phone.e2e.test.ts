@@ -85,8 +85,16 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.there(onMap("Plan"));
 		await nap(300);
 	});
+	const upright = () => h.page.browser.size({ width: 390, height: 844, phone: true });
+	/** All of the sector on the screen. */
+	const showAll = async () => {
+		await h.js(`document.querySelector('[data-kurowire-stage]').focus()`);
+		await h.gridKey("!", { shift: true });
+		await nap(600);
+	};
 	beforeEach(async () => {
 		await h.fingers("touchEnd").catch(() => undefined);
+		await upright();
 		if (await h.has(HERE)) {
 			await leaves();
 		}
@@ -101,6 +109,20 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		assert.ok(ann.left >= 0 && bob.right <= 390, JSON.stringify([ann, bob]));
 		await h.shot("phone-map");
 		await noErrors(h);
+	});
+	it("moves the map by one finger, and opens nothing by that", async () => {
+		const was = await middle(onMap("Ann"));
+		await h.swipe({ x: 200, y: 560 }, { x: 40, y: -120 }, 10);
+		await nap(120);
+		await h.fingers("touchEnd");
+		await nap(500);
+		const now = await middle(onMap("Ann"));
+		assert.ok(now.x > was.x + 20 && now.y < was.y - 80, JSON.stringify([was, now]));
+		assert.equal(await h.has(HERE), false);
+		await h.swipe({ x: 240, y: 440 }, { x: -40, y: 120 }, 10);
+		await nap(120);
+		await h.fingers("touchEnd");
+		await nap(500);
 	});
 	it("steps into a card by a tap, says so in the address, and is there again once the page is loaded anew", async () => {
 		const map = await address();
@@ -206,9 +228,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await h.has(HERE), false);
 	});
 	it("lifts a card that is held, and asks what to do with one let go where it was", async () => {
-		await h.js(`document.querySelector('[data-kurowire-stage]').focus()`);
-		await h.gridKey("!", { shift: true });
-		await nap(600);
+		await showAll();
 		const from = await middle(onMap("Bob"));
 		const stood = await w.agent("Bob");
 		await h.fingers("touchStart", from);
@@ -323,7 +343,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		assert.ok(height >= 44 && top > 380 && bottom <= 508 - 16, JSON.stringify([top, bottom, height]));
 		await h.shot("phone-note-written");
 		await tap(`${HERE} [data-markdown-documents-done]`);
-		await h.page.browser.size({ width: 390, height: 844, phone: true });
+		await upright();
 		await h.there(`${HERE} [data-markdown-documents-edit]`);
 		await h.says(HERE, "Then all of it.");
 		await noErrors(h);
@@ -358,22 +378,13 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.there("[data-kurowire-thumb]");
 		await h.there("[data-kurowire-stage] ~ * [data-kurowire-sector-name]");
 		assert.equal(await h.has("[data-kurowire-rail]"), false, "the sectors at the side");
+		await showAll();
 		await h.shot("phone-turned");
 		await tap(onMap("Ann"));
 		await h.says(`${HERE}`, "All of it is built.");
 		await nap(GROWS);
-		await h.page.browser.size({ width: 390, height: 844, phone: true });
+		await upright();
 		await h.says(NAME, "Ann");
 		await noErrors(h);
-	});
-	it("moves the map by one finger, and opens nothing by that", async () => {
-		const was = await middle(onMap("Ann"));
-		await h.swipe({ x: 200, y: 560 }, { x: 40, y: -120 }, 10);
-		await nap(120);
-		await h.fingers("touchEnd");
-		await nap(500);
-		const now = await middle(onMap("Ann"));
-		assert.ok(now.x > was.x + 20 && now.y < was.y - 80, JSON.stringify([was, now]));
-		assert.equal(await h.has(HERE), false);
 	});
 });
