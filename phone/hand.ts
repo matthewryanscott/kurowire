@@ -350,6 +350,10 @@ export class Hand {
 				if (doing.moved) {
 					this.#told.land(doing.id, () => doing.held.end(event as unknown as ReactPointerEvent));
 					this.#cardOf(doing.id)?.removeAttribute("data-held");
+					// At the edge it went along, and a little too far.
+					if (this.#past.x !== 0 || this.#past.y !== 0) {
+						this.#settle();
+					}
 				} else {
 					this.#doing = doing;
 					this.#letDown();
