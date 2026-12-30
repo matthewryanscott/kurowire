@@ -40,7 +40,7 @@ import { GridKind } from "../contract.ts";
 import { inTurn } from "../lists.ts";
 import type { Root } from "../root.ts";
 import type { Agent, Task } from "../shapes.ts";
-import { edit as change } from "../store.ts";
+import { edit as change, KurowireStore, TASKS_SHOWN } from "../store.ts";
 import { sure } from "../sure.ts";
 import { saidIn } from "../transcript.ts";
 
@@ -180,7 +180,8 @@ export type Part =
 	| "settings"
 	| "tasks"
 	| "deletedNotes"
-	| "traffic";
+	| "traffic"
+	| "past";
 type ValueOf<P extends Part> = GridRef["read"][P]["value"];
 
 /** What person `by` says to agents of server `t`, each in its own session, and what is said there. */
@@ -280,9 +281,25 @@ export async function world(
 		}
 		return found;
 	};
+	/** The grid's tasks, newest first, each with its words: a page reads those one by one. */
+	const tasksNow = () =>
+		asServer(async (root) => {
+			const { items } = await (await root.get(KurowireStore, {})).tasks.of.page({ grid }, TASKS_SHOWN, root);
+			return items.map(({ task }) => task);
+		});
 	/** Waits until the grid's tasks say `done`; what it answered. */
-	const tasks = async <T>(done: (all: readonly Task[]) => T | undefined | false) =>
-		done(await settled("tasks", (all) => Boolean(done(all)))) as T;
+	const tasks = async <T>(done: (all: readonly Task[]) => T | undefined | false): Promise<T> => {
+		for (let tries = 0; tries < 600; tries++) {
+			const said = done(await tasksNow());
+			if (said) {
+				return said;
+			}
+			await nap(50);
+		}
+		throw new Error(
+			`the tasks stay ${(await tasksNow()).map(({ title, state }) => `${title}: ${state}`).join(", ")}`,
+		);
+	};
 
 	/** Gives agent `id` a model of its own that says `answers`, `model` one of the provider's, which is in `place`; its provider. */
 	const scripted = async (id: SessionId, answers: readonly string[], model?: string, place: WorkspaceId = home) => {
@@ -373,6 +390,7 @@ export async function world(
 		agents,
 		agent,
 		tasks,
+		tasksNow,
 		add,
 		scripted,
 		makeGrid,

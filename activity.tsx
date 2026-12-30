@@ -13,9 +13,10 @@ import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { WORD } from "./links/link-card.tsx";
 import { Sign } from "./parts/sign.tsx";
+import { usePast, useTaskWords } from "./past.ts";
 import { whoOf } from "./roles/reading.tsx";
 import type { DeletedNote } from "./seen.ts";
-import type { Task, Traffic } from "./shapes.ts";
+import type { TaskLine, Traffic } from "./shapes.ts";
 import { plainWords, wordFor } from "./words.ts";
 
 /** What went by has the same dots as the tasks. */
@@ -73,7 +74,7 @@ function Tasks() {
 	);
 }
 
-function Row({ task }: { readonly task: Task }) {
+function Row({ task }: { readonly task: TaskLine }) {
 	const { acts, mayEdit, data } = useKurowire();
 	const [unfolded, setUnfolded] = useState(false);
 	const open = task.state === "open";
@@ -103,30 +104,46 @@ function Row({ task }: { readonly task: Task }) {
 					/>
 				) : null}
 			</p>
-			{unfolded ? (
-				<div className={styles.taskBody}>
-					<p>{task.details}</p>
-					{open ? null : (
-						<>
-							<b>{STATE[task.state]}</b>
-							<p>{task.result}</p>
-						</>
-					)}
-				</div>
-			) : null}
+			{unfolded ? <Words task={task} /> : null}
 		</article>
+	);
+}
+
+/** What a task is and what came of it, as its agents wrote it. */
+function Words({ task }: { readonly task: TaskLine }) {
+	const words = useTaskWords(task);
+	if (words === undefined) {
+		return null;
+	}
+	if (words === null) {
+		return <p className={shared.muted}>What it says can't be read just now.</p>;
+	}
+	return (
+		<div className={styles.taskBody}>
+			<p>{words.details}</p>
+			{task.state === "open" ? null : (
+				<>
+					<b>{STATE[task.state]}</b>
+					<p>{words.result}</p>
+				</>
+			)}
+		</div>
 	);
 }
 
 const DELETED = ["deletedNotes"] as const;
 
 function Everything() {
-	const { data, grid, workspace } = useKurowire();
+	const { grid, workspace } = useKurowire();
 	// Read here alone: the grid itself has no use for it.
 	const hold = useThing(GridKind, workspace, grid as never, DELETED);
 	const deleted: readonly DeletedNote[] = hold.kind === "ready" ? hold.held.data.deletedNotes : [];
+	const past = usePast();
+	if (past === undefined) {
+		return null;
+	}
 	const all = [
-		...data.traffic.map((one) => ({ at: one.at, id: one.id, line: <Went one={one} /> })),
+		...past.map((one) => ({ at: one.at, id: one.id, line: <Went one={one} /> })),
 		...deleted.map((one) => ({ at: one.at, id: one.id, line: <Deleted note={one} /> })),
 	].toSorted((a, b) => b.at - a.at);
 	if (all.length === 0) {

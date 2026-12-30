@@ -203,7 +203,7 @@ export async function storm(w: World, seed: number, acts: readonly Act[] = []): 
 	isOver.now = true;
 	await answered;
 	const hanging = (await w.settled("questions")).filter(({ closed }) => !closed).length;
-	const all = await w.settled("tasks");
+	const all = await w.tasksNow();
 	const read = new Map<SessionId, string>();
 	for (const id of ids.values()) {
 		read.set(id, await w.spoken(id));

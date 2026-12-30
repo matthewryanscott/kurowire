@@ -69,7 +69,8 @@ import {
 	Settings,
 	ShowWish,
 	Standing,
-	Task,
+	TaskLine,
+	TaskWords,
 	Traffic,
 	Width,
 	Words,
@@ -129,8 +130,11 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		settings: Settings,
 		/** What a person adds for every agent here. */
 		ownWords: str(),
-		tasks: arr(Task),
+		tasks: arr(TaskLine),
+		/** What went between the agents last: the page shows each on its way. */
 		traffic: arr(Traffic),
+		/** All of that which is listed: read only where it is. */
+		past: arr(Traffic),
 		/** The notes that were deleted, the last ones first. */
 		deletedNotes: arr(DeletedNote),
 		/** What agents here left running, and what of that ended last: the newest first. */
@@ -235,6 +239,8 @@ export const GridKind = kurowirePlugin.thing("grid", {
 		stopRuns: method(obj({ ids: arr(str(), { min: 1, max: 500 }) })),
 		/** Leaves one that stays out of the count, or counts it again. */
 		hideRun: method(obj({ id: str(), hidden: bool() })),
+		/** What task `id` is, and what came of it, each whole. */
+		readTask: method(obj({ id: Id }), TaskWords),
 		/** What a run wrote last. */
 		readRun: method(obj({ id: str() }), obj({ text: str() })),
 		/** Looks at the machine what runs, and says what each is whose agent's conversation the caller may read. */
@@ -472,7 +478,9 @@ export const GridKind = kurowirePlugin.thing("grid", {
 				"settings",
 				"ownWords",
 				"tasks",
+				"readTask",
 				"traffic",
+				"past",
 				"deletedNotes",
 				"questions",
 				"runs",
