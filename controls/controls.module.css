@@ -45,31 +45,72 @@
 	border-end-start-radius: 0;
 	border-start-start-radius: 0;
 }
-.top {
-	inset-block-start: 14px;
-	inset-inline-end: 14px;
+/* What stands at the top, and an empty sector's page below it: laid out as one, so that none is ever under another. */
+.over {
+	position: absolute;
+	inset: 14px 14px 84px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	pointer-events: none;
 }
-.sectorBar {
-	inset-block-start: 14px;
-	inset-inline-start: 14px;
-	gap: 12px;
-	max-inline-size: calc(100% - 420px);
-	padding-inline: 6px 12px;
-	/* As high with its button as without. */
+/* Side by side; where there is no room for that, the sector's bar goes below. */
+.bars {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap-reverse;
+	gap: 8px 12px;
+}
+.bars > *,
+.over > :not(.bars) {
+	pointer-events: auto;
+}
+.top {
+	position: relative;
+	flex: none;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 	box-sizing: border-box;
-	min-block-size: 44px;
+	max-inline-size: 100%;
+	margin-inline-start: auto;
+}
+/* One line of it is seen: what has no room goes to the next, the last first. */
+.sectorBar {
+	position: relative;
+	flex: 1 1 260px;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 12px;
+	box-sizing: border-box;
+	max-inline-size: max-content;
+	block-size: 44px;
+	padding-inline: 6px 12px;
+	overflow: hidden;
 	white-space: nowrap;
 }
-.sectorBar code {
+.sectorBar > * {
+	display: flex;
+	align-items: center;
+	block-size: 32px;
+}
+/* What stays: its button whole, and as much of the name as there is room for. */
+.lasting {
+	gap: 12px;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+.lasting > code {
 	overflow: hidden;
+	max-inline-size: 32ch;
 	font: var(--semantic-typography-code-secondary);
 	text-overflow: ellipsis;
 }
 /* What comes first where there is no button. */
-.sectorBar > code:first-child {
+.lasting > code:first-child {
 	margin-inline-start: 6px;
 }
 .lineCount {
+	gap: 1ch;
 	font: var(--semantic-typography-code-secondary);
 }
 .lineCount ins {
@@ -80,10 +121,12 @@
 	color: var(--bad);
 	text-decoration: none;
 }
-.conflict {
+.sectorBar > .problem {
+	display: block;
 	overflow: hidden;
+	max-inline-size: min(100%, 40ch);
+	line-height: 32px;
 	color: var(--bad);
-	font: var(--semantic-typography-ui-secondary);
 	text-overflow: ellipsis;
 }
 .zoom {
@@ -148,16 +191,7 @@
 	stroke-width: 1.5;
 }
 
-/* The bar and what stands top right don't fit beside each other: it goes below. The map gives way to the dock. */
-@container (width < 900px) {
-	.sectorBar {
-		inset-block-start: 66px;
-		max-inline-size: calc(100% - 28px);
-	}
-	.sectorBar > code + span {
-		display: none;
-	}
-}
+/* The map gives way to the dock. */
 @container (width < 780px) {
 	.zoom {
 		inset-block-end: 72px;

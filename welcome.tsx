@@ -6,6 +6,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useState } from "react";
 import { Does } from "./action-icons.tsx";
 import { calledFor, takenOn } from "./board/names.ts";
+import { Hint } from "./controls/hint.tsx";
 import { InSession, useIsInSession } from "./in-session.tsx";
 import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
@@ -111,7 +112,17 @@ export function Welcome({
 	return (
 		<section className={styles.welcome} data-kurowire-welcome="">
 			<h2>
-				{sector === CORE ? "What do you want to do?" : `What should be done in ${here?.name ?? "this sector"}?`}
+				{sector === CORE || here === undefined ? (
+					"What do you want to do?"
+				) : (
+					<>
+						What should be done in{" "}
+						<Hint label={here.name}>
+							<span className={styles.name}>{here.name}</span>
+						</Hint>
+						?
+					</>
+				)}
 			</h2>
 			<p>{aboutSector(here)}</p>
 			<form
