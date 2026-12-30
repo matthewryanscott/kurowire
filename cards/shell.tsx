@@ -104,7 +104,8 @@ export function Shell({
 			data-selected={flag(selected)}
 			data-tint={tint}
 			data-tone={tone}
-			onPointerEnter={() => setPointed(true)}
+			// Nothing may come under a finger: Safari would take its tap for pointing, and press nothing.
+			onPointerEnter={({ pointerType }) => setPointed(pointerType !== "touch")}
 			onPointerLeave={() => setPointed(false)}
 			{...onPress(onDown)}
 			{...(isPlain ? drags : {})}

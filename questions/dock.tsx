@@ -93,7 +93,8 @@ function Asks({
 	const ended = endedOf(asked);
 	const isThere = open.length > 0 || ended.length > 0;
 	const end = useEnd(by, isThere);
-	const isAway = useAway(end);
+	// Inside a card on a phone one has come to it, and is at its end; on a desk one may read further up.
+	const isAway = useAway(end, useContext(AnswerFoot) === undefined ? SETTLES_MS : LOADS_MS);
 	useEffect(() => (end === undefined ? undefined : stickFoot(end, zoom)), [end, zoom]);
 	const left = open.reduce((all, one) => all + one.left.length, 0);
 	const count = counted(left, "question");
@@ -288,23 +289,23 @@ const GONE_MS = 60;
 
 /** How long after the form came its place is seen to: the page may still be laying out what stands before it. */
 const SETTLES_MS = 900;
-/** How long its place is seen to before that: on a slow way its head comes first, and what it asks a good while later. */
+/** How long it is waited for on a phone: on a slow way its head comes first, and what it asks a good while later. */
 const LOADS_MS = 8000;
 /** What a person moves a conversation by. */
 const MOVES = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 /**
  * Whether the form is out of sight, one having scrolled away. As it comes, one who is at the end sees it from its beginning;
- * from the first move of theirs on, nothing moves them.
+ * from the first move of theirs on, nothing moves them. `waits`: how long it may take to come.
  */
-function useAway(end: End | undefined): boolean {
+function useAway(end: End | undefined, waits: number): boolean {
 	const [isAway, setIsAway] = useState(false);
 	useEffect(() => {
 		if (end === undefined) {
 			return;
 		}
 		const { scroller, last } = end;
-		let settles = performance.now() + LOADS_MS;
+		let settles = performance.now() + waits;
 		let isThere = false;
 		const stay = () => {
 			settles = 0;
@@ -339,7 +340,7 @@ function useAway(end: End | undefined): boolean {
 			seen.disconnect();
 			setIsAway(false);
 		};
-	}, [end]);
+	}, [end, waits]);
 	return isAway;
 }
 

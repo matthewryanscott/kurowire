@@ -166,9 +166,12 @@ function usePointed(within: RefObject<HTMLElement | null>): boolean {
 	useEffect(() => {
 		const card = within.current?.closest("[data-kurowire-card]");
 		const over = new AbortController();
-		const onPoint = () => {
-			setPointed(true);
-			over.abort();
+		const onPoint = (event: Event) => {
+			// Nothing may come under a finger: Safari takes its tap for pointing then, and what it is on is never pressed.
+			if (!(event instanceof PointerEvent && event.pointerType === "touch")) {
+				setPointed(true);
+				over.abort();
+			}
 		};
 		for (const what of ["pointerenter", "focusin"]) {
 			card?.addEventListener(what, onPoint, { signal: over.signal });

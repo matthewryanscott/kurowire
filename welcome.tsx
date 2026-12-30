@@ -133,6 +133,7 @@ export function Welcome({
 			<p>{aboutSector(here)}</p>
 			<form
 				className={styles.goal}
+				data-kurowire-foot=""
 				onSubmit={(event) => {
 					event.preventDefault();
 					void start();
@@ -179,7 +180,7 @@ export function Welcome({
 				</div>
 			</form>
 			<h3>Or start from an example, and change what you like</h3>
-			<div className={styles.starters}>
+			<div className={styles.starters} data-kurowire-starters="">
 				{offered.slice(0, STARTERS).map((plan) => (
 					<button
 						className={plans.planPress}

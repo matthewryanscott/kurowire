@@ -7,8 +7,8 @@ interface Said {
 	readonly content: string | readonly { readonly type: string; readonly text?: string }[];
 }
 interface Call {
-	readonly tool: "bash" | "read";
-	readonly args: Readonly<Record<string, string | number>>;
+	readonly tool: "bash" | "read" | "ask_person" | "report_status";
+	readonly args: Readonly<Record<string, unknown>>;
 }
 export type Next = { readonly calls: readonly Call[] } | { readonly words: string };
 
@@ -99,6 +99,50 @@ export const job = (agent: number, turn: number): string =>
 const JOB = /Job (?<turn>\d+) of agent (?<agent>\d+)/u;
 /** What has it write for as long as one looks. */
 export const ON = "Go on, and say all of it.";
+/** What has it ask the person two things. */
+export const ASK = "Ask me what you need to know.";
+const ASKED: Call = {
+	tool: "ask_person",
+	args: {
+		about: "The late boats",
+		questions: [
+			{
+				question: "The last ferry leaves at 23:40, and the last train comes in at 23:36. Shall it wait?",
+				because: "On most days twenty people miss it by two minutes.",
+				choices: ["Wait until 23:50", "Leave as it is", "Ask the harbour first"],
+				suggested: ["Wait until 23:50"],
+			},
+			{
+				question: "Which piers get a new sign?",
+				choices: ["North pier", "South pier", "The old quay"],
+				suggested: ["North pier", "South pier"],
+				several: true,
+			},
+		],
+	},
+};
+/** What has it go by a plan. */
+export const PLAN = "Make a plan, and go by it.";
+const STEPS = [
+	"Read the old timetable",
+	"Find what runs late",
+	"Write the new one",
+	"Try it for a night",
+	"Say what changed",
+];
+const status = (args: Record<string, unknown>): Call => ({ tool: "report_status", args });
+
+/** What it does by a plan: a round of work, then one step more is done; before the last two it writes for a while. */
+function planned(said: number): Next {
+	const done = Math.floor(said / 2);
+	if (said === 0) {
+		return { calls: [status({ steps: STEPS })] };
+	}
+	if (done > 2) {
+		return { words: Array.from({ length: 4 }, (_, at) => answer(at * 3)).join("\n\n") };
+	}
+	return { calls: said % 2 === 1 ? round(done, done) : [status({ done })] };
+}
 
 const textOf = ({ content }: Said): string =>
 	typeof content === "string" ? content : content.map(({ text = "" }) => text).join("");
@@ -110,6 +154,12 @@ export function nextOf(messages: readonly Said[]): Next {
 	const said = messages.slice(from + 1).filter(({ role }) => role === "assistant").length;
 	if (text.includes(ON)) {
 		return { words: Array.from({ length: 4 }, (_, at) => answer(messages.length + at * 3)).join("\n\n") };
+	}
+	if (text.includes(ASK)) {
+		return said === 0 ? { calls: [ASKED] } : { words: "I asked you two things, and go on as soon as I know." };
+	}
+	if (text.includes(PLAN)) {
+		return planned(said);
 	}
 	const { turn = "0", agent = "0" } = JOB.exec(text)?.groups ?? {};
 	const n = Number(agent) * 7 + Number(turn);
