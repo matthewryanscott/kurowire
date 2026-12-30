@@ -270,7 +270,7 @@ function useAway(end: End | undefined): boolean {
 		if (scroller.firstElementChild !== null) {
 			grown.observe(scroller.firstElementChild);
 		}
-		const seen = new IntersectionObserver(([entry]) => setIsAway(entry?.isIntersecting === false), {
+		const seen = new IntersectionObserver((all) => setIsAway(all.at(-1)?.isIntersecting === false), {
 			root: scroller,
 		});
 		seen.observe(last);
