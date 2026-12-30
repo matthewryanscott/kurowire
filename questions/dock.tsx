@@ -166,7 +166,7 @@ function Asks({
 							<button
 								className={styles.pill}
 								data-kurowire-to-question=""
-								onClick={() => showForm(end, "smooth")}
+								onClick={() => showForm(end, true)}
 								onMouseDown={(event) => event.preventDefault()}
 								type="button"
 							>

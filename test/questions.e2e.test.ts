@@ -254,6 +254,10 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			assert.ok(send.bottom <= send.high && send.bottom > send.high - 30, JSON.stringify(send));
 			await h.click(`${card("Ann")} [data-composer-field] [contenteditable]`);
 			await h.gone(PILL);
+			// The agent's own conversation comes by that: one reads on where one was.
+			await nap(1500);
+			const now = await place(`${card("Ann")} [data-kurowire-dock]`);
+			assert.ok(Math.abs(now.top - top.top) < 5, `from ${top.top} to ${now.top}`);
 		});
 
 		it("leave one who reads further up where they are as they come, and say so at the edge", async () => {

@@ -87,13 +87,29 @@ function placeIn(scroller: HTMLElement, element: HTMLElement) {
 	return { top: (inner.top - outer.top) / scale, bottom: (inner.bottom - outer.top) / scale };
 }
 
-/** Shows the form from its beginning, or all of it where there is room. */
-export function showForm(
-	{ scroller, last }: Pick<End, "scroller" | "last">,
-	behavior: ScrollBehavior = "instant",
-): void {
+/**
+ * Moves `scroller` at once, for good. Pi's list takes a move that nobody made for the browser's slip where its rows have just
+ * changed, and goes back to its end (from 1.12 on): so it is told that this one is meant, as Pi's own page tells it.
+ */
+function moveBy(scroller: HTMLElement, top: number): void {
+	if (!scroller.matches(STILL)) {
+		scroller.dataset.restoring = "";
+		requestAnimationFrame(() => {
+			delete scroller.dataset.restoring;
+		});
+	}
+	scroller.scrollBy({ top, behavior: "instant" });
+}
+
+/** Shows the form from its beginning, or all of it where there is room. `isSmooth`: as one asked for it, not by itself. */
+export function showForm({ scroller, last }: Pick<End, "scroller" | "last">, isSmooth = false): void {
 	const { top, bottom } = placeIn(scroller, last);
-	scroller.scrollBy({ top: Math.min(top - BEFORE, bottom - scroller.clientHeight), behavior });
+	const by = Math.min(top - BEFORE, bottom - scroller.clientHeight);
+	if (isSmooth) {
+		scroller.scrollBy({ top: by, behavior: "smooth" });
+	} else {
+		moveBy(scroller, by);
+	}
 }
 
 /** Whether one was at the end before the form came there. */
@@ -116,7 +132,7 @@ export function bringIntoSight(field: HTMLElement): void {
 	const { top, bottom } = placeIn(scroller, field.closest<HTMLElement>("li") ?? field);
 	const under = bottom + FOOT - scroller.clientHeight;
 	if (top < BEFORE || under > 0) {
-		scroller.scrollBy({ top: top < BEFORE ? top - BEFORE : Math.min(under, top - BEFORE), behavior: "instant" });
+		moveBy(scroller, top < BEFORE ? top - BEFORE : Math.min(under, top - BEFORE));
 	}
 }
 
