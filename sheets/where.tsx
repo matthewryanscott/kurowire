@@ -2,7 +2,7 @@
 // sectors. A press goes there.
 
 import { SearchIcon } from "@earendil-works/pi-roam/v1/web";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { folded } from "../board/names.ts";
 import { loosePins } from "../board/spots.ts";
 import { membersOf } from "../board.ts";
@@ -15,7 +15,7 @@ import { useForYou } from "../phone/line.tsx";
 import { orderOf, type Page } from "../phone/order.ts";
 import { counted } from "../words.ts";
 import { AgentRow } from "./agent-row.tsx";
-import { useGrowing } from "./growing.ts";
+import { LongList } from "./long.tsx";
 import { Heading, Row, Rows } from "./row.tsx";
 import { SectorRows } from "./sector-rows.tsx";
 import styles from "./where.module.css";
@@ -156,15 +156,9 @@ function Found({
 	readonly onClose: () => void;
 }) {
 	const { acts, data, sector: shown } = useKurowire();
-	const list = useRef<HTMLDivElement>(null);
 	const forYou = useForYou();
 	const waiting = isAll ? [] : forYou.map(({ agent }) => agent);
 	const here = agents.findIndex(({ page }) => page.id === at);
-	const many = useGrowing(agents.length + notes.length, here + AROUND);
-	// Where one is comes into sight, before anything is painted.
-	useLayoutEffect(() => {
-		list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
-	}, []);
 	const go = (id: string) => {
 		onClose();
 		acts.focus(id);
@@ -176,21 +170,24 @@ function Found({
 	);
 	const people = agents.filter(({ page }) => page.kind === "agent").length;
 	return (
-		<div ref={list}>
+		<div>
 			<Rows>
 				{waiting.length === 0 ? null : <Heading count={waiting.length}>For you</Heading>}
-				{waiting.map((agent) => (
-					<AgentRow
-						agent={agent}
-						key={agent.id}
-						onPick={({ id }) => go(id)}
-						where={agent.sector === shown ? undefined : nameOf(agent.sector)}
-					/>
-				))}
+				<LongList
+					draw={(agent) => (
+						<AgentRow
+							agent={agent}
+							key={agent.id}
+							onPick={({ id }) => go(id)}
+							where={agent.sector === shown ? undefined : nameOf(agent.sector)}
+						/>
+					)}
+					rows={waiting}
+				/>
 				{agents.length === 0 ? null : <Heading count={people}>Agents</Heading>}
-				{agents.slice(0, many).map(rowOf)}
-				{notes.length === 0 || many <= agents.length ? null : <Heading count={notes.length}>Notes</Heading>}
-				{notes.slice(0, Math.max(0, many - agents.length)).map(rowOf)}
+				<LongList draw={rowOf} here={here} rows={agents} />
+				{notes.length === 0 ? null : <Heading count={notes.length}>Notes</Heading>}
+				<LongList draw={rowOf} rows={notes} />
 			</Rows>
 			{agents.length + notes.length === 0 ? (
 				<p className={styles.nobody}>{isAll ? "Nobody by that name." : "Nobody is here yet."}</p>
@@ -198,9 +195,6 @@ function Found({
 		</div>
 	);
 }
-/** So many rows are drawn after the one one is at. */
-const AROUND = 8;
-
 function EntryRow({
 	page,
 	isIn,

@@ -12,6 +12,7 @@ import { CellIcon, NotesIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type Data, roleOf, useDoing, useKurowire } from "../kurowire.ts";
 import type { Agent, Pin } from "../shapes.ts";
+import { LongList } from "./long.tsx";
 import { Heading, Row, Rows } from "./row.tsx";
 import styles from "./uplinks.module.css";
 
@@ -116,7 +117,7 @@ export function UplinksSheet({ id: asked, onClose }: { readonly id: string; read
 				{linked.length === 0 ? null : <Heading count={linked.length}>Linked</Heading>}
 				{linked.map(rowOf)}
 				{others.length === 0 || linked.length === 0 ? null : <Heading count={others.length}>Others</Heading>}
-				{others.map(rowOf)}
+				<LongList draw={rowOf} rows={others} />
 			</Rows>
 			{all.length === 0 ? <p className={shared.muted}>There is nobody else in this sector.</p> : null}
 		</Frame>

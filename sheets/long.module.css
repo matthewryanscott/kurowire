@@ -1,0 +1,9 @@
+/* A long list: each of its rows has two lines, never three, and is as high as the highest. */
+.long small {
+	-webkit-line-clamp: 1;
+}
+.long[data-measured] > * {
+	display: grid;
+	box-sizing: border-box;
+	block-size: var(--row);
+}
