@@ -2,13 +2,15 @@
 
 import { Button, Input, TextArea } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
-import { Choice, Refusal, sendOnEnter, Toggle } from "../dialogs/frame.tsx";
+import { Choice, Refusal, sendOnEnter, Toggle, useCaretFirst, Ways } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { Sign } from "../parts/sign.tsx";
 import { BRIEF_MAX, NAME_MAX, type Role } from "../shapes.ts";
+import { useFoot } from "../sheets/frame.tsx";
+import { Row, Rows } from "../sheets/row.tsx";
 import { listed, worded } from "../words.ts";
 import { AskDelete, AskNarrow } from "./ask.tsx";
 import { asNew, asSaved, type Draft } from "./drafts.ts";
@@ -83,7 +85,9 @@ interface Asking {
 }
 
 export function RoleForm(given: Given) {
-	const { role, roles, having, onChange, onSettled, onUse, isToWrite } = given;
+	const { role, roles, having, onChange, onSettled, onUse, isToWrite: isAsked } = given;
+	const isToWrite = useCaretFirst() && isAsked;
+	const form = useId();
 	const draft = given.draft ?? (role === undefined ? asNew({}, roles) : asSaved(role));
 	const { written, to } = draft;
 	const isChanged = given.draft !== undefined;
@@ -108,6 +112,7 @@ export function RoleForm(given: Given) {
 		<form
 			className={styles.detail}
 			data-kurowire-role-form={role?.name ?? ""}
+			id={form}
 			onSubmit={(event) => {
 				event.preventDefault();
 				// It may be drawn in the form of the agent it is for, which isn't sent by it.
@@ -166,6 +171,7 @@ export function RoleForm(given: Given) {
 			<Buttons
 				{...given}
 				canSend={canUse || canSave}
+				form={form}
 				isChanged={isChanged}
 				onDelete={() => role && setAsking({ Ask: AskDelete, yes: () => remove(role) })}
 				pending={pending}
@@ -224,26 +230,85 @@ function First({
 	);
 }
 
-/** What one does with the role, and the ways out. */
-function Buttons({
-	role,
-	roles: { may },
-	written,
-	isChanged,
-	canSend,
-	pending,
-	onDelete,
-	onCopy,
-	onSettled,
-	onUse,
-	onClose,
-}: Given & {
+interface Sent extends Given {
+	/** What it sends, by its id. */
+	readonly form: string;
 	readonly written: Written;
 	readonly isChanged: boolean;
 	readonly canSend: boolean;
 	readonly pending: boolean;
 	readonly onDelete: () => void;
-}) {
+}
+
+const Save = ({ form, canSend, pending, isChanged, onUse }: Sent) => (
+	<Button
+		data-kurowire-save-role=""
+		iconStart={<Does.Save />}
+		disabled={!canSend}
+		form={form}
+		hierarchy="primary"
+		pending={pending}
+		type="submit"
+	>
+		{saveWords(isChanged, onUse !== undefined)}
+	</Button>
+);
+
+/** What one does with the role, and the ways out. */
+const Buttons = (sent: Sent) => (useFoot() === undefined ? <InWindow {...sent} /> : <InSheet {...sent} />);
+
+/** What is seldom done is a row there, and the button is there once there is something to save. */
+function InSheet(sent: Sent) {
+	const { role, roles, written, isChanged, onDelete, onCopy, onSettled, onUse } = sent;
+	return (
+		<>
+			{role === undefined || role.gone ? null : (
+				<Rows>
+					{roles.may.length > 0 ? (
+						<Row
+							handle={{ "data-kurowire-copy-role": "" }}
+							icon={<Does.Copy />}
+							name="Copy"
+							onPress={() => onCopy(written, role)}
+						/>
+					) : null}
+					{role.may ? (
+						<Row
+							ends={true}
+							handle={{ "data-kurowire-delete-role": "" }}
+							icon={<Does.Delete />}
+							name="Delete…"
+							onPress={onDelete}
+						/>
+					) : null}
+				</Rows>
+			)}
+			{isChanged || onUse !== undefined ? (
+				<Ways>
+					{isChanged ? (
+						<Button data-kurowire-role-discard="" hierarchy="secondary" onClick={() => onSettled(role?.id ?? "")}>
+							Discard
+						</Button>
+					) : null}
+					<Save {...sent} />
+				</Ways>
+			) : null}
+		</>
+	);
+}
+
+function InWindow(sent: Sent) {
+	const {
+		role,
+		roles: { may },
+		written,
+		isChanged,
+		onDelete,
+		onCopy,
+		onSettled,
+		onUse,
+		onClose,
+	} = sent;
 	return (
 		<div className={styles.detailFoot}>
 			{role === undefined || role.gone ? null : (
@@ -280,16 +345,7 @@ function Buttons({
 					{isChanged && onUse !== undefined ? "Cancel" : "Done"}
 				</Button>
 			)}
-			<Button
-				data-kurowire-save-role=""
-				iconStart={<Does.Save />}
-				disabled={!canSend}
-				hierarchy="primary"
-				pending={pending}
-				type="submit"
-			>
-				{saveWords(isChanged, onUse !== undefined)}
-			</Button>
+			<Save {...sent} />
 		</div>
 	);
 }

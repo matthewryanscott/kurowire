@@ -20,18 +20,19 @@ export function useLeaving({
 		drop();
 		then();
 	};
-	/** Leaves for `then`; left out: closes the window. */
-	const leave = (then: () => void = onClose) => {
+	/** Leaves for `then`; left out: closes the window. Whether it did: `false`, it asks first. */
+	const leave = (then: () => void = onClose): boolean => {
 		const names = unsaved();
 		if (names.length > 0) {
 			setAsked({ names, then });
-			return;
+			return false;
 		}
 		// Some fields save as one goes on from them, and Escape alone doesn't.
 		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();
 		}
 		go(then);
+		return true;
 	};
 	const question =
 		asked === undefined ? null : (

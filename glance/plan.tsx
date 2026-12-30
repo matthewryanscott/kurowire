@@ -39,7 +39,8 @@ export function usePlan({ id, plan }: Agent): Standing | undefined {
 	return until > time ? stands : undefined;
 }
 
-const stepAt = (at: number, { done }: Standing) => {
+/** Whether step `at` is done, the next or a later one. */
+export const stepAt = (at: number, { done }: Standing) => {
 	if (at < done) {
 		return "done";
 	}

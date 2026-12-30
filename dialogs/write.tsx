@@ -7,7 +7,7 @@ import { Does } from "../action-icons.tsx";
 import { giveAsOne } from "../cells/give.ts";
 import styles from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
-import { Actions, Choice, Form, Frame, Submit, sendOnEnter } from "./frame.tsx";
+import { Actions, Choice, Form, Frame, Submit, sendOnEnter, useCaretFirst } from "./frame.tsx";
 
 export function WriteDialog({
 	ids,
@@ -20,6 +20,7 @@ export function WriteDialog({
 	readonly onClose: () => void;
 	readonly write: (ids: readonly SessionId[], text: string) => Promise<void>;
 }) {
+	const hasCaret = useCaretFirst();
 	const { data, acts, statuses } = useKurowire();
 	const [written, setWritten] = useState("");
 	const [way, setWay] = useState<"one" | "all">("one");
@@ -41,6 +42,7 @@ export function WriteDialog({
 	};
 	return (
 		<Frame
+			low={true}
 			name="write"
 			onClose={onClose}
 			title={cell === undefined ? `Write to ${agents.length} agents` : `Something for ${cell.name}`}
@@ -64,7 +66,7 @@ export function WriteDialog({
 				</p>
 				<TextArea
 					aria-label="Message"
-					autoFocus={true}
+					autoFocus={hasCaret}
 					data-kurowire-field="write"
 					onKeyDown={sendOnEnter}
 					onValueChange={setWritten}

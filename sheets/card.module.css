@@ -1,0 +1,45 @@
+/* Whom or what a card's sheet is about. */
+
+.who {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-inline-size: 0;
+	padding-block: 4px;
+}
+.who > [data-kurowire-mood] {
+	font-size: 14px;
+}
+.who > svg {
+	flex: none;
+	inline-size: 26px;
+	block-size: 26px;
+	color: var(--quiet);
+}
+.who[data-hue] > svg {
+	color: var(--hue);
+}
+.who[data-tint] > svg {
+	color: var(--note);
+}
+.who[data-tint="none"] {
+	--note: var(--semantic-color-text-message-sender-6);
+}
+.who > span:last-child {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+.who strong {
+	overflow: hidden;
+	font: var(--semantic-typography-heading-app-5);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.who small {
+	overflow: hidden;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

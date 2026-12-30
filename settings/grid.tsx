@@ -9,13 +9,16 @@ import styles from "../dialogs/dialogs.module.css";
 import { Refusal, Toggle, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import type { Settings } from "../shapes.ts";
+import { Row, Rows } from "../sheets/row.tsx";
 
 export function GridSection() {
 	const { data } = useKurowire();
 	const { error, run } = useCalls();
 	const [isDeleting, setDeleting] = useState(false);
 	const mayDelete = useDeleteGrid() !== undefined;
+	const isPhone = usePhone();
 	return (
 		<div>
 			<Guardrails
@@ -23,7 +26,18 @@ export function GridSection() {
 				settings={data.settings}
 			/>
 			<Refusal error={error} />
-			{mayDelete ? (
+			{mayDelete && isPhone ? (
+				<Rows>
+					<Row
+						ends={true}
+						handle={{ "data-kurowire-delete-grid": "" }}
+						icon={<Does.Delete />}
+						name="Delete this grid…"
+						onPress={() => setDeleting(true)}
+					/>
+				</Rows>
+			) : null}
+			{mayDelete && !isPhone ? (
 				<section className={styles.settings}>
 					<Button
 						data-kurowire-delete-grid=""

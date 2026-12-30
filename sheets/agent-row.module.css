@@ -1,0 +1,26 @@
+/* An agent among the rows of a sheet. Out of sight it isn't laid out: there may be hundreds. */
+
+.agent {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 60px;
+}
+.agent[data-in] {
+	padding-inline-start: 24px;
+}
+.needs,
+.failed {
+	color: var(--warn);
+	font-weight: 600;
+}
+.failed {
+	color: var(--bad);
+}
+/* Twice as large as beside a name on a card: here it says all there is to say at a glance. */
+.sign {
+	font-size: 20px;
+	line-height: 1;
+}
+/* Who has something new stands under a heading that says so. */
+.sign [data-new]::after {
+	content: none;
+}

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { isDocument, removal } from "../grid/leaving-steps.ts";
 import { type Data, useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import { RunEnds, useEndRuns } from "../runs/ends.tsx";
 import type { Agent } from "../shapes.ts";
 import { agentsIn, type Stake, stakeOf } from "../stake.ts";
@@ -12,6 +13,7 @@ import { useStatuses } from "../stores/statuses.ts";
 import { firstOf, listed } from "../words.ts";
 import { Ask } from "./ask.tsx";
 import { LeaveEnds, useFoldersAfter, wordsFor } from "./ends.tsx";
+import { Toggle } from "./frame.tsx";
 
 type Back = "Undo" | "Redo";
 const NOBODY: readonly Agent[] = [];
@@ -82,6 +84,7 @@ export function RemoveDialog({
 				{goesBack ? <li>Those that moved here from another project move back there.</li> : null}
 			</ul>
 			<RunEnds also={also} ids={of} onAlso={setAlso} />
+			<Keeps agents={agents.length} archive={archive} back={back} ids={ids} />
 			<p>
 				{back} puts {whom} back on the grid{asWas(data, agents)}
 				{lost.length === 0 ? "" : `, but not ${listed(lost)}`}
@@ -91,6 +94,31 @@ export function RemoveDialog({
 			</p>
 		</Ask>
 	);
+}
+
+/** Whether the sessions stay, on a phone, whose menu has one row for both. Turned, the other of the two is asked in its place. */
+function Keeps({
+	ids,
+	archive,
+	agents,
+	back,
+}: {
+	readonly ids: readonly string[];
+	readonly archive: boolean;
+	readonly agents: number;
+	readonly back: Back;
+}) {
+	const { acts } = useKurowire();
+	const isPhone = usePhone();
+	return isPhone && agents > 0 && back === "Undo" ? (
+		<Toggle
+			checked={!archive}
+			hint={agents === 1 ? "It goes on in Pi, off the grid" : "They go on in Pi, off the grid"}
+			label={agents === 1 ? "Keep the session" : "Keep the sessions"}
+			name="keep-session"
+			onChange={(keeps) => acts.remove(ids, !keeps)}
+		/>
+	) : null;
 }
 
 /** What no undo brings back of what goes with agents that have this at stake. */

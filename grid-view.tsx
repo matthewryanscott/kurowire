@@ -35,7 +35,7 @@ import { Toasts } from "./grid/toasts.tsx";
 import { Watches } from "./grid/watch.tsx";
 import { useFollowed, useLostField, useWritten } from "./grid/written.ts";
 import styles from "./kurowire.module.css";
-import { type Data, KurowireContext, useKurowire } from "./kurowire.ts";
+import { type Data, KurowireContext, StillContext, useKurowire } from "./kurowire.ts";
 import { flag } from "./parts/flag.ts";
 import { usePhone } from "./phone/form.ts";
 import { Phone } from "./phone/phone.tsx";
@@ -163,13 +163,16 @@ export function GridScreen({
 						/>
 					)}
 					{dialog === undefined ? null : (
-						<Dialogs
-							dialog={dialog}
-							library={library}
-							onClose={() => set.setDialog(undefined)}
-							roles={roles}
-							write={send}
-						/>
+						<StillContext.Provider value={still}>
+							<Dialogs
+								at={focused}
+								dialog={dialog}
+								library={library}
+								onClose={() => set.setDialog(undefined)}
+								roles={roles}
+								write={send}
+							/>
+						</StillContext.Provider>
 					)}
 				</div>
 			</Tooltip.Provider>

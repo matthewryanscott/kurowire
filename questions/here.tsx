@@ -11,8 +11,15 @@ import { Matters } from "./dock.tsx";
 import { useAsked } from "./held.ts";
 import styles from "./questions.module.css";
 
-/** What agent `id` asks, in a line; `waits`: it can't go on without. `undefined`: nothing. */
-export function useAsking(id: SessionId): { readonly words: string; readonly waits: boolean } | undefined {
+interface Asking {
+	/** What it does, and what about, in a line. */
+	readonly words: string;
+	readonly about: string;
+	/** Whether it can't go on without. */
+	readonly waits: boolean;
+}
+/** What agent `id` asks; `undefined`: nothing. */
+export function useAsking(id: SessionId): Asking | undefined {
 	const { now } = useStill();
 	const own = (value: typeof now.value) => value.data.questions.filter(({ session }) => session === id);
 	const words = useNow(now, (value) => {
@@ -21,7 +28,7 @@ export function useAsking(id: SessionId): { readonly words: string; readonly wai
 		return first === undefined ? "" : `${first.closed ? "Took back" : "Asks you"}: ${plainWords(first.about)}`;
 	});
 	const waits = useNow(now, (value) => own(value).some((one) => one.waits));
-	return words === "" ? undefined : { words, waits };
+	return words === "" ? undefined : { words, about: words.slice(words.indexOf(": ") + 2), waits };
 }
 
 const NOBODY: readonly string[] = [];

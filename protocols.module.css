@@ -114,3 +114,11 @@ button + .gallery {
 	flex-direction: column;
 	gap: 6px;
 }
+
+/* In a sheet: one below the other, and no card in a card. */
+[data-kurowire-sheet] {
+	.gallery {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+}

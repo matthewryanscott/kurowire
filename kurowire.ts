@@ -123,6 +123,7 @@ export type Dialog =
 	/** What notes are to be on one card with. */
 	| { readonly kind: "groupWith"; readonly ids: readonly string[] }
 	| { readonly kind: "renameGroup"; readonly id: string }
+	| { readonly kind: "renameSector"; readonly id: string }
 	/** Notes and groups, as files. */
 	| { readonly kind: "export"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
