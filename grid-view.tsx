@@ -73,6 +73,9 @@ export function GridScreen({
 	// Looked at only as something is pressed or asked: Pi takes what isn't read here for left over.
 	void data.homes;
 	void data.questions;
+	// A phone shows them only in a sheet.
+	void data.daemons;
+	void data.traffic;
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;
 	const host = useHost();

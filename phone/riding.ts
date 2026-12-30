@@ -155,7 +155,7 @@ class Riding {
 		const expected = height > 0 ? 0 : known();
 		if (expected > 0) {
 			this.#way = "up";
-			this.#lay(() => this.#set(0, true), expected + this.#air);
+			this.#lay(() => this.#set(0, true), expected);
 		}
 		clearTimeout(this.#none);
 		this.#none = setTimeout(() => {

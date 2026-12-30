@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
-import { type Desk, desk } from "./desk.ts";
+import { addressOf, type Desk, desk } from "./desk.ts";
 import { dialog, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
@@ -51,6 +51,12 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 			const cell = await edit.makeCell({ name: "Pair", members: [], x: 1040, y: 0, goal: "Keep it green" }, ctx);
 			await edit.addAgent({ name: "Cy", cell: cell.id }, ctx);
 		});
+		await h.there(onMap("Plan"));
+		// As one comes to it: the page was open before anybody was there.
+		await h.js(
+			`for (const key of Object.keys(localStorage)) if (key.includes(".camera.")) localStorage.removeItem(key)`,
+		);
+		await h.page.open(addressOf(w));
 		await h.there(onMap("Plan"));
 		await nap(300);
 	});
@@ -99,6 +105,31 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says(HERE, "Read it twice.");
 		await h.shot("phone-written");
 		await noErrors(h);
+	});
+	it("has the box stand clear of a keyboard, and at the foot again once that is gone", async () => {
+		await enters("Bob");
+		const box = `${HERE} [data-way]:not([data-behind]) [data-composer-field]`;
+		const foot = async () => (await h.box(box)).bottom;
+		const was = await foot();
+		const sized = async (heights: readonly number[]) => {
+			for (const height of heights) {
+				await h.page.browser.size({ width: 390, height, phone: true });
+				await nap(16);
+			}
+		};
+		await tap(FIELD);
+		await nap(100);
+		// As a phone tells it: in many steps.
+		await sized([800, 740, 690, 640, 600, 570, 550, 530, 518, 510, 508]);
+		await nap(700);
+		const up = await foot();
+		assert.ok(up <= 508 - 8 && up > 508 - 60, `the box ends at ${up} of 508`);
+		await h.says(NAME, "Bob");
+		await h.shot("phone-keyboard");
+		await h.js("document.activeElement.blur()");
+		await sized([520, 560, 620, 700, 780, 844]);
+		await nap(700);
+		assert.equal(await foot(), was);
 	});
 	it("goes back to the map by the phone's own way, wherever one swiped", async () => {
 		await enters("Ann");
@@ -164,7 +195,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 	it("opens a cell with who is in it, and a note with its button where the thumb is", async () => {
 		await enters("Pair");
 		await h.says(HERE, "Keep it green");
-		await tap(`${HERE} li button`);
+		await tap(`${HERE} [data-kurowire-here="Cy"]`);
 		await h.says(NAME, "Cy");
 		await nap(GROWS);
 		await leaves();
