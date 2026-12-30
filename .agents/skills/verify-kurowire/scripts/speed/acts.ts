@@ -94,7 +94,7 @@ export async function move(watching: Watching, times: number, way: (n: number) =
 /** The same by events a script makes at each picture: WebKit takes no fingers from outside. */
 const byScript = ({ page }: Watching, times: number, way: (n: number) => Way): Promise<void> =>
 	page.evaluate(
-		async (all) => {
+		async ({ all, most }) => {
 			const stage = document.querySelector("[data-kurowire-stage]");
 			if (stage === null) {
 				return;
@@ -118,15 +118,19 @@ const byScript = ({ page }: Watching, times: number, way: (n: number) => Way): P
 				}
 			};
 			say("pointerdown");
+			const from = performance.now();
 			for (const { right = 0, down = 0, zoom = 1 } of all) {
 				await new Promise(requestAnimationFrame);
+				if (performance.now() - from > most) {
+					break;
+				}
 				[dx, dy, apart] = [dx - right, dy - down, apart * zoom];
 				say("pointermove");
 			}
 			say("pointerup");
 			// The grid hears no end of fingers a script made up: the next first one ends it.
 		},
-		Array.from({ length: times }, (_, n) => way(n)),
+		{ all: Array.from({ length: times }, (_, n) => way(n)), most: PATIENCE },
 	);
 
 /** What pictures came to. */
