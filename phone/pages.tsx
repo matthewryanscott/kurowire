@@ -4,7 +4,7 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AddIcon, ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, type ReactNode, useMemo } from "react";
+import { memo, type ReactNode, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
@@ -17,8 +17,10 @@ import { StatusPill } from "../glance/pill.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
+import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { counted, plainWords } from "../words.ts";
 import styles from "./inside.module.css";
@@ -52,22 +54,30 @@ const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent
 const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agent: Agent; readonly stands: Standing }) {
 	const { id } = agent;
 	const { tone } = useDoing(id);
+	/** Where the buttons of what it asks stand: in the place of the box, for as long as that is in sight. */
+	const [foot, setFoot] = useState<HTMLElement | null>(null);
+	const [isAsking, setAsking] = useState(false);
+	const place = useMemo(() => ({ element: foot, onSeen: setAsking }), [foot]);
 	return (
 		<>
 			<PlanStrip agent={agent} />
 			<div
 				className={`${cards.body} ${styles.rides}`}
+				data-asking={flag(isAsking)}
 				data-kurowire-rides=""
 				data-kurowire-scrolls=""
 				data-shows="shown"
 			>
-				<AboveBoxOnly isThere={stands !== "beside"}>
-					<Either id={id} isSeen={stands !== "beside"} mayLive={stands === "alive"}>
-						<div className={glances.small}>
-							<Job agent={agent} working={tone === "working"} />
-						</div>
-					</Either>
-				</AboveBoxOnly>
+				<AnswerFoot.Provider value={place}>
+					<AboveBoxOnly isThere={stands !== "beside"}>
+						<Either id={id} isSeen={stands !== "beside"} mayLive={stands === "alive"}>
+							<div className={glances.small}>
+								<Job agent={agent} working={tone === "working"} />
+							</div>
+						</Either>
+					</AboveBoxOnly>
+				</AnswerFoot.Provider>
+				<div className={styles.answers} hidden={!isAsking} ref={setFoot} />
 			</div>
 		</>
 	);

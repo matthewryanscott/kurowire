@@ -101,6 +101,19 @@
 	min-block-size: 0;
 	border-radius: 0;
 }
+/* One foot: the box one writes in, or the buttons that answer. Never both. */
+.rides[data-asking] [data-main-foot] {
+	display: none;
+}
+.answers {
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	margin-inline: auto;
+	padding: 6px 10px max(10px, env(safe-area-inset-bottom, 0px));
+	background: var(--paper);
+}
 /* While one writes, the plan gives its room to the conversation, and the box keeps clear of what a browser lays over the end of
    the page (`riding.ts`). */
 [data-keyboard] .plan {
