@@ -345,6 +345,14 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.click(text("[data-kurowire-toast] button", "Undo"));
 		await h.gone(GROUP);
 	});
+	it("says what became of the one somebody else takes off the grid while one is with it", async () => {
+		const id = await w.add("Eda", ["Here."], { x: 520, y: 900 });
+		await h.there(onMap("Eda"));
+		await enters("Eda");
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [id], archive: false }, ctx));
+		await h.gone("[data-kurowire-page]");
+		await h.says("[data-kurowire-toast]", "Eda was taken off the grid");
+	});
 	it("is the same turned on its side, with its names in a line of its own", async () => {
 		await h.page.browser.size({ width: 844, height: 390, phone: true });
 		await h.there("[data-kurowire-thumb]");

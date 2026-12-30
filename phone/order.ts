@@ -71,6 +71,15 @@ export const placeIn = (order: readonly Page[], id: string | undefined): number 
 		(page) => page.id === id || (page.kind === "group" && page.view.notes.some((note) => note.id === id)),
 	);
 
+/** What card `id` is called; `undefined`: it isn't there. */
+export function nameIn(order: readonly Page[], id: string | undefined): string | undefined {
+	const page = order[placeIn(order, id)];
+	if (page?.kind === "group" && page.id !== id) {
+		return page.view.notes.find((note) => note.id === id)?.name;
+	}
+	return page && nameOf(page);
+}
+
 /** The card on the map that `id` is seen as: one in a cell or a group is that. */
 export function cardOf(order: readonly Page[], id: string): string {
 	const page = order.find((each) => each.id === id);

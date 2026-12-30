@@ -21,11 +21,12 @@ import type { Card } from "../grid/shown.ts";
 import { Toasts } from "../grid/toasts.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { SectorIcon } from "../icons.tsx";
-import { type Still, StillContext, useKurowire } from "../kurowire.ts";
+import { type Data, type Still, StillContext, useKurowire } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
 import { MOST } from "../stores/awake.ts";
 import { useCamera } from "../stores/camera.ts";
+import { sure } from "../sure.ts";
 import { useWriting } from "../writing.ts";
 import bar from "./bar.module.css";
 import { InBar, useNarrowBar } from "./bar.tsx";
@@ -35,7 +36,7 @@ import { Inside } from "./inside.tsx";
 import { NextOne, ThumbLine, useForYou } from "./line.tsx";
 import map from "./map.module.css";
 import { MapView } from "./map.tsx";
-import { nameOf, orderOf, placeIn } from "./order.ts";
+import { nameIn, nameOf, orderOf, placeIn } from "./order.ts";
 import { useOverFoot } from "./over-foot.ts";
 import styles from "./phone.module.css";
 import { Picked } from "./picked.tsx";
@@ -47,15 +48,19 @@ const PATIENCE = 8000;
 /** So long after the way back a tap on the bar may still be meant for that. */
 const TWICE_MS = 500;
 
-/** The card one is inside of, once it is there; one that is taken off the grid leaves one on the map. */
-function useThere(at: Place, isThere: boolean, onGone: () => void): Place {
-	const [last, setLast] = useState<Place>();
-	if (isThere && last !== at) {
-		setLast(at);
+/**
+ * The card one is inside of, once it is there; `name`: what it is called. One that is taken off the grid leaves one on the map:
+ * `onGone` is told what it was called, if it was ever there.
+ */
+function useThere(at: Place, name: string | undefined, onGone: (name: string | undefined) => void): Place {
+	const [last, setLast] = useState<{ readonly at: Place; readonly name: string }>();
+	const isThere = name !== undefined;
+	if (isThere && (last?.at !== at || last?.name !== name)) {
+		setLast({ at, name });
 	}
 	const isGone = at !== undefined && !isThere;
-	const patience = last === at ? 0 : PATIENCE;
-	const gone = useEffectEvent(onGone);
+	const patience = last?.at === at ? 0 : PATIENCE;
+	const gone = useEffectEvent(() => onGone(last?.at === at ? last?.name : undefined));
 	useEffect(() => {
 		if (!isGone) {
 			return;
@@ -64,6 +69,13 @@ function useThere(at: Place, isThere: boolean, onGone: () => void): Place {
 		return () => clearTimeout(wait);
 	}, [isGone, patience]);
 	return isThere ? at : undefined;
+}
+
+/** What became of card `id`, called `name`, that isn't where one was with it any more. */
+function goneTo({ agents, cells, groups, pins, sectors }: Data, id: string, name: string): string {
+	const there = [...agents, ...cells, ...groups, ...pins].find((each) => each.id === id);
+	const sector = sectors.find((each) => each.id === there?.sector);
+	return sector === undefined ? `${name} was taken off the grid` : `${name} is in ${sector.name} now`;
 }
 
 export function Phone({
@@ -97,7 +109,13 @@ export function Phone({
 	readonly children: ReactNode;
 }) {
 	const order = useMemo(() => orderOf(cards, cells, groups), [cards, cells, groups]);
-	const at = useThere(wanted, placeIn(order, wanted) !== -1, () => scene.setFocused(undefined));
+	const at = useThere(wanted, nameIn(order, wanted), (called) => {
+		scene.setFocused(undefined);
+		// Who did it themselves is told so already, with a way to take it back.
+		if (called !== undefined && scene.history.next("undo")?.on().includes(sure(wanted)) !== true) {
+			scene.say(goneTo(scene.now().data, sure(wanted), called));
+		}
+	});
 	const isNarrow = useNarrowBar();
 	// Behind another page the bar is that one's.
 	const isOnPage = useCamera(scene.camera, ({ size }) => size.width > 0);
