@@ -13,6 +13,7 @@ import {
 	useLayoutEffect,
 	useRef,
 } from "react";
+import { did } from "./hints.tsx";
 import { pictures } from "./measure.ts";
 import styles from "./phone.module.css";
 import type { Item } from "./world.ts";
@@ -35,6 +36,9 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export interface Inside {
 	readonly go: (index: number) => void;
+	/** Shows a part of the next page, and its name, without going there: for a hint. `unpeek`: all in its place again. */
+	readonly peek: (part: number) => void;
+	readonly unpeek: () => void;
 }
 
 export function Pages({
@@ -67,7 +71,47 @@ export function Pages({
 		},
 		[pitch],
 	);
+	/** The names go along: each is moved by itself, so that nothing else in the bar is looked at again. */
+	const follow = useCallback(
+		(part: number) => {
+			for (const name of bar.current?.querySelectorAll<HTMLElement>("[data-place]") ?? []) {
+				name.style.transform = `translateX(${(Number(name.dataset.place) - part) * 100}%)`;
+			}
+		},
+		[bar],
+	);
 	useImperativeHandle(ref, () => ({
+		peek: (part) => {
+			const scroller = pager.current;
+			const pages = scroller?.firstElementChild as HTMLElement | null | undefined;
+			if (scroller && pages) {
+				// Else the browser finds its stop gone aside, and scrolls after it: nothing would be seen to move.
+				scroller.style.scrollSnapType = "none";
+				pages.style.transform = `translateX(${-part * pitch()}px)`;
+				follow(part);
+			}
+		},
+		unpeek: () => {
+			const scroller = pager.current;
+			const pages = scroller?.firstElementChild as HTMLElement | null | undefined;
+			if (!(scroller && pages)) {
+				return;
+			}
+			const all = [pages, ...(bar.current?.querySelectorAll<HTMLElement>("[data-place]") ?? [])];
+			const from = all.map((each) => each.style.transform);
+			pages.style.transform = "";
+			follow(0);
+			// It goes there, also under a finger that has just come down: a jump would throw it off.
+			for (const [n, each] of all.entries()) {
+				if (from[n] !== each.style.transform) {
+					each.animate([{ transform: from[n] || "none" }, { transform: each.style.transform || "none" }], {
+						duration: 140,
+						easing: "ease-out",
+					});
+				}
+			}
+			setTimeout(() => (scroller.style.scrollSnapType = ""), 160);
+		},
 		go: (to) => {
 			const near = Math.abs(to - at.current) === 1;
 			if (near && !still()) {
@@ -92,12 +136,6 @@ export function Pages({
 		const heard = new AbortController();
 		const { signal } = heard;
 		let rest: ReturnType<typeof setTimeout> | undefined;
-		/** The names go along: each is moved by itself, so that nothing else in the bar is looked at again. */
-		const follow = (part: number) => {
-			for (const name of bar.current?.querySelectorAll<HTMLElement>("[data-place]") ?? []) {
-				name.style.transform = `translateX(${(Number(name.dataset.place) - part) * 100}%)`;
-			}
-		};
 		const settle = () => {
 			clearTimeout(rest);
 			const now = Math.round(scroller.scrollLeft / pitch());
@@ -106,6 +144,7 @@ export function Pages({
 			if (now !== at.current) {
 				at.current = now;
 				onIndex(now);
+				did("swipe");
 			}
 			follow(0);
 		};
@@ -157,7 +196,7 @@ export function Pages({
 			sized.disconnect();
 			clearTimeout(rest);
 		};
-	}, [bar, onIndex, pitch, place]);
+	}, [follow, onIndex, pitch, place]);
 	const from = Math.max(0, index - NEAR);
 	return (
 		<div className={styles.pager} ref={pager}>

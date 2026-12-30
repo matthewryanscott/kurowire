@@ -7,6 +7,7 @@
 // the letters are sharp and as large as ever. What comes near on the way is an empty box in its colours; what is in it comes
 // when the map rests, or goes slowly enough to be read.
 
+import { did } from "./hints.tsx";
 import { pictures } from "./measure.ts";
 import type { Box } from "./world.ts";
 
@@ -405,6 +406,7 @@ export class Stage {
 			this.#letDown();
 			const [a, b] = this.#fingers as [Finger, Finger];
 			this.#doing = { kind: "pinch", from: [a, b], camera: this.camera };
+			did("move");
 			this.#counts ??= pictures("pinch");
 			return;
 		}
@@ -450,6 +452,7 @@ export class Stage {
 			this.#told?.menu(undefined, this.#under(at));
 			return;
 		}
+		did("hold");
 		this.#cardOf(on)?.toggleAttribute("data-lifted", true);
 		this.#doing = { kind: "lift", id: on, from: at, box, moved: false, at };
 	}
@@ -488,6 +491,7 @@ export class Stage {
 					? { kind: "slide", from: doing.from, camera: this.camera }
 					: { kind: "pan", last: at };
 				this.#counts ??= pictures(doing.slides ? "slide" : "pan");
+				did("move");
 				return;
 			}
 			case "pan": {

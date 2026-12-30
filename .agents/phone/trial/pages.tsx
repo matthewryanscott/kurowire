@@ -336,7 +336,6 @@ export const CellPage = ({
 export function NotePage({ note, does }: { readonly note: Note; readonly does: Does }) {
 	const [isWriting, setWriting] = useState(false);
 	const field = useRef<HTMLTextAreaElement>(null);
-	const keyboard = useKeyboard();
 	const tick = (line: number) => {
 		const lines = note.text.split("\n");
 		lines[line] = (lines[line] ?? "").replace(/^- \[(.)\]/u, (_all, was: string) => `- [${was === "x" ? " " : "x"}]`);
@@ -392,7 +391,7 @@ export function NotePage({ note, does }: { readonly note: Note; readonly does: D
 				</div>
 			)}
 			{isWriting ? (
-				<div className={styles.tools} data-keyboard-up={keyboard > 0 ? "" : undefined}>
+				<div className={styles.tools}>
 					{tools.map(([name, sign, act]) => (
 						<button
 							aria-label={name}

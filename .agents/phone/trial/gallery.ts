@@ -35,6 +35,21 @@ interface Shown {
 }
 const PARTS: readonly (readonly [string, readonly Shown[]])[] = [
 	[
+		"The first time",
+		[
+			{
+				name: "On the map",
+				says: "A finger of light moves it, two zoom it, and the map goes along. Once, and any touch ends it.",
+				now: ["hint-move", "hint-zoom"],
+			},
+			{
+				name: "Inside, and back again",
+				says: "The page shows who is next. Later a card is held, and comes off the ground.",
+				now: ["hint-swipe", "hint-hold"],
+			},
+		],
+	],
+	[
 		"The map",
 		[
 			{
@@ -307,11 +322,11 @@ const PLACES = [
 		],
 	},
 ] as const;
-/** Three ways in. The first is his. */
-const TRY = `<a class="try" href="radius.html">Try it</a>
-<p class="under">Inside Radius's page, as you open Pi. Best on the phone itself.</p>
+/** The ways in. First what is asked now: a minute for the keyboard; then the trial as one sees it on the first day. */
+const TRY = `<a class="try" href="radius.html?check">One minute: is the box free now?</a>
+<p>The keyboard comes up, and you say yes or not yet. Brave had laid a thin line over the box.</p>
 <ul>
-<li><a href="radius-told.html">Once Radius's page tells Pi of the keyboard</a><p>The name stays in sight while you write. Needs iOS 27.3.</p></li>
+<li><a href="radius.html?first">Try it, as on the first day</a><p>With three hints that come once. Inside Radius's page, as you open Pi.</p></li>
 <li><a href="trial.html">As a page of its own</a><p>From the home screen, or in a tab without Radius around it.</p></li>
 </ul>
 <p>Everything in it is invented. Your Mac writes down what your phone does, sizes and times, and nothing you type.</p>`;

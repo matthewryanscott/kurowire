@@ -3,6 +3,10 @@
 // The phone tells of its keyboard late: `visualViewport` changes once it is up, not as it begins to rise. A box that waits
 // for that jumps. So the height it had last time is remembered, and what stands at the foot rises with it, by a transform
 // alone; the page is laid out again once, when it has arrived. Down, it is the other way round.
+//
+// Brave on an iPhone tells a page in a frame in some twenty steps, over half a second (30 December 2026). The first time they
+// are followed. From then on it rises by itself, and only where they end counts: laid out for each of them, the box would dip
+// behind the keyboard again on its way.
 
 import { useSyncExternalStore } from "react";
 import { asked } from "./asked.ts";
@@ -14,8 +18,14 @@ const LEAST = 150;
 const RISE = { duration: 250, easing: "cubic-bezier(0.38, 0.7, 0.125, 1)" } as const;
 /** How long one waits for a keyboard that was expected: with keys of metal none comes. */
 const NO_SHOW = 900;
-/** So near what was expected, it is that. */
-const SAME = 6;
+/** How long the phone tells nothing new before that is where the keyboard stands. */
+const SETTLES = 120;
+/** So long one waits in a frame for a word about the keyboard. After that none will come. */
+const UNTOLD = 350;
+/** What stands on the keyboard keeps clear of it by so much, and by a line of the phone's own small letters. */
+const AIR = 8;
+/** What the box keeps from the end of the screen without a keyboard. */
+const REST = 10;
 /** How far a finger may move, and how long it may stay, and still have tapped. */
 const TAP = { px: 10, ms: 400 } as const;
 
@@ -28,10 +38,10 @@ const drawn = Number(asked.get("keyboard") ?? 0);
 /** How high it is taken to be where none was seen yet: an iPhone's, with its line of words. */
 const USUAL = 336;
 /**
- * Pi is in a frame inside Radius's page, and there the phone tells nothing of its keyboard. For the box at the foot of a
- * conversation what it does by itself is right, though: it moves the whole page up as far as the keyboard covers it. So that
- * is left to the phone. What has a button at its foot keeps to the upper half while one writes in it (`#halve`): no phone's
- * keyboard reaches higher. All of that until a keyboard was told of in here after all.
+ * Pi is in a frame inside Radius's page. Brave tells it of the keyboard there, Safari doesn't. Where nothing is told, what the
+ * phone does by itself is right for the box at the foot of a conversation: it moves the whole page up as far as the keyboard
+ * covers it. What has a button at its foot keeps to the upper half then while one writes in it (`#halve`): no phone's keyboard
+ * reaches higher.
  */
 const isFramed = parent !== window;
 
@@ -45,13 +55,18 @@ const isField = (target: EventTarget | null): target is HTMLElement =>
 /** What sort of field it is, for what is noted. */
 const kindOf = (target: Element) => (target.closest(BOX) ? "box" : isInSheet(target) ? "sheet" : "page");
 const isInSheet = (target: Element) => target.closest("[data-sheet]") !== null;
+/** How high over the end of the screen the box ends, over a keyboard that high. */
+const footOf = (keyboard: number, air: number) => (keyboard > 0 ? keyboard + air : REST);
 
 class Room {
 	#root: HTMLElement | undefined;
 	readonly #listeners = new Set<() => void>();
 	#width = 0;
 	#full = 0;
-	#rising: { readonly rides: readonly Animation[]; readonly to: number } | undefined;
+	/** It rises by itself to where the keyboard was last time, or stands there and waits for the phone to say so. */
+	#rise: { readonly to: number; rides: readonly Animation[] } | undefined;
+	#settles: ReturnType<typeof setTimeout> | undefined;
+	#untold: ReturnType<typeof setTimeout> | undefined;
 	/** Until when the phone may still tell of a keyboard that is on its way down. */
 	#falls = 0;
 	#noShow: ReturnType<typeof setTimeout> | undefined;
@@ -75,8 +90,33 @@ class Room {
 		root.addEventListener("touchend", this.#onTap, { signal, passive: false });
 		// Two fingers never zoom the page: the map has them, and a page of its own that is left by them.
 		document.addEventListener("gesturestart", (event) => event.preventDefault(), { signal, passive: false });
+		this.#line();
 		this.#measure();
 		return () => heard.abort();
+	}
+	/**
+	 * How high a line of the phone's own small letters is, as large as the person has them. With its address bar at the bottom,
+	 * Brave floats one with the address over the page, right above the keyboard, and tells nobody of it.
+	 */
+	#line(): void {
+		const probe = document.createElement("span");
+		probe.style.cssText = "position:fixed;visibility:hidden;font:-apple-system-caption1";
+		probe.textContent = "x";
+		document.body.append(probe);
+		this.line = Math.ceil(probe.getBoundingClientRect().height);
+		probe.remove();
+		document.documentElement.style.setProperty("--air", `${this.#air}px`);
+	}
+	line = 16;
+	/** More air than that, where the person has said that it takes more (`check.tsx`). */
+	#more = Number(localStorage.getItem("phone.air") ?? 0);
+	get #air(): number {
+		return AIR + this.line + this.#more;
+	}
+	airMore(more: number): void {
+		this.#more = more;
+		localStorage.setItem("phone.air", String(more));
+		this.#line();
 	}
 	subscribe = (told: () => void): (() => void) => {
 		this.#listeners.add(told);
@@ -94,24 +134,32 @@ class Room {
 			this.#width = width;
 			this.#full = 0;
 		}
-		this.#full = Math.max(this.#full, height);
+		const isWriting = isField(document.activeElement);
+		// Only who writes has a keyboard. A tab that Brave loads behind another one is told of the whole screen first, and of what
+		// is left for it once it is shown: that is less by 221, and no keyboard.
+		const isFalling = performance.now() < this.#falls;
+		this.#full = isWriting || isFalling ? Math.max(this.#full, height) : height;
 		const top = Math.round(view?.offsetTop ?? 0);
 		const gone = this.#full - height;
 		const keyboard = gone > LEAST ? gone : 0;
-		const isWriting = isField(document.activeElement);
-		if (isWriting && isInSheet(document.activeElement as Element)) {
-			// A sheet makes its own room for the keyboard; what is under it stays as it is.
-			return;
-		}
-		if (keyboard > 0 && !isWriting && performance.now() < this.#falls) {
-			return;
-		}
 		if (keyboard > 0) {
 			clearTimeout(this.#noShow);
-			localStorage.setItem(keptKey(), String(keyboard));
+			clearTimeout(this.#untold);
+			this.#halve(undefined);
 		}
-		if (this.#rising !== undefined && (keyboard === 0 || Math.abs(keyboard - this.#rising.to) <= SAME)) {
-			// It is as high as it was expected: what rides with it arrives by itself.
+		if (isWriting && isInSheet(document.activeElement as Element)) {
+			// A sheet ends at the keyboard by itself; what is under it stays as it is.
+			this.#mark(keyboard > 0);
+			clearTimeout(this.#settles);
+			this.#settles = setTimeout(() => document.activeElement?.scrollIntoView({ block: "nearest" }), SETTLES);
+			return;
+		}
+		if (keyboard > 0 && !isWriting) {
+			return;
+		}
+		clearTimeout(this.#settles);
+		this.#settles = setTimeout(() => this.#settle(height, keyboard, top), SETTLES);
+		if (this.#rise !== undefined) {
 			return;
 		}
 		if (drawn > 0 && isWriting) {
@@ -119,6 +167,20 @@ class Room {
 		} else {
 			this.#lay(height, keyboard, top);
 		}
+	}
+	/** Nothing new came: there it stands. */
+	#settle(height: number, keyboard: number, top: number): void {
+		if (keyboard === 0) {
+			return;
+		}
+		localStorage.setItem(keptKey(), String(keyboard));
+		if (this.#rise !== undefined && drawn === 0) {
+			this.#lay(height, keyboard, top, true);
+		}
+	}
+	/** Whether a keyboard is up, for all that stands on it, sheets too. */
+	#mark(isUp: boolean): void {
+		document.documentElement.toggleAttribute("data-keyboard", isUp);
 	}
 
 	/** In the upper half, or in all of it again. */
@@ -140,14 +202,14 @@ class Room {
 		}
 	}
 
-	/** Lays the page out for that much room. */
-	#lay(height: number, keyboard: number, top: number): void {
+	/** Lays the page out for that much room; `isSmooth`: what stands at the foot goes there from where it was. */
+	#lay(height: number, keyboard: number, top: number, isSmooth = false): void {
 		/** Where the foot stands now, over the end of the screen. */
-		const stood = this.#rising?.to ?? this.keyboard;
-		for (const each of this.#rising?.rides ?? []) {
+		const stood = footOf(this.#rise?.to ?? this.keyboard, this.#air);
+		for (const each of this.#rise?.rides ?? []) {
 			each.cancel();
 		}
-		this.#rising = undefined;
+		this.#rise = undefined;
 		if (height === this.height && keyboard === this.keyboard && top === this.#top) {
 			return;
 		}
@@ -158,19 +220,16 @@ class Room {
 		}
 		root.style.setProperty("--room", `${height}px`);
 		root.style.translate = top === 0 ? "" : `0 ${top}px`;
-		root.toggleAttribute("data-keyboard", keyboard > 0);
-		// Down, or the rest of the way where it was expected lower or higher than it is.
-		if (stood > 0 && stood !== keyboard) {
-			this.#ride(keyboard - stood, 0);
+		this.#mark(keyboard > 0);
+		const stands = footOf(keyboard, this.#air);
+		if (isSmooth && stood !== stands) {
+			this.#ride(stands - stood, 0);
 		}
 		for (const told of this.#listeners) {
 			told();
 		}
-		if (keyboard > 0) {
-			this.#halve(undefined);
-			if (document.activeElement?.closest(BOX) === null) {
-				this.#show(document.activeElement);
-			}
+		if (keyboard > 0 && document.activeElement?.closest(BOX) === null) {
+			this.#show(document.activeElement);
 		}
 	}
 	#ride(from: number, to: number): Animation[] {
@@ -187,20 +246,22 @@ class Room {
 			return;
 		}
 		const expected = drawn || (matchMedia("(pointer: coarse)").matches ? known() : 0);
-		noteFocus(kindOf(target), target, { expected, up: this.keyboard });
+		noteFocus(kindOf(target), target, { expected, up: this.keyboard, line: this.line });
 		if (isLeft() && kindOf(target) !== "box") {
-			this.#halve(target);
+			clearTimeout(this.#untold);
+			this.#untold = setTimeout(() => this.#halve(target), UNTOLD);
 		}
-		if (expected === 0 || this.keyboard > 0 || this.#rising !== undefined || isInSheet(target)) {
+		if (expected === 0 || this.keyboard > 0 || this.#rise !== undefined || isInSheet(target)) {
 			return;
 		}
-		this.#root?.toggleAttribute("data-keyboard", true);
-		const rides = this.#ride(0, -expected);
-		const rising = { rides, to: expected };
-		this.#rising = rising;
+		const rides = this.#ride(0, footOf(0, this.#air) - footOf(expected, this.#air));
+		const rise = { rides, to: expected };
+		this.#rise = rise;
 		const arrived = () => {
-			if (this.#rising === rising) {
+			if (this.#rise === rise) {
+				// The page is laid out for it, and what the phone still tells of the way there is waited out.
 				this.#lay(this.#full - expected, expected, Math.round(visualViewport?.offsetTop ?? 0));
+				this.#rise = drawn > 0 ? undefined : { rides: [], to: expected };
 			}
 		};
 		if (rides[0] === undefined) {
@@ -213,7 +274,7 @@ class Room {
 				if (this.#full - Math.round(visualViewport?.height ?? innerHeight) < LEAST) {
 					// Until one is seen, none is expected.
 					localStorage.setItem(keptKey(), "0");
-					this.#lay(this.#full, 0, 0);
+					this.#lay(this.#full, 0, 0, true);
 				}
 			}, NO_SHOW);
 		}
@@ -223,12 +284,15 @@ class Room {
 		setTimeout(() => {
 			if (isField(target) && !isField(document.activeElement)) {
 				noteBlur(kindOf(target));
+				clearTimeout(this.#untold);
 				this.#halve(undefined);
+				this.#mark(false);
 			}
-			if (!isField(document.activeElement) && (this.keyboard > 0 || this.#rising !== undefined)) {
+			if (!isField(document.activeElement) && (this.keyboard > 0 || this.#rise !== undefined)) {
 				clearTimeout(this.#noShow);
+				clearTimeout(this.#settles);
 				this.#falls = performance.now() + 700;
-				this.#lay(this.#full, 0, 0);
+				this.#lay(this.#full, 0, 0, true);
 			}
 		});
 	};
