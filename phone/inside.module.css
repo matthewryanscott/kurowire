@@ -144,7 +144,8 @@
 /* ---- A note, on paper of its tint. What one presses in it is where the thumb is ---- */
 
 .note {
-	--paper: color-mix(in srgb, var(--tinted, var(--note)) calc(var(--kurowire-note-tint, 10%) * 0.7), var(--ground));
+	/* Mixed as the eye does it: halfway from amber to a dark blue is a dead grey `in srgb`. */
+	--paper: color-mix(in oklab, var(--tinted, var(--note)) calc(var(--kurowire-note-tint, 10%) * 0.7), var(--ground));
 	position: relative;
 	border-radius: 0;
 	background: var(--paper);

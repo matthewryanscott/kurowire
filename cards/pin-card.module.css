@@ -19,7 +19,7 @@
 .farNote {
 	display: grid;
 	flex: none;
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 .farNote > svg {
 	inline-size: calc(var(--name) * 1.1);
@@ -39,7 +39,7 @@
 	-webkit-line-clamp: 3;
 	font-size: var(--name);
 	font-weight: 650;
-	letter-spacing: -0.01em;
+	letter-spacing: var(--kurowire-tracking, -0.01em);
 	line-height: 1.1;
 	overflow-wrap: anywhere;
 }

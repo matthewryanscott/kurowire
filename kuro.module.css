@@ -1,7 +1,8 @@
 /* Kuro (kuro.tsx). It is black, as its name says, and in the dark a little lighter than what is behind it. Only its eyes
    have a colour, that of the pill beside it, and bright in every theme: they shine out of a dark face. */
 
-/* When it needs the person, and when it failed: a card that is no more than a mark is filled with it. */
+/* When it needs the person, and when it failed: a card that is no more than a mark is filled with it, and the small map. A
+   theme says its own. */
 :root {
 	--kurowire-calls: #ffb62e;
 	--kurowire-hurt: #ff6680;
@@ -15,7 +16,7 @@
 			color-mix(in srgb, var(--semantic-color-text-primary) 30%, var(--semantic-color-background-surface))
 		)
 	);
-	--eyes: #c3d3e0;
+	--eyes: var(--kurowire-awake, #c3d3e0);
 
 	display: grid;
 	flex: none;
@@ -40,7 +41,7 @@
 	--eyes: var(--kurowire-hurt);
 }
 .kuro[data-kurowire-mood="asleep"] {
-	--eyes: #8ba0b3;
+	--eyes: var(--kurowire-asleep, #8ba0b3);
 }
 
 /* It reads along a line, and is back at the next. */
@@ -59,7 +60,7 @@
 	will-change: transform;
 }
 .kuro[data-kurowire-mood="glad"] {
-	--eyes: #37f5a0;
+	--eyes: var(--kurowire-glad, #37f5a0);
 	animation: hops 1.2s;
 }
 /* One that sleeps opens its eyes when its card is pointed at. */
@@ -70,7 +71,7 @@
 }
 @media (hover: hover) {
 	:is([data-kurowire-card], [data-kurowire-member]):hover .kuro[data-kurowire-mood="asleep"] {
-		--eyes: #c3d3e0;
+		--eyes: var(--kurowire-awake, #c3d3e0);
 	}
 	:is([data-kurowire-card], [data-kurowire-member]):hover .kuro[data-kurowire-mood="asleep"] > svg + svg {
 		transform: scaleY(3.3);

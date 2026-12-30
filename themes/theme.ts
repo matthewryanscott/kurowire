@@ -77,8 +77,11 @@ export interface Theme {
 			Colour
 		>
 	>;
-	/** Kuro's face, and its eyes at work. */
-	readonly kuro: { readonly face: Colour; readonly eyes: Colour };
+	/**
+	 * Kuro's face, and its eyes, which shine out of it: awake, asleep, at work, as it needs the person, as it failed, and with a new
+	 * answer. Furthest away a card is filled with `calls` or `hurt`: these two are bright on the ground, too.
+	 */
+	readonly kuro: Readonly<Record<"face" | "awake" | "asleep" | "eyes" | "calls" | "hurt" | "glad", Colour>>;
 	/** One agent opened large, and a session on its own page, are read for long: softer letters. */
 	readonly large: {
 		readonly ground: Colour;
@@ -105,6 +108,8 @@ export interface Theme {
 		readonly glow: `${number}%`;
 		/** How long one breath of it takes; `0s`: it keeps still. */
 		readonly breath: string;
+		/** The shadows, as `box-shadow` has them: of what lies on the grid nearly flat, of a card, and of what is over all of it. */
+		readonly liftLow: string;
 		readonly lift: string;
 		readonly liftHigh: string;
 	};

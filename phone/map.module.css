@@ -105,9 +105,13 @@
 		var(--semantic-color-background-surface)
 	);
 }
+/* Of the same paper as its page inside (`.note` there). */
 .card:is([data-kind="pin"], [data-kind="group"]) {
-	--paper: var(--note-paper);
+	--paper: color-mix(in oklab, var(--note) 5%, var(--semantic-color-background-surface));
 	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
+}
+.card:is([data-kind="pin"], [data-kind="group"])[data-tint] {
+	--paper: color-mix(in oklab, var(--tinted) var(--kurowire-note-tint, 14%), var(--semantic-color-background-surface));
 }
 .card[data-kind="cell"] {
 	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
@@ -352,7 +356,7 @@
 }
 .note > header > svg {
 	flex: none;
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 /* Its text as it is read, without what one presses in it. */
 .text {
@@ -369,7 +373,7 @@
 }
 .many > header > svg {
 	flex: none;
-	color: var(--hue, var(--note));
+	color: var(--hue, var(--note-sign, var(--note)));
 }
 .many > header > strong {
 	flex: 1;
@@ -398,7 +402,7 @@
 }
 .many li > svg {
 	flex: none;
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 .card[data-far] > :is(.note, .many) > header {
 	flex-direction: column;

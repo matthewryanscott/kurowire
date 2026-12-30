@@ -5,7 +5,7 @@
 }
 .hosted [data-markdown-documents-text] :is(h1, h2, h3, h4) {
 	font-weight: 650;
-	letter-spacing: -0.01em;
+	letter-spacing: var(--kurowire-tracking, -0.01em);
 }
 /* Its own bar holds one button: that floats at the corner while the note is pointed at, and leaves no strip. */
 .hosted [data-markdown-documents-view] > :first-child {

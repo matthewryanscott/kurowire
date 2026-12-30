@@ -75,6 +75,7 @@
 .title,
 .back {
 	font: var(--semantic-typography-heading-app-5);
+	letter-spacing: inherit;
 }
 .title {
 	overflow: hidden;

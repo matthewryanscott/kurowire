@@ -91,7 +91,7 @@
 	background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .row[aria-current] {
-	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 .row:focus-visible {
 	outline: 2px solid var(--accent);

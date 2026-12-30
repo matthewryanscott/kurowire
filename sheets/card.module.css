@@ -20,7 +20,7 @@
 	color: var(--hue);
 }
 .who[data-tint] > svg {
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 .who[data-tint="none"] {
 	--note: var(--semantic-color-text-message-sender-6);

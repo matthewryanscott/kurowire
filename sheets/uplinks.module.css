@@ -14,7 +14,7 @@
 	block-size: 16px;
 }
 .tick[data-on] {
-	border-color: var(--accent);
-	background: var(--accent);
+	border-color: var(--semantic-color-background-fill-primary);
+	background: var(--semantic-color-background-fill-primary);
 	color: var(--semantic-color-text-on-primary-fill);
 }

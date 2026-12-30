@@ -34,8 +34,9 @@
 .nobody [data-kurowire-starters] {
 	display: flex;
 	flex: none;
-	margin-inline: -12px;
-	padding-inline: 12px;
+	/* What scrolls cuts off what stands out of it: an edge at the top, a shadow at the foot. */
+	margin: -2px -12px -8px;
+	padding: 2px 12px 8px;
 	inline-size: 100%;
 	overflow-x: auto;
 	scroll-padding-inline: 12px;

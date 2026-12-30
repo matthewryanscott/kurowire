@@ -34,6 +34,11 @@
 	letter-spacing: var(--kurowire-tracking, normal);
 }
 
+/* A browser has a button and a field say for themselves how close their letters stand. */
+:where([data-kurowire-look]) :is(button, input, select, textarea) {
+	letter-spacing: inherit;
+}
+
 /* The grid's own words only: what it hosts (conversations, notes) keeps its lists and its space. */
 .kurowire :is(h2, h3, p, ul, ol):not(:where([data-kurowire-scrolls], [data-kurowire-large]) *) {
 	margin: 0;
@@ -98,6 +103,8 @@
 /* All of the card has it, gently: its paper, its edge and its icon. */
 [data-tint] {
 	--note: color-mix(in srgb, var(--tinted) 84%, var(--semantic-color-text-primary));
+	/* Its icon: by day the lightest of them would be lost on their own paper. */
+	--note-sign: light-dark(color-mix(in srgb, var(--tinted) 65%, var(--semantic-color-text-primary)), var(--note));
 	--note-paper: color-mix(
 		in srgb,
 		var(--tinted) var(--kurowire-note-tint, 14%),
