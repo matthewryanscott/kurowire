@@ -68,7 +68,7 @@
 	inline-size: auto;
 	min-inline-size: 0;
 }
-.sector[data-hue] > button > svg:first-child {
+.sector[data-hue] > button:first-child > svg:first-child {
 	color: var(--hue);
 }
 .sector[data-merged] > button:first-child {
