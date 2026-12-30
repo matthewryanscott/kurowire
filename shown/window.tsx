@@ -15,6 +15,7 @@ import { type ReactNode, useRef } from "react";
 import { Frame } from "../dialogs/frame.tsx";
 import { type Dialog, useKurowire } from "../kurowire.ts";
 import { Hosted } from "../parts/hosted.tsx";
+import { usePhone } from "../phone/form.ts";
 import { useSide } from "./side.ts";
 import styles from "./window.module.css";
 
@@ -77,11 +78,15 @@ function Over({
 	readonly children: ReactNode;
 }) {
 	const { acts } = useKurowire();
+	/** A sheet has its own Close. */
+	const isPhone = usePhone();
 	return (
 		<Frame back={back} bare={true} className={styles.window} name="shown" onClose={onClose} title={title}>
-			<IconButton aria-label="Close" className={styles.close} onClick={onClose}>
-				<CloseIcon />
-			</IconButton>
+			{isPhone ? null : (
+				<IconButton aria-label="Close" className={styles.close} onClick={onClose}>
+					<CloseIcon />
+				</IconButton>
+			)}
 			<SessionSideProvider value={useSide(acts, session, conversation, useRef(back))}>
 				<div className={styles.part}>{children}</div>
 			</SessionSideProvider>

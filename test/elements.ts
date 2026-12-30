@@ -29,6 +29,12 @@ export const collapsed = (name: string) => `${card(name)}[data-collapsed]`;
 export const head = (name: string) => `${card(name)} header strong`;
 /** The field on a card in which one writes to its agent. */
 export const composer = (name: string) => `${card(name)} [data-composer-field] [contenteditable]`;
+/** What scrolls in the conversation on a card: the agent's own, or the end of it while the agent sleeps. */
+export const talk = (name: string) =>
+	`${card(name)} [data-way]:not([data-behind]) :is([data-transcript-scroller], [data-kurowire-still])`;
+/** The name of file `path` in what was said, on what `within` finds, awake or asleep. */
+export const fileChip = (path: string, within: string) =>
+	text(`${within} :is([data-mention-open], [data-kurowire-onward="file"])`, path);
 /** What an agent or a note is shown in when it is opened large. */
 export const LARGE = "[data-kurowire-large]";
 /** A card that is a note or another thing of the project. */

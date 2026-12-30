@@ -8,6 +8,7 @@ import { Kuro } from "../kuro.tsx";
 import { useKurowire } from "../kurowire.ts";
 import { setAll, setLight, setTheme, useLook, wornBy } from "../look.ts";
 import { Keys } from "../menus.tsx";
+import { usePhone } from "../phone/form.ts";
 import { THEMES } from "../themes/list.ts";
 import type { Theme } from "../themes/theme.ts";
 import styles from "./look.module.css";
@@ -15,18 +16,22 @@ import styles from "./look.module.css";
 export function LookSection() {
 	const { acts } = useKurowire();
 	const collapsed = useAllCollapsed();
+	const isPhone = usePhone();
 	return (
 		<div>
 			<Themes />
-			<section className={dialogs.settings}>
-				<Toggle
-					checked={collapsed}
-					hint="Cards say how their agents do, without the conversation. Each still opens by itself."
-					label="Collapse every agent"
-					name="collapsed"
-					onChange={acts.collapseAll}
-				/>
-			</section>
+			{/* What a card shows on a phone goes by its width. */}
+			{isPhone ? null : (
+				<section className={dialogs.settings}>
+					<Toggle
+						checked={collapsed}
+						hint="Cards say how their agents do, without the conversation. Each still opens by itself."
+						label="Collapse every agent"
+						name="collapsed"
+						onChange={acts.collapseAll}
+					/>
+				</section>
+			)}
 		</div>
 	);
 }

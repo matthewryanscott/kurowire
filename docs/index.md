@@ -24,6 +24,7 @@ under the plan of its agent if that has one.
 | You want to | Read |
 | --- | --- |
 | Move about, select, undo | [The grid](grid.md) and [Keys and commands](keys.md) |
+| Look after your agents on the way | [On a phone](phone.md) |
 | See how an agent is doing, its plan, and the files it names | [Cards and faces](cards.md) |
 | Add agents, or bring in a session you have | [Agents](agents.md) and [Roles](roles.md) |
 | Have agents work together | [Uplinks and tasks](tasks.md) and [Cells](cells.md) |

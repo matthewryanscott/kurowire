@@ -195,7 +195,9 @@ async function places(watching: Watching, agents: number): Promise<{ readonly to
 		const from = performance.now();
 		await goTo(watching, at);
 		await watching.page
-			.locator(`[data-kurowire-name="Agent ${at + 1}"] [data-shows="shown"] [data-row-key]`)
+			.locator(
+				`[data-kurowire-name="Agent ${at + 1}"] [data-shows="shown"] :is([data-row-key], [data-kurowire-rows] > *)`,
+			)
 			.first()
 			.waitFor({ timeout: 60_000 });
 		took.push(performance.now() - from);

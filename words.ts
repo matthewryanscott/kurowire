@@ -22,6 +22,8 @@ export const capital = (words: string): string => `${words.slice(0, 1).toUpperCa
 export const OPERATOR = /\boperator\b/iu;
 /** What the switch that makes an agent one says. */
 export const OPERATOR_HINT = "Can spawn agents and arrange the grid. You tell it what to do.";
+/** The same in a line of a phone. */
+export const OPERATOR_SHORT = "It can spawn others and arrange the grid";
 
 /** Where a session is that is on a grid, for whoever wants it on another; `grid` is `""` where they may not see it. */
 export const onGridWords = ({ grid, place }: { readonly grid: string; readonly place: string }): string =>

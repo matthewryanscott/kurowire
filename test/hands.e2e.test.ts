@@ -1188,9 +1188,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(await h.js(`${found(mark)}.dataset.kurowireMaker`), "anthropic");
 			assert.equal(await h.js(`${found(mark)}.title`), "Demo, by Anthropic");
 			assert.ok(await h.js(`${found(`${mark} svg`)}.checkVisibility()`));
-			for (let n = 0; n < 8; n++) {
-				await h.gridKey("-");
-			}
+			await h.away(card("Cy"), "glance");
 			await h.there(`${card("Cy")}[data-far] [data-kurowire-maker="anthropic"]`);
 			await h.shot("kuro-far");
 			await h.calm();

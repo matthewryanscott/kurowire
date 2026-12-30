@@ -1,6 +1,12 @@
 /* Kuro (kuro.tsx). It is black, as its name says, and in the dark a little lighter than what is behind it. Only its eyes
    have a colour, that of the pill beside it, and bright in every theme: they shine out of a dark face. */
 
+/* When it needs the person, and when it failed: a card that is no more than a mark is filled with it. */
+:root {
+	--kurowire-calls: #ffb62e;
+	--kurowire-hurt: #ff6680;
+}
+
 .kuro {
 	--face: var(
 		--kurowire-face,
@@ -31,7 +37,7 @@
 	--eyes: var(--kurowire-eyes, #35dcff);
 }
 .kuro[data-kurowire-mood="hurt"] {
-	--eyes: #ff6680;
+	--eyes: var(--kurowire-hurt);
 }
 .kuro[data-kurowire-mood="asleep"] {
 	--eyes: #8ba0b3;
@@ -48,7 +54,7 @@
 }
 /* It hops until somebody comes. */
 .kuro[data-kurowire-mood="calls"] {
-	--eyes: #ffb62e;
+	--eyes: var(--kurowire-calls);
 	animation: hops 2.4s infinite;
 	will-change: transform;
 }
@@ -107,6 +113,14 @@
 	36% {
 		transform: translateY(-8%);
 	}
+}
+
+/* From afar nobody sees it blink or read, and each that does is a layer of its own, however small. Only who calls hops, and
+   where there is room for no more than a name, not even that. */
+[data-far] .kuro > svg + svg,
+[data-far="name"] .kuro {
+	animation: none;
+	will-change: auto;
 }
 
 /* On an empty grid, large enough for pupils. */

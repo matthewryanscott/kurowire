@@ -7,10 +7,12 @@ import type { useHost } from "@earendil-works/pi-roam/v1/web";
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { inside, type Point, toGrid } from "../geometry.ts";
 import type { Data, Dialog, Edit, Tool } from "../kurowire.ts";
+import { AwakeStore } from "../stores/awake.ts";
 import { BodyStore } from "../stores/bodies.ts";
 import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { LiveStore } from "../stores/live.ts";
+import { SightStore } from "../stores/sight.ts";
 import { StatusStore } from "../stores/statuses.ts";
 import { type Say, ToastStore } from "../stores/toasts.ts";
 import { UndoStack } from "../stores/undo.ts";
@@ -26,6 +28,8 @@ interface Stores {
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
+	readonly sight: SightStore;
+	readonly awake: AwakeStore;
 	readonly history: UndoStack;
 	readonly toasts: ToastStore;
 }
@@ -46,6 +50,9 @@ export interface Now {
 	/** Who leads others, with everyone below it. */
 	readonly crews: ReadonlyMap<string, readonly string[]>;
 	readonly tool: Tool;
+	/** Whether the page has a phone's form, and whether one picks several cards there: a tap picks one then. */
+	readonly isPhone: boolean;
+	readonly isPicking: boolean;
 }
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -54,8 +61,9 @@ type Setter<T> = Dispatch<SetStateAction<T>>;
 export interface Setters {
 	readonly setSector: Setter<string>;
 	readonly setSelected: Setter<ReadonlySet<string>>;
-	/** The card shown large. */
-	readonly setFocused: Setter<string | undefined>;
+	readonly setPicking: Setter<boolean>;
+	/** The card shown large; on a phone the one that one is inside of. */
+	readonly setFocused: (id: string | undefined) => void;
 	/** The uplink whose card is open. */
 	readonly setPicked: Setter<string | undefined>;
 	readonly setTool: Setter<Tool>;
@@ -99,7 +107,9 @@ export function useScene(now: Now, set: Setters): Scene {
 			boxes,
 			camera,
 			statuses: new StatusStore(),
+			sight: new SightStore(camera, () => boxes.all()),
 			live: new LiveStore(() => camera.moving),
+			awake: new AwakeStore(),
 			history: new UndoStack(),
 			toasts,
 			now: () => latest.current,

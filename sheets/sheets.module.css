@@ -1,0 +1,133 @@
+/* The frame of a phone's sheets. What is in them has its styles where it is made. Sizes are said where they matter to the
+   hand. */
+
+/* In an app the window's own buttons stay in reach, as over Pi's sheets. */
+.view {
+	--under: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+	/* How much of it a keyboard covers, as told or as taken (`untold.ts`). */
+	--keys: max(var(--drawer-keyboard-inset, 0px), var(--covered, 0px));
+	inset-block-start: max(
+		var(--safe-area-inset-top, 0px),
+		calc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))
+	);
+}
+/* A low one stands on the keyboard. One over the whole screen reaches behind it, and gives its room up inside. */
+.view[data-low] {
+	inset-block-end: var(--keys);
+}
+.sheet {
+	--edge: 16px;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100%;
+	max-inline-size: 640px;
+	block-size: 100%;
+	padding: env(safe-area-inset-top, 0px) 0 var(--keys);
+	overflow: hidden;
+	border: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+.sheet[data-low] {
+	block-size: auto;
+	max-block-size: min(100% - env(safe-area-inset-top, 0px), 85dvh);
+	padding: 0;
+	border-block-start: 1px solid var(--semantic-color-border-edge);
+	border-start-start-radius: var(--semantic-dimension-radius-large);
+	border-start-end-radius: var(--semantic-dimension-radius-large);
+}
+/* It has the keys as it opens, and is nothing one presses. */
+.sheet:focus-visible {
+	outline: none;
+}
+.handle {
+	flex: none;
+	align-self: center;
+	inline-size: 40px;
+	block-size: 4px;
+	margin-block: 6px 4px;
+	border-radius: 2px;
+	background: var(--semantic-color-border-primary);
+}
+.unseen {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-block-size: 52px;
+	padding-inline: var(--edge);
+}
+.sheet:not([data-low]) > .head {
+	padding-inline-end: 6px;
+}
+.head > button:last-child {
+	min-block-size: 44px;
+}
+.title,
+.back {
+	font: var(--semantic-typography-heading-app-5);
+}
+.title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.back {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	margin-inline-start: -8px;
+	padding: 0 8px 0 4px;
+	border: 0;
+	background: none;
+	color: inherit;
+}
+.back:active {
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.parts {
+	flex: none;
+	padding: 0 var(--edge) 12px;
+}
+.body {
+	flex: 1;
+	min-block-size: 0;
+	padding: 4px var(--edge) calc(28px + var(--under));
+	overflow-y: auto;
+	/* A field never stands there without what it asks for, which is over it. */
+	scroll-padding-block: 40px 14px;
+}
+.body[data-bare] {
+	display: flex;
+	padding: 0;
+}
+.foot {
+	flex: none;
+	padding: 10px var(--edge) max(12px, var(--under));
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+.foot:empty {
+	display: none;
+}
+/* Over the keyboard it needs more air: a browser with its address bar down there draws a line with the address over the page,
+   as high as the phone's own small letters, and tells nobody. */
+.foot[data-writing] {
+	padding-block-end: 8px;
+}
+.foot[data-writing]::after {
+	display: block;
+	block-size: 1lh;
+	content: "";
+	/* biome-ignore lint/a11y/useGenericFontNames: it is the name of the phone's own small letters, in the size one has set. */
+	font: -apple-system-caption1;
+}

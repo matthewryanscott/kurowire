@@ -72,7 +72,7 @@ describe("a grid stored before there were plans", () => {
 describe("the state of one that rests", () => {
 	it("is Done where nothing is left of its plan, or it had none, and else that it answered", () => {
 		const statuses = new StatusStore();
-		statuses.set("ann", { run: "idle", reason: "", touchedAt: 50, answeredAt: 100, main: undefined });
+		statuses.set("ann", { run: "idle", runs: false, reason: "", touchedAt: 50, answeredAt: 100, main: undefined });
 		statuses.seen("ann", 100);
 		const word = (plan?: Plan) => {
 			const data = { agents: [{ id: "ann", plan }], tasks: [], questions: [], cells: [] } as unknown as Data;

@@ -1,0 +1,52 @@
+/* The protocols on a phone: a row each, up to the edges of the screen, with its shape where others have an icon. */
+
+.plans {
+	display: flex;
+	flex-direction: column;
+	margin-inline: calc(-1 * var(--edge));
+}
+.press {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr);
+	gap: 0 14px;
+	min-block-size: 64px;
+	padding: 8px var(--edge);
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+}
+.press:active {
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.press:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+.press:disabled {
+	opacity: 0.6;
+}
+.press > svg {
+	grid-row: 1 / span 2;
+	align-self: center;
+	block-size: 52px;
+	margin: 0;
+}
+.press > strong {
+	align-self: end;
+	font-weight: 500;
+}
+.press > span {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
+/* The one that is open, large. */
+.shape {
+	margin-block: 14px 6px;
+}
+.shape > svg {
+	inline-size: 100%;
+	block-size: 132px;
+	margin: 0;
+}

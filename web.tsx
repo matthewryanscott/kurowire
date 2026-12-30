@@ -6,7 +6,9 @@ import "./kept.ts";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
+	Components,
 	command,
+	componentOf,
 	LanIcon,
 	MenuBookIcon,
 	pageHold,
@@ -14,6 +16,7 @@ import {
 	requestForm,
 	thingPage,
 } from "@earendil-works/pi-roam/v1/web";
+import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { CodingRailActions, CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { COMMANDS } from "./commands.ts";
@@ -24,6 +27,8 @@ import { QuestionIcon } from "./icons.tsx";
 import { LIBRARY_READ, LibraryScreen } from "./library-view.tsx";
 import { LookHold } from "./look.ts";
 import { messages } from "./messages.ts";
+import { PhoneBar } from "./phone/bar.tsx";
+import { PlaceRoute } from "./phone/place.ts";
 import { kurowirePlugin } from "./plugin.ts";
 import { AtEnd, RequestForm, RequestName } from "./questions/dock.tsx";
 import { QuestionsRequest } from "./questions/kept.ts";
@@ -40,6 +45,7 @@ export default defineFacet((_host, self) => {
 				area: "main",
 				component: GridScreen,
 				read: GRID_READ,
+				route: PlaceRoute,
 				// Drawn again it would load every conversation anew.
 				keepMounted: true,
 			},
@@ -65,6 +71,7 @@ export default defineFacet((_host, self) => {
 	}
 	pageHold(self, LookHold);
 	pageHold(self, PutOnAsked);
+	self.contribute(Components, [componentOf(TitleBarView, PhoneBar, { replaces: true })]);
 	self.contribute(Recommended, [{ place: Project, kinds: [GridKind] }]);
 	self.contribute(CodingRailRows, RAIL_ROWS);
 	self.contribute(CodingRailSections, RAIL_SECTIONS);

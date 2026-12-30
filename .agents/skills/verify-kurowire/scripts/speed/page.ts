@@ -147,7 +147,9 @@ function watch(): void {
 		channel.port2.postMessage(0);
 		if (speed.counting) {
 			const cards = count("[data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]");
-			const shown = count('[data-shows="shown"] :is([data-transcript-scroller], [data-markdown-documents-view])');
+			const shown = count(
+				'[data-shows="shown"] :is([data-transcript-scroller], [data-kurowire-still], [data-markdown-documents-view])',
+			);
 			const before = speed.stood.at(-1);
 			if (before?.cards !== cards || before.shown !== shown) {
 				speed.stood.push({ at: performance.now(), cards, shown });

@@ -177,7 +177,7 @@ describe("what shows where one points", { skip: BROWSER_SKIP }, () => {
 
 	describe("by touch", () => {
 		before(async () => {
-			d = await desk({ phone: true });
+			d = await desk({ tablet: true });
 			({ h, w } = d);
 			await fill(d);
 			// Shown whole, a phone shows it from afar.

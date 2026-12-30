@@ -3,15 +3,17 @@
 
 import { BACKGROUND_CONTEXT, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
+import type { PointerEvent } from "react";
 import { type Acts, type Doing, doing } from "../kurowire.ts";
 import { pressUndrawn, putOnQuestion } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
 import { putSessionsOf } from "./coming.ts";
+import { moveCards } from "./gestures.ts";
 import { groupStepsOf } from "./group-steps.ts";
 import { afterDrawing, layoutOf } from "./layout.ts";
 import { leavingStepsOf } from "./leaving-steps.ts";
 import { Pointer, select } from "./pointer.ts";
-import { run, type Scene } from "./scene.ts";
+import { NONE, run, type Scene } from "./scene.ts";
 import { stepsOf } from "./steps.ts";
 import { type View, viewOf } from "./view.ts";
 
@@ -25,10 +27,15 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 	const cells = cellStepsOf(scene, steps);
 	const groups = groupStepsOf(scene, steps);
 	const layout = layoutOf(scene, view, steps);
-	const pointer = new Pointer(scene, { ...steps, ...cells, ...groups, ...leaving });
+	const all = { ...steps, ...cells, ...groups, ...leaving };
+	const pointer = new Pointer(scene, all);
 	const acts: Acts = {
 		grab: pointer.grab,
 		select: (ids, add) => select(scene, ids, add),
+		pick: (id) => {
+			scene.setSelected(id === undefined ? NONE : new Set([id]));
+			scene.setPicking(true);
+		},
 		open: scene.setDialog,
 		focus: scene.setFocused,
 		show: view.show,
@@ -58,11 +65,15 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		collapseAll: layout.collapseEvery,
 		foldCrew: layout.foldCrew,
 		hint: scene.setHinting,
+		reach: view.reach,
 		read: view.read,
 		write: view.write,
+		tell: (ids, text) => write(scene, ids, text),
 		pressUndrawn: (id, event) => pressUndrawn(scene, id, event),
 		look,
 		fit: () => afterDrawing(() => view.showAll()),
+		showAll: () => view.showAll(),
+		tidy: () => void layout.tidy(),
 	};
 	return {
 		acts,
@@ -70,6 +81,11 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		steps,
 		layout,
 		pointer,
+		/** Lifts card `id` as a finger does on a phone: alone, or with those that were picked with it. */
+		lift: (id: string, event: PointerEvent) => {
+			const { selected } = scene.now();
+			return moveCards(scene, all, event, { ids: selected.has(id) ? [...selected] : [id], press: id });
+		},
 		isBusy: () => pointer.busy || scene.pinching.current,
 		showNext: () => showNext(scene, view),
 	};

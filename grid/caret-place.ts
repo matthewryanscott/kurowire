@@ -1,4 +1,5 @@
-// Where the caret is in a field one writes in, to put it back there: a field that gets the focus again has it at its start.
+// Where the caret is in a field one writes in, to put it back there, or into the field that takes its place: one that gets the
+// focus has it at its start.
 
 export interface Caret {
 	readonly field: Element;
@@ -61,4 +62,30 @@ function selectionAt(
 					{ node: to, at: end },
 				],
 			};
+}
+
+/** The way from `root` down to `node`, by the place each has among its neighbours. */
+const wayTo = (root: Node, node: Node): readonly number[] =>
+	node === root || node.parentNode === null
+		? []
+		: [...wayTo(root, node.parentNode), [...node.parentNode.childNodes].indexOf(node as ChildNode)];
+const FIELD = "[data-composer-field] [contenteditable]";
+
+/** Puts the caret of the message field in `from`, if it is in there, at the same place in the one in `to`: both hold the same. */
+export function carryCaret(from: HTMLElement | null, to: HTMLElement | null): void {
+	const old = from?.querySelector(FIELD);
+	const field = to?.querySelector<HTMLElement>(FIELD);
+	if (!(old && field && old.contains(document.activeElement))) {
+		return;
+	}
+	const ends = selectionAt(old)?.ends.map(({ node, at }) => ({ way: wayTo(old, node), at }));
+	field.focus({ preventScroll: true });
+	const selection = document.getSelection();
+	const [start, end] = (ends ?? []).map(({ way, at }) => {
+		const node = way.reduce<Node | undefined>((within, index) => within?.childNodes[index], field);
+		return node === undefined ? undefined : { node, at };
+	});
+	if (start !== undefined && end !== undefined) {
+		selection?.setBaseAndExtent(start.node, start.at, end.node, end.at);
+	}
 }

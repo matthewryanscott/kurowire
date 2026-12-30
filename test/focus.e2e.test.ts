@@ -7,7 +7,7 @@ import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import type { Point } from "../geometry.ts";
 import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { CARD, card, composer, dialog, found, member, STAGE, sectorRow, text } from "./elements.ts";
+import { CARD, CELL, card, composer, dialog, found, member, STAGE, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -318,26 +318,27 @@ describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () =
 		await h.see(`${found(composer(name))}.textContent.trim() === ""`);
 		await h.gridKey("Escape");
 	};
+	/** Whether nothing of agent `name`'s conversation can be pressed yet: its card is bare still, or keeps it out of sight. */
+	const isAway = (name: string) =>
+		`(() => { const one = document.querySelector('${card(name)}'); return one === null || one.matches("[data-bare]") || one.querySelector("[data-shows]")?.dataset.shows === "kept"; })()`;
 	/**
 	 * Presses at `at` as the view comes back to agent `name`, stands almost still, and draws no conversation yet. Whether
 	 * that came in time.
 	 */
 	const pressesAsItComes = async (name: string, at: Point, first = async () => undefined as unknown) => {
 		await h.wheel(await h.bare(), { right: 6000 });
-		await h.see(`document.querySelector('${card(name)} [data-shows]').dataset.shows === "kept"`);
+		await h.see(isAway(name));
 		await nap(500);
 		await h.js(`(() => {
 			window.pressed = undefined;
-			document.addEventListener("pointerdown", ({ target }) => {
-				window.pressed = target.closest("[data-kurowire-card]")?.querySelector("[data-shows]")?.dataset.shows;
-			}, { capture: true, once: true });
+			document.addEventListener("pointerdown", () => { window.pressed = ${isAway(name)}; }, { capture: true, once: true });
 		})()`);
 		const there = sure(places.get(name));
 		await h.gridKey("!", { shift: true });
 		await h.see(`Math.abs(document.querySelector('${card(name)}').getBoundingClientRect().left - ${there}) < 3`);
 		await first();
 		await h.point(at);
-		return (await h.js<string | undefined>("window.pressed")) === "kept";
+		return (await h.js<boolean | undefined>("window.pressed")) === true;
 	};
 	/** Where the cards stand once all are in view. */
 	const places = new Map<string, number>();
@@ -349,7 +350,7 @@ describe("the keys after a press on a message box", { skip: BROWSER_SKIP }, () =
 		await w.add("Bob", ["Done."], { x: 520, y: 0 });
 		const cid = await w.add("Cid", ["Done."], { x: 1200, y: 0 });
 		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Pair", members: [cid] }, ctx));
-		await h.there(member("Cid"));
+		await h.there(CELL);
 		await h.fit();
 		await h.click(member("Cid"));
 		await h.fit();

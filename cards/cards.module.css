@@ -157,6 +157,35 @@
 	box-shadow: 0 0 0 calc(2px * var(--kurowire-unzoom, 1)) var(--good);
 }
 
+/* Tab came to it: it is selected, and looks so. */
+.card:focus-visible {
+	outline: none;
+}
+
+/* With nothing on it a card is its colour alone. Who needs the person, and who failed, is all of that: so it is seen among
+   hundreds, and without telling colours apart. It is the bright one of its face's eyes: that for letters is dark by day, and
+   calls nobody. */
+.card[data-bare] {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.card[data-bare]:active {
+	cursor: grabbing;
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--kurowire-calls);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--kurowire-hurt);
+}
+
 /* ---- The head ---- */
 
 .head {
@@ -254,11 +283,25 @@
 .body:not([data-shows="shown"]) {
 	content-visibility: hidden;
 }
+/* An agent's conversation, alive or its end as still text: the one that comes is made ready behind the other. */
+.either {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+}
+.way {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+}
+.way[data-behind] {
+	z-index: -1;
+	opacity: 0;
+	pointer-events: none;
+}
 .body[data-shows="none"] {
 	display: none;
-}
-.card[data-far] .body {
-	content-visibility: hidden;
 }
 .card[data-operator] .body {
 	--semantic-color-background-fill-secondary: var(--field);
@@ -315,7 +358,7 @@
 	background: var(--semantic-color-background-skeleton);
 	opacity: 0.35;
 }
-.body > .gone {
+.body .gone {
 	margin: auto;
 	padding: 20px;
 	color: var(--quiet);

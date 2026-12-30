@@ -7,12 +7,26 @@ import type { Doing } from "../kurowire.ts";
 import { FromAfar } from "../parts/from-afar.tsx";
 import { RunLine } from "../runs/line.tsx";
 import type { Agent } from "../shapes.ts";
-import { Face } from "./face.tsx";
+import { Face, FaceOf } from "./face.tsx";
 import { Foot } from "./foot.tsx";
 import styles from "./glance.module.css";
 import { Job } from "./job.tsx";
+import { StatusPill } from "./pill.tsx";
 import { PlanBar } from "./plan.tsx";
 import { Step } from "./step.tsx";
+
+/** Where there is room for no more: its face, a sign of how it does, and its name. */
+export const Named = memo(function NamedView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
+	return (
+		<FromAfar className={styles.named}>
+			<span>
+				<FaceOf id={agent.id} tone={does.tone} />
+				<StatusPill brief={true} does={does} id={agent.id} now="" />
+			</span>
+			<strong>{agent.name}</strong>
+		</FromAfar>
+	);
+});
 
 /** A card from far away: the same, as large as its card allows. */
 export const Far = memo(function FarView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {

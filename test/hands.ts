@@ -386,6 +386,14 @@ export class Hands {
 		await this.gridKey("!", { shift: true });
 		await nap(420);
 	}
+	/** Zooms out until card `what` has only so much on it as there is room for from there. */
+	async away(what: What, level: "glance" | "name" | "mark"): Promise<void> {
+		for (let step = 0; !(await this.has(`${what}[data-far="${level}"]`)); step++) {
+			assert.ok(step < 12, `${what} is never seen as a ${level}`);
+			await this.gridKey("-");
+			await nap(420);
+		}
+	}
 	/** Lets go of what is open and selected, and shows the whole sector. */
 	async calm(): Promise<void> {
 		await this.key("Escape");

@@ -19,15 +19,29 @@ export interface Desk {
 export const addressOf = ({ pi, home, grid }: World) =>
 	targetPath([pi, home], { kind: "thing", workspace: home, thing: grid });
 
+/** How large the page is, and whether one works it with fingers. */
+function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tablet: boolean; readonly low: boolean }) {
+	if (phone) {
+		return { width: 390, height: 844, phone: true };
+	}
+	if (tablet) {
+		return { width: 820, height: 1180, phone: true };
+	}
+	return { width: low ? 1100 : 1680, height: low ? 620 : 980, phone: false };
+}
+
 /** A page on a grid of its own. */
 export async function desk({
 	looksOnly = false,
 	inProject = false,
 	low = false,
 	phone = false,
+	tablet = false,
+	hints = false,
 	dark = false,
 	models,
 	more = [],
+	idleMs = 60_000,
 }: {
 	looksOnly?: boolean;
 	/** As somebody who may change the project, and nothing in Global. */
@@ -35,11 +49,17 @@ export async function desk({
 	/** In a window no taller than a small laptop's. */
 	low?: boolean;
 	phone?: boolean;
+	/** As wide as a tablet, which has the desktop's form, with fingers. */
+	tablet?: boolean;
+	/** Whether a phone shows what the fingers can do, the first time. */
+	hints?: boolean;
 	dark?: boolean;
 	/** More models than the scripted one, by id and name. */
 	models?: Readonly<Record<string, string>>;
 	/** Other plugins to have there, by their folders. */
 	more?: readonly string[];
+	/** How long an agent's process stays once nobody holds anything of it. */
+	idleMs?: number;
 } = {}): Promise<Desk> {
 	const plugin = await pluginCopy();
 	const provider = models === undefined ? undefined : await modelsNamed(models);
@@ -49,11 +69,9 @@ export async function desk({
 				? { plugins: [plugin, TEST_MODEL_PROVIDER, ...more] }
 				: { plugins: [plugin, ...more], shipped: [provider] }),
 			as: looksOnly || inProject ? (server, ctx) => person(server, { name: "Mo" }, ctx) : owner,
-			viewport: phone
-				? { width: 390, height: 844, phone }
-				: { width: low ? 1100 : 1680, height: low ? 620 : 980, phone },
+			viewport: viewOf({ phone, tablet, low }),
 			...(dark ? { colorScheme: "dark" as const } : {}),
-			idleMs: 60_000,
+			idleMs,
 		},
 		context,
 	);
@@ -62,6 +80,10 @@ export async function desk({
 		await w.share({ kind: "person", person: page.as.person }, looksOnly ? "viewer" : "editor");
 	}
 	const h = new Hands(page);
+	if (!hints) {
+		// They move what a test is at.
+		await h.js(`localStorage.setItem("pasevin.kurowire.hints", '["move","swipe","hold"]')`);
+	}
 	await page.open(addressOf(w));
 	await h.there(STAGE);
 	return {

@@ -31,7 +31,11 @@ export class Pointer {
 
 	/** A press on a card, a cell or a port. */
 	readonly grab = (grab: Grab, event: PointerEvent): void => {
-		const { edit, tool } = this.#scene.now();
+		const { edit, isPhone, tool } = this.#scene.now();
+		if (isPhone) {
+			// There the fingers on the map have it all (`phone/hand.ts`), and inside of a card nothing is carried.
+			return;
+		}
 		if (event.pointerType === "touch" && grab.kind !== "link" && grab.kind !== "size") {
 			this.#fingerOn(grab, event);
 			return;

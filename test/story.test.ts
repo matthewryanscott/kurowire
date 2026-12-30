@@ -69,7 +69,7 @@ describe("the task an agent is at", () => {
 	) => {
 		const statuses = new StatusStore();
 		for (const [run, touchedAt, answeredAt] of rows) {
-			statuses.set("Bob", { run, reason: "", touchedAt, answeredAt, main: undefined });
+			statuses.set("Bob", { run, runs: run === "working", reason: "", touchedAt, answeredAt, main: undefined });
 		}
 		const data = { tasks, settings: { frozen } } as unknown as Data;
 		return taskOf({ data, statuses }, "Bob")?.title;

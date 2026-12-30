@@ -15,10 +15,11 @@ import type { RolesHeld } from "../roles/held.ts";
 import { RoleMenu } from "../roles/menu.tsx";
 import { RolesWindow } from "../roles/window.tsx";
 import { type Cell, GOAL_MAX, NAME_MAX, type Role } from "../shapes.ts";
+import { useForget, useKept } from "../sheets/kept.tsx";
 import { sure } from "../sure.ts";
 import { capital } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Form, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 import { useHaving } from "./having.ts";
 
 const HUES = ["blue", "violet", "green", "amber", "teal", "red"] as const;
@@ -110,15 +111,19 @@ function NewCell({
 }) {
 	const { acts, data, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const [draft, setDraft] = useState<Draft>(() => ({
+	const [draft, setDraft] = useKept<Draft>("cell", () => ({
 		name: freeName(takenOn(data), "Cell"),
 		goal: "",
 		hue: sure(HUES[(data.cells.length + 1) % HUES.length]),
 		lead: data.agents.find((agent) => agent.operator && agent.sector === sector)?.id ?? "",
 		notes: [],
 	}));
-	const [spawned, setSpawned] = useState<Many>({});
-	const [joins, setJoins] = useState<readonly SessionId[]>([]);
+	const [spawned, setSpawned] = useKept<Many>("spawned", () => ({}));
+	const [joined, setJoins] = useKept<readonly SessionId[]>("joins", () => []);
+	// They may have left the grid since they were picked.
+	const joins = joined.filter((id) => data.agents.some((agent) => agent.id === id));
+	const notes = draft.notes.filter((id) => data.pins.some((pin) => pin.id === id));
+	const forget = useForget();
 	const name = draft.name.trim();
 	const clash = clashOf(data, name);
 	const make = async () => {
@@ -131,7 +136,7 @@ function NewCell({
 					hue: draft.hue,
 					goal: draft.goal.trim(),
 					members: [...joins],
-					notes: [...draft.notes],
+					notes: [...notes],
 					sector,
 					...(spawner === null ? {} : { spawner }),
 					...at,
@@ -148,6 +153,7 @@ function NewCell({
 			);
 		});
 		if (done && made !== undefined) {
+			forget();
 			acts.show(sector, made);
 		}
 	};
@@ -198,6 +204,7 @@ function Fields({
 	readonly onChange: (draft: Draft) => void;
 	readonly children?: ReactNode;
 }) {
+	const hasCaret = useCaretFirst();
 	const { data } = useKurowire();
 	const { name, goal, hue, lead, notes } = draft;
 	const pins = data.pins.filter((pin) => pin.sector === sector);
@@ -207,7 +214,7 @@ function Fields({
 				<Field.Root>
 					<Field.Label>Name</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						data-kurowire-field="cell"
 						maxLength={NAME_MAX}
 						onFocus={(event) => event.target.select()}

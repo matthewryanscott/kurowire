@@ -37,6 +37,8 @@ const cardOf = (event: Happened): string | undefined => {
 	return card?.dataset.kurowireCard ?? "";
 };
 
+const CARDS = "[data-kurowire-stage] > * > :is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group])";
+
 /** Follows what the person means by pressing and typing: the card it is in. In a menu that is still the one that opened it. */
 export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage">) => {
 	const touched = (event: Happened): void => {
@@ -51,8 +53,8 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 			}
 		},
 		onKeyDownCapture: (event: Happened & { readonly key: string }): void => {
-			// A key of the grid's own is meant for no card, one that comes by it too.
-			if (event.target === stage.current) {
+			// A key of the grid's own is meant for no card, one that comes by it too. A card Tab came to is of the grid then.
+			if (event.target === stage.current || (event.target instanceof Element && event.target.matches(CARDS))) {
 				intent.current = NO_INTENT;
 			}
 			// Any other: a menu's Enter may give the focus back to its composer.
@@ -109,8 +111,8 @@ class FocusKeeper {
 	 * nobody is told where a composer only takes it for itself.
 	 */
 	readonly onLeave = (event: FocusEvent): void => {
-		const { relatedTarget: field } = event;
-		if (!this.#restoring && field instanceof Element && this.#isTaking(field)) {
+		const { relatedTarget: field, target } = event;
+		if (!this.#restoring && field instanceof Element && this.#isTaking(field, target)) {
 			this.onBlur(event);
 			event.stopPropagation();
 		}
@@ -127,14 +129,23 @@ class FocusKeeper {
 		if (composerCard(field) === undefined) {
 			const [inner] = event.composedPath();
 			this.#inner = isFocusable(inner) ? inner : undefined;
-		} else if (this.#isTaking(field)) {
+		} else if (this.#isTaking(field, before)) {
 			this.#giveBack(field, before);
 		}
 	};
 
-	/** Whether `field` is a composer the person didn't mean. */
-	#isTaking(field: Element): boolean {
+	/**
+	 * Whether `field` is a composer the person didn't mean, taking the focus from what is in `from`. On a card two may be
+	 * there: the one behind isn't meant, and the one that comes to the front goes on with what the other was given.
+	 */
+	#isTaking(field: Element, from: EventTarget | null): boolean {
 		const card = composerCard(field);
+		if (field.closest("[data-behind]") !== null) {
+			return true;
+		}
+		if (card !== undefined && from instanceof Element && composerCard(from) === card) {
+			return false;
+		}
 		const { at, card: meant, stays } = this.#intent.current;
 		const isMeant = meant === card && (stays === true || performance.now() - at < MEANT);
 		return card !== undefined && !isMeant;
