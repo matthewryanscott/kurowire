@@ -17,7 +17,7 @@ const PARTS = `[data-kurowire-rows] :is(${WORDS}), [data-kurowire-rows] > *, :sc
 /** Where that is, in pixels of the card's own: it may be zoomed. */
 interface Read {
 	readonly part: Element;
-	/** How it begins: with more above it the same element may say something else, and what one reads is as far from the end. */
+	/** How a line of text begins: with more above it the same element may be another line, and what one reads is as far from the end. */
 	readonly says: string;
 	/** How far under the upper edge it begins. */
 	readonly under: number;
@@ -26,7 +26,8 @@ interface Read {
 }
 
 const LETTERS = 40;
-const saysOf = (part: Element): string => (part.textContent ?? "").slice(0, LETTERS);
+/** A question is the same one whatever it says, as it is answered or taken back. */
+const saysOf = (part: Element): string => (part.matches(WORDS) ? (part.textContent ?? "").slice(0, LETTERS) : "");
 
 const underIn = (scroller: HTMLElement, part: Element): number => {
 	const all = scroller.getBoundingClientRect();
