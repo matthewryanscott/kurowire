@@ -10,25 +10,28 @@ const CARD = { w: 420, h: 520 };
 const ROW: readonly Placed[] = Array.from({ length: 20 }, (_, at) => ({ id: `${at}`, x: at * 500, y: 0, ...CARD }));
 
 describe("what is on a card", () => {
-	/** Draws the next pictures, as many as are asked for, and says how many it were. */
-	let draw: () => number;
+	/** Draws the next pictures, as many as are asked for, each `ms` after the one before, and says how many it were. */
+	let draw: (ms?: number) => number;
 	let camera: CameraStore;
 	let sight: SightStore;
 	let boxes: readonly Placed[];
 	beforeEach(() => {
-		let waiting: FrameRequestCallback[] = [];
+		let last = 0;
+		let waiting = new Map<number, FrameRequestCallback>();
 		mock.timers.enable({ apis: ["setTimeout"] });
-		globalThis.requestAnimationFrame = (then) => waiting.push(then);
-		globalThis.cancelAnimationFrame = () => {
-			waiting = [];
+		globalThis.requestAnimationFrame = (then) => {
+			last += 1;
+			waiting.set(last, then);
+			return last;
 		};
-		draw = () => {
+		globalThis.cancelAnimationFrame = (which) => waiting.delete(which);
+		draw = (ms = 0) => {
 			let pictures = 0;
-			for (; waiting.length > 0; pictures++) {
+			for (; waiting.size > 0; pictures++) {
 				const now = waiting;
-				waiting = [];
-				for (const then of now) {
-					then(performance.now());
+				waiting = new Map();
+				for (const then of now.values()) {
+					then(performance.now() + pictures * ms);
 				}
 			}
 			return pictures;
@@ -83,6 +86,57 @@ describe("what is on a card", () => {
 		assert.equal(sight.of("7").isBare, true, "it flew by");
 		assert.ok(goTo(3010, 200) > 1);
 		assert.equal(sight.of("7").isBare, false);
+		clock.mock.restore();
+	});
+	it("comes all at once where each picture with a new card is dear, and not while the view goes on by itself", () => {
+		let time = 0;
+		const clock = mock.method(performance, "now", () => time);
+		boxes = Array.from({ length: 144 }, (_, at) => ({
+			...CARD,
+			id: `${at}`,
+			x: (at % 12) * 500,
+			y: Math.floor(at / 12) * 600,
+		}));
+		const many = (ms: number) => {
+			camera.jump({ x: 20_000, y: 0, zoom: 0.24 });
+			draw(ms);
+			camera.jump({ x: 0, y: 0, zoom: 0.24 });
+			return draw(ms);
+		};
+		assert.ok(many(16) > 8, "a few at a time");
+		assert.ok(many(120) <= 3, "bit by bit, and each as dear as all of them");
+		assert.equal(sight.of("0").isBare, false);
+
+		boxes = ROW;
+		camera.jump({ x: 0, y: 0, zoom: 1 });
+		draw(120);
+		/** Slowly, by hand. */
+		const goTo = (at: number) => {
+			time += 2000;
+			camera.set({ x: at, y: 0, zoom: 1 });
+			sight.look();
+			draw(120);
+		};
+		goTo(300);
+		assert.equal(sight.of("3").isBare, true, "it came before anybody could see it");
+		goTo(600);
+		assert.equal(sight.of("3").isBare, false, "it is in view, and empty");
+		// As slowly, thrown.
+		let x = 600;
+		camera.go(() => {
+			time += 2000;
+			x += 200;
+			if (x > 1400) {
+				return;
+			}
+			sight.look();
+			return { at: { x, y: 0, zoom: 1 } };
+		});
+		draw(120);
+		assert.equal(sight.of("4").isBare, true, "a throw stood still for it");
+		mock.timers.tick(200);
+		draw(120);
+		assert.equal(sight.of("4").isBare, false);
 		clock.mock.restore();
 	});
 	it("is forgotten of a card that is gone, and unknown of one that comes", () => {

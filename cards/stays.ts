@@ -29,8 +29,11 @@ function readIn(scroller: HTMLElement): Read | undefined {
 		return undefined;
 	}
 	const { top, height } = scroller.getBoundingClientRect();
-	const parts = [...scroller.querySelectorAll(PARTS)];
-	const part = parts.findLast((each) => each.getBoundingClientRect().top <= top + height / 2);
+	// One that isn't drawn is nowhere, which a browser calls the corner of the page.
+	const part = [...scroller.querySelectorAll(PARTS)].findLast((each) => {
+		const box = each.getBoundingClientRect();
+		return box.height > 0 && box.top <= top + height / 2;
+	});
 	return part === undefined ? undefined : { part, under: underIn(scroller, part), at: scroller.scrollTop };
 }
 
