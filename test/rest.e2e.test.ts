@@ -1657,7 +1657,7 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 		after(() => d?.close());
 		const loaded = () => h.count(`${CARD} [data-composer-field]`);
 
-		it("keeps only the last ones loaded once nobody looks at them, and has one gone back to again", async () => {
+		it("has none loaded that nobody looks at, but one that is awake, and has one gone back to again", async () => {
 			for (let n = 0; n < 18; n++) {
 				await h.gridKey("/");
 				await h.there(dialog("find"));
@@ -1675,17 +1675,21 @@ describe("the rest, by hand", { skip: BROWSER_SKIP }, () => {
 					`the keys went to another card on the way to A${n}`,
 				);
 			}
-			// Close to the last one only it and those beside it are near; of the others ten stay, for the way back.
+			// Close to the last one only it and those beside it are near.
 			for (let n = 0; n < 6; n++) {
 				await h.gridKey("=");
 			}
-			await h.see(`${countOf(`${CARD} [data-composer-field]`)} <= 16`);
-			assert.ok((await loaded()) >= 10, `only ${await loaded()} are kept`);
+			await h.see(`${countOf(`${CARD} [data-composer-field]`)} <= 8`);
+			assert.ok((await loaded()) >= 1, "nobody is there");
+			await h.click(composer("A17"));
+			await h.there(`${card("A17")} [data-way="alive"]:not([data-behind])`);
+			await h.gridKey("Escape");
 			// One gone back to is there again.
 			await h.gridKey("/");
 			await h.write("A0");
 			await h.key("Enter");
 			await h.there(`${card("A0")} [data-composer-field]`);
+			assert.ok(await h.has(`${card("A17")} [data-way="alive"]`), "one that is awake went");
 		});
 		it("says so of an agent whose session was archived elsewhere", async () => {
 			const { id } = await w.agent("A0");
