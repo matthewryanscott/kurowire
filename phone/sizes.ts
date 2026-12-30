@@ -30,7 +30,7 @@ export function abreastAt({ width }: ViewSize): number {
 }
 
 /** `at` in the middle of a view of `size`. */
-const around = ({ x, y }: Point, { width, height }: ViewSize, zoom: number): Camera => ({
+export const around = ({ x, y }: Point, { width, height }: ViewSize, zoom: number): Camera => ({
 	x: x - width / 2 / zoom,
 	y: y - height / 2 / zoom,
 	zoom,

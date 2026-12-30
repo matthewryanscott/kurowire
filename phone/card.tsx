@@ -25,6 +25,7 @@ import type { GroupView } from "../groups/group-card.tsx";
 import { CellIcon, NotesIcon } from "../icons.tsx";
 import { roleOf, useDoing, useLook, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
+import { NotePlace } from "../parts/note-place.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
@@ -157,6 +158,7 @@ const Glance = memo(function GlanceView({ agent, room }: { readonly agent: Agent
 
 export const NoteOnMap = memo(function NoteOnMapView({ pin }: { readonly pin: Pin }) {
 	const { id, kind, name, tint } = pin;
+	const { level } = useLook(id);
 	return (
 		<Frame id={id} kind="pin" name={name} says="a note" tint={tint}>
 			{() => (
@@ -165,6 +167,11 @@ export const NoteOnMap = memo(function NoteOnMapView({ pin }: { readonly pin: Pi
 						<PinIcon kind={kind} />
 						<strong>{name}</strong>
 					</header>
+					{level === "near" ? (
+						<div className={styles.text} data-kurowire-scrolls="" inert={true}>
+							<NotePlace pin={pin} />
+						</div>
+					) : null}
 				</div>
 			)}
 		</Frame>

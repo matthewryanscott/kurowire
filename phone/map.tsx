@@ -1,27 +1,27 @@
 // The map: all of a sector on a phone. One sees who is where and who needs one, and steps into a card by a tap.
 
 import { memo, useEffect, useRef, useState } from "react";
-import type { CellView } from "../cells/cell-card.tsx";
 import type { Hands } from "../grid/acts.ts";
 import { NO_INTENT } from "../grid/focus.ts";
 import { useStillPage } from "../grid/pinch.ts";
 import type { Scene } from "../grid/scene.ts";
-import type { Card } from "../grid/shown.ts";
-import type { GroupView } from "../groups/group-card.tsx";
 import { AgentOnMap, CellOnMap, GroupOnMap, NoteOnMap } from "./card.tsx";
 import { Hand } from "./hand.ts";
 import { Links } from "./links.tsx";
 import styles from "./map.module.css";
+import type { Page } from "./order.ts";
 import { useMap } from "./world.ts";
 
-/** What stands in the sector shown. */
-export interface OnMap {
-	readonly cards: readonly Card[];
-	readonly cells: readonly CellView[];
-	readonly groups: readonly GroupView[];
-}
-
-export function MapView({ scene, hands, ...on }: OnMap & { readonly scene: Scene; readonly hands: Hands }) {
+export function MapView({
+	scene,
+	hands,
+	order,
+}: {
+	readonly scene: Scene;
+	readonly hands: Hands;
+	/** All there is in the sector, in the order one goes through it: so it is read out, too. */
+	readonly order: readonly Page[];
+}) {
 	const { stage } = scene;
 	const world = useRef<HTMLDivElement>(null);
 	const ground = useRef<HTMLDivElement>(null);
@@ -50,25 +50,27 @@ export function MapView({ scene, hands, ...on }: OnMap & { readonly scene: Scene
 			<div className={styles.ground} ref={ground} />
 			<div className={styles.world} ref={world}>
 				<Links />
-				<Cards {...on} />
+				<Cards order={order} />
 			</div>
 		</section>
 	);
 }
 
 /** Drawn for the cards themselves, never for a move. */
-const Cards = memo(function CardsView({ cards, cells, groups }: OnMap) {
-	return (
-		<>
-			{cells.map((view) => (
-				<CellOnMap {...view} key={view.cell.id} />
-			))}
-			{cards.map((card) =>
-				"thing" in card ? <NoteOnMap key={card.id} pin={card} /> : <AgentOnMap agent={card} key={card.id} />,
-			)}
-			{groups.map((view) => (
-				<GroupOnMap {...view} key={view.group.id} />
-			))}
-		</>
-	);
+const Cards = memo(function CardsView({ order }: { readonly order: readonly Page[] }) {
+	return order.map((page) => <CardOf key={page.id} page={page} />);
 });
+
+function CardOf({ page }: { readonly page: Page }) {
+	switch (page.kind) {
+		case "agent":
+			// One in a cell is seen on that.
+			return page.agent.cell === null ? <AgentOnMap agent={page.agent} /> : null;
+		case "cell":
+			return <CellOnMap {...page.view} />;
+		case "note":
+			return <NoteOnMap pin={page.pin} />;
+		case "group":
+			return <GroupOnMap {...page.view} />;
+	}
+}

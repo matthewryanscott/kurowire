@@ -250,6 +250,8 @@ export interface Acts {
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
+	/** Sends the person's own words to agents, as each one's composer would. */
+	readonly tell: (ids: readonly SessionId[], text: string) => Promise<void>;
 	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
 	readonly pressUndrawn: (id: string, event: MouseEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */

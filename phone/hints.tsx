@@ -1,0 +1,182 @@
+// What the fingers can do, shown the first time it is of use: a finger of light does it, and the map or the page goes along.
+// Each hint comes once, when nobody has touched anything for a moment, and stands in nobody's way: any touch goes through it,
+// and ends it. Who does by themselves what one of them would show never sees it.
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Scene } from "../grid/scene.ts";
+import { sure } from "../sure.ts";
+import { holdAt, holdsOf, Light, movesOf, play, putBack, swipesOf } from "./hinting.ts";
+import styles from "./hints.module.css";
+import { type Hint, known } from "./known.ts";
+import { unpeek } from "./pager.tsx";
+
+/** How long nobody touches anything before one comes: on the map, and inside, where one begins to read. */
+const CALM: Readonly<Record<Hint, number>> = { move: 900, swipe: 1600, hold: 900 };
+/** How often it is shown, and how long it stands where nothing moves by itself. */
+const ROUNDS = 2;
+const STANDS = 5000;
+
+/** What it says, and what only who has the page read out is told: the other way there is. */
+const WORDS: Readonly<Record<Hint, (next: string) => readonly [string, string]>> = {
+	move: () => ["One finger moves, two zoom", " the map. Each card is a button, too, and opens."],
+	swipe: (next) => [`Swipe: ${next} is next`, ". Or press the name at the top, for all of them."],
+	hold: () => ["Hold a card to lift it", ", or for what one can do with it."],
+};
+
+type Seen = Pick<Scene, "boxes" | "camera" | "stage">;
+/** What of the map is clear of what floats over it, in pixels: a card is held only where all of it is seen. */
+const CLEAR = { sides: 4, top: 50, bottom: 70 };
+
+/** The card that is held for it: the one next to the middle that is all in sight. */
+function cardToHold({ boxes, camera, stage }: Seen): readonly [HTMLElement, DOMRectReadOnly] | undefined {
+	const { x, y, zoom } = camera.value;
+	const { width, height } = camera.size;
+	const all = boxes.all().map(({ id, ...box }) => {
+		const rect = new DOMRectReadOnly((box.x - x) * zoom, (box.y - y) * zoom, box.w * zoom, box.h * zoom);
+		return { id, rect, away: Math.hypot(rect.x + rect.width / 2 - width / 2, rect.y + rect.height / 2 - height / 2) };
+	});
+	const [one] = all
+		.filter(
+			({ rect: { left, right, top, bottom } }) =>
+				left >= CLEAR.sides && right <= width - CLEAR.sides && top >= CLEAR.top && bottom <= height - CLEAR.bottom,
+		)
+		.toSorted((a, b) => a.away - b.away);
+	const card =
+		one === undefined
+			? undefined
+			: stage.current?.querySelector<HTMLElement>(
+					["card", "cell", "group"].map((kind) => `[data-kurowire-${kind}="${one.id}"]`).join(),
+				);
+	return one === undefined || !card ? undefined : [card, one.rect];
+}
+
+/** Which hint is of use now, once nobody has touched anything for a while. */
+function useDue({
+	isInside,
+	next,
+	isCalm,
+	isEmpty,
+}: {
+	readonly isInside: boolean;
+	readonly next: string | undefined;
+	readonly isCalm: boolean;
+	readonly isEmpty: boolean;
+}) {
+	const [hint, setHint] = useState<Hint>();
+	/** Whether one has been inside a card: only then one knows the map well enough to put it in order. */
+	const wasInside = useRef(false);
+	const hasNext = next !== undefined;
+	useEffect(() => {
+		wasInside.current ||= isInside;
+		const onMap = (): Hint | undefined => {
+			if (!known().has("move")) {
+				return "move";
+			}
+			return wasInside.current && !known().has("hold") ? "hold" : undefined;
+		};
+		const inside = (): Hint | undefined => (hasNext && !known().has("swipe") ? "swipe" : undefined);
+		let wait: ReturnType<typeof setTimeout> | undefined;
+		const begin = () => {
+			clearTimeout(wait);
+			const due = isInside ? inside() : onMap();
+			if (due !== undefined && isCalm && !isEmpty) {
+				wait = setTimeout(setHint, CALM[due], due);
+			}
+		};
+		/** Any touch ends it, and is the map's or the page's at once. */
+		const onTouch = () => {
+			setHint(undefined);
+			begin();
+		};
+		const heard = new AbortController();
+		const { signal } = heard;
+		addEventListener("pointerdown", onTouch, { capture: true, signal });
+		addEventListener("wheel", onTouch, { capture: true, passive: true, signal });
+		const leave = known().subscribe(onTouch);
+		begin();
+		return () => {
+			heard.abort();
+			leave();
+			clearTimeout(wait);
+			setHint(undefined);
+		};
+	}, [isInside, hasNext, isCalm, isEmpty]);
+	return hint;
+}
+
+const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Shows `hint` with the fingers `one` and `two`, and learns it at its end; answers what ends it before. */
+function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light]): () => void {
+	const end = () => known().learn(hint);
+	const { width, height } = seen.camera.size;
+	const [card, rect] = (hint === "hold" ? cardToHold(seen) : undefined) ?? [];
+	if (isStill()) {
+		one.at(rect === undefined ? { x: width / 2, y: height / 2 } : holdAt(rect));
+		const wait = setTimeout(end, STANDS);
+		return () => clearTimeout(wait);
+	}
+	switch (hint) {
+		case "move":
+			return play(movesOf(seen, one, two), ROUNDS, end);
+		case "swipe": {
+			const stop = play(swipesOf(seen.camera.size, one), ROUNDS, end);
+			return () => {
+				stop();
+				unpeek();
+			};
+		}
+		case "hold": {
+			if (card === undefined || rect === undefined) {
+				return () => undefined;
+			}
+			const stop = play(holdsOf(card, rect, one), ROUNDS, end);
+			return () => {
+				stop();
+				putBack(card);
+			};
+		}
+	}
+}
+
+export function Hints({
+	scene,
+	next,
+	...when
+}: {
+	readonly scene: Seen;
+	/** Whether one is inside a card, and who is next there. */
+	readonly isInside: boolean;
+	readonly next: string | undefined;
+	/** Nothing is open over it, nobody writes and nobody picks. */
+	readonly isCalm: boolean;
+	readonly isEmpty: boolean;
+}) {
+	const hint = useDue({ ...when, next });
+	const fingers = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const [one, two] = [...(fingers.current?.children ?? [])] as HTMLElement[];
+		return hint === undefined ? undefined : show(hint, scene, [new Light(sure(one)), new Light(sure(two))]);
+	}, [hint, scene]);
+	const [words, more] = hint === undefined ? ["", ""] : WORDS[hint](next ?? "");
+	const isHidden = hint === undefined;
+	return (
+		<div className={styles.hints} data-kurowire-hint={hint}>
+			<div aria-hidden="true" ref={fingers}>
+				{["one", "two"].map((each) => (
+					<i className={styles.finger} hidden={isHidden} key={each}>
+						<b />
+					</i>
+				))}
+			</div>
+			<output>
+				{isHidden ? null : (
+					<span className={styles.words}>
+						{words}
+						<span className={styles.unseen}>{more}</span>
+					</span>
+				)}
+			</output>
+		</div>
+	);
+}

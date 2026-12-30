@@ -3,20 +3,25 @@
 
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { AboveBoxProvider } from "../cards/above-box.tsx";
+import type { CellView } from "../cells/cell-card.tsx";
 import type { Hands } from "../grid/acts.ts";
 import type { Scene } from "../grid/scene.ts";
+import type { Card } from "../grid/shown.ts";
 import { Toasts } from "../grid/toasts.tsx";
+import type { GroupView } from "../groups/group-card.tsx";
 import { SectorIcon } from "../icons.tsx";
 import { type Still, StillContext, useKurowire } from "../kurowire.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
 import { useCamera } from "../stores/camera.ts";
+import { useWriting } from "../writing.ts";
 import bar from "./bar.module.css";
 import { InBar, useNarrowBar } from "./bar.tsx";
+import { Hints } from "./hints.tsx";
 import { Inside } from "./inside.tsx";
 import { NextOne, ThumbLine, useForYou } from "./line.tsx";
 import map from "./map.module.css";
-import { MapView, type OnMap } from "./map.tsx";
-import { orderOf, placeIn } from "./order.ts";
+import { MapView } from "./map.tsx";
+import { nameOf, orderOf, placeIn } from "./order.ts";
 import styles from "./phone.module.css";
 import { Picked } from "./picked.tsx";
 import { type Place, useShownBack } from "./place.ts";
@@ -50,11 +55,16 @@ export function Phone({
 	still,
 	at: wanted,
 	isPicking,
+	isCovered,
 	cards,
 	cells,
 	groups,
 	children,
-}: OnMap & {
+}: {
+	/** What stands in the sector shown. */
+	readonly cards: readonly Card[];
+	readonly cells: readonly CellView[];
+	readonly groups: readonly GroupView[];
 	readonly scene: Scene;
 	readonly hands: Hands;
 	readonly still: Still;
@@ -62,6 +72,8 @@ export function Phone({
 	readonly at: Place;
 	/** Whether a tap picks a card. */
 	readonly isPicking: boolean;
+	/** Whether something is open over it: a sheet. */
+	readonly isCovered: boolean;
 	/** What lies over the map where nobody is on it yet. */
 	readonly children: ReactNode;
 }) {
@@ -74,6 +86,9 @@ export function Phone({
 	const root = useRef<HTMLDivElement>(null);
 	useRiding(root);
 	const isEmpty = order.length === 0;
+	const isWriting = useWriting();
+	const neighbour = order[placeIn(order, at) + 1];
+	const nextName = at === undefined || neighbour === undefined ? undefined : nameOf(neighbour);
 	const { forYou, next, go } = useRound(at, scene.setFocused);
 	const name = <SectorName />;
 	const line = isPicking ? (
@@ -86,7 +101,7 @@ export function Phone({
 		<StillContext.Provider value={still}>
 			<div className={styles.phone} ref={root}>
 				<div className={map.map} inert={at !== undefined}>
-					<MapView cards={cards} cells={cells} groups={groups} hands={hands} scene={scene} />
+					<MapView hands={hands} order={order} scene={scene} />
 					{isNarrow ? <div className={styles.onGround}>{name}</div> : null}
 					{over}
 				</div>
@@ -95,6 +110,13 @@ export function Phone({
 					<Inside at={at} onOpened={scene.setFocused} order={order} />
 				</AboveBoxProvider>
 				<NoteBodies />
+				<Hints
+					isCalm={!(isCovered || isPicking || isWriting)}
+					isEmpty={isEmpty}
+					isInside={at !== undefined}
+					next={nextName}
+					scene={scene}
+				/>
 				<div className={styles.said}>
 					<Toasts history={scene.history} onUndo={(step) => void hands.steps.undo(step)} store={scene.toasts} />
 				</div>

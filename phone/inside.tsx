@@ -13,7 +13,7 @@ import bar from "./bar.module.css";
 import { InBar, useNarrowBar } from "./bar.tsx";
 import { grow, shrink, usePinchOut, usePull } from "./growing.ts";
 import styles from "./inside.module.css";
-import { cardOf, type Page, placeIn } from "./order.ts";
+import { cardOf, nameOf, type Page, placeIn } from "./order.ts";
 import { Pager } from "./pager.tsx";
 import { PageOf } from "./pages.tsx";
 import { isBackShown, type Place } from "./place.ts";
@@ -220,18 +220,6 @@ function Head({
 	);
 }
 
-function nameOf(page: Page): string {
-	switch (page.kind) {
-		case "agent":
-			return page.agent.name;
-		case "cell":
-			return page.view.cell.name;
-		case "note":
-			return page.pin.name;
-		case "group":
-			return page.view.group.name;
-	}
-}
 const WHAT = { cell: "A cell", note: "A note", group: "A group of notes" } as const;
 
 function Name({ page }: { readonly page: Page | undefined }) {

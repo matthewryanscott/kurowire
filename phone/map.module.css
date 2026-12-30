@@ -335,6 +335,19 @@
 	flex: none;
 	color: var(--note);
 }
+/* Its text as it is read, without what one presses in it. */
+.text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	overflow: hidden;
+	border-block-start: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	pointer-events: none;
+}
+.text :is([data-markdown-documents-edit], [data-markdown-documents-comment]) {
+	display: none;
+}
 .many > header > svg {
 	flex: none;
 	color: var(--hue, var(--note));

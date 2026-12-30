@@ -13,6 +13,8 @@ interface Body {
 	readonly element: HTMLElement;
 	/** The card it is on. */
 	place: HTMLElement | undefined;
+	/** The cards it was taken from while they are still there, the last one last: that has it back once this one goes. */
+	under: readonly HTMLElement[];
 	/** What brings back what is lost as an element is moved: how far it was scrolled, and the caret. */
 	back: { readonly hadCaret: boolean; readonly put: () => void } | undefined;
 }
@@ -64,10 +66,13 @@ export class BodyStore extends Signal {
 	enter(id: string, thing: ThingId, place: HTMLElement): void {
 		let body = this.#bodies.get(id);
 		if (body === undefined || body.thing !== thing) {
-			body = { id, thing, element: document.createElement("div"), place, back: undefined };
+			body = { id, thing, element: document.createElement("div"), place, under: [], back: undefined };
 			body.element.dataset.kurowireNote = id;
 			this.#bodies.set(id, body);
 			this.#changed();
+		}
+		if (body.place !== undefined && body.place !== place) {
+			body.under = [...body.under, body.place];
 		}
 		body.place = place;
 		place.append(body.element);
@@ -78,13 +83,23 @@ export class BodyStore extends Signal {
 	/** Card `place` goes: what it showed is there for the next one that comes at once. */
 	leave(id: string, place: HTMLElement): void {
 		const body = this.#bodies.get(id);
-		if (body?.place !== place) {
+		if (body === undefined) {
 			return;
 		}
-		body.back = leaving(body.element);
-		body.place = undefined;
-		body.element.remove();
-		queueMicrotask(() => this.#sweep(id));
+		if (body.place !== place) {
+			body.under = body.under.filter((each) => each !== place);
+			return;
+		}
+		const under = body.under.at(-1);
+		body.under = body.under.slice(0, -1);
+		body.back = under === undefined ? leaving(body.element) : undefined;
+		body.place = under;
+		if (under === undefined) {
+			body.element.remove();
+			queueMicrotask(() => this.#sweep(id));
+		} else {
+			under.append(body.element);
+		}
 	}
 
 	#sweep(id: string | undefined): void {

@@ -2,12 +2,14 @@
 // of a group.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
-import { memo, type ReactNode } from "react";
+import { AddIcon, ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
+import { memo, type ReactNode, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
+import { giveAsOne } from "../cells/give.ts";
 import { FaceOf } from "../glance/face.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
@@ -15,10 +17,12 @@ import { StatusPill } from "../glance/pill.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
+import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
-import { plainWords } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
@@ -50,22 +54,30 @@ const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent
 const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agent: Agent; readonly stands: Standing }) {
 	const { id } = agent;
 	const { tone } = useDoing(id);
+	/** Where the buttons of what it asks stand: in the place of the box, for as long as that is in sight. */
+	const [foot, setFoot] = useState<HTMLElement | null>(null);
+	const [isAsking, setAsking] = useState(false);
+	const place = useMemo(() => ({ element: foot, onSeen: setAsking }), [foot]);
 	return (
 		<>
 			<PlanStrip agent={agent} />
 			<div
 				className={`${cards.body} ${styles.rides}`}
+				data-asking={flag(isAsking)}
 				data-kurowire-rides=""
 				data-kurowire-scrolls=""
 				data-shows="shown"
 			>
-				<AboveBoxOnly isThere={stands !== "beside"}>
-					<Either id={id} isSeen={stands !== "beside"} mayLive={stands === "alive"}>
-						<div className={glances.small}>
-							<Job agent={agent} working={tone === "working"} />
-						</div>
-					</Either>
-				</AboveBoxOnly>
+				<AnswerFoot.Provider value={place}>
+					<AboveBoxOnly isThere={stands !== "beside"}>
+						<Either id={id} isSeen={stands !== "beside"} mayLive={stands === "alive"}>
+							<div className={glances.small}>
+								<Job agent={agent} working={tone === "working"} />
+							</div>
+						</Either>
+					</AboveBoxOnly>
+				</AnswerFoot.Provider>
+				<div className={styles.answers} hidden={!isAsking} ref={setFoot} />
 			</div>
 		</>
 	);
@@ -112,19 +124,54 @@ const Member = memo(function MemberView({ agent }: { readonly agent: Agent }) {
 	);
 });
 
-const CellPage = ({ view: { cell, members } }: { readonly view: CellView }) => (
-	<div className={styles.plain}>
-		{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
-		<ul>
-			{members.map((agent) => (
-				<Member agent={agent} key={agent.id} />
-			))}
-		</ul>
-	</div>
-);
+/** What it is for, who is in it, and a box to give all of them something to do. */
+function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
+	const { acts, mayEdit, statuses, workspace } = useStill();
+	const where = useMemo(() => ({ workspace }), [workspace]);
+	const send: ComposerProps["send"] = async (parts) => {
+		const text = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
+		await giveAsOne({ acts, statuses }, cell.name, members, text);
+	};
+	return (
+		<div className={styles.rides} data-kurowire-rides="">
+			<div className={styles.plain}>
+				{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
+				<ul>
+					{members.map((agent) => (
+						<Member agent={agent} key={agent.id} />
+					))}
+				</ul>
+				{mayEdit ? (
+					<button
+						className={styles.row}
+						data-add=""
+						onClick={() => acts.open({ kind: "agent", cell: cell.id })}
+						type="button"
+					>
+						<AddIcon />
+						<span className={styles.rowWords}>Spawn one in it</span>
+					</button>
+				) : null}
+			</div>
+			{mayEdit && members.length > 0 ? (
+				<TranscriptDock>
+					<Composer
+						draft={`cell/${cell.id}`}
+						placeholder={`Something for ${counted(members.length, "agent")} to do`}
+						send={send}
+						slots={NO_SLOTS}
+						where={where}
+					/>
+				</TranscriptDock>
+			) : null}
+		</div>
+	);
+}
+/** Files and what else a session's own box takes have nowhere to go there. */
+const NO_SLOTS: ComposerProps["slots"] = [];
 
 const NotePage = ({ pin }: { readonly pin: Pin }) => (
-	<div className={`${cards.body} ${styles.note}`} data-kurowire-scrolls="" data-shows="shown">
+	<div className={`${cards.body} ${styles.note}`} data-kurowire-rides="" data-kurowire-scrolls="" data-shows="shown">
 		<NotePlace pin={pin} />
 	</div>
 );

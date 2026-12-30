@@ -15,6 +15,19 @@ export type Page =
 	| { readonly kind: "note"; readonly id: string; readonly pin: Pin }
 	| { readonly kind: "group"; readonly id: string; readonly view: GroupView };
 
+export function nameOf(page: Page): string {
+	switch (page.kind) {
+		case "agent":
+			return page.agent.name;
+		case "cell":
+			return page.view.cell.name;
+		case "note":
+			return page.pin.name;
+		case "group":
+			return page.view.group.name;
+	}
+}
+
 /** So high is a row, in the grid's units: what begins within one stands beside each other. */
 const ROW = 200;
 interface Standing extends Point {

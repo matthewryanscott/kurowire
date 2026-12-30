@@ -6,6 +6,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { boundsOf, type Camera, type Placed, type Point, toGrid } from "../geometry.ts";
 import type { Gesture } from "../grid/gestures.ts";
 import type { Scene } from "../grid/scene.ts";
+import { did } from "./known.ts";
 import { abreastAt, atCard, HIT, nearest, pastEnd, rangeOf, readingAt, restOf, softly, TOUGH } from "./sizes.ts";
 
 /** What a finger is on. */
@@ -193,6 +194,7 @@ export class Hand {
 		this.#scene.camera.halt();
 		this.#letDown();
 		this.#scene.pinching.current = true;
+		did("move");
 		this.#doing = { kind: "pinch", from: [a, b], camera: this.#scene.camera.value };
 	}
 
@@ -204,6 +206,7 @@ export class Hand {
 			return;
 		}
 		this.#scene.pinching.current = true;
+		did("hold");
 		const held = this.#told.lift(on, event as unknown as ReactPointerEvent);
 		this.#cardOf(on)?.setAttribute("data-held", "");
 		this.#doing = { kind: "lift", id: on, from, held, moved: false };
@@ -234,6 +237,7 @@ export class Hand {
 		switch (doing.kind) {
 			case "press":
 				if (apart(doing.from, at) >= SLACK) {
+					did("move");
 					this.#unpress();
 					this.#doing = doing.slides
 						? { kind: "slide", from: doing.from, camera: camera.value }
