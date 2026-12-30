@@ -41,3 +41,15 @@
 	min-inline-size: 0;
 	min-block-size: 0;
 }
+/* On a screen that is touched, a finger held on a note lifts it: its text isn't selected by that, nor is a link taken out of
+   it. Opened large it is as anywhere in Pi. */
+@media (pointer: coarse) {
+	.body [data-markdown-documents-text] {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	.body [data-markdown-documents-text] :is(a, img) {
+		-webkit-user-drag: none;
+	}
+}
