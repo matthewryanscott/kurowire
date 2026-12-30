@@ -83,6 +83,16 @@ notice, `npx changeset --empty` says so. A push that has neither is refused.
 
 ## Releases
 
+Before anything goes out, on the state that is to go out and in this order:
+
+1. **Live.** Somebody who built none of it tries what is new, on a desk and at a phone's size, and goes over the verification
+   skill.
+2. **Every theme.** `verify themes` draws each look on a desk and on a phone, `verify themes loud` one in which nothing may look
+   as usual. Somebody looks at the pictures of whatever is new, in every look. A test can't tell whether it is beautiful.
+3. **Everything.** `verify prove all` on the Pi this is built with and, by `--installed`, on the one of Pi's app; `verify
+   coverage`, which has to end in "0 without one"; `verify webkit`; `verify upgrade`.
+4. **The maintainer** has it in their own Pi, and says so.
+
 ```sh
 npm run release:version
 ```

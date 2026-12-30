@@ -425,6 +425,12 @@ describe("a sheet with many in it", { skip: BROWSER_SKIP }, () => {
 			return changes;
 		})()`);
 		assert.equal(changes, 0, "nothing is put in or taken out by scrolling");
+		// Whose card is in view behind it is asked for something and is through: the list was open all the while.
+		const paints = (await w.agent("Boat 1")).id;
+		await w.scripted(paints, ["It is blue."]);
+		await w.tell(paints, "Paint it");
+		await w.heard(paints, /blue/u);
+		await h.says(boat(1), "Paint it");
 		await h.shot("phone-many");
 		await tap(boat(MANY));
 		await h.gone(SHEET);

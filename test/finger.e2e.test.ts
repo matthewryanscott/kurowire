@@ -1,4 +1,4 @@
-// One finger on the grid, on a phone. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
+// One finger on the grid as a desk has it: on a tablet. A phone has its own form (`phone.e2e.test.ts`). Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
@@ -26,7 +26,9 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 			const { e, f } = new DOMMatrix(getComputedStyle(document.querySelector("[data-kurowire-stage] > div")).transform);
 			return { x: e, y: f };
 		})()`);
+	/** Where it is once it stands still. A large page takes a while until the first move of a finger is seen. */
 	const rests = async () => {
+		await nap(200);
 		for (let was = await view(), tries = 0; tries < 60; tries++) {
 			await nap(120);
 			const now = await view();
@@ -84,6 +86,9 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		});
 		await h.there(CELL);
 		await h.there(GROUP);
+		await h.page.browser.reload();
+		await h.there(CELL);
+		await h.there(GROUP);
 	});
 	beforeEach(async () => {
 		// One that failed may have left a finger down.
@@ -100,7 +105,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const at = { x: Math.max(left + 40, 100), y: bottom + 60 };
 		const was = await view();
 		const end = await h.swipe(at, { x: 60, y: -180 });
-		const now = await view();
+		const now = await rests();
 		// But for the little it went before it was a swipe.
 		assert.ok(Math.abs(now.x - was.x - 60) < 14 && Math.abs(now.y - was.y + 180) < 34, JSON.stringify([was, now]));
 		// It rested before it was lifted, however short that seemed: nothing is thrown.
@@ -129,10 +134,10 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		});
 		try {
 			await near(card("Ann"));
+			const was = await view();
 			await h.swipe(await middle(head("Ann")), { y: 150 }, 6, true);
-			const now = await view();
-			await nap(200);
-			assert.deepEqual(await view(), now);
+			const now = await rests();
+			assert.ok(now.y - was.y > 116 && now.y - was.y <= 150, JSON.stringify([was, now]));
 		} finally {
 			await h.page.browser.call("Emulation.setEmulatedMedia", { features: [] });
 		}
@@ -227,14 +232,14 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const [at, was] = [await middle(card("Ann")), await view()];
 		await h.swipe(at, { y: 100 }, 6);
 		await lifts();
-		assert.ok((await view()).y > was.y + 70, "from afar the grid stood still");
+		assert.ok((await rests()).y > was.y + 70, "from afar the grid stood still");
 	});
 	it("moves the grid from a card where all there is to read is seen", async () => {
 		await near(card("Bob"));
 		const was = await view();
 		await h.swipe(await middle(card("Bob")), { y: 100 }, 6);
 		await lifts();
-		assert.ok((await view()).y > was.y + 70);
+		assert.ok((await rests()).y > was.y + 70);
 	});
 	it("has no tools to pick, and no hand that would keep a text from scrolling", async () => {
 		assert.equal(

@@ -13,6 +13,8 @@ import { type Mood, moodOf } from "../kuro.ts";
 import { type Data, type Doing, doing, roleOf, taskOf, useStill } from "../kurowire.ts";
 import { askingOf } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
+import { useNow } from "../stores/now.ts";
+import { listenTo } from "../stores/signal.ts";
 import type { StatusStore } from "../stores/statuses.ts";
 import { plainWords } from "../words.ts";
 
@@ -113,14 +115,7 @@ export function useFacts(agent: Agent): Facts {
 	const host = useHost();
 	const [told] = useState(() => new Told());
 	const { id } = agent;
-	const [subscribe] = useState(() => (listener: () => void) => {
-		const stops = [now, statuses.one(id), glimpses, slotOf(host, Ended, id)].map((each) => each.subscribe(listener));
-		return () => {
-			for (const stop of stops) {
-				stop();
-			}
-		};
-	});
+	const [subscribe] = useState(() => listenTo([now, statuses.one(id), glimpses, slotOf(host, Ended, id)]));
 	return useSyncExternalStore(subscribe, () => {
 		const glimpse = glimpseFrom(glimpses.of(id), slotOf(host, Ended, id).read());
 		return told.of(id, factsOf(agent, { data: now.value.data, statuses, glimpse }));
@@ -136,6 +131,8 @@ export function useAllFacts(): (agent: Agent) => Facts {
 	const host = useHost();
 	const [told] = useState(() => new Told());
 	const [, look] = useState(0);
+	/** All there are, as one text: the same while nobody comes or goes. */
+	const those = useNow(now, ({ data }) => data.agents.map((agent) => agent.id).join());
 	useEffect(() => {
 		let due: ReturnType<typeof setTimeout> | undefined;
 		const soon = () => {
@@ -145,14 +142,17 @@ export function useAllFacts(): (agent: Agent) => Facts {
 				look((n) => n + 1);
 			}, GATHERS_MS);
 		};
-		const stops = [now, statuses, glimpses].map((each) => each.subscribe(soon));
+		// How a run ended is known a moment after it is over.
+		const ends = those
+			.split(",")
+			.filter(Boolean)
+			.map((id) => slotOf(host, Ended, id));
+		const stop = listenTo([now, statuses, glimpses, ...ends])(soon);
 		return () => {
 			clearTimeout(due);
-			for (const stop of stops) {
-				stop();
-			}
+			stop();
 		};
-	}, [now, statuses, glimpses, told]);
+	}, [now, statuses, glimpses, told, host, those]);
 	return (agent) =>
 		told.once(agent, () => {
 			const glimpse = glimpseFrom(glimpses.of(agent.id), slotOf(host, Ended, agent.id).read());

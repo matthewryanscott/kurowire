@@ -199,6 +199,16 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		await h.fingers("touchEnd");
 		await h.there(`${SELECTED}${card("Ann")}`);
 	});
+	it("leave what lies beside the grid to one finger after that", async () => {
+		const at = await h.bare();
+		await pinch(around(at, 30), around(at, 50));
+		const { zoom } = await under(at);
+		await h.tap(
+			await h.at('js:[...document.querySelectorAll("button")].find((each) => each.ariaLabel === "Zoom in")'),
+		);
+		await nap(400);
+		assert.ok((await under(at)).zoom > zoom * 1.1, "the button was pressed in vain");
+	});
 	it("drop a frame that selects, and what was selected is again", async () => {
 		await h.select("Long");
 		const at = await h.bare();
