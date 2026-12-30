@@ -198,3 +198,23 @@
 	padding-inline-start: 18px;
 	list-style: disc;
 }
+
+/* A finger moves the grid whatever the tool: where there is little room, the tools give it to what is as large as a finger. */
+@media (pointer: coarse) {
+	:is(.dock, .top, .zoom, .sectorBar) button {
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+	.split button:last-child {
+		min-inline-size: 44px;
+		justify-content: center;
+	}
+	@container (width < 780px) {
+		.zoom {
+			inset-block-end: 80px;
+		}
+		.dock > :is(.tool, .divider) {
+			display: none;
+		}
+	}
+}

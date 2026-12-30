@@ -67,7 +67,8 @@ section.group[data-target] {
 	cursor: pointer;
 	font: inherit;
 	text-align: start;
-	touch-action: none;
+	/* A finger scrolls the list by them; held, it lifts one (`grid/finger.ts`). */
+	touch-action: pan-y;
 	user-select: none;
 }
 .press > svg {

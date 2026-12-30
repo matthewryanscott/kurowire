@@ -127,3 +127,10 @@
 	align-items: center;
 	gap: 0.6em;
 }
+
+/* As high as a finger, where one is the pointer. */
+@media (pointer: coarse) {
+	.line {
+		min-block-size: 44px;
+	}
+}

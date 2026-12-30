@@ -85,6 +85,27 @@ interface TrackpadPinch extends UIEvent {
 /** What a swipe that moves nothing belongs to: what still rolls out of a pinch. */
 const NOTHING = new EventTarget();
 
+/** After how long a pause a swipe is a new one, though a pinch was just before; and how much stronger one gets that is. */
+const NEW = { ms: 80, by: 1.5, least: 4 };
+
+/** What rolls on out of a pinch: ever slower, one way, and without a pause. Anything else is a swipe of its own. */
+export class Roll {
+	#last: { readonly dx: number; readonly dy: number; readonly at: number } | undefined;
+
+	/** Whether `event` is more of the same. */
+	goesOn(event: WheelEvent): boolean {
+		const [dx, dy] = wayOf(event);
+		const was = this.#last;
+		this.#last = { dx, dy, at: event.timeStamp };
+		if (was === undefined) {
+			return true;
+		}
+		const turns = dx * was.dx + dy * was.dy < 0;
+		const grows = Math.hypot(dx, dy) > Math.hypot(was.dx, was.dy) * NEW.by + NEW.least;
+		return !(turns || grows) && event.timeStamp - was.at < NEW.ms;
+	}
+}
+
 /** The wheel and a trackpad's pinch over the stage: listeners of its own, as React's are passive and the page must neither zoom nor go back. */
 export function useWheel({ stage, camera, pinching }: Scene): void {
 	useEffect(() => {
@@ -115,6 +136,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			const view = element.getBoundingClientRect();
 			return { x: clientX - view.left, y: clientY - view.top };
 		};
+		let rolls = new Roll();
 		/** Where WebKit's pinch began: all it says after is how far the fingers are apart since. */
 		let began: { readonly camera: Camera; readonly at: Point } | undefined;
 		const zoom = (event: WheelEvent) => {
@@ -127,6 +149,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			// A mouse with the key held goes in larger steps, and has nothing that rolls on.
 			if (event.ctrlKey && Math.abs(event.deltaY) < WHEEL.most) {
 				goOn(NOTHING, event);
+				rolls = new Roll();
 			}
 		};
 		// On the way down, before a board that passes under the pointer takes it.
@@ -135,7 +158,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			if (zooms(event)) {
 				event.stopPropagation();
 				zoom(event);
-			} else if (whose === NOTHING) {
+			} else if (whose === NOTHING && rolls.goesOn(event)) {
 				event.stopPropagation();
 				event.preventDefault();
 				goOn(NOTHING, event);
@@ -146,7 +169,8 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			}
 		};
 		const onWheel = (event: WheelEvent) => {
-			const whose = ownerOf(event) ?? takerOf(event) ?? element;
+			const before = ownerOf(event);
+			const whose = (before === NOTHING ? undefined : before) ?? takerOf(event) ?? element;
 			goOn(whose, event);
 			if (whose === element) {
 				pan(event);
@@ -164,6 +188,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 				return;
 			}
 			goOn(NOTHING, event);
+			rolls = new Roll();
 			if (type === "gesturestart") {
 				began = { camera: camera.value, at: pointOf(at) };
 			}
@@ -207,10 +232,16 @@ function takerOf(event: WheelEvent): EventTarget | undefined {
 		return path[0];
 	}
 	const [dx, dy] = wayOf(event);
-	const sideways = Math.abs(dx) > Math.abs(dy);
-	const inside = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
-	return inside.find((each) => each instanceof Element && canScroll(each, sideways));
+	return scrollerIn(insideOf(path, event.currentTarget), Math.abs(dx) > Math.abs(dy));
 }
+
+/** What an event passed on its way to `stage`. */
+export const insideOf = (path: readonly EventTarget[], stage: EventTarget | null): readonly EventTarget[] =>
+	stage === null ? path : path.slice(0, path.indexOf(stage));
+
+/** The first of those that scrolls sideways, or up and down. */
+export const scrollerIn = (inside: readonly EventTarget[], sideways: boolean): EventTarget | undefined =>
+	inside.find((each) => each instanceof Element && canScroll(each, sideways));
 
 /** Whether `element` holds more than it shows, sideways or up and down. At its end it still does. */
 function canScroll(element: Element, sideways: boolean): boolean {

@@ -1,0 +1,331 @@
+// One finger on the grid, on a phone. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
+import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { type Desk, desk } from "./desk.ts";
+import { CELL, card, dialog, head, item, member, SELECTED, sectorRow } from "./elements.ts";
+import { type Hands, noErrors, type Point } from "./hands.ts";
+import type { World } from "./kit.ts";
+import { named } from "./lists.ts";
+
+const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
+const TALK = `${card("Ann")} [data-transcript-scroller]`;
+/** Longer than a finger is held before it lifts something. */
+const HELD = 480;
+const MENU = "[data-kurowire-context-menu]";
+const GROUP = "[data-kurowire-group]";
+
+describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	/** Where the grid is moved to, on the screen. */
+	const view = () =>
+		h.js<Point>(`(() => {
+			const { e, f } = new DOMMatrix(getComputedStyle(document.querySelector("[data-kurowire-stage] > div")).transform);
+			return { x: e, y: f };
+		})()`);
+	const rests = async () => {
+		for (let was = await view(), tries = 0; tries < 60; tries++) {
+			await nap(120);
+			const now = await view();
+			if (now.x === was.x && now.y === was.y) {
+				return now;
+			}
+			was = now;
+		}
+		throw new Error("the grid never stands still");
+	};
+	const middle = async (what: string) => {
+		const { left, top, width, height } = await h.box(what);
+		return { x: left + width / 2, y: top + height / 2 };
+	};
+	const selected = () =>
+		h.js<string>(`[...document.querySelectorAll('${SELECTED}')].map((each) => each.dataset.kurowireName).join()`);
+	/** Shows `what` so near that it can be read, clear of the controls. */
+	const near = async (what: string) => {
+		await h.js(`(() => {
+			const stage = document.querySelector("[data-kurowire-stage]").getBoundingClientRect();
+			const box = document.querySelector(${JSON.stringify(what)}).getBoundingClientRect();
+			window.away = { x: box.left + box.width / 2 - stage.left - stage.width / 2, y: box.top - stage.top - 130 };
+		})()`);
+		const { x, y } = await h.js<Point>("window.away");
+		await h.wheel(await middle("[data-kurowire-stage]"), { right: x, down: y });
+		await nap(450);
+	};
+	const lifts = () => h.fingers("touchEnd");
+	/** Puts a finger down and holds it still. */
+	const holds = async (at: Point) => {
+		await h.fingers("touchStart", at);
+		await nap(HELD);
+	};
+	const goes = async (from: Point, by: Point, steps = 6) => {
+		for (let step = 1; step <= steps; step++) {
+			await h.fingers("touchMove", { x: from.x + (by.x * step) / steps, y: from.y + (by.y * step) / steps });
+			await nap(16);
+		}
+	};
+
+	before(async () => {
+		d = await desk({ phone: true });
+		({ h, w } = d);
+		const ann = await w.add("Ann", [LONG], { x: 0, y: 0, w: 380, h: 420 });
+		await w.tell(ann, "Go");
+		await w.heard(ann, /Line 59/u);
+		await w.add("Bob", ["ok"], { x: 0, y: 560, w: 380, h: 420 });
+		await w.as(async ({ edit }, ctx) => {
+			const { id } = await edit.makeCell({ name: "Pair", members: [], x: 480, y: 0 }, ctx);
+			await edit.addAgent({ name: "Cy", cell: id }, ctx);
+			const one = await edit.addNote({ name: "Plan", text: "# Plan", x: 480, y: 560 }, ctx);
+			const two = await edit.addNote({ name: "Ideas", text: "# Ideas", x: 960, y: 560 }, ctx);
+			await edit.groupNotes({ notes: [one.id, two.id], name: "Work" }, ctx);
+			await edit.openSector({ name: "Side", kind: "shared" }, ctx);
+		});
+		await h.there(CELL);
+		await h.there(GROUP);
+	});
+	beforeEach(async () => {
+		// One that failed may have left a finger down.
+		await lifts().catch(() => undefined);
+		await h.key("Escape");
+		await h.gridKey("0");
+		await nap(420);
+	});
+	after(() => d?.close());
+
+	it("moves the grid by a swipe where nothing is, throws it on, and stops it by the next touch", async () => {
+		await near(card("Ann"));
+		const { left, bottom } = await h.box(card("Ann"));
+		const at = { x: Math.max(left + 40, 100), y: bottom + 60 };
+		const was = await view();
+		const end = await h.swipe(at, { x: 60, y: -180 });
+		const now = await view();
+		// But for the little it went before it was a swipe.
+		assert.ok(Math.abs(now.x - was.x - 60) < 14 && Math.abs(now.y - was.y + 180) < 34, JSON.stringify([was, now]));
+		await lifts();
+		const thrown = await rests();
+		assert.ok(now.y - thrown.y > 40, `it stopped at once: ${JSON.stringify([now, thrown])}`);
+		// Thrown again, it stands still once one touches it, and nothing else comes of that.
+		await near(card("Ann"));
+		await h.click(card("Ann"));
+		const names = await selected();
+		await h.swipe(end, { y: 200 });
+		await lifts();
+		await nap(60);
+		await h.fingers("touchStart", at);
+		const held = await view();
+		await nap(150);
+		await lifts();
+		assert.deepEqual(await view(), held);
+		assert.equal(await selected(), names);
+	});
+	it("throws nothing for who asked for less motion", async () => {
+		await h.page.browser.call("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+		});
+		try {
+			await h.swipe(await middle(head("Ann")), { y: 150 });
+			await lifts();
+			const now = await view();
+			await nap(200);
+			assert.deepEqual(await view(), now);
+		} finally {
+			await h.page.browser.call("Emulation.setEmulatedMedia", { features: [] });
+		}
+	});
+	it("moves the grid by the head of a card, a cell and a group too, and none of them", async () => {
+		const [ann, cells, groups] = [
+			await w.agent("Ann"),
+			await w.settled("cells"),
+			await w.settled("groups" as "cells"),
+		];
+		for (const what of [
+			head("Ann"),
+			`${CELL} [data-kurowire-cell-head]`,
+			`${GROUP} [data-kurowire-group-head]`,
+			member("Cy"),
+		]) {
+			await near(what);
+			await h.js("document.activeElement?.blur()");
+			const [was, some] = [await view(), await h.count("[data-selected]")];
+			await h.swipe(await middle(what), { x: -20, y: 160 });
+			await lifts();
+			const now = await rests();
+			assert.ok(now.y - was.y > 120, `${what} held it: ${JSON.stringify([was, now])}`);
+			assert.equal(await h.count("[data-selected]"), some, `${what} was selected`);
+		}
+		const now = await w.agent("Ann");
+		assert.deepEqual([now.x, now.y], [ann.x, ann.y]);
+		assert.deepEqual(await w.settled("cells"), cells);
+		assert.deepEqual(await w.settled("groups" as "cells"), groups);
+	});
+	it("scrolls a card's text, and moves the grid where that doesn't scroll", async () => {
+		await near(card("Ann"));
+		const at = await middle(TALK);
+		const scrolled = () => h.js<number>(`document.querySelector('${TALK}').scrollTop`);
+		const [was, top] = [await view(), await scrolled()];
+		await h.swipe(at, { y: 140 }, 10);
+		await lifts();
+		await nap(300);
+		assert.ok((await scrolled()) < top - 60, "it didn't scroll");
+		assert.deepEqual(await view(), was);
+		const now = await scrolled();
+		await h.swipe(at, { x: -120 }, 10);
+		await lifts();
+		assert.ok((await rests()).x < was.x - 80, "the grid stood still");
+		assert.equal(await scrolled(), now);
+	});
+	it("selects by a tap, and lets go of it by one beside", async () => {
+		await near(card("Ann"));
+		await h.fingers("touchStart", await middle(head("Ann")));
+		await lifts();
+		await h.there(`${SELECTED}${card("Ann")}`);
+		const { left, bottom } = await h.box(card("Ann"));
+		await h.fingers("touchStart", { x: Math.max(left + 60, 110), y: bottom + 50 });
+		await lifts();
+		await h.thereAre(0, SELECTED);
+	});
+	it("lifts a card that is held, and moves that then", async () => {
+		await near(card("Ann"));
+		const [ann, was, at] = [await w.agent("Ann"), await view(), await middle(head("Ann"))];
+		await holds(at);
+		await h.there(`${card("Ann")}[data-lifted]`);
+		await h.shot("finger-lifted");
+		await goes(at, { x: 40, y: 80 });
+		await lifts();
+		await w.settled("agents", (agents) => named(agents, "Ann").y > ann.y + 40);
+		assert.deepEqual(await view(), was);
+		assert.equal(await h.count("[data-lifted]"), 0);
+		assert.equal(await h.count(MENU), 0);
+		await h.gridKey("z", { meta: true });
+		await w.settled("agents", (agents) => named(agents, "Ann").y === ann.y);
+	});
+	it("asks for its menu, held and let go where it was", async () => {
+		await near(card("Ann"));
+		const ann = await w.agent("Ann");
+		await holds(await middle(head("Ann")));
+		assert.equal(await h.count(MENU), 0);
+		await lifts();
+		await h.there(MENU);
+		await h.there(item("Open large"));
+		await nap(300);
+		await h.shot("finger-menu");
+		assert.equal(await h.count(MENU), 1);
+		await h.key("Escape");
+		await h.gone(MENU);
+		assert.deepEqual([(await w.agent("Ann")).x, (await w.agent("Ann")).y], [ann.x, ann.y]);
+	});
+	it("selects several by a frame, held where nothing is; let go there, it is the grid's menu", async () => {
+		await near(card("Ann"));
+		const { left, bottom } = await h.box(card("Ann"));
+		const at = { x: Math.max(left + 40, 100), y: bottom + 60 };
+		await holds(at);
+		await h.there('[class*="marquee"]');
+		await goes(at, { x: 60, y: -200 });
+		await h.there(`${SELECTED}${card("Ann")}`);
+		await lifts();
+		assert.equal(await selected(), "Ann");
+		assert.equal(await h.count(MENU), 0);
+		await holds(at);
+		await lifts();
+		await h.there(item("Tidy up"));
+		await h.key("Escape");
+		await h.gone(MENU);
+	});
+	it("takes a note out of its group by its row, once that is held", async () => {
+		const row = `${GROUP} [data-kurowire-list] [data-kurowire-note-id] button`;
+		await near(row);
+		const at = await middle(row);
+		await holds(at);
+		await h.there("[data-kurowire-note-id][data-lifted]");
+		const { bottom } = await h.box(GROUP);
+		await goes(at, { x: 0, y: bottom - at.y + 40 });
+		await lifts();
+		await w.settled(
+			"groups" as "cells",
+			(groups) => groups.length === 0 || (groups[0] as unknown as { notes: string[] }).notes.length < 2,
+		);
+		await h.gridKey("z", { meta: true });
+		await h.thereAre(2, `${GROUP} [data-kurowire-note-id]`);
+	});
+	it("draws an uplink from a card's dot at once, which a second finger drops, in another sector too", async () => {
+		await near(card("Ann"));
+		await h.fingers("touchStart", await middle(head("Ann")));
+		await lifts();
+		await h.there(`${SELECTED}${card("Ann")}`);
+		const loose = '[class*="links_loose"]';
+		const { x, y } = await middle(`${card("Ann")} [data-kurowire-port="bottom"]`);
+		const at = { x, y: y + 10 };
+		await h.fingers("touchStart", at);
+		await goes(at, { x: 20, y: 60 });
+		await h.there(loose);
+		// Over another sector's row that sector is shown, where its card isn't.
+		const row = await middle(sectorRow("Side"));
+		await goes({ x: at.x + 20, y: at.y + 60 }, { x: row.x - at.x - 20, y: row.y - at.y - 60 });
+		await nap(700);
+		await h.gone(card("Ann"));
+		const to = { x: 220, y: 420 };
+		await h.fingers("touchMove", to);
+		await h.there(loose);
+		await h.fingers("touchStart", to, { x: 300, y: 420 });
+		await h.gone(loose);
+		await lifts();
+		await nap(150);
+		assert.equal(await h.count(dialog("agent")), 0);
+		assert.equal((await w.settled("links")).length, 0);
+		await h.fingers("touchStart", await middle(sectorRow("Core")));
+		await lifts();
+		await h.there(card("Ann"));
+	});
+	it("puts down what it had lifted as a second one comes", async () => {
+		await near(card("Ann"));
+		const [ann, at] = [await w.agent("Ann"), await middle(head("Ann"))];
+		await holds(at);
+		await goes(at, { x: 0, y: 90 });
+		await h.fingers("touchStart", { x: at.x, y: at.y + 90 }, { x: at.x + 60, y: at.y + 90 });
+		await h.gone("[data-lifted]");
+		await lifts();
+		await nap(150);
+		assert.equal((await w.agent("Ann")).y, ann.y);
+	});
+	it("doesn't scroll the text two fingers are on, which move the grid", async () => {
+		await near(card("Ann"));
+		const at = await middle(TALK);
+		const two = (y: number) =>
+			[
+				{ x: at.x - 40, y },
+				{ x: at.x + 40, y },
+			] as const;
+		const top = await h.js(`document.querySelector('${TALK}').scrollTop`);
+		const was = await view();
+		await h.fingers("touchStart", two(at.y)[0]);
+		await h.fingers("touchStart", ...two(at.y));
+		await h.spread(two(at.y), two(at.y + 120), 12);
+		await nap(100);
+		assert.ok((await view()).y > was.y + 100, "the browser took them for itself");
+		assert.equal(await h.js(`document.querySelector('${TALK}').scrollTop`), top);
+	});
+	it("finds what floats over the grid, and a card's dots and menu, as large as it is", async () => {
+		await h.calm();
+		await h.click(card("Ann"));
+		await h.gridKey("@", { shift: true });
+		await nap(450);
+		const small = await h.js<string[]>(`[...document.querySelectorAll(
+			"[role=toolbar] button, [data-kurowire-fit], [data-kurowire-settings], [data-kurowire-rail] button, ${`${card("Ann")} [data-kurowire-port]`.replaceAll('"', "'")}"
+		)].filter((each) => each.checkVisibility()).flatMap((each) => {
+			const { width, height } = each.getBoundingClientRect();
+			return Math.min(width, height) < 43 ? [each.outerHTML.slice(0, 120) + width + "x" + height] : [];
+		})`);
+		assert.deepEqual(small, []);
+		// What is around the three dots takes it as well.
+		const { left, top, width } = await h.box(`${card("Ann")} [data-kurowire-menu]`);
+		assert.equal(
+			await h.js(
+				`document.elementFromPoint(${left + width / 2}, ${top - 6})?.closest("[data-kurowire-menu]") != null`,
+			),
+			true,
+		);
+	});
+	it("wrote no error to the page", () => noErrors(h));
+});

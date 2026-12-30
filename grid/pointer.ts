@@ -4,10 +4,12 @@ import type { PointerEvent } from "react";
 import type { Grab } from "../kurowire.ts";
 import { sure } from "../sure.ts";
 import type { AllSteps } from "./cell-steps.ts";
+import { Finger, type Fingering } from "./finger.ts";
 import { lands, NO_INTENT } from "./focus.ts";
 import { type Gesture, marquee, moveCards, pan, pullOut, resize, swallowClick, takeOut } from "./gestures.ts";
 import { NO_MARKS } from "./marks.tsx";
-import { NONE, type Scene, takeKeys } from "./scene.ts";
+import { NONE, pointAt, type Scene, takeKeys } from "./scene.ts";
+import { insideOf, scrollerIn } from "./stage.ts";
 import { drawUplink } from "./uplinks.ts";
 
 /** What the pointer does on the stage, and what a press on a card starts. */
@@ -29,6 +31,10 @@ export class Pointer {
 	/** A press on a card, a cell or a port. */
 	readonly grab = (grab: Grab, event: PointerEvent): void => {
 		const { edit, tool } = this.#scene.now();
+		if (event.pointerType === "touch" && grab.kind !== "link" && grab.kind !== "size") {
+			this.#fingerOn(grab, event);
+			return;
+		}
 		if (event.button !== 0 || tool === "hand") {
 			return;
 		}
@@ -50,6 +56,97 @@ export class Pointer {
 		}
 		this.#begin(this.#start(grab, event));
 	};
+
+	/** A finger on what one takes a card by, or a row: it moves the grid, unless it is held. */
+	#fingerOn(grab: Grab, event: PointerEvent): void {
+		event.stopPropagation();
+		event.preventDefault();
+		const mayEdit = this.#scene.now().edit !== undefined;
+		const takes = () => {
+			takeKeys(this.#scene);
+			if (grab.kind === "move") {
+				this.#scene.intent.current = NO_INTENT;
+			}
+			return this.#start(grab, event);
+		};
+		const lifted = grab.kind === "link" || grab.kind === "size" ? undefined : grab.id;
+		const inside = insideOf(event.nativeEvent.composedPath(), this.#scene.stage.current);
+		this.#touch(event, {
+			tap: () => (mayEdit ? takes()?.end(event) : undefined),
+			hold: () => {
+				if (!mayEdit) {
+					return;
+				}
+				this.#lift(lifted);
+				return takes();
+			},
+			scrolls: (sideways) => scrollerIn(inside, sideways) !== undefined,
+		});
+	}
+
+	/** A finger on the bare grid, on an uplink, or on what a card holds. */
+	#fingerDown(event: PointerEvent): void {
+		const { now, setPicked, setSelected, stage } = this.#scene;
+		const { target } = event;
+		const inside = insideOf(event.nativeEvent.composedPath(), stage.current);
+		// A board draws by one, and a slider is moved by it.
+		if (!(target instanceof Element) || inside.some(takesFingers)) {
+			return;
+		}
+		const isOn = isOnSomething(target);
+		const isLink = target.closest("[data-kurowire-link]") !== null;
+		if (!isOn) {
+			event.preventDefault();
+		}
+		const { selected } = now();
+		const press = () => {
+			takeKeys(this.#scene);
+			setPicked(undefined);
+			setSelected(NONE);
+		};
+		const frame = () => {
+			takeKeys(this.#scene);
+			setPicked(undefined);
+			const { mark } = this.#scene;
+			const { x, y } = pointAt(this.#scene, event);
+			const half = FINGER / 2 / this.#scene.camera.value.zoom;
+			mark({ marquee: { x: x - half, y: y - half, w: 2 * half, h: 2 * half } });
+			return { ...marquee(this.#scene, event, NONE), drop: () => setSelected(selected) };
+		};
+		const hold = isOn ? undefined : frame;
+		this.#touch(event, {
+			tap: () => (isOn ? undefined : press()),
+			hold: isLink ? () => undefined : hold,
+			scrolls: (sideways) => scrollerIn(inside, sideways) !== undefined,
+		});
+	}
+
+	#touch(event: PointerEvent, doing: Omit<Fingering, "menu">): void {
+		// One that only stops the grid does nothing else.
+		const tap = this.#stopped ? () => undefined : doing.tap;
+		this.#finger = new Finger(this.#scene, event, { ...doing, tap, menu: (at) => askMenu(event.target, at) });
+		this.#begin(this.#finger);
+	}
+
+	/** Shows that something is held: it stands above the others until it is let go. */
+	#lift(id: string | undefined): void {
+		const of = ["card", "cell", "group", "member-id", "note-id"].map((name) => `[data-kurowire-${name}="${id}"]`);
+		this.#lifted = this.#scene.stage.current?.querySelector(of.join()) ?? undefined;
+		this.#lifted?.setAttribute("data-lifted", "");
+	}
+	#lifted: Element | undefined;
+	#finger: Finger | undefined;
+	#stopped = false;
+
+	/** A finger came down: the grid stands still. Whether it was going on by itself: nothing else comes of that finger then. */
+	readonly halt = (): boolean => {
+		this.#stopped = this.#scene.camera.halt();
+		return this.#stopped;
+	};
+	/** Whether the browser is to keep off the finger that is down, or was just lifted: the grid has it. */
+	get hasFinger(): boolean {
+		return this.#finger?.isOurs === true;
+	}
 
 	#begin(gesture: Gesture | undefined): void {
 		this.#going = gesture;
@@ -103,6 +200,10 @@ export class Pointer {
 		if (!lands(event)) {
 			return;
 		}
+		if (event.pointerType === "touch") {
+			this.#fingerDown(event);
+			return;
+		}
 		const { selected, tool } = now();
 		const hand = tool === "hand" || event.button === MIDDLE || space.current;
 		if (event.button > MIDDLE || (!hand && isOnSomething(event.target))) {
@@ -143,8 +244,25 @@ export class Pointer {
 		this.#going = undefined;
 		removeEventListener("keydown", this.#onKey, true);
 		this.#scene.mark(NO_MARKS);
+		this.#lifted?.removeAttribute("data-lifted");
+		this.#lifted = undefined;
 		return was;
 	}
+}
+
+/** How large what a finger holds is shown at least, on the screen: it would lie under the finger. */
+const FINGER = 56;
+
+/** What on a card has fingers for itself. */
+const takesFingers = (one: EventTarget): boolean =>
+	one instanceof Element && (one.matches("input[type=range]") || getComputedStyle(one).touchAction === "none");
+
+/** Asks for the menu of what a finger was held on, as a right click there does. */
+function askMenu(on: EventTarget, { clientX, clientY }: PointerEvent): void {
+	const there = on instanceof Element && on.isConnected ? on : document.elementFromPoint(clientX, clientY);
+	there?.dispatchEvent(
+		new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX, clientY }),
+	);
 }
 
 /** The middle button of a mouse: with it, one moves the view with any tool. */

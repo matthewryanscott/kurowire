@@ -29,6 +29,8 @@ const REST = 130;
 /** How long a glide takes, and how softly it ends. */
 const GLIDE = 320;
 const EASE = 3;
+/** What a finger throws goes on ever slower, by how much in a millisecond, from what speed on, and until which: as in Pi. */
+const THROW = { slows: 0.996, from: 0.3, until: 0.05 };
 /** How long after the last move where the view is gets written down. */
 const SAVE = 250;
 
@@ -48,6 +50,7 @@ export class CameraStore extends Signal {
 	moving = false;
 	#key = "";
 	#frame = 0;
+	#coasts = false;
 	#moved: Moved | undefined;
 	#saving: ReturnType<typeof setTimeout> | undefined;
 	#rest: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +76,7 @@ export class CameraStore extends Signal {
 	}
 
 	set(next: Camera): void {
-		cancelAnimationFrame(this.#frame);
+		this.halt();
 		this.#put(next);
 	}
 
@@ -95,7 +98,7 @@ export class CameraStore extends Signal {
 
 	/** Moves there smoothly: a jump the eye can follow. */
 	glide(to: Camera, ms = GLIDE): void {
-		cancelAnimationFrame(this.#frame);
+		this.halt();
 		if (still()) {
 			this.#put(to);
 			return;
@@ -126,6 +129,38 @@ export class CameraStore extends Signal {
 		this.#frame = requestAnimationFrame(step);
 	}
 
+	/** Goes on by itself as it was thrown, `x` and `y` pixels in a millisecond, until it is slow or something else moves it. */
+	coast({ x, y }: Point): void {
+		this.halt();
+		if (still() || Math.hypot(x, y) < THROW.from) {
+			return;
+		}
+		this.#coasts = true;
+		let last = performance.now();
+		let part = 1;
+		const step = (now: number) => {
+			const ms = Math.max(0, now - last);
+			last = now;
+			part *= THROW.slows ** ms;
+			if (Math.hypot(x, y) * part < THROW.until) {
+				this.halt();
+				return;
+			}
+			const { x: left, y: top, zoom } = this.value;
+			this.#put({ x: left - (x * part * ms) / zoom, y: top - (y * part * ms) / zoom, zoom });
+			this.#frame = requestAnimationFrame(step);
+		};
+		this.#frame = requestAnimationFrame(step);
+	}
+
+	/** Stands still; whether it was going on by itself from a throw. */
+	halt(): boolean {
+		cancelAnimationFrame(this.#frame);
+		const was = this.#coasts;
+		this.#coasts = false;
+		return was;
+	}
+
 	resize(width: number, height: number): void {
 		if (this.size.width === width && this.size.height === height) {
 			return;
@@ -140,7 +175,7 @@ export class CameraStore extends Signal {
 	}
 
 	stop(): void {
-		cancelAnimationFrame(this.#frame);
+		this.halt();
 		this.#save();
 		clearTimeout(this.#rest);
 	}

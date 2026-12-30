@@ -9,7 +9,7 @@ import glances from "../glance/glance.module.css";
 import { CollapseIcon, ExpandIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
-import { twiceIn } from "../press.ts";
+import { onPress, twiceIn } from "../press.ts";
 import type { Tint } from "../shapes.ts";
 import type { Live } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
@@ -74,7 +74,7 @@ export function Shell({
 	const inView = useInView(card);
 	useReading(id, collapsed, kept || (inView && !isFar));
 	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
-	const onDown = (event: PointerEvent<HTMLElement>) => {
+	const onDown = (event: MouseEvent<HTMLElement>) => {
 		const at = event.target as Element;
 		// A popup of the card's is drawn elsewhere, though React brings its presses here.
 		const isIn = event.currentTarget.contains(at) && at.closest("[data-kurowire-stubs]") === null;
@@ -110,7 +110,7 @@ export function Shell({
 			data-selected={selected ? "" : undefined}
 			data-tint={tint}
 			data-tone={tone}
-			onPointerDownCapture={onDown}
+			{...onPress(onDown)}
 			ref={card}
 			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
 		>

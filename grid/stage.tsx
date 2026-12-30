@@ -16,7 +16,7 @@ import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
 import { type Joins, type Marks, MarksView } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
-import { usePinch, useStillPage } from "./pinch.ts";
+import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
 import type { Card } from "./shown.ts";
 import { usePaintedWorld, useSpace, useWheel } from "./stage.ts";
@@ -52,10 +52,10 @@ export function Stage({
 	const { asked, ask } = useMenu(scene);
 	usePaintedWorld(world, scene);
 	useWheel(scene);
-	usePinch(scene);
 	useStillPage();
 	useSpace(scene);
 	const { layout, pointer, view } = hands;
+	useFingers(scene, pointer);
 	/** On the bare grid, pressed twice: a new agent there. */
 	const onDoubleClick = (event: MouseEvent) => {
 		if (mayEdit && event.target === event.currentTarget && twiceOn(event.currentTarget)) {
@@ -66,6 +66,8 @@ export function Stage({
 	return (
 		<ContextMenu.Root disabled={!mayEdit}>
 			<ContextMenu.Trigger
+				// Its own hold would open it for text too, and while a card is lifted: `finger.ts` says when.
+				onTouchStart={(event) => event.preventBaseUIHandler()}
 				render={
 					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: everything the pointer does here has keys (`commands.ts`).
 					// biome-ignore lint/a11y/noStaticElementInteractions: everything the pointer does here has keys (`commands.ts`).

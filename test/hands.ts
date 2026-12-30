@@ -243,6 +243,16 @@ export class Hands {
 		const touchPoints = on.map(({ x, y }, id) => ({ x, y, id }));
 		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints });
 	}
+	/** Swipes with one finger from `from`, `by` that far in `steps`, each as soon as the page heard the last; it is down after it. */
+	async swipe(from: Point, by: { readonly x?: number; readonly y?: number }, steps = 6): Promise<Point> {
+		const { x: dx = 0, y: dy = 0 } = by;
+		await this.fingers("touchStart", from);
+		for (let step = 1; step <= steps; step++) {
+			await nap(12);
+			await this.fingers("touchMove", { x: from.x + (dx * step) / steps, y: from.y + (dy * step) / steps });
+		}
+		return { x: from.x + dx, y: from.y + dy };
+	}
 	/** Goes with two fingers from one place each to another, in `steps`; they are still down after it. */
 	async spread(from: readonly [Point, Point], to: readonly [Point, Point], steps = 8): Promise<void> {
 		for (let step = 1; step <= steps; step++) {

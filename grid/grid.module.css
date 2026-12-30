@@ -212,3 +212,11 @@
 		opacity: 0;
 	}
 }
+
+/* What a finger holds: a little larger than it is, and above the others until it is let go. */
+.stage [data-lifted] {
+	z-index: 5;
+	box-shadow:
+		0 0 0 calc(5px * var(--kurowire-unzoom, 1)) color-mix(in srgb, var(--accent) 55%, transparent),
+		var(--lift-high);
+}
