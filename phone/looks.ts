@@ -1,8 +1,9 @@
 // Where the map goes on a phone: where one begins on a sector, all of it, and one card in sight.
 
+import type { Placed, Point } from "../geometry.ts";
 import type { Scene } from "../grid/scene.ts";
 import { doing } from "../kurowire.ts";
-import { abreastAt, allOf, atCard, beginAt, HIT } from "./sizes.ts";
+import { abreastAt, allOf, around, atCard, beginAt, HIT } from "./sizes.ts";
 
 /** As a finger's glides go (`hand.ts`). */
 const GLIDE = { ms: 300, ease: 4 };
@@ -54,6 +55,23 @@ export function showAllOn({ boxes, camera }: Seen, ids?: readonly string[], glid
 		camera.glide(to, GLIDE.ms, GLIDE.ease);
 	} else {
 		camera.jump(to);
+	}
+}
+
+/** Shows what an operator points at: a spot, one card, or several of them. */
+export function guideOn(seen: Seen, some: readonly Placed[], spot: Point | undefined): void {
+	const { camera } = seen;
+	const [only] = some;
+	if (spot !== undefined) {
+		const zoom = Math.max(camera.value.zoom, abreastAt(camera.size));
+		camera.glide(around(spot, camera.size, zoom), GLIDE.ms, GLIDE.ease);
+	} else if (only !== undefined && some.length === 1) {
+		showOn(seen, only.id);
+	} else {
+		showAllOn(
+			seen,
+			some.map(({ id }) => id),
+		);
 	}
 }
 

@@ -10,6 +10,7 @@ import { foldCrews, readCell } from "../collapsed.ts";
 import { COMMANDS } from "../commands.ts";
 import type { Camera } from "../geometry.ts";
 import type { Read } from "../kurowire.ts";
+import { guideOn } from "../phone/looks.ts";
 import type { Asked, Look, Show } from "../shapes.ts";
 import { guided } from "../stores/framing.ts";
 import { hasDraft, useWriting, writes } from "../writing.ts";
@@ -95,7 +96,8 @@ function whatOf({ ids, sector, spot }: Show, { now }: Scene): string {
 }
 
 /** Moves the view to what `show` says: nothing is selected, opened or written in by it. Whose crews it unfolded for that. */
-function guide({ boxes, camera, now, setSector }: Scene, { unfold }: View, show: Show): readonly string[] {
+function guide(scene: Scene, { unfold }: View, show: Show): readonly string[] {
+	const { boxes, camera, now, setSector } = scene;
 	const { sector, ids } = show;
 	const unfolded = unfold(ids.flatMap((id) => [id, ...membersOf(now().data, id).map((agent): string => agent.id)]));
 	setSector(sector);
@@ -103,6 +105,10 @@ function guide({ boxes, camera, now, setSector }: Scene, { unfold }: View, show:
 		const all = boxes.all();
 		const some = ids.length === 0 ? all : all.filter(({ id }) => ids.includes(id));
 		const isThere = now().sector === sector && some.length >= ids.length;
+		if (isThere && now().isPhone) {
+			guideOn(scene, some, show.spot);
+			return;
+		}
 		const to = isThere ? guided(some, camera, show) : undefined;
 		if (to !== undefined) {
 			camera.glide(to);

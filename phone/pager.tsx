@@ -5,6 +5,7 @@
 
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./inside.module.css";
+import { did } from "./known.ts";
 import type { Page } from "./order.ts";
 
 /** What lies between two pages, in pixels. */
@@ -34,6 +35,40 @@ function follow(part: number): void {
 const pitchOf = ({ clientWidth }: Element): number => clientWidth + BETWEEN;
 const go = (scroller: Element | null, to: number, behavior: ScrollBehavior): void =>
 	scroller?.scrollTo({ left: to * pitchOf(scroller), behavior });
+
+const PAGER = "[data-kurowire-pager]";
+/** How long it takes to its place again, in milliseconds. */
+const UNPEEKS = 140;
+/** Shows `part` of the next page, and of its name, without going there: for a hint. */
+export function peek(part: number): void {
+	const scroller = document.querySelector<HTMLElement>(PAGER);
+	const pages = scroller?.firstElementChild;
+	if (scroller !== null && pages instanceof HTMLElement) {
+		// Else the browser finds its stop gone aside, and scrolls after it: nothing would be seen to move.
+		scroller.style.scrollSnapType = "none";
+		pages.style.transform = `translateX(${-part * pitchOf(scroller)}px)`;
+		follow(part);
+	}
+}
+/** All is in its place again. It goes there, also under a finger that has just come down: a jump would throw that off. */
+export function unpeek(): void {
+	const scroller = document.querySelector<HTMLElement>(PAGER);
+	const pages = scroller?.firstElementChild;
+	if (scroller === null || !(pages instanceof HTMLElement)) {
+		return;
+	}
+	const all = [pages, ...document.querySelectorAll<HTMLElement>(NAMES)];
+	const from = all.map((each) => each.style.transform);
+	pages.style.transform = "";
+	follow(0);
+	for (const [n, each] of all.entries()) {
+		each.animate([{ transform: from[n] || "none" }, { transform: each.style.transform || "none" }], {
+			duration: UNPEEKS,
+			easing: "ease-out",
+		});
+	}
+	setTimeout(() => scroller.style.removeProperty("scroll-snap-type"), UNPEEKS);
+}
 
 /** Keeps the scroller at page `index`, and tells `onIndex` where a swipe has come to rest. */
 function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onIndex: (index: number) => void): void {
@@ -74,6 +109,7 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 			const now = Math.round(scroller.scrollLeft / pitchOf(scroller));
 			if (now !== at.current) {
 				at.current = now;
+				did("swipe");
 				told.current(now);
 			}
 			follow(0);

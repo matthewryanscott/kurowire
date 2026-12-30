@@ -37,6 +37,7 @@ export async function desk({
 	low = false,
 	phone = false,
 	tablet = false,
+	hints = false,
 	dark = false,
 	models,
 	more = [],
@@ -50,6 +51,8 @@ export async function desk({
 	phone?: boolean;
 	/** As wide as a tablet, which has the desktop's form, with fingers. */
 	tablet?: boolean;
+	/** Whether a phone shows what the fingers can do, the first time. */
+	hints?: boolean;
 	dark?: boolean;
 	/** More models than the scripted one, by id and name. */
 	models?: Readonly<Record<string, string>>;
@@ -77,6 +80,10 @@ export async function desk({
 		await w.share({ kind: "person", person: page.as.person }, looksOnly ? "viewer" : "editor");
 	}
 	const h = new Hands(page);
+	if (!hints) {
+		// They move what a test is at.
+		await h.js(`localStorage.setItem("pasevin.kurowire.hints", '["move","swipe","hold"]')`);
+	}
 	await page.open(addressOf(w));
 	await h.there(STAGE);
 	return {
