@@ -13,7 +13,8 @@ export function useInView(element: RefObject<HTMLElement | null>, there = true):
 		if (current === null || !there) {
 			return;
 		}
-		const seen = new IntersectionObserver(([entry]) => setInView(entry?.isIntersecting === true), {
+		// A page that is busy hears of several changes at once, the oldest first: how it is now is the last.
+		const seen = new IntersectionObserver((all) => setInView(all.at(-1)?.isIntersecting === true), {
 			root: current.closest("[data-kurowire-stage]"),
 			rootMargin: SOON,
 		});

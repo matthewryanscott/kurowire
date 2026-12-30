@@ -11,7 +11,7 @@ import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { card, dialog, head, item, LARGE, NOTE, SELECTED, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
-import type { World } from "./kit.ts";
+import { call, type World } from "./kit.ts";
 import { named } from "./lists.ts";
 
 const GROUP = "[data-kurowire-group]";
@@ -248,4 +248,67 @@ describe("each way to notes and groups", { skip: BROWSER_SKIP }, () => {
 		await h.point(at);
 		await h.there(`${SELECTED}${card("Log")}`);
 	});
+});
+
+describe("what is in sight, on a page that is busy", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	const LONG = Array.from({ length: 40 }, (_, n) => `Line ${n}.`).join("\n\n");
+	before(async () => {
+		d = await desk();
+		({ h } = d);
+		const question = { question: "Is it good?", choices: ["Yes", "No"], suggested: [] };
+		const asks = call("ask_person", { about: "Plan", questions: [question] } as never);
+		const cy = await d.w.add("Cy", [LONG, asks, "I asked."], { x: 0, y: 0 });
+		await d.w.tell(cy, "Tell");
+		await d.w.heard(cy, /Line 39/u);
+		await d.w.tell(cy, "Ask");
+		await d.w.heard(cy, /I asked/u);
+		// As a browser does that had no time to tell of the first before the second: both come in one call, the older first.
+		await h.page.browser.call("Page.addScriptToEvaluateOnNewDocument", {
+			source: `window.IntersectionObserver = class extends IntersectionObserver {
+				constructor(tell, how) {
+					let all = [], wait;
+					super((some, by) => {
+						all.push(...some);
+						wait ??= setTimeout(() => { const told = all; all = []; wait = undefined; tell(told, by); }, 500);
+					}, how);
+				}
+			};`,
+		});
+		await h.page.browser.reload();
+		await h.there(card("Cy"));
+		await h.fit();
+	});
+	after(() => d?.close());
+
+	it("keeps a card's conversation where it went out of sight and came back at once", async () => {
+		const shows = `document.querySelector('${card("Cy")} [data-shows]')?.dataset.shows`;
+		await h.see(`${shows} === "shown"`);
+		const bare = await h.bare();
+		await h.wheel(bare, { down: 4000 });
+		await nap(120);
+		await h.wheel(bare, { down: -4000 });
+		await nap(1500);
+		assert.equal(await h.js(shows), "shown", "it stands there empty");
+	});
+	it("doesn't say that a question is further down where one is back at it", async () => {
+		const away = `${card("Cy")} [data-kurowire-to-question]`;
+		const scrolls = (to: string) =>
+			h.js(
+				`(() => { const one = document.querySelector('${card("Cy")} [data-transcript-scroller]'); one.scrollTo({ top: ${to}, behavior: "instant" }); })()`,
+			);
+		await h.there(`${card("Cy")} [data-kurowire-dock]`);
+		await scrolls("0");
+		await h.there(away);
+		await scrolls("one.scrollHeight");
+		await h.gone(away);
+		await nap(700);
+		await scrolls("0");
+		await nap(120);
+		await scrolls("one.scrollHeight");
+		await nap(1200);
+		assert.equal(await h.has(away), false, "it is in sight");
+	});
+	it("wrote no error to the page", () => noErrors(h));
 });
