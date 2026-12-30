@@ -526,18 +526,6 @@ button.asks {
 	block-size: 1.4em;
 	margin: -0.2em;
 }
-/* A small dot: a ring is who runs. */
-.named .pill[data-look="ready"] > svg {
-	display: none;
-}
-.named .pill[data-look="ready"]::before {
-	inline-size: 0.4em;
-	block-size: 0.4em;
-	margin: 0.3em;
-	border-radius: 50%;
-	background: currentcolor;
-	content: "";
-}
 /* Never smaller on the screen than can be read, as long as the card holds it. */
 .farIn {
 	display: flex;
