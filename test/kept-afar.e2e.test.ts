@@ -1,5 +1,5 @@
 // What one has typed into a widget and not sent yet is there still after a look from afar: a widget is a page of its own, and
-// loaded anew it begins with nothing. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test.
+// loaded anew it begins with nothing. So is a name one is writing. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test.
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
@@ -9,7 +9,7 @@ import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, found } from "./elements.ts";
+import { CELL, card, found } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import type { World } from "./kit.ts";
 
@@ -105,5 +105,37 @@ describe("what one has typed into a widget", { skip: BROWSER_SKIP }, () => {
 		goesFar(card("Alone"), `${card("Alone")} iframe`, "Alone", ["glance", "name", "mark"]));
 	// It is so wide that it says its name from furthest away.
 	it("is there in a group too", () => goesFar(GROUP, `${GROUP} iframe`, "Grouped", ["glance", "name"]));
+	it("wrote no error to the page", () => noErrors(h));
+});
+
+describe("a name one is writing", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	before(async () => {
+		d = await desk();
+		({ h, w } = d);
+		await w.as(({ edit }, ctx) => edit.makeCell({ name: "Pair", members: [], x: 0, y: 0 }, ctx));
+		await h.there(CELL);
+		await nap(500);
+	});
+	after(() => d?.close());
+
+	it("is kept as one zooms out, where there is no field for it", async () => {
+		await h.twice(`${CELL} header button`);
+		await h.there(`${CELL} input:focus`);
+		await h.js("document.activeElement.select()");
+		await h.write("Crew");
+		const at = await h.bare();
+		for (let n = 0; n < 14; n++) {
+			await h.wheel(at, { down: 10 }, { ctrl: true });
+		}
+		await h.there(`${CELL}[data-far]`);
+		await nap(500);
+		assert.deepEqual(
+			(await w.settled("cells")).map(({ name }) => name),
+			["Crew"],
+		);
+	});
 	it("wrote no error to the page", () => noErrors(h));
 });
