@@ -34,10 +34,13 @@ export const talk = (name: string) =>
 	`${card(name)} [data-way]:not([data-behind]) :is([data-transcript-scroller], [data-kurowire-still])`;
 /** The name of file `path` in what was said, on what `within` finds, awake or asleep. */
 export const fileChip = (path: string, within: string) =>
-	text(`${within} :is([data-mention-open], [data-kurowire-onward="file"])`, path);
+	text(`${within} :is([data-mention-open], [data-kurowire-onward="file"]):not([data-behind] *)`, path);
 /** What shows a thing or a terminal that was opened in a conversation, on what `within` finds, awake or asleep. */
 export const opens = (within: string) =>
-	`${within} :is([data-things-shown-open], [data-terminals-open], [data-kurowire-onward="made"])`;
+	`${within} :is([data-things-shown-open], [data-terminals-open], [data-kurowire-onward="made"]):not([data-behind] *)`;
+/** What shows the steps an agent took, on what `within` finds, awake or asleep. */
+export const stepsOf = (within: string) =>
+	`${within} :is([data-transcript-activity], [data-kurowire-onward="steps"]):not([data-behind] *)`;
 /** What an agent or a note is shown in when it is opened large. */
 export const LARGE = "[data-kurowire-large]";
 /** A card that is a note or another thing of the project. */

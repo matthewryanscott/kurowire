@@ -9,7 +9,7 @@ import { memo, useEffect, useMemo } from "react";
 import type { Standing } from "../stores/statuses.ts";
 import type { Scene } from "./scene.ts";
 
-type Stores = Pick<Scene, "awake" | "live" | "statuses">;
+type Stores = Pick<Scene, "statuses">;
 
 /** What Pi says of a session, on its project's list as on its own page. */
 interface Activity {
@@ -71,16 +71,11 @@ const Watch = memo(function WatchView({ id, scene }: { readonly id: SessionId; r
 	return null;
 });
 
-function say({ awake, live, statuses }: Stores, id: SessionId, activity: Activity): void {
+function say({ statuses }: Stores, id: SessionId, activity: Activity): void {
 	const summary = activity.summary as SessionSummary | null;
-	const runs = activity.attention === "working" || summary?.run === "busy";
-	// Whoever read along is with it still.
-	if (statuses.of(id).runs && !runs && live.of(id) === "shown") {
-		awake.ask(id);
-	}
 	statuses.set(id, {
 		run: runOf(activity.attention, summary),
-		runs,
+		runs: activity.attention === "working" || summary?.run === "busy",
 		reason: summary?.reason ?? "",
 		answeredAt: summary?.answeredAt ?? 0,
 		touchedAt: activity.touchedAt,

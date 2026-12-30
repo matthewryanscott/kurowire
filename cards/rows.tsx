@@ -8,10 +8,12 @@ import { formatTime } from "@earendil-works/pi-roam/v1";
 import {
 	BuildIcon,
 	ChevronRightIcon,
+	RequestCard,
 	StopCircleIcon,
 	useMe,
 	useMessageText,
 	useRegistry,
+	useRequest,
 } from "@earendil-works/pi-roam/v1/web";
 import {
 	AnswerFoot,
@@ -20,20 +22,39 @@ import {
 	SenderLine,
 	ToolCards,
 } from "@earendil-works/pi-roam/v1/web/transcript";
+import { type ComponentProps, memo } from "react";
 import type { By, Deed, Row } from "../ends/shape.ts";
+import { QuestionsRequest } from "../questions/kept.ts";
 import { DAY, lasted, SECOND } from "../time.ts";
 import { counted } from "../words.ts";
 import { CodeOrFile } from "./chips.tsx";
 import styles from "./still.module.css";
 
-export function RowView({ row }: { readonly row: Row }) {
+/** Which conversation the rows are of. */
+type Where = ComponentProps<typeof RequestCard>["at"];
+
+/**
+ * One row; those that didn't change are the same objects, and aren't drawn again as others come. `at` stays the same one.
+ * `grows`: more of it comes.
+ */
+export const RowView = memo(function RowViewView({
+	row,
+	at,
+	grows,
+}: {
+	readonly row: Row;
+	readonly at: Where;
+	readonly grows: boolean;
+}) {
 	switch (row.kind) {
+		case "request":
+			return <OfPi at={at} request={row.request} />;
 		case "asked":
 			return <Asked {...row} text={row.more ? `${row.text}…` : row.text} />;
 		case "did":
 			return <Did {...row} />;
 		case "said":
-			return <Said {...row} />;
+			return <Said {...row} grows={grows} />;
 		default:
 			return row.how === "stopped" ? (
 				<Marker.Root placement="start">
@@ -52,6 +73,12 @@ export function RowView({ row }: { readonly row: Row }) {
 				</Notice.Root>
 			);
 	}
+});
+
+/** What it asked by Pi's own way. What a script of its asked by ours looks the same until Pi says what it is. */
+function OfPi({ request, at }: Required<ComponentProps<typeof RequestCard>>) {
+	const { view } = useRequest(request);
+	return view === undefined || view.type === QuestionsRequest.name ? null : <RequestCard at={at} request={request} />;
 }
 
 const senderOf = ({ kind, name }: By): MessageSender => {
@@ -65,13 +92,13 @@ const senderOf = ({ kind, name }: By): MessageSender => {
 	}
 };
 
-/** What was said to the agent; without `by`: this moment, by the person here. */
+/** What was said to the agent; without `at`: it hasn't read it yet, without `by`: this moment, by the person here. */
 export function Asked({ text, by, at }: { readonly text: string; readonly by?: By; readonly at?: number }) {
 	const me = useMe();
 	const isOwn = by === undefined || (by.kind === "person" && me?.kind === "person" && by.id === me.person);
 	const time = at === undefined ? undefined : timeOf(at);
 	return (
-		<Message.Root align={isOwn ? "end" : "start"} pending={by === undefined} time={time?.label}>
+		<Message.Root align={isOwn ? "end" : "start"} pending={at === undefined} time={time?.label}>
 			<Message.Bubble className={styles.bubble}>
 				{isOwn || by === undefined ? null : <SenderLine sender={senderOf(by)} />}
 				<Message.Text showLessLabel="Show less" showMoreLabel="Show more">
@@ -163,13 +190,13 @@ const PARTS = {
 	inlineCode: CodeOrFile,
 };
 
-function Said({ text, at, final }: Extract<Row, { kind: "said" }>) {
+function Said({ text, at, final, grows }: Extract<Row, { kind: "said" }> & { readonly grows: boolean }) {
 	const time = timeOf(at);
 	const copy = <CopyButton aria-label="Copy answer" density="compact" value={text} />;
 	return (
 		<article className={styles.answer}>
 			<div className={styles.prose}>
-				<Markdown allowedTags={githubTags} breaks={true} components={PARTS} text={text} />
+				<Markdown allowedTags={githubTags} breaks={true} components={PARTS} text={text} writing={grows} />
 			</div>
 			{final === true ? (
 				<AnswerFoot

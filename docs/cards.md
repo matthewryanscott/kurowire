@@ -16,9 +16,15 @@ A card is one agent: its name and role, the mark of who makes its model, its sta
 One that needs you hops until you come. Point at the card of one that sleeps, and it opens its eyes. Beside an agent's name
 is the mark of who makes its model, such as Anthropic, OpenAI or Google.
 
-An agent that does nothing takes nothing: Pi ends its process a few minutes after it is through, and looking at its card
-starts none, however many are on the grid. The card has the end of what was said, with the files and steps in it to open. It
-wakes as you go to its field, or press **Show what was said before** above its last words, and is there within a second or so.
+Every card has the end of what was said, to be read on the grid, with the files and steps in it to open.
+
+- **An agent that does nothing takes nothing:** Pi ends its process a few minutes after it is through, and looking at its card
+  starts none, however many are on the grid. It wakes as you go to its field, or press **Show what was said before** above
+  its last words, and is there within a second or so.
+- **At work**, what it says and does comes to its card once a second, and what it is at just now stands below. What you sent
+  it meanwhile is there too, until it has read it. Press what it says to read along word by word.
+- **Three at most** are open like that at once, one on a phone. Go to a fourth, and the one you left longest ago has its last
+  words again. What you had begun to write in it stays.
 
 What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
 the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.

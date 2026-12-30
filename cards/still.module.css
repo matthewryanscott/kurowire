@@ -61,6 +61,27 @@ button.edge {
 button.edge:hover {
 	color: var(--semantic-color-text-primary);
 }
+/* Where it ends. Without height it would be out of sight for the browser as soon as it lies half a pixel beyond the edge. */
+.last {
+	block-size: 8px;
+	margin-block-start: -8px;
+	pointer-events: none;
+}
+/* Below what the agent was sent and hasn't read. */
+.waits {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	text-align: end;
+}
+/* What it does just now, in the letters of what it did. */
+.now {
+	padding-block: var(--semantic-dimension-space-gap-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+.now:empty {
+	display: none;
+}
 .row[data-alone] {
 	min-block-size: calc(var(--semantic-dimension-size-large) + 2 * var(--semantic-dimension-space-gap-small));
 }

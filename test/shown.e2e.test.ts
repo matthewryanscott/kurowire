@@ -19,6 +19,7 @@ import {
 	opens,
 	READER,
 	SELECTED,
+	stepsOf,
 	text,
 } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
@@ -176,7 +177,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			/Changed/u,
 		);
 		await h.fit();
-		await h.click(`${card("Dee")} [data-transcript-activity]`);
+		await h.click(stepsOf(card("Dee")));
 		const step = `${SHOWN} [data-transcript-step="edit"]`;
 		await h.click(`${step} button`);
 		await h.says(step, "Line two hundred");
@@ -193,7 +194,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	it("opens a document an agent made, once one presses its card and not by itself", async () => {
 		const makes = `const { document } = await tools.pi__markdown_documents__document__make({ name: "Report", markdown: "# All of it" });
 			await tools.pi__things__workspace__open({ thing: document });`;
-		await answered("Fay", [script(makes), "Read it."], { x: 1100, y: 0 }, /Read it/u);
+		await answered("Fay", [script(makes), "Read it."], { x: 1580, y: 700 }, /Read it/u);
 		await h.fit();
 		await h.there(opens(card("Fay")));
 		await nap(500);

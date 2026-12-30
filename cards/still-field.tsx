@@ -1,5 +1,5 @@
-// The field one writes in to an agent that sleeps (`still.tsx`): Pi's own, without what belongs to an agent that is awake. The
-// caret in it wakes the agent, so the agent's own field is there soon, with the same draft; what is sent before that waits
+// The field one writes in to an agent nobody is with (`still.tsx`): Pi's own, without what belongs to its conversation. The
+// caret in it has that come, so the agent's own field is there soon, with the same draft; what is sent before that waits
 // for it.
 
 import { type Context, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
@@ -8,7 +8,6 @@ import { AgentConversation, COMPACT_COMMAND } from "@earendil-works/pi-roam/v1/s
 import { useHost } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useCallback, useMemo } from "react";
-import type { Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
 import { DockedContext } from "../questions/dock.tsx";
 import { StillFooter } from "./still-footer.tsx";
@@ -42,13 +41,18 @@ async function submit(feed: Feed, text: string, [parts, { whenBusy, to }]: Reado
 export const Field = memo(function FieldView({
 	id,
 	main,
-	past,
+	cost,
+	tokens,
 	isPointed,
+	stops,
 	onSent,
 }: {
 	readonly id: SessionId;
 	readonly main: ConversationKey;
-	readonly past: Past;
+	readonly cost: number;
+	readonly tokens: number;
+	/** Whether the agent works, and this person may stop it. */
+	readonly stops: boolean;
 	/** Whether what it runs on is seen: only on a card that is pointed at. */
 	readonly isPointed: boolean;
 	readonly onSent: (text: string) => void;
@@ -70,13 +74,24 @@ export const Field = memo(function FieldView({
 		[host, id, main, awake, onSent],
 	);
 	const footer = useMemo(
-		() => (isPointed ? <StillFooter id={id} main={main} past={past} /> : undefined),
-		[isPointed, past, id, main],
+		() => (isPointed ? <StillFooter cost={cost} id={id} main={main} tokens={tokens} /> : undefined),
+		[isPointed, cost, tokens, id, main],
+	);
+	const stop = useCallback(
+		(context: Context) =>
+			host.root(async (ctx) => withTicks(await feedOf(id, main, ctx), "stop")?.abort(ctx), context),
+		[host, id, main],
 	);
 	return (
 		<TranscriptDock>
 			<DockedContext.Provider value={true}>
-				<Composer draft={`${id}/${main}`} footer={footer} send={send} where={where} />
+				<Composer
+					draft={`${id}/${main}`}
+					footer={footer}
+					send={send}
+					stop={stops ? stop : undefined}
+					where={where}
+				/>
 			</DockedContext.Provider>
 		</TranscriptDock>
 	);
