@@ -179,6 +179,34 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		assert.ok(mark.top > all.top && mark.bottom < all.bottom, "its line is out of sight");
 		await h.key("Escape");
 	});
+	it("opens a document an agent made, once one presses its card and not by itself", async () => {
+		const makes = `const { document } = await tools.pi__markdown_documents__document__make({ name: "Report", markdown: "# All of it" });
+			await tools.pi__things__workspace__open({ thing: document });`;
+		await answered("Fay", [script(makes), "Read it."], { x: 1100, y: 0 }, /Read it/u);
+		await h.fit();
+		await h.there(`${card("Fay")} [data-things-shown]`);
+		await nap(500);
+		assert.equal(await h.count(SHOWN), 0, "it came over what one looks at");
+		await h.click(`${card("Fay")} [data-things-shown-open]`);
+		await h.says(`${SHOWN} h1`, "All of it");
+		await h.says(`${SHOWN} > h2`, "Report");
+		await h.key("Escape");
+		await h.gone(SHOWN);
+	});
+	it("goes back to a widget's earlier version, in the same window", async () => {
+		const makes = `const { widget } = await tools.pi__html_widgets__widget__make({ name: "Dice", html: "<p>One</p>" });
+			await tools.pi__html_widgets__widget__write({ widget, html: "<p>Two</p>" });
+			await tools.pi__things__workspace__open({ thing: widget });`;
+		await answered("Gus", [script(makes), "Made it."], { x: 1580, y: 0 }, /Made it/u);
+		await h.fit();
+		await h.click(`${card("Gus")} [data-things-shown-open]`);
+		await h.there(`${SHOWN} [data-html-widgets-view="2"]`);
+		await h.click(`${SHOWN} [data-html-widgets-older]`);
+		await h.there(`${SHOWN} [data-html-widgets-view="1"]`);
+		assert.equal(await h.count(SHOWN), 1);
+		await h.click(`${SHOWN} [aria-label="Close"]`);
+		await h.gone(SHOWN);
+	});
 	it("leaves Escape to a terminal that has the keys", async () => {
 		await answered(
 			"Eve",
@@ -201,6 +229,22 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		assert.ok((await got()).includes("\u001B"), "the program never got it");
 		await h.there(SHOWN);
 		await h.click(`${SHOWN} [aria-label="Close"]`);
+	});
+	it("opens another terminal beside the first, in the same window", async () => {
+		await h.click(`${card("Eve")} [data-terminals-open]`);
+		const shown = () =>
+			h.js<string | null>(
+				`document.querySelector('${SHOWN} [data-terminals-footer]')?.dataset.terminalsFooter ?? null`,
+			);
+		await h.there(`${SHOWN} [data-terminals-footer]`);
+		const first = await shown();
+		await h.click(`${SHOWN} [data-terminals-new]`);
+		await h.see(
+			`(document.querySelector('${SHOWN} [data-terminals-footer]')?.dataset.terminalsFooter ?? "${first}") !== "${first}"`,
+		);
+		assert.equal(await h.count(SHOWN), 1);
+		await h.click(`${SHOWN} [aria-label="Close"]`);
+		await h.gone(SHOWN);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

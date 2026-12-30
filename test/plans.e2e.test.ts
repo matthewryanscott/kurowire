@@ -7,9 +7,9 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { neon } from "../themes/neon.ts";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, collapsed, member, READER } from "./elements.ts";
+import { CELL, card, collapsed, LARGE, member, READER } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
-import { call, type World } from "./kit.ts";
+import { assign, call, type World } from "./kit.ts";
 import { named } from "./lists.ts";
 import { wears } from "./wearing.ts";
 
@@ -203,6 +203,23 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await w.tell(gus, "The first");
 		await w.heard(gus, /All of it/u);
 		await h.says(pill, "Done");
+	});
+	it("goes once the task it was for is answered, though not all of it was done, and never opens the card by two presses", async () => {
+		await w.add("Gus", [says({ steps: STEPS }), says({ done: 1 }), runs(6), "That is enough."], { x: 2400, y: 0 });
+		const boss = await w.add(
+			"Boss",
+			[assign([{ to: "Gus", title: "Build it", details: "x" }]), "Asked.", "Thanks."],
+			{ x: 2400, y: 700, operator: true },
+		);
+		await w.tell(boss, "Go");
+		await h.select("Gus");
+		await h.gridKey("@", { shift: true });
+		await h.says(plan("Gus", "goes"), "1 of 3");
+		await h.twice(`${plan("Gus")} button`);
+		await nap(300);
+		assert.equal(await h.count(LARGE), 0);
+		await h.says(card("Gus"), "That is enough.");
+		await h.gone(plan("Gus"));
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

@@ -173,7 +173,12 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await nap(300);
 		assert.ok((await scrolled()) < top - 60, "it didn't scroll");
 		assert.deepEqual(await view(), was);
-		const now = await scrolled();
+		// A text runs on for a moment after the finger.
+		let now = await scrolled();
+		for (let last = Number.NaN; last !== now; now = await scrolled()) {
+			last = now;
+			await nap(200);
+		}
 		await h.swipe(at, { x: -120 }, 10);
 		await lifts();
 		assert.ok((await rests()).x < was.x - 80, "the grid stood still");
@@ -259,7 +264,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		// Let go of by the keys, it is pointed at still, for the browser.
 		await h.gridKey("Escape");
 		await h.thereAre(0, SELECTED);
-		const corner = `[...document.querySelector('${card("Ann")}').children].find((each) => each.className.includes("corner"))`;
+		const corner = `document.querySelector('${card("Ann")} [class*="corner"]')`;
 		assert.equal(
 			await h.js(`${corner}.matches(":hover *") && getComputedStyle(${corner}, "::after").content`),
 			"none",
@@ -362,6 +367,17 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		assert.equal((await w.settled("links")).length, 0);
 		await h.tap(await middle(sectorRow("Core")));
 		await h.there(card("Ann"));
+	});
+	it("asks for an uplink's menu, held on it", async () => {
+		const [ann, bob] = [await w.agent("Ann"), await w.agent("Bob")];
+		await w.as(({ edit }, ctx) => edit.link({ a: ann.id, b: bob.id }, ctx));
+		await h.there("[data-kurowire-link]");
+		await near(card("Ann"));
+		await holds(await h.onUplink());
+		await lifts();
+		await h.there(item("Cut the uplink"));
+		await h.key("Escape");
+		await w.as(({ edit }, ctx) => edit.unlink({ a: ann.id, b: bob.id }, ctx));
 	});
 	it("puts down what it had lifted as a second one comes", async () => {
 		await near(card("Ann"));
