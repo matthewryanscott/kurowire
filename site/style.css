@@ -155,18 +155,6 @@ video {
 .link:hover {
 	text-decoration-thickness: 5px;
 }
-/* What opens something here looks like what leads there. */
-button.link {
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--text);
-	cursor: pointer;
-	font: inherit;
-	font-weight: 700;
-	text-decoration: underline;
-	text-decoration-thickness: 3px;
-}
 
 /* The films on the page. */
 .film {
@@ -209,7 +197,7 @@ button.link {
 	}
 }
 
-/* A film in a dialog that has the window to itself. */
+/* The promo, in a dialog that has the window to itself. */
 dialog {
 	inline-size: min(94vw, 158vh, 1600px);
 	max-inline-size: none;
@@ -221,18 +209,6 @@ dialog {
 		0 0 0 10px var(--ink),
 		0 0 0 13px var(--red);
 	color: var(--text);
-}
-dialog video {
-	aspect-ratio: 16 / 9;
-}
-/* One that stands upright on a phone that is held so (src/films.ts). */
-@media (max-width: 860px) and (orientation: portrait) {
-	dialog[data-upright] {
-		inline-size: min(90vw, 47svh);
-	}
-	dialog[data-upright] video {
-		aspect-ratio: 9 / 16;
-	}
 }
 dialog::backdrop {
 	background: rgb(5 7 11 / 90%);
