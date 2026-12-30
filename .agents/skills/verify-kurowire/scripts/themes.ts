@@ -5,7 +5,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { desk } from "../../../../test/desk.ts";
-import { card, dialog, head, LARGE, section, text } from "../../../../test/elements.ts";
+import { card, dialog, fileChip, head, LARGE, section, text } from "../../../../test/elements.ts";
 import { call, script } from "../../../../test/kit.ts";
 import { wears } from "../../../../test/wearing.ts";
 import { DRAFTS } from "../../../../themes/drafts.ts";
@@ -87,7 +87,7 @@ for (const theme of themes) {
 	await shot(`${theme.id}-large`);
 	await h.gridKey("Escape");
 	await h.gone(LARGE);
-	await h.click(text(`${card("Bob")} [data-mention-open]`, "airlock.ts"));
+	await h.click(fileChip("airlock.ts", card("Bob")));
 	await h.there(`${dialog("shown")} [data-files-pane-file]`);
 	await shot(`${theme.id}-file`);
 	await h.key("Escape");
