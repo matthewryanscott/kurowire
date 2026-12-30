@@ -148,7 +148,7 @@ function Layer({
 	usePinchOut(layer, leave);
 	const onIndex = (to: number) => {
 		const next = order[to];
-		if (next !== undefined) {
+		if (next !== undefined && !isLeaving) {
 			// The names stand still again in the same picture in which they are others.
 			flushSync(() => onOpened(next.id));
 		}

@@ -12,7 +12,8 @@ import styles from "./map.module.css";
 import type { Page } from "./order.ts";
 import { useMap } from "./world.ts";
 
-export function MapView({
+/** Drawn for who stands on it: stepping into a card and out of it is nothing to the map. */
+export const MapView = memo(function MapViewView({
 	scene,
 	hands,
 	order,
@@ -54,7 +55,7 @@ export function MapView({
 			</div>
 		</section>
 	);
-}
+});
 
 /** Drawn for the cards themselves, never for a move. */
 const Cards = memo(function CardsView({ order }: { readonly order: readonly Page[] }) {

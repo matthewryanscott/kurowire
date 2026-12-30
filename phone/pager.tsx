@@ -179,6 +179,7 @@ export function Pager({
 }: {
 	readonly order: readonly Page[];
 	readonly index: number;
+	/** Told where a swipe has come to rest. */
 	readonly onIndex: (index: number) => void;
 	readonly children: (page: Page, stands: Standing) => ReactNode;
 }) {

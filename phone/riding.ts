@@ -28,7 +28,10 @@ const OWN = 6;
 
 const FIELD = "[data-composer-field]";
 const WRITES = "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=''], [contenteditable=true]";
-const RIDES = "[data-kurowire-page]:not([inert]) [data-kurowire-rides]";
+const HERE = "[data-kurowire-page]:not([inert])";
+const RIDES = `${HERE} [data-kurowire-rides]`;
+/** What stands on the keyboard, the first of them that is there: the box one writes in, or else all of the page. */
+const FEET = [`${HERE} [data-way]:not([data-behind]) ${FIELD}`, `${HERE} ${FIELD}`, RIDES];
 
 const isWritten = (target: EventTarget | null | undefined): boolean =>
 	target instanceof HTMLElement && target.matches(WRITES);
@@ -62,10 +65,11 @@ class Riding {
 	readonly #air = airOf();
 	/** How high the page is without a keyboard. */
 	#full = 0;
-	/** How far what rides is up now, or on its way to: 0, it is down. */
-	#up = 0;
-	/** Whether nothing was known of the keyboard as it came: the page followed it by itself then. */
-	#follows = false;
+	/**
+	 * `up`: what is written in stands over a keyboard, or is on its way there; `down`: on its way to the foot of the page
+	 * again. Left out: the page is as high as the phone has it.
+	 */
+	#way: "up" | "down" | undefined;
 	#rides: readonly Animation[] = [];
 	#told: ReturnType<typeof setTimeout> | undefined;
 	#none: ReturnType<typeof setTimeout> | undefined;
@@ -78,28 +82,45 @@ class Riding {
 	attach(): () => void {
 		const heard = new AbortController();
 		const { signal } = heard;
-		const leave = keyboard().subscribe(this.#onTold);
+		addEventListener("resize", this.#onSize, { signal });
+		visualViewport?.addEventListener("resize", this.#onSize, { signal });
 		this.#root.addEventListener("focusin", this.#onFocus, { signal });
 		this.#root.addEventListener("focusout", this.#onBlur, { signal });
 		this.#root.addEventListener("touchstart", this.#onTouch, { signal, passive: true });
 		this.#root.addEventListener("touchend", this.#onTap, { signal, passive: false });
 		return () => {
-			leave();
 			heard.abort();
 			clearTimeout(this.#told);
 			clearTimeout(this.#none);
-			this.#lay(0);
+			this.#release();
 		};
 	}
 
-	/** Moves what rides from `from` to `to` pixels up. */
-	#ride(from: number, to: number): void {
+	/** Where the foot of what is written in is on the screen, as it is seen just now. */
+	#foot(): number {
+		for (const each of FEET) {
+			const foot = this.#root.querySelector(each);
+			if (foot !== null) {
+				return foot.getBoundingClientRect().bottom;
+			}
+		}
+		return 0;
+	}
+	/** Lays the page out by `change`, and has what rides go on from where it was seen, to `up` pixels over where it stands then. */
+	#lay(change: () => void, up = 0): void {
+		const was = this.#foot();
 		for (const each of this.#rides) {
 			each.cancel();
 		}
-		const frames = [from, to].map((up) => ({ transform: `translateY(${-up}px)` }));
+		change();
+		const from = this.#foot() - was;
+		if (Math.abs(from - up) < SAME) {
+			this.#rides = [];
+			return;
+		}
+		const frames = [from, up].map((by) => ({ transform: `translateY(${-by}px)` }));
 		this.#rides = [...this.#root.querySelectorAll(RIDES)].map((each) =>
-			each.animate(frames, { ...RISE, fill: to === 0 ? "none" : "forwards" }),
+			each.animate(frames, { ...RISE, fill: up === 0 ? "none" : "forwards" }),
 		);
 	}
 	/** Once what rides has arrived, `then`; not where it was sent elsewhere meanwhile. */
@@ -111,81 +132,70 @@ class Riding {
 		);
 	}
 
-	/** Lays the page out for a keyboard of `height`; 0: for none. */
-	#lay(height: number): void {
-		const up = height === 0 ? 0 : height + this.#air;
-		const from = this.#follows ? height : this.#up;
-		this.#follows = false;
-		this.#up = up;
-		const { style } = this.#root;
-		style.blockSize = height === 0 ? "" : `${this.#full - height}px`;
-		style.setProperty("--air", `${this.#air}px`);
-		this.#root.toggleAttribute("data-keyboard", height > 0);
-		if (Math.abs(up - from) > SAME) {
-			this.#ride(from - up, 0);
-		} else {
-			this.#ride(0, 0);
-		}
+	/** The page as high as it is, with a keyboard of `height` or none, whatever the phone makes of it on the way. */
+	#set(height: number, isUp = height > 0): void {
+		this.#root.style.blockSize = `${this.#full - height}px`;
+		this.#root.style.setProperty("--air", `${this.#air}px`);
+		this.#root.toggleAttribute("data-keyboard", isUp);
+	}
+	#release(): void {
+		this.#way = undefined;
+		this.#root.style.removeProperty("block-size");
+		this.#root.toggleAttribute("data-keyboard", false);
 	}
 
 	readonly #onFocus = (event: FocusEvent): void => {
-		if (!isWritten(event.composedPath()[0]) || this.#up > 0 || !matchMedia("(pointer: coarse)").matches) {
+		if (!isWritten(event.composedPath()[0]) || this.#way === "up" || !matchMedia("(pointer: coarse)").matches) {
 			return;
 		}
 		const { height } = keyboard();
-		this.#full = this.#root.clientHeight + height;
-		if (height > 0) {
-			// It is up from somewhere else.
-			this.#follows = true;
-			this.#lay(height);
-			return;
+		if (this.#way === undefined) {
+			this.#full = this.#root.clientHeight + height;
 		}
-		const expected = known();
-		this.#follows = expected === 0;
-		if (this.#follows) {
-			return;
+		const expected = height > 0 ? 0 : known();
+		if (expected > 0) {
+			this.#way = "up";
+			this.#lay(() => this.#set(0, true), expected + this.#air);
 		}
-		// It stays as large as it is until it is up: what the phone says on the way changes nothing.
-		this.#root.style.blockSize = `${this.#full}px`;
-		this.#root.toggleAttribute("data-keyboard", true);
-		this.#up = expected + this.#air;
-		this.#ride(0, this.#up);
 		clearTimeout(this.#none);
 		this.#none = setTimeout(() => {
-			if (keyboard().height === 0) {
+			if (keyboard().height === 0 && this.#way === "up") {
 				// Until one is seen, none is expected.
 				localStorage.setItem(keptAs(), "0");
 				this.#fall();
 			}
 		}, NONE_MS);
+		this.#onSize();
 	};
 
-	readonly #onTold = (): void => {
+	/** The phone says something of the page's height: what it said last counts. */
+	readonly #onSize = (): void => {
 		clearTimeout(this.#told);
-		this.#told = setTimeout(() => {
-			const { height } = keyboard();
-			if (height > 0) {
-				localStorage.setItem(keptAs(), String(height));
-				if (writes() && this.#root.contains(document.activeElement)) {
-					this.#arrived(() => this.#lay(height));
-				}
-			} else if (this.#up > 0) {
-				this.#fall();
-			}
-		}, TOLD_MS);
+		this.#told = setTimeout(() => this.#arrived(this.#settle), TOLD_MS);
+	};
+	readonly #settle = (): void => {
+		const { height } = keyboard();
+		const isHere = writes() && this.#root.contains(document.activeElement);
+		if (height > 0) {
+			localStorage.setItem(keptAs(), String(height));
+		}
+		if (isHere && height > 0) {
+			this.#way = "up";
+			this.#lay(() => this.#set(height));
+		} else if (this.#way === "down" && height === 0) {
+			this.#release();
+		} else if (this.#way === "up" && !isHere) {
+			this.#fall();
+		}
 	};
 
 	/** It goes: what stood on it goes down with it. */
 	#fall(): void {
-		if (this.#up === 0) {
-			return;
+		if (this.#way === "up") {
+			this.#way = "down";
+			this.#lay(() => this.#set(0));
+			this.#onSize();
 		}
-		const from = this.#up;
-		this.#up = 0;
-		this.#root.toggleAttribute("data-keyboard", false);
-		this.#root.style.blockSize = `${this.#full}px`;
-		this.#ride(from, 0);
-		this.#arrived(() => this.#root.style.removeProperty("block-size"));
 	}
 
 	readonly #onBlur = (): void => {

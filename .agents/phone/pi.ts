@@ -154,7 +154,7 @@ server.on("upgrade", (asked, socket, head) => {
 	on.on("error", () => socket.destroy());
 	socket.on("error", () => on.destroy());
 });
-const around = new URL("radius-replica.html", import.meta.url);
+const around = process.env.AROUND ?? new URL("radius-replica.html", import.meta.url);
 if (existsSync(around)) {
 	createServer((_asked, answered) => {
 		answered.writeHead(200, { "content-type": "text/html; charset=utf-8" });

@@ -62,8 +62,8 @@ export interface Setters {
 	readonly setSector: Setter<string>;
 	readonly setSelected: Setter<ReadonlySet<string>>;
 	readonly setPicking: Setter<boolean>;
-	/** The card shown large. */
-	readonly setFocused: Setter<string | undefined>;
+	/** The card shown large; on a phone the one that one is inside of. */
+	readonly setFocused: (id: string | undefined) => void;
 	/** The uplink whose card is open. */
 	readonly setPicked: Setter<string | undefined>;
 	readonly setTool: Setter<Tool>;
