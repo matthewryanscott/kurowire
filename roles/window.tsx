@@ -229,20 +229,18 @@ function Laid({
 			</>
 		);
 	}
-	return (
+	return isPhone ? (
+		list
+	) : (
 		<>
 			<p className={shared.muted}>
 				A role says what an agent does and how it goes about it. The agent has it before it at every step, however
 				long it runs. It gets a copy as it is spawned: what you change here is for those to come.
 			</p>
-			{isPhone ? (
-				list
-			) : (
-				<div className={styles.window} data-kurowire-roles-window="">
-					{list}
-					{opened}
-				</div>
-			)}
+			<div className={styles.window} data-kurowire-roles-window="">
+				{list}
+				{opened}
+			</div>
 		</>
 	);
 }

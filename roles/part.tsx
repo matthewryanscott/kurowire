@@ -6,6 +6,7 @@ import { folded } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { usePhone } from "../phone/form.ts";
 import { BRIEF_MAX, type Role } from "../shapes.ts";
+import chips from "./chips.module.css";
 import { RoleChips, RoleSays } from "./chips.tsx";
 import { asNew, type Draft, type Start, startNew } from "./drafts.ts";
 import { RoleField } from "./field.tsx";
@@ -201,10 +202,10 @@ function OnPhone({
 				roles={roles}
 			/>
 			{writes || its.isOther ? (
-				<>
+				<div className={chips.written}>
 					{words(LINES_ON_PHONE)}
 					{foot}
-				</>
+				</div>
 			) : (
 				<RoleSays
 					onOpen={() => setWrites(true)}

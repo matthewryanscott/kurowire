@@ -62,8 +62,9 @@ export function MatterForm({
 		return one === undefined ? [] : [{ at, one, said: reply.each[at] ?? NOTHING }];
 	});
 	const answered = open.filter(({ said }) => isSaid(said)).length;
+	const isNothing = answered === 0 && reply.all.trim() === "";
 	const onSend = async () => {
-		if (answered === 0 && reply.all.trim() === "") {
+		if (isNothing) {
 			setIsEmpty(true);
 			focusOn(form.current, open[0]?.at);
 		} else {
@@ -89,6 +90,7 @@ export function MatterForm({
 			form={id}
 			isApart={foot !== undefined}
 			isEmpty={isEmpty}
+			isNothing={isNothing}
 			onSkip={() => void sends(null)}
 			onSuggested={
 				open.length > 1 && open.some(hasSuggestion) ? () => write(withSuggested(matter, reply, left)) : undefined
@@ -164,6 +166,7 @@ function Foot({
 	all,
 	answered,
 	isEmpty,
+	isNothing,
 	pending,
 	onSkip,
 	onSuggested,
@@ -177,6 +180,8 @@ function Foot({
 	readonly answered: number;
 	/** Whether one tried to send nothing. */
 	readonly isEmpty: boolean;
+	/** Whether there is nothing to send. Where its buttons are the foot of the screen, one sees that before one presses. */
+	readonly isNothing: boolean;
 	readonly pending: boolean;
 	readonly onSkip: () => void;
 	/** Fills in what the agent suggests where nothing is said yet; `undefined`: nothing is left to. */
@@ -211,6 +216,7 @@ function Foot({
 			)}
 			<Button
 				data-kurowire-send=""
+				disabled={isApart && isNothing}
 				form={form}
 				hierarchy="primary"
 				iconStart={isApart ? undefined : <Does.Send />}

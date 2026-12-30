@@ -427,6 +427,9 @@
 	.box:focus-within {
 		box-shadow: none;
 	}
+	.boxFoot {
+		padding-inline: 0;
+	}
 	.words {
 		max-block-size: none;
 		padding: 0;

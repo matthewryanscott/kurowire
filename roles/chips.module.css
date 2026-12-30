@@ -45,7 +45,7 @@
 	color: var(--accent);
 	font-weight: 600;
 }
-.chip:focus-within {
+.chip:has(:focus-visible) {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
@@ -74,4 +74,10 @@
 	flex: none;
 	inline-size: 18px;
 	block-size: 18px;
+}
+/* All of it, once one writes in it. */
+.written {
+	display: flex;
+	flex-direction: column;
+	margin-block-start: 8px;
 }

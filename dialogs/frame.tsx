@@ -4,6 +4,7 @@
 import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-react";
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
 import {
+	Children,
 	createContext,
 	type KeyboardEvent,
 	type MouseEvent,
@@ -255,10 +256,11 @@ export function Actions({
 	);
 }
 
-/** The buttons of a sheet, side by side at its foot, from wherever in it they are said. */
+/** The buttons of a sheet, side by side at its foot, from wherever in it they are said. Without any there is no foot. */
 function AtFoot({ children, error }: { readonly children: ReactNode; readonly error?: string | undefined }) {
 	const foot = useFoot();
-	return foot
+	const isEmpty = error === undefined && Children.toArray(children).length === 0;
+	return foot && !isEmpty
 		? createPortal(
 				<>
 					<Refusal error={error} />

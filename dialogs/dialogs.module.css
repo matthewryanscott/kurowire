@@ -565,6 +565,20 @@
 	.crews {
 		max-block-size: none;
 	}
+	.list:empty {
+		display: none;
+	}
+	.pickList > p {
+		padding: 8px var(--edge);
+	}
+	.daemons li {
+		border: 0;
+	}
+	.dialogBody code {
+		padding: 1px 5px;
+		border-radius: var(--kurowire-round-part, 5px);
+		background: var(--semantic-color-background-fill-secondary);
+	}
 }
 
 /* As a sheet: what is in the way of what one came for. */

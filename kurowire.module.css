@@ -246,7 +246,7 @@ body:has([data-kurowire-dialog]) {
 /* Where a finger is the pointer, all there is to press is as large as one. On a card it is that on the screen, however far
    away the card is, and what is around it takes it though it isn't seen. */
 @media (pointer: coarse) {
-	[data-kurowire-look] [role^="menuitem"] {
+	[data-kurowire-look]:not([data-kurowire-sheet]) [role^="menuitem"] {
 		min-block-size: 44px;
 	}
 	/* Never on the card itself: it would be handed down to its whole conversation. */

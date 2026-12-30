@@ -12,10 +12,12 @@ import type { Context } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { isBuiltIn, ownFirst } from "../library.ts";
 import { Sign } from "../parts/sign.tsx";
+import { usePhone } from "../phone/form.ts";
 import styles from "../protocols.module.css";
 import type { Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
 import { worded } from "../words.ts";
+import rows from "./plan-rows.module.css";
 import { RenameProtocol } from "./rename.tsx";
 
 /** What the library lets who may change it do. */
@@ -145,6 +147,10 @@ function Do({
 	);
 }
 
+/** Cards side by side, or rows on a phone. */
+const CARDS = { all: styles.gallery, plan: styles.plan, press: styles.planPress, ways: styles.ways };
+const ROWS = { all: rows.plans, plan: rows.plan, press: rows.press, ways: rows.ways };
+
 function Plans({
 	plans,
 	onPress,
@@ -155,8 +161,9 @@ function Plans({
 	readonly plans: readonly Protocol[];
 	readonly onDo: ((doing: Doing) => void) | undefined;
 }) {
+	const css = usePhone() ? ROWS : CARDS;
 	return (
-		<div className={styles.gallery}>
+		<div className={css.all}>
 			{plans.map((plan) => {
 				const drawn = (
 					<>
@@ -166,15 +173,15 @@ function Plans({
 					</>
 				);
 				return (
-					<article className={styles.plan} key={plan.id}>
+					<article className={css.plan} key={plan.id}>
 						{onPress === undefined ? (
-							<div className={styles.planPress} data-kurowire-protocol={plan.name}>
+							<div className={css.press} data-kurowire-protocol={plan.name}>
 								{drawn}
 							</div>
 						) : (
 							<button
 								aria-label={`Put ${plan.name} on the grid`}
-								className={styles.planPress}
+								className={css.press}
 								data-kurowire-protocol={plan.name}
 								disabled={pending}
 								onClick={() => onPress(plan)}
@@ -183,7 +190,11 @@ function Plans({
 								{drawn}
 							</button>
 						)}
-						{onDo === undefined ? null : <Ways onDo={onDo} plan={plan} />}
+						{onDo === undefined ? null : (
+							<div className={css.ways}>
+								<Ways onDo={onDo} plan={plan} />
+							</div>
+						)}
 					</article>
 				);
 			})}
@@ -199,19 +210,15 @@ function Ways({ plan, onDo }: { readonly plan: Protocol; readonly onDo: (doing: 
 			: []),
 		["delete", "Delete…", Does.Delete],
 	] as const;
-	return (
-		<div className={styles.ways}>
-			{ways.map(([what, words, Icon]) => (
-				<Sign
-					data-kurowire-protocol-way={what}
-					ends={what === "delete"}
-					Icon={Icon}
-					key={what}
-					label={words}
-					of={plan.name}
-					onClick={() => onDo({ plan, what })}
-				/>
-			))}
-		</div>
-	);
+	return ways.map(([what, words, Icon]) => (
+		<Sign
+			data-kurowire-protocol-way={what}
+			ends={what === "delete"}
+			Icon={Icon}
+			key={what}
+			label={words}
+			of={plan.name}
+			onClick={() => onDo({ plan, what })}
+		/>
+	));
 }

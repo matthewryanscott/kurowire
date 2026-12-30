@@ -64,10 +64,16 @@ function Guardrails({
 	readonly onChange: (change: Partial<Settings>) => void;
 }) {
 	const { mayEdit } = useKurowire();
+	const isPhone = usePhone();
 	return (
 		<section className={styles.settings}>
-			<h3>Guardrails</h3>
-			<p className={shared.muted}>What agents may do without asking you.</p>
+			{/* A phone's list of the sections says that already. */}
+			{isPhone ? null : (
+				<>
+					<h3>Guardrails</h3>
+					<p className={shared.muted}>What agents may do without asking you.</p>
+				</>
+			)}
 			<Toggle
 				disabled={!mayEdit}
 				checked={settings.operatorsSpawn}
