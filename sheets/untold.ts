@@ -10,9 +10,12 @@ const UNTOLD_MS = 350;
 const FIELD = "input:not([type=checkbox], [type=radio]), textarea, [contenteditable]";
 const HALF = "--covered";
 
+/** Whether the page got lower while somebody wrote: then it is told, if later than that the first time. */
+let isHeard = false;
+
 /** As the `ref` of a sheet's view: follows whether one writes in it. */
 export function keepsClear(view: HTMLElement | null): (() => void) | undefined {
-	if (view === null || isTold() || !matchMedia("(pointer: coarse)").matches) {
+	if (view === null || isHeard || isTold() || !matchMedia("(pointer: coarse)").matches) {
 		return undefined;
 	}
 	let wait: ReturnType<typeof setTimeout> | undefined;
@@ -21,7 +24,7 @@ export function keepsClear(view: HTMLElement | null): (() => void) | undefined {
 		return field?.matches(FIELD) === true && view.contains(field);
 	};
 	const place = () => {
-		const isHalf = writesHere() && !isTold() && innerHeight > innerWidth;
+		const isHalf = writesHere() && !isHeard && innerHeight > innerWidth;
 		view.style.setProperty(HALF, isHalf ? "50dvh" : "0px");
 	};
 	const look = () => {
@@ -29,10 +32,17 @@ export function keepsClear(view: HTMLElement | null): (() => void) | undefined {
 		// One goes from field to field with the keyboard up: it is the same all the while.
 		wait = setTimeout(place, UNTOLD_MS);
 	};
+	const hear = () => {
+		isHeard ||= writesHere();
+		clearTimeout(wait);
+		place();
+	};
 	view.addEventListener("focusin", look);
 	view.addEventListener("focusout", look);
+	addEventListener("resize", hear);
 	return () => {
 		clearTimeout(wait);
+		removeEventListener("resize", hear);
 		view.removeEventListener("focusin", look);
 		view.removeEventListener("focusout", look);
 	};

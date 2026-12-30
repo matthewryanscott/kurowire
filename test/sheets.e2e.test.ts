@@ -32,11 +32,7 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
 	let h: Hands;
 	let w: World;
-	/** Nothing is taken while a sheet comes up. */
-	const tap = async (what: What) => {
-		await h.gone("[data-kurowire-comes]");
-		await h.tap(await h.at(what));
-	};
+	const tap = async (what: What) => h.tap(await h.at(what));
 	const row = (name: string, words: string) => text(`${sheet(name)} button`, words);
 	const size = (height: number) => h.page.browser.size({ width: WIDE, height, phone: true });
 	const more = async () => {
@@ -109,7 +105,6 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await tap("[data-kurowire-close]");
 		await h.gone(SHEET);
 		await more();
-		await h.gone("[data-kurowire-comes]");
 		const low = await h.at(`${sheet("more")} header`);
 		const [left, top = 0, ...ends] = await edges("more");
 		assert.deepEqual([left, ...ends], [0, WIDE, HIGH]);
