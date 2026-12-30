@@ -27,8 +27,11 @@ export const StillFooter = memo(function StillFooterView({
 	readonly main: ConversationKey;
 	readonly past: Pick<Past, "cost" | "tokens">;
 }) {
-	const { acts } = useStill();
-	const offered = useSessionModels(id, "own");
+	const { acts, models } = useStill();
+	/** What this agent may run on is asked for as one goes to choose. Until then the grid's list knows its model's name. */
+	const [chooses, setChooses] = useState(false);
+	const onChoose = () => setChooses(true);
+	const offered = useSessionModels(chooses ? id : undefined, "own");
 	const params = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const choice = useHeld(ConversationChoice, params, MODEL);
 	const agent = useSessionAgent(id, NOTHING);
@@ -46,7 +49,7 @@ export const StillFooter = memo(function StillFooterView({
 			acts.say(done.error);
 		}
 	};
-	const rows = offered.kind === "ready" ? offered.rows : undefined;
+	const rows = offered.kind === "ready" ? offered.rows : models;
 	const model = picked ?? (choice.kind === "ready" ? choice.held.data.model : undefined) ?? null;
 	const holds = rows
 		?.find(({ provider }) => provider === model?.provider)
@@ -81,13 +84,17 @@ export const StillFooter = memo(function StillFooterView({
 			}
 			location={<SessionLocation conversation={main} look="icon" session={id} />}
 			pickers={
-				<ModelPicker
-					addProvidersAt={id}
-					models={rows}
-					{...(configure === undefined ? {} : { onChange: (next) => void onChange(next) })}
-					value={model}
-					variant="ghost"
-				/>
+				// biome-ignore lint/a11y/noStaticElementInteractions: it only hears that one goes to what is in it.
+				// biome-ignore lint/a11y/noNoninteractiveElementInteractions: as above.
+				<span className={styles.pickers} onFocus={onChoose} onPointerEnter={onChoose}>
+					<ModelPicker
+						addProvidersAt={id}
+						models={rows}
+						{...(configure === undefined ? {} : { onChange: (next) => void onChange(next) })}
+						value={model}
+						variant="ghost"
+					/>
+				</span>
 			}
 		/>
 	);

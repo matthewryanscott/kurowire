@@ -135,6 +135,11 @@ button.edge:hover {
 	cursor: grab;
 	touch-action: none;
 }
+/* It only hears that one goes there. */
+.pickers {
+	display: flex;
+	min-inline-size: 0;
+}
 /* How full its context is and what it cost, as Pi's figures of it in a narrow field (`transcript/figures.module.css` there). */
 .figures {
 	--reach: calc(var(--semantic-dimension-space-gap-small) / 2);
