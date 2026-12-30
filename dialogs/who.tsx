@@ -8,7 +8,7 @@ import type { RolesHeld } from "../roles/held.ts";
 import { RolePart } from "../roles/part.tsx";
 import type { Having } from "../roles/window.tsx";
 import { type Agent, type Cell, NAME_MAX, type Role } from "../shapes.ts";
-import { OPERATOR_HINT } from "../words.ts";
+import { OPERATOR_HINT, OPERATOR_SHORT } from "../words.ts";
 import { Toggle } from "./frame.tsx";
 
 /** What one says of an agent. */
@@ -46,7 +46,8 @@ export function Fields({
 	readonly first?: ReactNode;
 	readonly model?: ReactNode;
 }) {
-	const order = usePhone() ? ON_PHONE : ORDER;
+	const isPhone = usePhone();
+	const order = isPhone ? ON_PHONE : ORDER;
 	const each = {
 		role: (
 			<RolePart
@@ -85,7 +86,7 @@ export function Fields({
 			cell === undefined ? (
 				<Toggle
 					checked={operator}
-					hint={OPERATOR_HINT}
+					hint={isPhone ? OPERATOR_SHORT : OPERATOR_HINT}
 					label="Operator"
 					name="operator"
 					onChange={(next) => onChange({ operator: next })}

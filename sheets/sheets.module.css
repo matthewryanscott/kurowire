@@ -100,7 +100,7 @@
 .body {
 	flex: 1;
 	min-block-size: 0;
-	padding: 4px var(--edge) calc(16px + var(--under));
+	padding: 4px var(--edge) calc(28px + var(--under));
 	overflow-y: auto;
 	/* A field never stands there without what it asks for, which is over it. */
 	scroll-padding-block: 40px 14px;

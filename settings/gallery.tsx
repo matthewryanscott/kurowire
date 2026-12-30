@@ -60,15 +60,15 @@ export function Gallery({ library, ...plans }: Given) {
 	const ours = protocols.filter(({ id }) => isBuiltIn(id));
 	const isOpen = unfolded ?? own.length === 0;
 	const onDo = edit === undefined ? undefined : setDoing;
+	const isPhone = usePhone();
 	return (
 		<>
-			{own.length === 0 ? (
+			{own.length === 0 && !isPhone ? (
 				<p className={shared.muted} data-kurowire-no-own="protocols">
 					No protocol of your own yet. Arrange a crew on a grid, and save it.
 				</p>
-			) : (
-				<Plans {...plans} onDo={onDo} plans={own} />
-			)}
+			) : null}
+			{own.length === 0 ? null : <Plans {...plans} onDo={onDo} plans={own} />}
 			<Defaults
 				all={
 					edit && {

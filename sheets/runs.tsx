@@ -46,7 +46,7 @@ function All({ runs, onPick }: { readonly runs: readonly Run[]; readonly onPick:
 	const [going, over] = [runs.filter(isGoing), runs.filter((run) => !isGoing(run))];
 	const row = (run: Run) => (
 		<Row
-			end={<RunSign state={run.state} />}
+			end={isGoing(run) ? <RunSign state={run.state} /> : undefined}
 			handle={{ "data-kurowire-run-row": nameIn(book, run.id) }}
 			icon={<TerminalIcon />}
 			key={run.id}
@@ -62,7 +62,7 @@ function All({ runs, onPick }: { readonly runs: readonly Run[]; readonly onPick:
 	);
 	return (
 		<>
-			{going.length === 0 ? <p className={shared.muted}>Nothing runs without its agent now.</p> : null}
+			{going.length === 0 ? <p className={shared.muted}>Nothing runs in the background.</p> : null}
 			<Rows>
 				{going.map(row)}
 				{over.length === 0 ? null : <Heading>Ended in the last day</Heading>}

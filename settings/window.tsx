@@ -139,9 +139,11 @@ export function SettingsWindow({
 				) : (
 					<div className={styles.panel} data-kurowire-panel={open.id}>
 						<SheetStep onBack={() => setSection(undefined)} title={open.name} />
-						<p className={shared.muted} data-kurowire-applies="">
-							{open.to}
-						</p>
+						{SAYS_ITSELF.has(open.id) ? null : (
+							<p className={shared.muted} data-kurowire-applies="">
+								{open.to}
+							</p>
+						)}
 						{panels[open.id]()}
 					</div>
 				)}
@@ -178,6 +180,9 @@ export function SettingsWindow({
 		</Frame>
 	);
 }
+
+/** What is in these says on a phone itself what it is, in a sentence or in what it lists. */
+const SAYS_ITSELF: ReadonlySet<SettingsSection> = new Set(["protocols", "roles"]);
 
 /** The sections as a list. What is written and not saved in one is still there as one comes back to it. */
 const SectionRows = ({

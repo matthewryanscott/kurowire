@@ -196,11 +196,12 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await tap(row("card", "Uplinks…"));
 		await h.there(sheet("uplinks"));
 		const bob = `${sheet("uplinks")} [data-kurowire-uplink="Bob"]`;
+		await h.at(bob);
 		const at = await h.box(bob);
 		await tap(bob);
 		await h.there(`${bob}[aria-pressed="true"]`);
 		await w.settled("links", (all) => all.length === 1);
-		assert.equal((await h.box(bob)).top, at.top, "it stays under the finger");
+		assert.equal(Math.round((await h.box(bob)).top), Math.round(at.top), "it stays under the finger");
 		await tap(bob);
 		await w.settled("links", (all) => all.length === 0);
 		await noErrors(h);
@@ -283,8 +284,9 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone(SHEET);
 		await goesBack();
 		await h.gone("[data-kurowire-page]");
+		const working = `${sheet("more")} [data-kurowire-working]`;
 		await more();
-		await tap(row("more", "1 running"));
+		await tap(working);
 		await h.says(sheet("running"), "Dot");
 		await tap("[data-kurowire-freeze]");
 		await h.gone(SHEET);
@@ -295,11 +297,11 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.gone(SHEET);
 		await w.settled("settings", ({ frozen }) => !frozen);
 		await more();
-		await tap(row("more", "1 running"));
+		await tap(working);
 		await tap("[data-kurowire-kill]");
 		await h.gone(SHEET);
 		await more();
-		await h.there(row("more", "Nobody at work"));
+		await h.there(`${sheet("more")} [data-kurowire-working="0"]`);
 		await noErrors(h);
 	});
 });

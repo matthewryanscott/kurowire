@@ -295,8 +295,17 @@ function KeepItems({
 	);
 }
 
+/** What an item does, and what comes of it below that. */
+const Said = ({ words, more }: { readonly words: string; readonly more: string }) => (
+	<span className={styles.said}>
+		{words}
+		<small>{more}</small>
+	</span>
+);
+
 export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 	const { acts, data } = useKurowire();
+	const isPhone = usePhone();
 	const notes = data.pins.filter(({ id }) => group.notes.includes(id));
 	return (
 		<>
@@ -317,7 +326,11 @@ export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 				Export…
 			</M.Item>
 			<KeyItem menu={M} keys="ungroup" icon={<Does.Ungroup />} onClick={() => acts.ungroupNotes(group.id)}>
-				Ungroup, keep the {wordFor(notes)}s
+				{isPhone ? (
+					<Said more={`Each ${wordFor(notes)} on a card of its own`} words="Ungroup" />
+				) : (
+					`Ungroup, keep the ${wordFor(notes)}s`
+				)}
 			</KeyItem>
 			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([group.id])}>
 				Take all of it off the grid…
