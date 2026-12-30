@@ -15,6 +15,8 @@ import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
 
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
+/** Longer than a finger is held before it lifts something. */
+const HELD = 480;
 const SCROLLER = `document.querySelector('${card("Ann")} [data-transcript-scroller]')`;
 
 describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
@@ -148,6 +150,8 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const at = await h.at(head("Ann"));
 		const moved = { x: at.x + 60, y: at.y + 90 };
 		await h.fingers("touchStart", at);
+		// Held for so long, it lifts the card.
+		await nap(HELD);
 		for (let step = 1; step <= 5; step++) {
 			await h.fingers("touchMove", { x: at.x + step * 12, y: at.y + step * 18 });
 		}
@@ -201,6 +205,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const { left, top, width, height } = await h.box(card("Ann"));
 		const up = { x: left + width / 2, y: top + height / 2 };
 		await h.fingers("touchStart", at);
+		await nap(HELD);
 		await h.fingers("touchMove", { x: (at.x + up.x) / 2, y: (at.y + up.y) / 2 });
 		await h.fingers("touchMove", up);
 		await h.there(`${SELECTED}${card("Ann")}`);
@@ -214,8 +219,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 			"Long",
 		);
 		// One finger is a press again.
-		await h.fingers("touchStart", at);
-		await h.fingers("touchEnd");
+		await h.tap(at);
 		await h.thereAre(0, SELECTED);
 	});
 	it("do nothing to it from a file that is open over it", async () => {
@@ -253,11 +257,18 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const now = await under(at);
 		assert.ok(Math.abs(now.zoom / was.zoom - Math.exp(0.4)) < 0.03, `${was.zoom} became ${now.zoom}`);
 		isAt(now, was, "under the pointer");
-		// A new swipe moves it.
+		// A swipe of its own right after a pinch does, though nothing was still in between.
+		await Promise.all([
+			...Array.from({ length: 4 }, () => h.wheel(at, { down: -4 }, { ctrl: true })),
+			...[3, 2, 9, 18, 26].map((down) => h.wheel(at, { down })),
+		]);
+		await nap(60);
+		const moved = await under(at);
+		assert.ok(moved.y > now.y + 10, `it swallowed a swipe: ${JSON.stringify([now, moved])}`);
 		await nap(300);
 		await h.wheel(await h.bare(), { down: 30 });
 		await nap(60);
-		assert.ok((await under(at)).y > now.y + 5);
+		assert.ok((await under(at)).y > moved.y + 5);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

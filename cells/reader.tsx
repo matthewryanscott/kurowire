@@ -10,6 +10,7 @@ import { RoleTag } from "../glance/face.tsx";
 import { Job } from "../glance/job.tsx";
 import { PlanLine } from "../glance/plan.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
+import { onPress } from "../press.ts";
 import type { Agent } from "../shapes.ts";
 import { useLive } from "../stores/live.ts";
 import styles from "./cells.module.css";
@@ -37,7 +38,7 @@ export const Reader = memo(function ReaderView({
 			data-kurowire-card={agent.id}
 			data-kurowire-name={agent.name}
 			data-kurowire-reader=""
-			onPointerDown={(event) => (event.button === 0 && !isFar ? acts.pressUndrawn(agent.id, event) : undefined)}
+			{...onPress((event) => (event.button === 0 && !isFar ? acts.pressUndrawn(agent.id, event) : undefined))}
 		>
 			<header className={styles.readerHead}>
 				<strong>{agent.name}</strong>

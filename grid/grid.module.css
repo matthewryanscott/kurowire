@@ -35,8 +35,17 @@
 	transition: none;
 }
 /* While the grid moves nothing on it takes the pointer. */
-.stage:is([data-tool="hand"], [data-panning]) .world {
+.stage[data-panning] .world {
 	pointer-events: none;
+}
+.stage[data-tool="hand"] .world * {
+	cursor: inherit;
+}
+/* Where there are fingers too, those act as with the arrow on what they are on: the hand is told apart as it is pressed. */
+@media not (any-pointer: coarse) {
+	.stage[data-tool="hand"] .world {
+		pointer-events: none;
+	}
 }
 /* A widget keeps the wheel to itself: none gets it while a swipe moves the grid. */
 .stage[data-swiping] iframe {
@@ -216,4 +225,11 @@
 	from {
 		opacity: 0;
 	}
+}
+
+/* What a finger holds: a little larger than it is, and above the others until it is let go. */
+.stage [data-held] {
+	z-index: 5;
+	outline: calc(6px * var(--kurowire-unzoom, 1)) solid color-mix(in srgb, var(--accent) 45%, transparent);
+	outline-offset: calc(1px * var(--kurowire-unzoom, 1));
 }

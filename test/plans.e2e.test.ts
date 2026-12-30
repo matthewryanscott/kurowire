@@ -10,6 +10,7 @@ import { type Desk, desk } from "./desk.ts";
 import { CELL, card, collapsed, member, READER } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, type World } from "./kit.ts";
+import { named } from "./lists.ts";
 import { wears } from "./wearing.ts";
 
 const [NEON, PLAIN] = [wears(neon), wears(undefined)];
@@ -70,6 +71,7 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await nap(6500);
 		await h.there(plan("Cy", "done"));
 		await h.says(card("Cy"), "All of it.");
+		await h.there(`${card("Cy")} [data-kurowire-pill="Done"]`);
 		await h.there(plan("Cy", "done"));
 		const seen = Date.now();
 		await h.gone(plan("Cy"));
@@ -93,6 +95,9 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await w.heard(bob, /Which one/u);
 		await h.fit();
 		await h.there(plan("Bob", "old"));
+		// It answered, and by its own plan there is more to do.
+		await h.there(`${card("Bob")} [data-kurowire-pill="Answered"]`);
+		assert.equal(await h.count(`${card("Bob")} [data-kurowire-pill="Done"]`), 0);
 		assert.equal(await moving("Bob"), "");
 		assert.doesNotMatch(await h.words(plan("Bob")), /ago/u);
 		// Five minutes later.
@@ -182,6 +187,22 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.shot("plan-and-run-neon-open");
 		await h.click(`${plan("Fay")} button`);
 		await h.js(PLAIN);
+	});
+	it("keeps Done from a cell too, while one of it isn't through", async () => {
+		await w.as(async ({ edit }, ctx) => {
+			await edit.makeCell({ name: "Rest", members: [], x: 1440, y: 700 }, ctx);
+		});
+		const cells = await w.settled("cells", (all) => all.length === 2);
+		const pill = '[data-kurowire-cell-name="Rest"] [data-kurowire-cell-head] [data-kurowire-pill]';
+		const gus = await at("Gus", [says({ steps: STEPS }), "Which one?", says({ done: 3 }), "All of it."], {
+			cell: named(cells, "Rest").id,
+		});
+		await w.heard(gus, /Which one/u);
+		await h.fit();
+		await h.says(pill, "Answered");
+		await w.tell(gus, "The first");
+		await w.heard(gus, /All of it/u);
+		await h.says(pill, "Done");
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

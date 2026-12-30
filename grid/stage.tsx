@@ -18,7 +18,7 @@ import styles from "./grid.module.css";
 import { useHeads } from "./heads.ts";
 import { type Joins, type MarkStore, MarksView, useMark } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
-import { usePinch, useStillPage } from "./pinch.ts";
+import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
 import type { Card } from "./shown.ts";
 import { usePaintedWorld, useSpace, useWheel } from "./stage.ts";
@@ -57,10 +57,10 @@ export function Stage({
 	usePaintedWorld(world, scene);
 	useHeads(scene, hands.pointer);
 	useWheel(scene);
-	usePinch(scene);
 	useStillPage();
 	useSpace(scene);
 	const { layout, pointer, view } = hands;
+	useFingers(scene, pointer);
 	const panning = useMark(marks, (value) => value.panning);
 	const joins = useMark(marks, (value) => value.joins);
 	const loose = useMark(marks, (value) => value.loose);
@@ -75,6 +75,8 @@ export function Stage({
 	return (
 		<ContextMenu.Root disabled={!mayEdit}>
 			<ContextMenu.Trigger
+				// Its own hold would open it for text too, and while a card is lifted: `finger.ts` says when.
+				onTouchStart={(event) => event.preventBaseUIHandler()}
 				render={
 					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: everything the pointer does here has keys (`commands.ts`).
 					// biome-ignore lint/a11y/noStaticElementInteractions: everything the pointer does here has keys (`commands.ts`).
@@ -83,10 +85,12 @@ export function Stage({
 						data-kurowire-stage=""
 						data-panning={panning ? "" : undefined}
 						data-tool={tool}
+						onClickCapture={pointer.takeClick}
 						onContextMenuCapture={ask}
 						onDoubleClick={onDoubleClick}
 						onPointerCancel={pointer.cancel}
 						onPointerDown={pointer.down}
+						onPointerDownCapture={pointer.take}
 						onPointerMove={pointer.move}
 						onPointerUp={pointer.up}
 						ref={stage}
