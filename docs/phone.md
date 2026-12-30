@@ -14,8 +14,12 @@ where it stands there. A tablet has the grid as a desk has it, with fingers.
 | Move two fingers | It zooms |
 | Tap a card | You are inside it |
 | Hold a card | You can move it. Let go where it was, and you see what you can do with it |
+| Lay it on another card | Two notes become one card, an agent joins a cell, an operator leads it, a note is given to it |
 | Hold the ground | Something new, right there |
 | Tap the sector's name at the top | The [sectors](sectors.md): go to one, merge it, close it, or open a new one |
+
+What letting go would do stands over the other card before you let go, and **Undo** takes it back. A second finger puts the
+card back where it was.
 
 At the foot, in reach of a thumb, is one line. **3 for you** goes to those who need you, one after the other: who asks
 something, who failed, and whose answer you haven't seen. **⋯** has everything else, and **+** makes something new.
@@ -27,6 +31,9 @@ What a card says goes by how large it is on your screen. No card is collapsed he
 
 An agent has the whole screen: its conversation and the box you write in. Swipe to the side for the next one. The arrow at
 the top leads back to the map, and so does the phone's own way back.
+
+A cell shows what it is for and who is in it, with a box to give all of them something to do. A group shows its notes; one that
+you open there leads back to them first. **Edit** in a note is where your thumb is, and **Done** stands over the keyboard.
 
 Tap the name at the top for everybody in this sector, with a search over the whole grid. **⋮** beside it is what you can do
 with this card. The line under it is the agent's plan: a tap shows all its steps.

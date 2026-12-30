@@ -152,6 +152,23 @@
 .note [data-markdown-documents-text] {
 	padding-block-end: 90px;
 }
+/* Which note of a group it is, and the way back to all of them. */
+.trail {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	padding: 0 12px;
+	border: 0;
+	border-block-end: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	text-align: start;
+	touch-action: manipulation;
+}
 /* Pi's own bar of it, at the other end. */
 .page .note [data-markdown-documents-view] > :first-child {
 	position: absolute;
@@ -159,7 +176,7 @@
 	block-size: auto;
 	margin: 0;
 }
-.page .note :is([data-markdown-documents-edit], [data-markdown-documents-comment]) {
+.page .note :is([data-markdown-documents-edit], [data-markdown-documents-comment], [data-markdown-documents-done]) {
 	min-block-size: 48px;
 	padding-inline: 18px;
 	border-radius: var(--kurowire-round-card, 14px);
@@ -173,6 +190,7 @@
 .page .note [data-markdown-documents-editing] > :first-child {
 	order: 1;
 	position: static;
+	block-size: auto;
 	margin: 0;
 	background: var(--paper);
 }

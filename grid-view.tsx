@@ -7,6 +7,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Activity } from "./activity.tsx";
+import { groupWith } from "./board.ts";
 import type { GridKind } from "./contract.ts";
 import controls from "./controls/controls.module.css";
 import { Dock } from "./controls/dock.tsx";
@@ -80,7 +81,7 @@ export function GridScreen({
 	const mayEdit = edit !== undefined;
 	const host = useHost();
 	const isPhone = usePhone();
-	const place = usePlace(route, isPhone);
+	const place = usePlace(route, isPhone, (note) => groupWith(data, note)?.id);
 	const { set, marks, sector, ...state } = useGridState(grid, data, { isPhone, place });
 	const { dialog, focused, isPicking, kept, hinting, picked, selected, tool } = state;
 	const { crews, away, hinted } = useCrews(data, hinting, isPhone);

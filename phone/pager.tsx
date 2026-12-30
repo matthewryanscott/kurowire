@@ -204,8 +204,11 @@ export function Pager({
 		}
 		return n === index ? "here" : "beside";
 	};
+	// Pi has each step of the history put every scroller back where it was, and knows one by its class: a sheet that closes is
+	// such a step. Which page it is at is in the class, so that another one isn't scrolled back to it.
+	const here = `at-${order[index]?.id}`;
 	return (
-		<div className={styles.pager} data-kurowire-pager="" ref={pager}>
+		<div className={`${styles.pager} ${here}`} data-kurowire-pager="" ref={pager}>
 			<div
 				className={styles.pages}
 				style={{ inlineSize: `calc(${order.length} * (100cqi + ${BETWEEN}px) - ${BETWEEN}px)` }}
