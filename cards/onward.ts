@@ -12,6 +12,8 @@ const PIS = {
 export type Onward = keyof typeof PIS;
 
 const ONWARD = "[data-kurowire-onward]";
+/** How long what was pressed is waited for in the conversation once that is there. */
+const PATIENCE = 5000;
 
 /** Whether all that is pressed in `still`, the end of a conversation, is in `there` by now: Pi has a file's name as plain words first. */
 export const hasAll = (still: Element, there: Element): boolean =>
@@ -40,7 +42,16 @@ export function onwardFrom(still: Element, target: Element): ((there: Element | 
 	pressed.ariaBusy = "true";
 	return (there) => {
 		pressed.ariaBusy = null;
-		const found = [...(there?.querySelectorAll(PIS[kind]) ?? [])].filter(isAlike).at(-1 - after);
-		found?.closest<HTMLElement>("button, a")?.click();
+		const until = performance.now() + PATIENCE;
+		const press = () => {
+			const found = [...(there?.querySelectorAll(PIS[kind]) ?? [])].filter(isAlike).at(-1 - after);
+			if (found !== undefined) {
+				found.closest<HTMLElement>("button, a")?.click();
+			} else if (there?.isConnected === true && performance.now() < until) {
+				// Where the page is busy it isn't there yet: a file's name is plain words at first.
+				requestAnimationFrame(press);
+			}
+		};
+		press();
 	};
 }

@@ -3,7 +3,7 @@
 // who said it, what is known is when each was last asked or answered. Pure.
 
 import type { Doing } from "../kurowire.ts";
-import type { Count, Plan, Report, Task } from "../shapes.ts";
+import type { Count, Plan, Report, TaskLine } from "../shapes.ts";
 import { percent, plainWords } from "../words.ts";
 
 /** An agent of the sector, as it does now. */
@@ -17,7 +17,7 @@ export interface Doer extends Doing {
 	readonly askedAt: number;
 	readonly answeredAt: number;
 }
-interface Given extends Pick<Task, "state" | "at" | "endedAt"> {
+interface Given extends Pick<TaskLine, "state" | "at" | "endedAt"> {
 	readonly from: string;
 	readonly to: string;
 }

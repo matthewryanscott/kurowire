@@ -27,7 +27,7 @@ import type {
 	Role,
 	Sector,
 	Settings,
-	Task,
+	TaskLine,
 	Tint,
 	Traffic,
 } from "./shapes.ts";
@@ -55,7 +55,8 @@ export interface Data {
 	readonly links: readonly Link[];
 	readonly daemons: readonly Daemon[];
 	readonly settings: Settings;
-	readonly tasks: readonly Task[];
+	readonly tasks: readonly TaskLine[];
+	/** What went between the agents last. */
 	readonly traffic: readonly Traffic[];
 	/** What agents here left running, and what of that ended lately. */
 	readonly runs: readonly Run[];
@@ -112,7 +113,7 @@ export type Dialog =
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
-	| { readonly kind: "takeBack"; readonly task: Task }
+	| { readonly kind: "takeBack"; readonly task: TaskLine }
 	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
 	/** What runs without its agent: of `of`, or all of it. */
 	| { readonly kind: "runs"; readonly of?: readonly SessionId[] }
@@ -377,7 +378,7 @@ const READ_MS = 15_000;
  * The task agent `id` is at, or the next one of an agent that rests. A task given to one at work waits until that is
  * done, and one that waits for a helper may be asked other things: `undefined` where it can't be known which it is at.
  */
-export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Task | undefined {
+export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): TaskLine | undefined {
 	const { activity, answeredAt, begunAt, touchedAt } = statuses.of(id);
 	const open = data.tasks.filter(({ state, to }) => state === "open" && to === id);
 	// Whom it asked before it last answered, and still waited for then: a task it was at by then is open with that.
@@ -385,7 +386,7 @@ export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, 
 		({ from, at, endedAt }) => from === id && at <= answeredAt && (endedAt === null || endedAt >= answeredAt),
 	);
 	const isBack = helpers.every(({ endedAt }) => endedAt !== null && endedAt <= touchedAt);
-	const isAt = ({ at }: Task) => {
+	const isAt = ({ at }: TaskLine) => {
 		if (activity !== "working" && activity !== "needs-you") {
 			// What it answered while the grid is frozen is open still, and not to come.
 			return at > answeredAt || helpers.some(({ endedAt }) => endedAt === null);
@@ -395,7 +396,10 @@ export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, 
 	};
 	return open
 		.filter(isAt)
-		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+		.reduce<TaskLine | undefined>(
+			(first, task) => (first === undefined || task.at < first.at ? task : first),
+			undefined,
+		);
 }
 
 /** The title of that task, on its card; `""`: none. */

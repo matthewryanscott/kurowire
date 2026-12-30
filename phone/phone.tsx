@@ -24,6 +24,7 @@ import { SectorIcon } from "../icons.tsx";
 import { type Still, StillContext, useKurowire } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
+import { MOST } from "../stores/awake.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useWriting } from "../writing.ts";
 import bar from "./bar.module.css";
@@ -101,6 +102,11 @@ export function Phone({
 	// Behind another page the bar is that one's.
 	const isOnPage = useCamera(scene.camera, ({ size }) => size.width > 0);
 	useShownBack();
+	const { allow } = scene.awake;
+	useLayoutEffect(() => {
+		allow(MOST.phone);
+		return () => allow(MOST.desk);
+	}, [allow]);
 	const root = useRef<HTMLDivElement>(null);
 	useRiding(root);
 	const [held] = useState(() => new HeldStore());

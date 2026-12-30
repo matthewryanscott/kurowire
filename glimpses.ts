@@ -2,7 +2,7 @@
 // which tools, what it does right now, how full its context is and what it cost. Never what it says: that is for whoever
 // opens it.
 
-import { arr, int, num, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, int, num, str } from "@earendil-works/pi-roam/v1";
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
 import { askedOf } from "./briefing.ts";
@@ -45,6 +45,8 @@ export const PAST = {
 	tokens: num(),
 	cost: num(),
 };
+/** All of one, as an agent at work tells it. */
+export const GLIMPSE = { ...PAST, now: str(), stepAt: int(), inScript: bool() };
 export const NO_STEP = { now: "", stepAt: 0, inScript: false };
 
 export function glimpseOf({ docs, entries }: Pick<ConversationView, "docs" | "entries">): Glimpse {

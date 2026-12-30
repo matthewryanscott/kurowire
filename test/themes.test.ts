@@ -214,8 +214,10 @@ describe("the themes", () => {
 				naming.push(file);
 			}
 		}
-		// How far the grid is zoomed out: no theme's to say.
-		read.delete("--kurowire-unzoom");
+		// No theme's to say: how far the grid is zoomed out, and what an agent's eyes are like in all of them.
+		for (const own of ["--kurowire-unzoom", "--kurowire-calls", "--kurowire-hurt"]) {
+			read.delete(own);
+		}
 		assert.deepEqual(sorted([...read]), sorted(Object.keys(partsOf(any))));
 		assert.deepEqual(naming, []);
 	});

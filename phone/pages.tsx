@@ -3,12 +3,13 @@
 
 import { AddIcon, CloseIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
+import { GlanceFeed } from "../glance/feed.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
@@ -21,6 +22,7 @@ import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { AgentRow } from "../sheets/agent-row.tsx";
 import { Row, Rows } from "../sheets/row.tsx";
+import { useStatus } from "../stores/statuses.ts";
 import { counted, plainWords } from "../words.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
@@ -49,15 +51,29 @@ const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent
 	);
 });
 
+/** So long one reads what an agent at work does until its own conversation comes, with each word as that is written. */
+const READS_ALONG = 1000;
+
 const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agent: Agent; readonly stands: Standing }) {
 	const { id } = agent;
+	const { awake, statuses } = useStill();
 	const { tone } = useDoing(id);
+	// One that works runs anyway. Who rests is woken by whoever goes to its field, not by being passed.
+	const isReadAlong = useStatus(statuses, id).runs && stands === "rested";
+	useEffect(() => {
+		if (!isReadAlong) {
+			return;
+		}
+		const wait = setTimeout(() => void awake.ask(id), READS_ALONG);
+		return () => clearTimeout(wait);
+	}, [awake, id, isReadAlong]);
 	/** Where the buttons of what it asks stand: in the place of the box, for as long as that is in sight. */
 	const [foot, setFoot] = useState<HTMLElement | null>(null);
 	const [isAsking, setAsking] = useState(false);
 	const place = useMemo(() => ({ element: foot, onSeen: setAsking }), [foot]);
 	return (
 		<>
+			<GlanceFeed id={id} />
 			<PlanStrip agent={agent} />
 			<div
 				className={`${cards.body} ${styles.rides}`}
@@ -68,7 +84,7 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 			>
 				<AnswerFoot.Provider value={place}>
 					<AboveBoxOnly isThere={stands !== "beside"}>
-						<Either id={id} isSeen={stands !== "beside"} mayLive={stands === "alive"}>
+						<Either id={id} isSeen={stands !== "beside"}>
 							<div className={glances.small}>
 								<Job agent={agent} working={tone === "working"} />
 							</div>

@@ -1,4 +1,4 @@
-// The last row in the field of an agent that sleeps (`still-field.tsx`), as Pi's own has it: what the agent runs on, which
+// The last row in the field of an agent nobody is with (`still-field.tsx`), as Pi's own has it: what the agent runs on, which
 // is changed there, where it works, and what it cost. The server knows all of that.
 
 import { Meter } from "@earendil-works/elanor-react";
@@ -10,7 +10,6 @@ import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/pr
 import { SessionLocation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { ComposerFooterView, type ComposerFooterViewProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, type ReactNode, useMemo, useState } from "react";
-import type { Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
 import { costWords, percent } from "../words.ts";
 import styles from "./still.module.css";
@@ -21,11 +20,13 @@ const NOTHING = [] as const;
 export const StillFooter = memo(function StillFooterView({
 	id,
 	main,
-	past: { cost, tokens },
+	cost,
+	tokens,
 }: {
 	readonly id: SessionId;
 	readonly main: ConversationKey;
-	readonly past: Pick<Past, "cost" | "tokens">;
+	readonly cost: number;
+	readonly tokens: number;
 }) {
 	const { acts, models } = useStill();
 	/** What this agent may run on is asked for as one goes to choose. Until then the grid's list knows its model's name. */

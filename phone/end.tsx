@@ -1,12 +1,12 @@
 // An agent's card on the map as wide as the screen: its head, its plan in one line, and the last words of its conversation as
 // still text. Nothing in it scrolls or can be pressed: a tap anywhere steps inside.
 
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { RowView } from "../cards/rows.tsx";
-import { useEnd } from "../ends/held.ts";
+import { useKept } from "../cards/still.tsx";
 import type { Row } from "../ends/shape.ts";
-import { useTakenOver } from "../glance/ended.ts";
 import { Face } from "../glance/face.tsx";
+import { GlanceFeed } from "../glance/feed.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import { QuestionIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
@@ -25,12 +25,14 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 	const { id } = agent;
 	const { statuses } = useStill();
 	const status = useStatus(statuses, id);
-	const { end, last } = useEnd(id, status, true);
-	useTakenOver(id, end, status);
+	const { runs, main = "" } = status;
+	const rows = useKept(id, status).kept?.rows.slice(-LAST).map(plainly) ?? [];
+	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const plan = usePlan(agent);
 	const asking = useAsking(id);
 	return (
 		<div className={styles.end}>
+			<GlanceFeed id={id} />
 			<header>
 				<Face agent={agent} does={does} open={true} />
 			</header>
@@ -45,9 +47,9 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 			)}
 			<div className={styles.words}>
 				<div data-kurowire-scrolls="" inert={true}>
-					{last?.rows.slice(-LAST).map((row, at) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: they are told all at once, and never change in between.
-						<RowView key={at} row={plainly(row)} />
+					{rows.map((row, at) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: only the end of them is shown, and nobody does anything in it.
+						<RowView at={where} grows={runs && at === rows.length - 1} key={at} row={row} />
 					))}
 				</div>
 			</div>

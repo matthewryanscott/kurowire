@@ -2,7 +2,7 @@
 
 import { sorted } from "../lists.ts";
 import type { Wire } from "../routing.ts";
-import type { Agent, Cell, Link, Task, Traffic } from "../shapes.ts";
+import type { Agent, Cell, Link, TaskLine, Traffic } from "../shapes.ts";
 
 /** A wire, and the link it stands for: none where only work or words go over it. */
 export interface Drawn extends Wire {
@@ -20,7 +20,7 @@ type Way = Pick<Traffic, "from" | "to">;
 
 /** The task a wire is lit for, and how many more go over it. */
 export interface Lit extends Flow {
-	readonly task: Task;
+	readonly task: TaskLine;
 	readonly more: number;
 }
 
@@ -83,7 +83,7 @@ const stands = (link: Link | undefined, { a, b, own }: Drawn): boolean =>
 	link !== undefined && (own === undefined || (link.a === a && link.b === b));
 
 /** What each wire is lit for, by its key: the first of `open`, the tasks under way. */
-export function flowsOf(open: readonly Task[], { wireOf }: Wiring): ReadonlyMap<string, Lit> {
+export function flowsOf(open: readonly TaskLine[], { wireOf }: Wiring): ReadonlyMap<string, Lit> {
 	const flows = new Map<string, Lit>();
 	for (const task of open) {
 		const flow = wireOf(task);
