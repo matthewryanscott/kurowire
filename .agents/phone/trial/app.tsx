@@ -112,10 +112,11 @@ const MapView = memo(function MapViewView({
 	readonly onMenu: (id: string | undefined, at: { readonly x: number; readonly y: number }) => void;
 	readonly onPlace: (id: string, box: Place) => void;
 }) {
-	const [{ ids, z }, setShown] = useState<{ readonly ids: readonly string[]; readonly z: number }>({
-		ids: [],
-		z: 0.26,
-	});
+	const [{ near, filled, z }, setShown] = useState<{
+		readonly near: readonly string[];
+		readonly filled: ReadonlySet<string>;
+		readonly z: number;
+	}>({ near: [], filled: new Set(), z: 0.26 });
 	const element = useRef<HTMLDivElement>(null);
 	const world = useRef<HTMLDivElement>(null);
 	const ground = useRef<HTMLDivElement>(null);
@@ -130,7 +131,7 @@ const MapView = memo(function MapViewView({
 						open: (id) => told.current.onOpen(id),
 						menu: (id, at) => told.current.onMenu(id, at),
 						place: (id, box) => told.current.onPlace(id, box),
-						shows: (now, size) => setShown({ ids: now, z: size }),
+						shows: (now, some, size) => setShown({ near: now, filled: some, z: size }),
 					})
 				: undefined,
 		[stage],
@@ -138,19 +139,30 @@ const MapView = memo(function MapViewView({
 	/** The same one for good: a card isn't drawn anew because another one changed. */
 	const openCard = useCallback((id: string) => told.current.onOpen(id), []);
 	const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-	const cards = ids.flatMap((id) => byId.get(id) ?? []);
+	/** Who is in what, the same list for as long as nobody changes: else a cell would be drawn anew with each move. */
+	const within = useMemo(
+		() =>
+			new Map(
+				items
+					.filter(({ kind }) => kind === "cell" || kind === "group")
+					.map((item) => [item.id, membersOf(items, item)]),
+			),
+		[items],
+	);
+	const cards = near.flatMap((id) => byId.get(id) ?? []);
 	return (
 		<div aria-label="The grid" className={styles.stage} ref={element} role="application">
 			<div className={styles.ground} ref={ground} />
 			<div className={styles.world} ref={world}>
-				<Links byId={byId} shown={ids} />
+				<Links byId={byId} shown={near} />
 				{cards.map((item) => (
 					<Card
+						isFilled={filled.has(item.id)}
 						size={sizeOf(item.box, z, letters)}
 						isPicked={picks?.has(item.id) === true}
 						item={item}
 						key={item.id}
-						members={membersOf(items, item)}
+						members={within.get(item.id) ?? EMPTY}
 						onOpen={openCard}
 					/>
 				))}

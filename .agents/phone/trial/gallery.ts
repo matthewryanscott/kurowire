@@ -56,11 +56,11 @@ const PARTS: readonly (readonly [string, readonly Shown[]])[] = [
 			},
 			{
 				name: "All of it",
-				says: "For the whole sector, two fingers. Or the ⋯, which has the map, too.",
+				says: "Two fingers, or the ⋯. There is the map, and everything one needs less often.",
 				today: "15-more",
 				now: ["more"],
 			},
-			{ name: "Three hundred", says: "The same with 240 agents and 60 notes.", now: ["fleet", "fleet-all"] },
+			{ name: "Three hundred", says: "240 agents and 60 notes. From afar all of them, and who needs you is filled.", now: ["fleet", "fleet-all"] },
 			{
 				name: "Several at once",
 				says: "The thumb's line says how many, and what can be done with them.",

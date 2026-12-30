@@ -8,7 +8,6 @@ import { Kuro } from "../../../kuro.tsx";
 import { StepsBar } from "../../../parts/steps-bar.tsx";
 import styles from "./phone.module.css";
 import { CheckIcon, DescriptionIcon, MoreHorizIcon, WarningIcon } from "./pi.ts";
-import { FAR } from "./stage.ts";
 import { Said, Words } from "./talk.tsx";
 import type { Agent, Box, Cell, Group, Item, Note, Tone } from "./world.ts";
 
@@ -30,10 +29,16 @@ export const WORD: Readonly<Record<Tone, string>> = {
 	idle: "Ready",
 };
 
+/** All that turns does so on one beat: as if each had begun with the page. */
+const onBeat = (ring: HTMLElement | null) => {
+	for (const each of ring?.getAnimations() ?? []) {
+		each.startTime = 0;
+	}
+};
 /** How it does, as a sign: a ring that turns, dots, a clock, a mark. */
 export const Sign = ({ tone }: { readonly tone: Tone }) => (
 	<span className={styles.sign} data-tone={tone}>
-		{tone === "working" ? <i /> : null}
+		{tone === "working" ? <i ref={onBeat} /> : null}
 		{tone === "waiting" ? <MoreHorizIcon /> : null}
 		{tone === "needs" ? <ClockIcon /> : null}
 		{tone === "failed" ? <WarningIcon /> : null}
@@ -45,8 +50,9 @@ export const Sign = ({ tone }: { readonly tone: Tone }) => (
 /** What an agent does, in one line: its step, else what it does now. */
 export const lineOf = ({ tone, now, job }: Agent) => (tone === "idle" ? job : now);
 
-const FarAgent = ({ agent }: { readonly agent: Agent }) => {
+const FarAgent = ({ agent, size }: { readonly agent: Agent; readonly size: Size }) => {
 	const { name, role, operator, tone, plan } = agent;
+	const isName = size === "name";
 	return (
 		<div className={styles.far}>
 			<span className={styles.farTop}>
@@ -54,13 +60,17 @@ const FarAgent = ({ agent }: { readonly agent: Agent }) => {
 				<Sign tone={tone} />
 			</span>
 			<strong className={styles.farName}>{name}</strong>
-			<span className={styles.farRole} data-operator={operator ? "" : undefined}>
-				{role}
-			</span>
-			<span className={styles.farNow} data-tone={tone}>
-				{tone === "idle" ? "Ready" : lineOf(agent)}
-			</span>
-			{plan === undefined ? null : (
+			{isName ? null : (
+				<>
+					<span className={styles.farRole} data-operator={operator ? "" : undefined}>
+						{role}
+					</span>
+					<span className={styles.farNow} data-tone={tone}>
+						{tone === "idle" ? "Ready" : lineOf(agent)}
+					</span>
+				</>
+			)}
+			{plan === undefined || isName ? null : (
 				<span className={styles.farPlan}>
 					<StepsBar done={plan.done} of={plan.steps.length} />
 				</span>
@@ -150,21 +160,29 @@ const Many = ({ item, members }: { readonly item: Cell | Group; readonly members
 	</div>
 );
 
+/** How wide a card is on the screen, in pixels, from which on it shows more. */
+const NAMED = 46;
+const GLANCED = 90;
+const READ = 260;
+/** `glance low`: no room for a second line of what it does; `glance flat`: for none of it. */
+export type Size = "mark" | "name" | "glance" | "glance low" | "glance flat" | "end";
 /**
- * What there is room for on a card of that size, in words the stylesheet has: `near` a conversation; from afar `wide`, `slim`
- * or `tiny`, and `low` where two lines don't fit under the name. Worked out here, as the map knows each card's size: asked of
- * each card by the browser (`@container`) it would cost more than all the rest of a card. `letters`: how much larger than
- * usual they are.
+ * What there is room for on a card. It goes by how wide that is on the screen, not by the zoom, and by what a card may cost
+ * there (Kei's measurements, `REPORT.md` of the sector "Fast with hundreds"): a `mark` is its colour alone, a `name` has its
+ * face, a `glance` says what it does, an `end` has the last words of the conversation. Worked out here, as the map knows each
+ * card's size: asked of each card by the browser (`@container`) it would cost more than all the rest of a card. `letters`: how
+ * much larger than usual they are.
  */
-export function sizeOf({ w, h }: Box, z: number, letters: number): string {
-	if (z >= FAR) {
-		return "near";
+export function sizeOf({ w, h }: Box, z: number, letters: number): Size {
+	if (w * z >= READ) {
+		return "end";
 	}
 	// Larger letters need more room: as if the card were that much smaller.
 	const [wide, high] = [(w * z) / letters, (h * z) / letters];
-	const across = (wide < 46 && "tiny") || (wide < 74 && "slim") || "wide";
-	const down = (high < 68 && " flat") || (high < 100 && " low") || "";
-	return `${across}${down}`;
+	if (wide < GLANCED) {
+		return wide < NAMED ? "mark" : "name";
+	}
+	return (high < 68 && "glance flat") || (high < 100 && "glance low") || "glance";
 }
 
 /** What a screen reader says of it. */
@@ -190,6 +208,7 @@ export const Card = memo(function CardView({
 	item,
 	members,
 	size,
+	isFilled,
 	isPicked,
 	onOpen,
 }: {
@@ -198,11 +217,14 @@ export const Card = memo(function CardView({
 	/** Who is in it, for a cell or a group. */
 	readonly members: readonly Item[];
 	/** What there is room for (`sizeOf`). */
-	readonly size: string;
+	readonly size: Size;
+	/** Whether that is in it. A card that has only just come near is an empty box in its colours, until the map rests. */
+	readonly isFilled: boolean;
 	readonly onOpen: (id: string) => void;
 }) {
 	const { id, kind, box } = item;
-	const far = size !== "near";
+	const far = size !== "end";
+	const isShown = isFilled && size !== "mark";
 	return (
 		<div
 			aria-label={said(item, members)}
@@ -232,9 +254,15 @@ export const Card = memo(function CardView({
 			style={{ "--x": box.x, "--y": box.y, "--w": box.w, "--h": box.h } as CSSProperties}
 			tabIndex={0}
 		>
-			{item.kind === "agent" ? far ? <FarAgent agent={item} /> : <NearAgent agent={item} /> : null}
-			{item.kind === "note" ? <NoteCard far={far} note={item} /> : null}
-			{item.kind === "cell" || item.kind === "group" ? <Many item={item} members={members} /> : null}
+			{isShown && item.kind === "agent" ? (
+				far ? (
+					<FarAgent agent={item} size={size} />
+				) : (
+					<NearAgent agent={item} />
+				)
+			) : null}
+			{isShown && item.kind === "note" ? <NoteCard far={far} note={item} /> : null}
+			{isShown && (item.kind === "cell" || item.kind === "group") ? <Many item={item} members={members} /> : null}
 		</div>
 	);
 });

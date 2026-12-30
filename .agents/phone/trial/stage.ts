@@ -2,9 +2,10 @@
 // is one transform on one layer, set as the finger moves: nothing is rendered for it.
 //
 // The cards are laid out as large as they are shown, not at the grid's own size and then made smaller: a layer of the grid's
-// size would be painted with fifteen times the pixels the screen has, from afar. So a move is a shift and nothing else, and
-// only while two fingers zoom is the layer stretched, by what came since it was laid out. At rest it is laid out anew, and
-// its letters are sharp and as large as ever.
+// size would be painted with fifteen times the pixels the screen has, from afar. So a move is a shift and nothing else. While
+// two fingers zoom, the layer is stretched, letters and all, and nothing else happens; as they rest it is laid out anew, and
+// the letters are sharp and as large as ever. What comes near on the way is an empty box in its colours; what is in it comes
+// when the map rests, or goes slowly enough to be read.
 
 import { pictures } from "./measure.ts";
 import type { Box } from "./world.ts";
@@ -25,13 +26,16 @@ export interface Told {
 	/** Held and let go of where it was: its menu. On bare ground: what can be put there. */
 	readonly menu: (id: string | undefined, at: Point) => void;
 	readonly place: (id: string, box: Box) => void;
-	/** Which cards are on the screen, and how large they are laid out: below `FAR` too small for a conversation. */
-	readonly shows: (ids: readonly string[], z: number) => void;
+	/** Which cards are near, which of them say what they have to say, and how large they are laid out. */
+	readonly shows: (near: readonly string[], filled: ReadonlySet<string>, z: number) => void;
 }
 
-/** Below this size a conversation can't be read. */
-export const FAR = 0.6;
+/** Below this size a card is seen among others, and not by itself. */
+const FAR = 0.6;
+/** So far out one comes at the least; as far as it takes to see all of it where there is more. */
 const LEAST = 0.08;
+/** Narrower than this on the screen, no finger hits a card: a tap goes near it then. */
+const HIT = 46;
 const MOST = 1.6;
 /** How wide a card is on the grid. */
 const CARD = 420;
@@ -55,8 +59,15 @@ const TOUGH = 0.35;
 /** At reading size the map stops at a card that is this near the middle. */
 const MAGNET = 90;
 const GLIDE = 300;
-/** So far a layer is stretched before it is laid out anew, under the fingers too. */
-const STRETCH = 1.7;
+/** How long nothing moves before the map rests, fingers on it or not. */
+const RESTS = 110;
+/** So slowly it goes that one could read, in pixels for a millisecond. Then so many cards are filled in every second picture. */
+const SLOW = 0.45;
+const AT_ONCE = 3;
+const FILLS = 30;
+/** How far around the screen a card is near, and how far it is filled, in screens. */
+const AROUND = 1;
+const FILLED = 0.35;
 /** `movement.navigation` of Elanor: `ease-out-quart`. */
 const eased = (part: number) => 1 - (1 - part) ** 4;
 
@@ -128,7 +139,7 @@ export class Stage {
 				return;
 			}
 			this.size = { w, h };
-			this.#look(true);
+			this.#look(Number.POSITIVE_INFINITY);
 		});
 		sized.observe(element);
 		this.size = { w: element.clientWidth, h: element.clientHeight };
@@ -169,7 +180,7 @@ export class Stage {
 		for (const [id, box] of boxes) {
 			this.boxes.set(id, box);
 		}
-		this.#look(true);
+		this.#look(Number.POSITIVE_INFINITY);
 	}
 
 	// ---- Where it is
@@ -180,25 +191,29 @@ export class Stage {
 	}
 	#paint(): void {
 		const { x, y, z } = this.camera;
-		if (z / this.#laid > STRETCH || z / this.#laid < 1 / STRETCH) {
-			this.#lay();
-		}
 		const stretched = z / this.#laid;
 		if (this.#world && this.#ground) {
 			const grown = Math.abs(stretched - 1) < 0.0005 ? "" : ` scale(${stretched})`;
 			this.#world.style.transform = `translate3d(${-x * z}px, ${-y * z}px, 0)${grown}`;
-			// The ground is a sheet some squares larger than the screen, shifted by the rest: it isn't painted anew either.
-			const square = this.#square(this.#laid) * stretched;
+			// The ground is a sheet larger than the screen, shifted by less than a square: it isn't painted anew either. Its squares
+			// double as they get too fine, so it is never stretched by more than two.
+			const square = this.#square(z);
 			const shift = (value: number) => -((((value * z) % square) + square) % square);
-			this.#ground.style.transform = `translate3d(${shift(x)}px, ${shift(y)}px, 0)${grown}`;
+			const drawn = this.#square(this.#laid);
+			this.#ground.style.transform = `translate3d(${shift(x)}px, ${shift(y)}px, 0)${square === drawn ? "" : ` scale(${square / drawn})`}`;
 		}
-		if (this.#element && !this.#element.hasAttribute("data-moving")) {
-			this.#element.toggleAttribute("data-moving", true);
-		}
-		this.#look(false);
+		const now = performance.now();
+		const { at, camera } = this.#painted;
+		const speed = Math.hypot((x - camera.x) * z, (y - camera.y) * z) / Math.max(1, now - at);
+		this.#painted = { at: now, camera: this.camera };
+		const isSlow = z === this.#laid && speed < SLOW && now - this.#filledAt > FILLS;
+		this.#look(isSlow ? AT_ONCE : 0);
 		clearTimeout(this.#rest);
-		this.#rest = setTimeout(() => this.#rests(), 110);
+		this.#rest = setTimeout(() => this.#rests(), RESTS);
 	}
+	/** When it was painted last, and where it was then. */
+	#painted: { readonly at: number; readonly camera: Camera } = { at: 0, camera: this.camera };
+	#filledAt = 0;
 	/** Lays the cards out for the size they have now. */
 	#lay(): void {
 		const { z } = this.camera;
@@ -216,44 +231,66 @@ export class Stage {
 		return square;
 	}
 	#rests(): void {
-		if (this.#fingers.length > 0 && this.#doing.kind !== "none") {
-			this.#rest = setTimeout(() => this.#rests(), 110);
-			return;
-		}
+		clearTimeout(this.#rest);
 		if (this.#laid !== this.camera.z) {
 			this.#lay();
 			this.#paint();
 			clearTimeout(this.#rest);
 		}
-		this.#element?.removeAttribute("data-moving");
-		this.#counts?.();
-		this.#counts = undefined;
-		this.#look(true);
+		if (this.#fingers.length === 0) {
+			this.#counts?.();
+			this.#counts = undefined;
+		}
+		this.#look(Number.POSITIVE_INFINITY);
 	}
-	#look(isAtRest: boolean): void {
+	/** Finds out which cards are near, and has at most `fills` more of them say what they have to say. */
+	#look(fills: number): void {
 		const { x, y, z } = this.camera;
 		const { w, h } = this.size;
-		const moved = Math.hypot((x - this.#looked.x) * z, (y - this.#looked.y) * z);
-		if (!isAtRest && moved < 60 && Math.abs(Math.log(z / (this.#looked.z || z))) < 0.12) {
+		const moved = Math.max(Math.abs(x - this.#looked.x) * z, Math.abs(y - this.#looked.y) * z);
+		// Half a screen further, or as much further out: what comes in there has to be there by then.
+		const isFurther = moved > Math.min(w, h) * 0.5 || this.#looked.z / z > 1.3;
+		if (fills === 0 && !isFurther) {
 			return;
 		}
-		this.#looked = this.camera;
-		// A third of a screen around it: what comes in is there already.
-		const [mx, my] = [(w / z) * 0.35, (h / z) * 0.35];
-		const ids: string[] = [];
-		for (const [id, box] of this.boxes) {
-			if (box.x < x + w / z + mx && box.x + box.w > x - mx && box.y < y + h / z + my && box.y + box.h > y - my) {
-				ids.push(id);
-			}
+		if (isFurther || fills > AT_ONCE) {
+			this.#looked = this.camera;
 		}
-		// What a card says goes by its size at rest: nothing changes in it under the fingers.
-		this.#says = isAtRest ? z : this.#says;
-		const seen = `${this.#says} ${ids.join()}`;
+		const within = (part: number): string[] => {
+			const [mx, my] = [(w / z) * part, (h / z) * part];
+			const ids: string[] = [];
+			for (const [id, box] of this.boxes) {
+				if (box.x < x + w / z + mx && box.x + box.w > x - mx && box.y < y + h / z + my && box.y + box.h > y - my) {
+					ids.push(id);
+				}
+			}
+			return ids;
+		};
+		if (isFurther || fills > AT_ONCE) {
+			this.#near = within(AROUND);
+		}
+		if (fills > 0) {
+			// From the middle outwards.
+			const middle = { x: x + w / z / 2, y: y + h / z / 2 };
+			const far = (id: string) => {
+				const box = this.boxes.get(id);
+				return box === undefined ? 0 : apart(middle, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
+			};
+			const wanted = within(FILLED);
+			const missing = wanted.filter((id) => !this.#filled.has(id)).toSorted((a, b) => far(a) - far(b));
+			this.#filled = new Set([...wanted.filter((id) => this.#filled.has(id)), ...missing.slice(0, fills)]);
+			this.#filledAt = performance.now();
+			// What a card says goes by its size at rest: nothing changes in it under the fingers.
+			this.#says = z;
+		}
+		const seen = `${this.#says} ${this.#near.join()} ${[...this.#filled].join()}`;
 		if (seen !== this.#seen) {
 			this.#seen = seen;
-			this.#told?.shows(ids, this.#says);
+			this.#told?.shows(this.#near, this.#filled, this.#says);
 		}
 	}
+	#near: readonly string[] = [];
+	#filled: ReadonlySet<string> = new Set();
 	#says = 0.26;
 
 	/** Goes there smoothly: the middle of the screen and the size go evenly. */
@@ -268,6 +305,7 @@ export class Stage {
 		const centre = ({ x, y, z }: Camera) => ({ x: x + w / 2 / z, y: y + h / 2 / z });
 		const [a, b] = [centre(from), centre(to)];
 		const began = performance.now();
+		this.#isRolling = true;
 		const step = (now: number) => {
 			const part = Math.min(1, Math.max(0, now - began) / ms);
 			const at = eased(part);
@@ -275,6 +313,8 @@ export class Stage {
 			this.set({ x: a.x + (b.x - a.x) * at - w / 2 / z, y: a.y + (b.y - a.y) * at - h / 2 / z, z });
 			if (part < 1) {
 				this.#frame = requestAnimationFrame(step);
+			} else {
+				this.#isRolling = false;
 			}
 		};
 		this.#frame = requestAnimationFrame(step);
@@ -288,8 +328,11 @@ export class Stage {
 		if (bounds === undefined) {
 			return this.camera;
 		}
-		const z = Math.max(LEAST, Math.min(this.reading, (this.size.w - 24) / bounds.w, (this.size.h - 100) / bounds.h));
+		const z = Math.min(this.reading, (this.size.w - 24) / bounds.w, (this.size.h - 100) / bounds.h);
 		return this.#around({ x: bounds.x + bounds.w / 2, y: bounds.y + bounds.h / 2 + 20 / z }, z);
+	}
+	get #least(): number {
+		return Math.min(LEAST, this.all.z);
 	}
 	/** Card `id`, as large as `z`, in the middle, but never more bare ground beside the cards than there has to be. */
 	at(id: string, z: number): Camera {
@@ -352,7 +395,8 @@ export class Stage {
 		if (event.isPrimary) {
 			this.#fingers.length = 0;
 		}
-		const wasGoing = this.#element?.hasAttribute("data-moving") === true && this.#fingers.length === 0;
+		const wasGoing = this.#isRolling && this.#fingers.length === 0;
+		this.#isRolling = false;
 		this.#fingers.push({ id: event.pointerId, ...at });
 		this.#capture(event.pointerId);
 		cancelAnimationFrame(this.#frame);
@@ -490,11 +534,12 @@ export class Stage {
 	};
 	/** `camera` at size `z`, what is under `at` staying there; past the ends it gives way a little. */
 	#zoomed(camera: Camera, z: number, at: Point): Camera {
+		const least = this.#least;
 		const soft = (value: number) => {
 			if (value > MOST) {
 				return MOST * (value / MOST) ** TOUGH;
 			}
-			return value < LEAST ? LEAST * (value / LEAST) ** TOUGH : value;
+			return value < least ? least * (value / least) ** TOUGH : value;
 		};
 		const next = soft(z);
 		return { x: camera.x + at.x / camera.z - at.x / next, y: camera.y + at.y / camera.z - at.y / next, z: next };
@@ -545,7 +590,9 @@ export class Stage {
 		this.#tapped = undefined;
 		switch (doing.kind) {
 			case "press": {
-				if (doing.on !== undefined) {
+				if (doing.on !== undefined && (this.rect(doing.on)?.width ?? 0) < HIT) {
+					this.glide(this.at(doing.on, this.abreast));
+				} else if (doing.on !== undefined) {
 					this.#told?.open(doing.on);
 				} else if (doing.slides) {
 					this.#closer(at);
@@ -634,12 +681,16 @@ export class Stage {
 				this.#frame = requestAnimationFrame(step);
 			}
 		};
+		this.#isRolling = true;
 		this.#frame = requestAnimationFrame(step);
 	}
+	/** Whether it goes on by itself: a finger that comes down then stops it, and opens nothing. */
+	#isRolling = false;
 	/** It comes to rest: back from past its end, and at reading size with a card in the middle. */
 	#settle(): void {
+		this.#isRolling = false;
 		const { camera, reading, size } = this;
-		const z = Math.min(MOST, Math.max(LEAST, camera.z));
+		const z = Math.min(MOST, Math.max(this.#least, camera.z));
 		const kept = z === camera.z ? camera : this.#zoomed(camera, z, { x: size.w / 2, y: size.h / 2 });
 		const past = this.#past(kept);
 		let to = { x: kept.x - past.x, y: kept.y - past.y, z };

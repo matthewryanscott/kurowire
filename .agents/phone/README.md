@@ -82,22 +82,44 @@ pressed. What doesn't work, so that nobody tries it again:
 
 | | |
 | --- | --- |
-| Sizes | **Three abreast** (0.26: a card is 108 wide), where one begins. **Reading** (0.89: a card fills the width, 8 at each side). **All of it**, by the ⋯ or two fingers. From 0.08 to 1.6 |
+| Sizes | **Three abreast** (0.26: a card is 108 wide), where one begins. **Reading** (0.89: a card fills the width, 8 at each side). **All of it**, by the ⋯ or two fingers: really all, with three hundred a card is 15 wide then |
 | One begins | three abreast, with who needs you in sight, else the operator. Fewer cards are shown larger |
-| Below 0.6 | a tile: face and sign, name 13, role and what it does 11, the plan's bar. The letters keep their size on the screen |
-| | narrower than 74 without the role, than 46 only the face. Lower than 100 one line of what it does, than 68 none. Larger letters count as a smaller card |
-| From 0.6 on | the end of the conversation, as still text, under the card's head |
 | One finger | moves it after 8 px. It rolls on and loses 0.35 % of its speed in a millisecond. A third of a screen past its last card it follows a third of the way, and comes back in 260 ms |
 | Two fingers | zoom about what is between them, and move it at once. Lift one, and the other goes on moving |
 | Two taps on bare ground | from three abreast to reading and back, 300 ms. Tapped and slid: one thumb zooms, 130 px for twice the size |
-| A tap on a card | under 8 px and 420 ms. It opens at once: no waiting for a second one. The card gives way after 60 ms (0.965) |
-| Holding | 420 ms: the card lifts (1.06, its shadow 12/40). Moved, it is moved. Let go, its menu comes. On bare ground: something new, there |
+| A tap on a card | under 8 px and 420 ms. It opens at once: no waiting for a second one. The card gives way after 60 ms (0.965). **Under 46 wide no finger hits one: there a tap goes near**, three abreast around it, and the next one opens |
+| Holding | 420 ms: the card lifts (1.06, its shadow 12/40, set once). Moved, it is moved. Let go, its menu comes. On bare ground: something new, there |
 | At reading size | it comes to rest with a card in the middle, if one is within 90 px of it |
 
-**Cards are laid out as large as they are shown**, not at the grid's size and then made smaller: from afar a layer of the grid's size
-has fifteen times the pixels of the screen. A move is a shift and nothing else. Only while two fingers zoom is the layer stretched,
-by 1.7 at most, and 110 ms after they rest it is laid out anew, and sharp. What a tile has room for is worked out where its size is
-known: asked by `@container`, it cost more than all the rest of a card.
+### What a card shows
+
+It goes by how wide the card is **on the screen**, not by the zoom, and by what it may cost there. The costs are Kei's (`REPORT.md` of
+the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents and 100 notes).
+
+| Width | It shows | Elements | At once |
+| --- | --- | ---: | ---: |
+| under 46: **mark** | its colour and an edge. **Who needs you and who failed is filled**, all others aren't: that is seen without telling colours apart. No face, no letters | 1 | all |
+| 46 to 90: **name** | face, sign, name. Letters keep their size on the phone, so a name can be read here | 4 to 10 | 60 |
+| 90 to 260: **glance** | face, sign, name 13, role 11, what it does in two lines of 11, the plan's bar. Lower than 100: no role, one line. Lower than 68: neither | 15 | 25 |
+| from 260: **end** | its head (face, name, role, how it does), its plan in one line, the last words of the conversation as still text. Who asks says what about, at the foot | 100 | 4 |
+| opened | the same end as a page, with Pi's own box from the first picture on. Then **alive**: Pi's whole conversation | 3,500 | 1 |
+
+- **An end on the map doesn't scroll, has no field and no buttons.** One finger is the map's, and a tap opens. So the height of the card
+  is enough there. As a page, while one swipes or opens, it is one screen high: up to 700.
+- Larger letters count as a smaller card.
+- The map in the ⋯ is one drawing, not an element for each card.
+
+**While it moves**
+
+- Cards are laid out as large as they are shown, not at the grid's size and then made smaller: from afar a layer of that size has
+  fifteen times the pixels of the screen. A move is a shift of one layer. Two fingers stretch it, letters and all, and nothing else
+  happens. 110 ms after it rests it is laid out anew, and sharp.
+- Nothing is ever set on what holds the cards while a finger is down: no attribute, no variable. All of them would be looked at again.
+- What comes near is there one screen ahead, as an empty box in its colours, so there are no holes. What is in it comes when the map
+  rests, or goes slower than 0.45 px in a millisecond: three cards in every second picture, from the middle outwards.
+- Only place, size as a whole and transparency change over time. No cut, no height, no shadow, and no blur anywhere.
+- By themselves move: the ring of who runs, in eight steps a second and all on one beat; and the face of who calls. On marks and names
+  nothing does.
 
 ### The thumb's line
 
@@ -114,7 +136,10 @@ known: asked by `@container`, it cost more than all the rest of a card.
 
 | | |
 | --- | --- |
-| Opening | the page itself begins as large as its card, cut off where that ends, and grows to the whole screen: 300 ms, `cubic-bezier(0.25, 1, 0.5, 1)` (`movement.navigation`). It comes in over the card in the first 50 ms. One transform and one `clip-path` |
+| Opening | the page itself begins as small as fits into its card, in the middle of it, and grows to the whole screen: 300 ms, `cubic-bezier(0.25, 1, 0.5, 1)` (`movement.navigation`). It comes in over the card in the first 50 ms. One transform and nothing that is cut |
+| What grows | is the end, still, with its box. **The box is real from the first picture on**: Pi's bare `Composer` with the conversation's own draft, which doesn't start the agent (Kei). Only what one sends does, and then Pi's whole view takes the place of both, at the same words. No spinner |
+| The caret then | goes over from one box to the other while the keyboard is up. Whether an iPhone keeps it up for that, `handover.html` of the trial asks the phone |
+| The keyboard | comes with the first tap on the box, never with the one that opens |
 | Going back | the same the other way in 280 ms. In the last 100 the card shows through. The map was moved there before, if one had swiped on, and the bar is the map's from the start |
 | Pulled down by the name | the page follows at 0.7 and gets a little smaller. Past 90 px, or thrown, it goes |
 | Two fingers that close on it | leave it, too, once they are at 0.72 of what they were |
@@ -151,7 +176,7 @@ nothing one reads. And letters in a field are never under 16 px, or the phone zo
 | --- | --- |
 | Order | the grid's: by rows, each from the left. A cell, then who is in it. Then notes and groups |
 | By | the browser: pages in a scroller, `scroll-snap-type: x mandatory`, `scroll-snap-stop: always`, 14 between two |
-| Alive | the page one reads. The two beside it show the last four messages, still. One more at each side is an empty page, all others aren't there |
+| Alive | the one that has rested for a quarter of a second. The two beside it are ends, still. One more at each side is an empty page, all others aren't there |
 | The names | lie side by side in the bar, each as wide as its place, and go along with the finger |
 | Code and tables | scroll first, and at their end the page goes on. So no `overscroll-behavior-x` on them |
 | With the keyboard up | it goes down after 24 px. What one wrote stays with whom it was for |
@@ -225,6 +250,7 @@ page of its own. All commands from the repository's root.
 | `node .agents/phone/trial/build.ts` | makes it, in `~/.cache/kurowire-phone/site` |
 | `node .agents/phone/trial/serve.ts` | gives it out on `localhost:4390`. A phone reaches it by a port forward of Pi's. `/` is where one starts |
 | `node .agents/phone/trial/measured.ts` | **what a phone said of itself**: how much of the page was seen before, while and after the keyboard came, where the box stood and whether it was covered, when it was told, and how many pictures came late. Sizes and times, nothing one writes |
+| `handover.html`, beside the trial | asks a phone whether its keyboard stays while one box hands its caret to another: tap, Send, and both once more |
 | `node .agents/phone/trial/flows.ts [chromium\|webkit] [radius\|alone\|told]` | goes the ways a person goes, and says which don't lead where they should |
 | `node .agents/phone/trial/speed.ts 6` | how many pictures come late on a processor six times slower |
 | `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page one starts from with today's beside them |
@@ -232,10 +258,10 @@ page of its own. All commands from the repository's root.
 In the address: `?keyboard=336` draws a keyboard, for a computer. `?sector=fleet` has 300 cards, `?letters=200` large letters,
 `?theme=pi`, `neon`, `deep-field` or `flight-plan`.
 
-**Tried**, 30 December 2026. The ways: 21 inside Radius's page in Chromium under real touches, 18 of them in WebKit, where a finger
-can only tap from outside. The same once that page is told of the keyboard (21 and 18), and in a page of its own (22 and 19). None
+**Tried**, 30 December 2026. The ways: 22 inside Radius's page in Chromium under real touches, 19 of them in WebKit, where a finger
+can only tap from outside. The same once that page is told of the keyboard (22 and 19), and in a page of its own (23 and 20). None
 failed. With the processor six times slower and other work on the Mac, inside Radius's page, late pictures: with ten cards none, in
-moving, zooming, opening and swiping. With three hundred 3 to 5 of 105 in moving, 3 of 65 in zooming, none or one of 19 in opening,
+moving, zooming, opening and swiping. With three hundred 1 or 2 of 107 in moving, 2 of 65 in zooming, none or one of 19 in opening,
 none in swiping.
 
 **What it can't show**

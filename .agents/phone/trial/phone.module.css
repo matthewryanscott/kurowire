@@ -436,11 +436,11 @@
 	outline: none;
 	touch-action: none;
 }
-/* Some squares larger than the screen, and by as much as it may be made smaller: moved by less than a square, never painted for
-   a move. */
+/* More than twice as large as the screen, as it may be made half as large: moved by less than a square, never painted for a
+   move. */
 .ground {
 	position: absolute;
-	inset: 0 -80% -80% 0;
+	inset: 0 -120% -120% 0;
 	transform-origin: 0 0;
 	background-image: var(
 		--kurowire-grid,
@@ -456,7 +456,7 @@
 	block-size: 0;
 	transform-origin: 0 0;
 }
-.stage[data-moving] :is(.world, .ground) {
+:is(.world, .ground) {
 	will-change: transform;
 }
 .links {
@@ -531,7 +531,6 @@
 /* It gives way under a finger that means it. */
 .card[data-pressed] {
 	scale: 0.965;
-	filter: brightness(1.15);
 }
 .card[data-picked] {
 	border-color: var(--accent);
@@ -596,7 +595,7 @@
 	margin-block-start: 0.35em;
 	overflow: hidden;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 3;
+	-webkit-line-clamp: 2;
 	color: color-mix(in srgb, var(--semantic-color-text-primary) 80%, var(--quiet));
 }
 .farNow[data-tone="needs"] {
@@ -615,26 +614,42 @@
 	margin-block-start: auto;
 	padding-block-start: 0.4em;
 }
-/* A card says as much as there is room for (`sizeOf`): one as wide as a few letters who it is and how it does, one as wide as a
-   thumb only its face. */
-.card:is([data-far~="slim"], [data-far~="tiny"], [data-far~="low"], [data-far~="flat"]) .farRole {
+/* A card says as much as there is room for (`sizeOf`). From afar it is its colour alone, and who needs one is the only one that
+   is all of it: that is seen without telling colours apart, too. */
+.card[data-far="mark"] {
+	border-radius: min(var(--round), 4px);
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--warn);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--bad);
+}
+.card[data-far="name"] .farName {
+	font-size: 1.05em;
+}
+.card:is([data-far="glance low"], [data-far="glance flat"]) .farRole {
 	display: none;
 }
-.card[data-far~="low"] .farNow {
+.card[data-far="glance low"] .farNow {
 	-webkit-line-clamp: 1;
 }
-.card:is([data-far~="flat"], [data-far~="tiny"]) .farNow {
+.card[data-far="glance flat"] .farNow {
 	display: none;
 }
-.card[data-far~="slim"] .farName {
-	font-size: 1em;
+/* What moves there: the ring of who works, and the face of who calls. In between only so much that one sees it. */
+.card[data-far] [data-kurowire-mood]:not([data-kurowire-mood="calls"]),
+.card[data-far] [data-kurowire-mood] > svg {
+	animation: none;
 }
-.card[data-far~="tiny"] :is(.farName, .farPlan, .farTop > :last-child) {
-	display: none;
-}
-.card[data-far~="tiny"] .farTop {
-	margin-block: auto;
-	justify-content: center;
+.card[data-far="name"] :is([data-kurowire-mood], .sign > i) {
+	animation: none;
 }
 
 /* From near: the end of its conversation, laid out as wide as it is shown. */
@@ -729,7 +744,8 @@
 	border-block-start-color: var(--tone);
 	border-inline-end-color: color-mix(in srgb, var(--tone) 70%, transparent);
 	border-radius: 50%;
-	animation: turn 0.9s linear infinite;
+	/* In eight steps, on one beat with all others (`onBeat`): so many that turn cost as much as one. */
+	animation: turn 1s steps(8) infinite;
 }
 .sign > b {
 	inline-size: 0.55em;
@@ -741,10 +757,6 @@
 	to {
 		transform: rotate(1turn);
 	}
-}
-/* What moves on the map stands while the map moves. */
-.stage[data-moving] :is(.sign > i, [data-kurowire-mood], [data-kurowire-mood] > svg) {
-	animation-play-state: paused;
 }
 .planLine {
 	display: flex;
@@ -893,12 +905,9 @@
 	-webkit-line-clamp: 2;
 	white-space: normal;
 }
-.card:is([data-far~="slim"], [data-far~="tiny"]) > :is(.note, .many) > header {
+.card[data-far="name"] > :is(.note, .many) > header {
 	padding: 0.5em;
 	font-size: 0.625rem;
-}
-.card[data-far~="tiny"] > :is(.note, .many) > header > strong {
-	display: none;
 }
 .card[data-far] > :is(.note, .many) > header > svg {
 	inline-size: 1.5em;
@@ -925,7 +934,7 @@
 .card[data-far][data-kind="group"] > .many > ul {
 	display: none;
 }
-.card:is([data-far~="low"], [data-far~="flat"], [data-far~="slim"], [data-far~="tiny"]) > .many > ul {
+.card:is([data-far="glance low"], [data-far="glance flat"], [data-far="name"]) > .many > ul {
 	display: none;
 }
 

@@ -2,6 +2,8 @@
 
 import type { BrowserContext, Page } from "playwright-core";
 
+/** Where it is given out: another place while one tries something beside the one people use. */
+const AT = process.env.TRIAL ?? "http://localhost:4390";
 /** In a page of its own; or inside Radius's page, as that is, or as it would be if it told of the keyboard. */
 export type Form = "alone" | "radius" | "told";
 const PAGES: Readonly<Record<Form, string>> = { alone: "trial.html", radius: "radius.html", told: "radius-told.html" };
@@ -14,7 +16,7 @@ export const HEIGHTS: Readonly<Record<Form, number>> = { alone: 844, radius: 662
  */
 export async function openTrial(context: BrowserContext, form: Form, query = ""): Promise<Page> {
 	const page = await context.newPage();
-	await page.goto(`http://localhost:4390/${PAGES[form]}?quiet&${query}`);
+	await page.goto(`${AT}/${PAGES[form]}?quiet&${query}`);
 	if (form === "alone") {
 		await page.locator("[data-card], h1").first().waitFor();
 		return page;

@@ -342,7 +342,7 @@ const WAYS: Readonly<Record<string, Way>> = {
 		run: (page) => page.locator("[data-composer-field] [contenteditable]").tap(),
 	},
 	fleet: { query: "sector=fleet" },
-	"fleet-all": { query: "sector=fleet", run: (page) => glide(page, "all") },
+	"fleet-all": { query: "sector=fleet&calls", run: (page) => glide(page, "all") },
 	"light-map": { query: "theme=pi", scheme: "light" },
 	"light-inside": { query: "theme=pi", scheme: "light", run: (page) => inside(page, "tomas") },
 	"dark-map": { query: "theme=pi", scheme: "dark" },

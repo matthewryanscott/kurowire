@@ -23,8 +23,6 @@ const GROW = { duration: 300, easing: "cubic-bezier(0.25, 1, 0.5, 1)" } as const
 const BACK = 280;
 const COMES = 50;
 const OVER = 100;
-/** How round a card is, about. */
-const CORNER = 8;
 /** What lies between two pages, in pixels. */
 const BETWEEN = 14;
 /** So many pages at each side are there: the next one, and one more for who swipes on before the first has come to rest. */
@@ -250,8 +248,8 @@ export function usePinchOut(layer: RefObject<HTMLElement | null>, isOpen: boolea
 /**
  * Grows what is inside out of its card, and back into it; and follows a finger that pulls it down by its name.
  *
- * The page itself is the card for as long: as small as that and cut off where that ends, it comes in over it, and grows from
- * there. One transform and one cut, which the compositor does; the page is drawn once.
+ * The page itself begins as small as fits into its card, comes in over that, and grows from there. One transform, which the
+ * compositor does: the page is drawn once.
  */
 export function useGrowing(
 	layer: RefObject<HTMLElement | null>,
@@ -262,17 +260,14 @@ export function useGrowing(
 	readonly pull: (by: number) => void;
 	readonly letGo: (by: number, speed: number) => boolean;
 } {
-	/** The page as large as `card`, and where that is. */
+	/** The page as large as fits into `card`, in the middle of it. */
 	const as = (card: DOMRectReadOnly | undefined): Keyframe => {
 		const { clientWidth: w = 1, clientHeight: h = 1 } = layer.current ?? {};
 		const { left, top, width, height } = card ?? new DOMRectReadOnly(w * 0.08, h * 0.08, w * 0.84, h * 0.84);
-		const size = width / w;
-		return {
-			transform: `translate(${left}px, ${top}px) scale(${size})`,
-			clipPath: `inset(0px 0px ${Math.max(0, h - height / size)}px 0px round ${CORNER / size}px)`,
-		};
+		const size = Math.min(width / w, height / h);
+		return { transform: `translate(${left + (width - w * size) / 2}px, ${top + (height - h * size) / 2}px) scale(${size})` };
 	};
-	const WHOLE: Keyframe = { transform: "none", clipPath: "inset(0px 0px 0px 0px round 0px)" };
+	const WHOLE: Keyframe = { transform: "none" };
 	return {
 		grow: (from) => {
 			if (still()) {

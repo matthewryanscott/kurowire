@@ -1,5 +1,7 @@
 // The invented grid of the trial: who is on it, what they said, and what they ask. Nothing here is real.
 
+import { asked } from "./asked.ts";
+
 export type Tone = "working" | "waiting" | "needs" | "failed" | "answered" | "idle";
 export type Hue = "blue" | "red" | "green" | "violet" | "teal" | "amber";
 export type Tint = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "violet" | "pink";
@@ -506,6 +508,12 @@ const TICKETS: readonly Item[] = [
 	),
 ];
 
+/** Those of the three hundred who need one, where that is asked for (`?calls`): to see how they stand out. */
+const CALLS: Readonly<Record<number, readonly [Tone, string]>> = {
+	66: ["needs", "Which pier comes first?"],
+	153: ["failed", "Usage limit reached until 06:00"],
+	231: ["needs", "May I leave out Sundays?"],
+};
 /** Three hundred things, to feel how the map moves with them. */
 function fleet(): readonly Item[] {
 	const names =
@@ -540,7 +548,7 @@ function fleet(): readonly Item[] {
 			});
 			continue;
 		}
-		const [tone, now] = does[n % does.length] ?? ["idle", "Ready"];
+		const [tone, now] = (asked.has("calls") ? CALLS[n] : undefined) ?? does[n % does.length] ?? ["idle", "Ready"];
 		all.push({
 			...quiet(
 				`f${n}`,

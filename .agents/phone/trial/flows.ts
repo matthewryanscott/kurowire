@@ -474,9 +474,43 @@ await flow("the head pulled down leaves", async ({ name, page, swipe, wait }) =>
 	is(await name(), "Core", "on the map");
 });
 await flow(
+	"from afar all three hundred are there, and a tap goes near before it opens",
+	async ({ page, name, tap, wait }) => {
+		await tap("Everything else");
+		await tap("All of it");
+		await wait(900);
+		const seen = await page.evaluate(
+			() =>
+				[...document.querySelectorAll("[data-card]")].filter((each) => {
+					const { left, right, top, bottom } = each.getBoundingClientRect();
+					return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight;
+				}).length,
+		);
+		is(seen, 300, "cards on the screen");
+		is(await page.locator("[data-card] *").count(), 0, "what is in them");
+		await page.touchscreen.tap(200, 300);
+		await wait(900);
+		is(await name(), "Fleet of 300", "still the map");
+		const on = await page.evaluate(() => {
+			const near = [200, 300, 400].map((y) => document.elementFromPoint(195, y)?.closest<HTMLElement>("[data-card]"));
+			const one = near.find((each) => each);
+			return { id: one?.dataset.card ?? "", wide: one?.getBoundingClientRect().width ?? 0 };
+		});
+		between(on.wide, 90, 130, "three beside each other, each as wide as");
+		await card(page, on.id).tap();
+		await wait();
+		is(await page.locator("section").count() > 0, true, "inside");
+	},
+	{ query: "sector=fleet" },
+);
+await flow(
 	"three hundred open and swipe like ten",
 	async ({ page, name, swipe, wait }) => {
-		await page.locator("[data-card]").nth(4).tap();
+		const seen = await page.evaluate(() => {
+			const on = [150, 250, 350].map((y) => document.elementFromPoint(195, y)?.closest<HTMLElement>("[data-card]"));
+			return on.find((each) => each)?.dataset.card ?? "";
+		});
+		await card(page, seen).tap();
 		await wait();
 		const first = await name();
 		await swipe({ x: 330, y: 420 }, { x: 60, y: 420 });
