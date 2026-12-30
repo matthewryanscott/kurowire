@@ -39,6 +39,17 @@ const SLOW = `(() => {
 	globalThis.fast = () => { globalThis.requestAnimationFrame = draw; };
 })()`;
 
+/** Counts the patterns Pi makes to colour code, in `patterns`: most of a second in Safari, which stops the page for it. */
+const COUNTED = `(() => {
+	globalThis.patterns = 0;
+	globalThis.RegExp = new Proxy(RegExp, {
+		construct(made, given, by) {
+			if (given[1]?.includes("v")) globalThis.patterns++;
+			return Reflect.construct(made, given, by);
+		},
+	});
+})()`;
+
 /** What stands in front on a card: the conversation itself, or its end. */
 const way = (name: string, which: "alive" | "still") => `${card(name)} [data-way="${which}"]:not([data-behind])`;
 /** The field of the one that stands in front. */
@@ -83,6 +94,7 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 	before(async () => {
 		d = await desk({ idleMs: 1200 });
 		({ h, w } = d);
+		await h.page.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: COUNTED });
 		await writeFile(join(w.folder, "notes.md"), "# Notes\n");
 		for (const [at, name] of (["Ann", "Bob", "Cy", "Dee"] as const).entries()) {
 			const id = await w.add(name, SAYS[name], { x: at * 520, y: 0 });
@@ -102,6 +114,15 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.says(way("Ann", "still"), "The parser counts twice.");
 		await h.says(way("Cy", "still"), "Nothing failed.");
 		await h.there(`${way("Dee", "still")} [data-kurowire-choice="Blue"]`);
+	});
+	it("has Pi's colours for code ready before anybody is woken: that stops the page", async () => {
+		await h.see("patterns > 100");
+		let was = 0;
+		for (let now = 1; now !== was; now = await h.js<number>("patterns")) {
+			was = now;
+			await nap(300);
+		}
+		await h.js("(() => { globalThis.patterns = 0; })()");
 	});
 	it("starts the one whose field one goes to, and nothing jumps as its own conversation comes", async () => {
 		const said = text(`${way("Ann", "still")} p`, "The parser counts twice.");
@@ -123,6 +144,7 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.write("more ");
 		await h.says(field("Ann"), "one more two");
 		assert.deepEqual(await running(), ["Ann"]);
+		assert.equal(await h.js("patterns"), 0, "the first to wake made Pi ready its colours");
 		await h.key("Enter");
 		await h.says(way("Ann", "alive"), "It counts once now.");
 		assert.match(await w.spoken((await w.agent("Ann")).id), /one more two/u);

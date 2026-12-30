@@ -17,6 +17,7 @@ import { handsOf, write } from "./grid/acts.ts";
 import { useArranged } from "./grid/arranged.ts";
 import { useLeftAlone } from "./grid/awake.ts";
 import { useAwaitedCaret } from "./grid/caret.ts";
+import { CodeColors } from "./grid/code-colors.tsx";
 import { useContexts } from "./grid/contexts.ts";
 import { intentHandlers, useKeptFocus } from "./grid/focus.ts";
 import { useGit } from "./grid/git.ts";
@@ -123,6 +124,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					{data.agents.map(({ id }) => (
 						<Watch id={id} key={id} scene={scene} />
 					))}
+					<CodeColors />
 					<Rail marks={marks} />
 					<div className={styles.middle}>
 						<Stage
