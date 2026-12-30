@@ -1,6 +1,6 @@
-// An agent's conversation on its card, in one of two ways: alive, which is Pi's own and runs the agent's process, or the end
-// of it as still text (`still.tsx`). It is alive while the agent works, and while somebody is with it. Each is made ready
-// behind the other and takes its place within one picture: as far down as the other was, the caret where it was.
+// An agent's conversation on its card, in one of two ways: alive, which is Pi's own and runs the agent's process, or its last
+// rows as still text (`still.tsx`), whether the agent works or not. It is alive while somebody is with it. Each is made
+// ready behind the other and takes its place within one picture: as far down as the other was, the caret where it was.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { useStill } from "../kurowire.ts";
 import { isPressed } from "../press.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
 import { useStatus } from "../stores/statuses.ts";
+import { writesOnScreen } from "../writing.ts";
 import styles from "./cards.module.css";
 import { Conversation } from "./conversation.tsx";
 import { hasAll } from "./onward.ts";
@@ -115,25 +116,25 @@ function useOnce(wanted: boolean, asks: Asks): void {
 export function Either({
 	id,
 	isSeen,
-	mayLive = true,
 	children,
 }: {
 	readonly id: SessionId;
 	readonly isSeen: boolean;
-	/** Whether it may be alive at all: one that is only passed by is still. */
-	readonly mayLive?: boolean;
 	readonly children: ReactNode;
 }) {
 	const { awake, statuses } = useStill();
-	const { runs: works } = useStatus(statuses, id);
+	const { runs } = useStatus(statuses, id);
 	const isAsked = useAsked(awake, id);
 	/** Its end can't be had: then it is alive, whatever that takes. */
 	const [isLost, setLost] = useState(false);
 	const onLost = useCallback(() => setLost(true), []);
-	if (isLost && works) {
+	const [ran, setRan] = useState(runs);
+	// Its process says what it does now, or what it came to: that is there again.
+	if (ran !== runs) {
+		setRan(runs);
 		setLost(false);
 	}
-	const wanted: Way = mayLive && (works || isAsked || isLost) ? "alive" : "still";
+	const wanted: Way = isAsked || isLost ? "alive" : "still";
 	const [front, setFront] = useState<Way>(wanted);
 	const alive = useRef<HTMLDivElement>(null);
 	const end = useRef<HTMLDivElement>(null);
@@ -151,9 +152,14 @@ export function Either({
 		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
 		// One that is alive stays until its end is there.
 		patience: front === "alive" ? Number.POSITIVE_INFINITY : PATIENCE,
-		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing.
+		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing. On a
+		// phone the keys would go down in the middle of a word: there the change comes as they do, once it is sent.
 		isHeld: () =>
-			composes.current || has(now.current, OPEN_MENU) || hasSelected(now.current) || isPressed(now.current),
+			composes.current ||
+			has(now.current, OPEN_MENU) ||
+			hasSelected(now.current) ||
+			isPressed(now.current) ||
+			writesOnScreen(now.current),
 		onReady: () => {
 			standAs(now.current, next.current);
 			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).
@@ -172,6 +178,15 @@ export function Either({
 		}
 		return () => awake.came(id, undefined);
 	}, [awake, front, id]);
+	/**
+	 * Whoever does something in one that is alive is with it last: of too many the one left longest ago goes back. A press or a
+	 * key: the focus alone says nothing, each field takes it as it is drawn.
+	 */
+	const onGo = () => {
+		if (front === "alive") {
+			void awake.ask(id);
+		}
+	};
 	const body = (way: Way, content: ReactNode) =>
 		front === way || wanted === way ? (
 			<div
@@ -185,6 +200,8 @@ export function Either({
 			</div>
 		) : null;
 	return (
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only hears that somebody is there.
+		// biome-ignore lint/a11y/noStaticElementInteractions: as above.
 		<div
 			className={styles.either}
 			onCompositionEnd={() => {
@@ -193,6 +210,8 @@ export function Either({
 			onCompositionStart={() => {
 				composes.current = true;
 			}}
+			onKeyDown={onGo}
+			onPointerDown={onGo}
 		>
 			{body(
 				"still",

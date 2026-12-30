@@ -1,10 +1,25 @@
 // The end of an agent's conversation: its last rows, as Pi's transcript has them, and what the work came to. The agent's own
 // process says it as a run of its ends (`telling.ts`), the server keeps it (`store.ts`), and a card shows it without
-// starting anybody (`still.tsx`).
+// starting anybody (`still.tsx`). While the agent works its process tells the same of what it said and did so far
+// (`at-work.ts`).
 
-import { arr, bool, EpochMs, epochOf, int, lit, obj, oneOf, type Static, str, union } from "@earendil-works/pi-roam/v1";
-import { ConversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
-import type { AssistantMessage, ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
+import {
+	arr,
+	bool,
+	EpochMs,
+	epochOf,
+	int,
+	lit,
+	obj,
+	oneOf,
+	type RequestId,
+	type Static,
+	str,
+	union,
+} from "@earendil-works/pi-roam/v1";
+import { ConversationKey, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import type { AssistantMessage, ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
+import { TOOLS } from "../briefing.ts";
 import { answerIn, glimpseOf, PAST, toldIn } from "../glimpses.ts";
 
 /** The most letters that are kept of one text that was asked, from its beginning; and of all texts, from the end. */
@@ -13,7 +28,7 @@ const ALL = 8000;
 /** Less than this of a text is no use. */
 const LEAST = 400;
 /** The most rows. */
-const ROWS = 40;
+const MOST = 40;
 
 /** Who asked: `id` is the person's, or the session's of an agent; "" for anybody else. */
 const By = obj({ kind: oneOf("person", "agent", "subagent", "conversation", "plugin"), id: str(), name: str() });
@@ -42,22 +57,28 @@ const Row = union([
 	}),
 	/** `final`: its answer; else what it said on the way. */
 	obj({ kind: lit("said"), at: EpochMs, final: bool(), ...KEPT }),
+	/** It asked somebody by Pi's own way, for a right or an answer: Pi has a card for that. */
+	obj({ kind: lit("request"), request: str<RequestId>({ min: 1 }) }),
 	/** It ended without an answer: its answer failed, its run did, or somebody stopped it; `why`: in the words of whoever says so. */
 	obj({ kind: lit("ended"), how: oneOf("answer", "run", "stopped"), why: str() }),
 ]);
 export type Row = Static<typeof Row>;
 
+/** `before`: whether there is something before these. */
+const ROWS = { rows: arr(Row), before: bool() };
 export const End = obj({
 	/** Which of the session's conversations it is the end of: the main one, which may be another later. */
 	conversation: ConversationKey,
 	/** When that run was over: what is said to the agent after that isn't in here. */
 	at: EpochMs,
 	past: obj(PAST),
-	rows: arr(Row),
-	/** Whether there is something before these. */
-	before: bool(),
+	...ROWS,
 });
 export type End = Static<typeof End>;
+
+/** What was said and done so far in a conversation that goes on, and what waits there until the agent reads it. */
+export const SoFar = obj({ ...ROWS, waits: arr(obj({ by: By, ...KEPT })) });
+export type SoFar = Static<typeof SoFar>;
 
 /** Where a line that opens or closes a piece of code begins. */
 const FENCE = /^\s*(?:`{3,}|~{3,})/u;
@@ -100,6 +121,14 @@ function byOf(entry: EntryRecord): By | undefined {
 	return { kind, name, id: kind === "person" ? by.person : other };
 }
 
+/** Which request of Pi's entry `entry` stands for, and by which call it was made. */
+function requestIn({ kind, data }: EntryRecord): { readonly request: RequestId; readonly call: unknown } | undefined {
+	const { request, toolCall: call } = (data ?? {}) as { readonly request?: unknown; readonly toolCall?: unknown };
+	return kind === "pi.things.request" && typeof request === "string"
+		? { request: request as RequestId, call }
+		: undefined;
+}
+
 /** What makes the agent forget what was before: Pi marks it, and what follows stands by itself. */
 const ANEW = /^pi\.(?:compaction|reset)$/u;
 
@@ -123,6 +152,10 @@ type Without = Extract<Row, { kind: "ended" }>["how"];
 
 /** The rows a conversation makes, in order. */
 class Rows {
+	/** The calls that go on: they aren't done yet. */
+	readonly #underWay: ReadonlySet<string>;
+	/** Those that ask a person by our own way: that stands at the end of the conversation, with all else it asks. */
+	readonly #asks = new Set<unknown>();
 	readonly all: Row[] = [];
 	/** Whether there was something before the first of them. */
 	before = false;
@@ -133,10 +166,20 @@ class Rows {
 	#from = 0;
 	#to = 0;
 
+	constructor(underWay: ReadonlySet<string> = new Set()) {
+		this.#underWay = underWay;
+	}
+
 	add(entry: EntryRecord): void {
 		const by = byOf(entry);
 		const told = by === undefined ? undefined : toldIn(entry);
-		if (by !== undefined && told !== undefined) {
+		const asked = requestIn(entry);
+		if (asked !== undefined) {
+			if (!this.#asks.has(asked.call)) {
+				this.#flush();
+				this.all.push({ kind: "request", request: asked.request });
+			}
+		} else if (by !== undefined && told !== undefined) {
 			this.#flush();
 			const { text, at } = told;
 			this.all.push({ kind: "asked", at: epochOf(at), by, text: text.slice(0, ASKED), more: text.length > ASKED });
@@ -145,7 +188,7 @@ class Rows {
 			this.all.length = 0;
 			this.before = true;
 		} else {
-			this.#answer(answerIn(entry));
+			this.answer(answerIn(entry));
 			const result = entry.model?.find((message) => message.role === "toolResult");
 			// A script's result lists what it used.
 			const used = (result?.details as { readonly calls?: readonly { readonly name: string }[] } | undefined)?.calls;
@@ -155,21 +198,34 @@ class Rows {
 		}
 	}
 
-	#answer(message: AssistantMessage | undefined): void {
+	/** `isWritten`: all of it is there, and not only what came of it so far. */
+	answer(message: AssistantMessage | undefined, isWritten = true): void {
 		if (message === undefined) {
 			return;
 		}
 		const { content, stopReason, timestamp } = message;
-		const calls = content.flatMap((part) => (part.type === "toolCall" ? part.name : []));
+		const calls = content.filter((part) => part.type === "toolCall");
+		for (const { id, name } of calls) {
+			if (name === TOOLS.ask) {
+				this.#asks.add(id);
+			}
+		}
+		const done = calls.filter(({ id }) => !this.#underWay.has(id)).map(({ name }) => name);
 		// Pi has its thoughts first, then its words, then what it does.
 		this.#steps += content.some((part) => part.type === "thinking" && part.thinking.trim() !== "") ? 1 : 0;
 		const text = content.flatMap((part) => (part.type === "text" ? part.text : [])).join("\n\n");
 		if (text.trim() !== "") {
 			this.#flush();
-			this.all.push({ kind: "said", at: epochOf(timestamp), final: calls.length === 0, text, more: false });
+			this.all.push({
+				kind: "said",
+				at: epochOf(timestamp),
+				final: isWritten && calls.length === 0,
+				text,
+				more: false,
+			});
 		}
-		this.#steps += calls.length;
-		this.#tools.push(...calls);
+		this.#steps += done.length;
+		this.#tools.push(...done);
 		if (this.#steps > 0) {
 			this.#from ||= timestamp;
 			this.#to = Math.max(this.#to, timestamp);
@@ -210,7 +266,7 @@ class Rows {
 		const rows: Row[] = [];
 		for (const row of this.all.toReversed()) {
 			const long = "text" in row ? row.text.length : 0;
-			if ((long > left && left < LEAST) || rows.length === ROWS) {
+			if ((long > left && left < LEAST) || rows.length === MOST) {
 				return { rows, before: true };
 			}
 			rows.unshift(row.kind === "said" ? { ...row, ...endOfText(row.text, left) } : row);
@@ -252,4 +308,41 @@ export function endOf(
 		past: { job, startedAt, endedAt: endedAt || isOver, using: [...using], tokens, cost },
 		...all.end(),
 	};
+}
+
+type Waiting = SoFar["waits"][number];
+/** What Pi keeps of something said to an agent that it hasn't read yet. */
+interface Queued {
+	readonly mode: string;
+	readonly content?: string | readonly { readonly type: string; readonly text?: string }[];
+	readonly entry?: EntryRecord;
+}
+
+/** What `one` says, and who said it; nothing for what isn't said to the agent. */
+function waitingIn({ mode, content, entry }: Queued): readonly Waiting[] {
+	const by = mode === "write" || entry === undefined ? undefined : byOf(entry);
+	if (by === undefined || content === undefined) {
+		return [];
+	}
+	const said =
+		typeof content === "string"
+			? content
+			: saidParts(content, entry)
+					.map(({ text = "" }) => text)
+					.join("");
+	return [{ by, text: said.trim().slice(0, ASKED), more: said.length > ASKED }];
+}
+
+/** What was said and done so far in a conversation in which its agent works, the answer it writes just now too. */
+export function soFarOf({ docs, entries, before }: Pick<ConversationView, "docs" | "entries" | "before">): SoFar {
+	const live = docs["pi.live"] as LiveState | undefined;
+	const underWay = live?.tools?.filter(({ status }) => status !== "done").map(({ callId }) => callId);
+	const all = new Rows(new Set(underWay));
+	all.before = before !== undefined;
+	for (const entry of entries) {
+		all.add(entry);
+	}
+	all.answer(live?.generation?.message as AssistantMessage | undefined, false);
+	const waiting = (docs["pi.inbox"] as { readonly items?: readonly Queued[] } | undefined)?.items ?? [];
+	return { ...all.end(), waits: waiting.flatMap(waitingIn) };
 }

@@ -817,7 +817,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const [ann, bob] = [await w.agent("Ann"), await w.agent("Bob")];
 			await w.as(({ edit }, ctx) => edit.link({ a: ann.id, b: bob.id }, ctx));
 			await w.scripted(ann.id, [
-				assign([{ to: "Bob", title: "**Long** `job`", details: "x" }]),
+				assign([{ to: "Bob", title: "**Long** `job`", details: "Count **all** of it." }]),
 				"Asked.",
 				"Never mind.",
 			]);
@@ -829,6 +829,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.gridKey("i");
 			await h.there('[data-kurowire-task="**Long** `job`"]');
 			await h.click(text("[data-kurowire-activity-panel] button", "Long job"));
+			// Its words are read as it is unfolded, as its agent wrote them.
+			await h.says('[data-kurowire-task="**Long** `job`"]', "Count **all** of it.");
 			const takeBack = '[data-kurowire-activity-panel] [aria-label^="Take back"]';
 			// Every way out leaves the task as it is: Enter too, which stands on Cancel.
 			for (const key of ["Escape", "Enter"]) {
@@ -848,6 +850,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(submit("takeBack"));
 			await h.gone(dialog("takeBack"));
 			await w.settled("tasks", ([task]) => task?.state === "cancelled");
+			await h.says('[data-kurowire-task="**Long** `job`"]', "It was taken back before it was answered.");
 			await h.gone("[data-kurowire-flow]");
 			await h.says(card("Ann"), "Never mind.");
 			await h.click(text("[data-kurowire-activity-panel] button", "Everything"));
@@ -1622,8 +1625,9 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			for (let n = 0; n < 4; n++) {
 				await h.wheel({ x: 1000, y: 450 }, { down: 40 }, { ctrl: true });
 			}
-			await h.there(`${CELL}[data-far]`);
-			await h.there(`${card("Ann")}[data-far]`);
+			// What they say from afar comes a picture after they are far away.
+			await h.there(`${CELL}[data-far] [class*="cells_far"]`);
+			await h.there(`${card("Ann")}[data-far] [class*="glance_far"]`);
 			assert.deepEqual(await papers(), near);
 			await h.shot("cell-far");
 			const through = await h.js<string[]>(`(() => {

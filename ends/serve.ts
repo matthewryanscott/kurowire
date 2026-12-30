@@ -24,13 +24,14 @@ import { EndStore } from "./store.ts";
 export function serveEnds(host: PluginHost): void {
 	host.serve(
 		Ends,
-		({ session }, _principal, { own, may }, self) => {
+		({ session }, _principal, { own, may, mayStop }, self) => {
 			const store = self.get(EndStore, {});
 			const kept = self.liveQuery(store.ends.of, { session }, { first: 1 });
 			const runtime = self.registry(ServerRuntime);
 			return {
 				end: self.derive([kept], ([{ rows }]) => rows[0]?.end ?? null),
 				may: constant(may),
+				mayStop: constant(mayStop),
 				tell: (end, ctx) => {
 					if (!own) {
 						throw forbidden("kurowire: only the session itself says what it came to");
@@ -46,12 +47,13 @@ export function serveEnds(host: PluginHost): void {
 		{
 			admit: ({ session }, principal, self) => {
 				if (principal.kind === "worker") {
-					return constant(principal.session === session ? allow({ own: true, may: false }) : NOT_YOURS);
+					const own = allow({ own: true, may: false, mayStop: false });
+					return constant(principal.session === session ? own : NOT_YOURS);
 				}
 				const { answer } = self.get(SessionAccess, { session, callerKey: callerKey(principal) });
 				return self.derive([answer], ([given]) =>
 					principal.kind === "person" && given?.ticks.includes("read")
-						? allow({ own: false, may: given.ticks.includes("send") })
+						? allow({ own: false, may: given.ticks.includes("send"), mayStop: given.ticks.includes("stop") })
 						: NOT_YOURS,
 				);
 			},

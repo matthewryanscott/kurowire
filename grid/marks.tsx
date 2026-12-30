@@ -4,6 +4,7 @@ import { type CSSProperties, useRef, useSyncExternalStore } from "react";
 import type { Box, Guide, Point } from "../geometry.ts";
 import { useKurowire } from "../kurowire.ts";
 import { useBox } from "../stores/boxes.ts";
+import type { CameraStore } from "../stores/camera.ts";
 import { Signal } from "../stores/signal.ts";
 import { useUnzoom } from "../stores/unzoom.ts";
 import styles from "./grid.module.css";
@@ -34,6 +35,8 @@ export interface Joins {
 	readonly at: Point;
 	/** Whether it is a note with a card of its own. */
 	readonly isNote: boolean;
+	/** Whether a finger is there: what is said, and the ring, must be seen beside it. */
+	readonly byFinger: boolean;
 }
 
 const NO_GUIDES: readonly Guide[] = [];
@@ -95,9 +98,16 @@ export function MarksView({ store }: { readonly store: MarkStore }) {
 	return (
 		<div className={styles.marks} ref={marks}>
 			{loose?.target === undefined ? null : <TargetRing id={loose.target} />}
-			{joins?.isNote === true ? <TargetRing id={joins.id} /> : null}
+			{joins !== undefined && (joins.isNote || joins.byFinger) ? (
+				<TargetRing byFinger={joins.byFinger} id={joins.id} />
+			) : null}
 			{joins === undefined || joins.words === "" ? null : (
-				<div className={styles.joins} data-kurowire-joins="" style={{ left: joins.at.x, top: joins.at.y }}>
+				<div
+					className={styles.joins}
+					data-finger={joins.byFinger ? "" : undefined}
+					data-kurowire-joins=""
+					style={placeOf(joins, camera)}
+				>
 					{joins.words}
 				</div>
 			)}
@@ -135,14 +145,38 @@ export function MarksView({ store }: { readonly store: MarkStore }) {
 	);
 }
 
-/** Around the card an uplink let go now would end at. */
-function TargetRing({ id }: { readonly id: string }) {
-	const { boxes } = useKurowire();
+/** How far above a finger that is said which it does, how near the upper edge, and half as wide as it gets, on the screen. */
+const SAID = { above: 64, top: 48, half: 130 };
+
+/** Where it is said what comes of letting go: by the pointer, or above a finger and all of it on the screen. */
+function placeOf({ at, byFinger }: Joins, { size, value }: CameraStore): CSSProperties {
+	if (!byFinger) {
+		return { left: at.x, top: at.y };
+	}
+	const on = { x: (at.x - value.x) * value.zoom, y: (at.y - value.y) * value.zoom };
+	const x = Math.min(Math.max(on.x, SAID.half), Math.max(SAID.half, size.width - SAID.half));
+	const y = Math.max(on.y - SAID.above, SAID.top);
+	return { left: value.x + x / value.zoom, top: value.y + y / value.zoom };
+}
+
+/** How large a ring is at least that a finger is on: it is seen around that. */
+const RING = 92;
+
+/** Around the card an uplink let go now would end at, or a note would join. */
+function TargetRing({ id, byFinger = false }: { readonly id: string; readonly byFinger?: boolean }) {
+	const { boxes, camera } = useKurowire();
 	const box = useBox(boxes, id);
-	return box === undefined ? null : (
+	if (box === undefined) {
+		return null;
+	}
+	const least = byFinger ? RING / camera.value.zoom : 0;
+	const [w, h] = [Math.max(box.w, least), Math.max(box.h, least)];
+	const [x, y] = [box.x - (w - box.w) / 2, box.y - (h - box.h) / 2];
+	return (
 		<div
 			className={styles.ring}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			data-kurowire-ring=""
+			style={{ transform: `translate(${x}px, ${y}px)`, width: w, height: h }}
 		/>
 	);
 }

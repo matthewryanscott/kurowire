@@ -1,10 +1,12 @@
-// An agent's card while the agent doesn't run: the end of its conversation as still text, and the field to write to it. It
-// is drawn with the parts Pi draws a conversation with, and holds nothing of the session's own process: what stands here the
-// server keeps (`ends/`). So a look starts nobody. What only Pi's own conversation can do has that come first.
+// An agent's card while nobody is with its conversation: the last rows of that as still text, and the field to write to it.
+// It is drawn with the parts Pi draws a conversation with. Of an agent at rest it holds nothing of the session's own process:
+// what stands here the server keeps (`ends/`), so a look starts nobody. One at work tells its rows anew once a second, and
+// a press has them come word by word. What only Pi's own conversation can do has that come first.
 
 import { epochOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
+import { SessionSideProvider, TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
 	type FocusEvent,
 	type MouseEvent,
@@ -14,28 +16,52 @@ import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
-import { useEnd } from "../ends/held.ts";
-import type { End, Row } from "../ends/shape.ts";
-import { useTakenOver } from "../glance/ended.ts";
-import type { Past } from "../glimpses.ts";
+import { useEnd, useSoFar } from "../ends/held.ts";
+import type { Row, SoFar } from "../ends/shape.ts";
+import { useGlimpse } from "../glance/ended.ts";
+import { Step } from "../glance/step.tsx";
 import { useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
-import { usePhone } from "../phone/form.ts";
 import { QuestionDock } from "../questions/dock.tsx";
-import { useStatus } from "../stores/statuses.ts";
+import { backTo, useSide } from "../shown/side.ts";
+import { type Status, useStatus } from "../stores/statuses.ts";
 import { AboveBox } from "./above-box.tsx";
 import cards from "./cards.module.css";
 import { Gone, writeAt } from "./conversation.tsx";
 import { onwardFrom } from "./onward.ts";
 import { Asked, RowView } from "./rows.tsx";
+import { useStays } from "./stays.ts";
 import styles from "./still.module.css";
 import { Field } from "./still-field.tsx";
 
-/** Of an agent that said nothing yet. */
-const NONE: Past = { job: "", startedAt: 0, endedAt: 0, using: [], tokens: 0, cost: 0 };
+/** Some rows of a conversation, and what waits there for its agent. */
+type Kept = Pick<SoFar, "rows" | "before"> & Partial<Pick<SoFar, "waits">>;
+
+/**
+ * The rows that stand on agent `id`'s card: those of what it does now, else the end of what it did. What stood there stays
+ * until there is something newer. `isOlder`: something was said since that isn't in them.
+ */
+export function useKept(id: SessionId, status: Status) {
+	const { end, last, state, ...may } = useEnd(id, status, true);
+	const soFar = useSoFar(id, status);
+	const [stood, setStood] = useState<Kept>();
+	const next = soFar ?? (status.runs || end === undefined ? stood : undefined);
+	if (next !== stood) {
+		setStood(next);
+	}
+	const now: Kept | undefined = status.runs ? (soFar ?? undefined) : end;
+	return {
+		kept: now ?? stood ?? last,
+		isOlder: now === undefined && state !== "new",
+		isNew: state === "new",
+		isLost: status.runs ? soFar === null : state === "lost",
+		...may,
+	};
+}
 
 /** The end of agent `id`'s conversation; `children`: what stands there while that isn't known. */
 export const StillConversation = memo(function StillConversationView({
@@ -50,32 +76,35 @@ export const StillConversation = memo(function StillConversationView({
 }) {
 	const { acts, awake, statuses } = useStill();
 	const status = useStatus(statuses, id);
-	const { end, last, state, may } = useEnd(id, status, true);
+	const { runs } = status;
+	const { kept, isOlder, isNew, isLost, may, mayStop } = useKept(id, status);
+	const { cost, tokens } = useGlimpse(id);
 	const main = useMainConversation(id);
 	const talk = useRef<HTMLDivElement>(null);
 	const isPointed = usePointed(talk);
 	const [sent, setSent] = useState<readonly string[]>([]);
 	const onSent = useCallback((text: string) => setSent((all) => [...all, text]), []);
-	useTakenOver(id, end, status);
 	useEffect(() => {
-		if (state === "lost") {
+		if (isLost) {
 			onLost();
 		}
-	}, [state, onLost]);
+	}, [isLost, onLost]);
+	/** What a question says to look at first opens over the grid, asleep or not. */
+	const pressed = useRef<ReturnType<typeof backTo>>(undefined);
+	const side = useSide(acts, id, (status.main ?? "") as ConversationKey, pressed);
 	const onClick = ({ currentTarget, target }: MouseEvent<HTMLElement>) => {
+		const button = (target as Element).closest("button");
+		pressed.current = button === null ? undefined : backTo(button);
 		const goOn = onwardFrom(currentTarget, target as Element);
 		if (goOn !== undefined) {
 			void awake.ask(id).then(goOn);
+		} else if (runs && (target as Element).closest(DOCK) === null) {
+			// One reads along with it then: its words come as it writes them.
+			void awake.ask(id);
 		}
 	};
-	const isPhone = usePhone();
 	const onFocus = ({ target }: FocusEvent) => {
 		const field = target.closest("[data-composer-field]");
-		// There its keyboard is on its way up, and one box in the place of another could send it down again: so the agent
-		// wakes with what is sent (`still-field.tsx`).
-		if (isPhone) {
-			return;
-		}
 		// Each takes the focus as it is drawn, and has given it back a moment later (`grid/focus.ts`).
 		requestAnimationFrame(() => {
 			if (field?.contains(document.activeElement) === true) {
@@ -90,7 +119,7 @@ export const StillConversation = memo(function StillConversationView({
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the field in it is what takes the keys.
 		// biome-ignore lint/a11y/noStaticElementInteractions: the field in it is what takes the keys.
 		<div className={cards.talk} onClickCapture={onClick} onFocusCapture={onFocus} onMouseDown={writeAt} ref={talk}>
-			{last === undefined && state !== "new" && sent.length === 0 ? (
+			{kept === undefined && !isNew && sent.length === 0 ? (
 				<div
 					className={styles.unsaid}
 					data-kurowire-unsaid=""
@@ -101,20 +130,35 @@ export const StillConversation = memo(function StillConversationView({
 			) : (
 				<Rows
 					answeredAt={status.answeredAt}
-					end={last}
 					id={id}
-					isOlder={end === undefined && state !== "new"}
+					isOlder={isOlder}
+					kept={kept}
+					main={status.main ?? ""}
+					runs={runs}
 					sent={sent}
 				/>
 			)}
-			<QuestionDock id={id} />
+			<SessionSideProvider value={side}>
+				<QuestionDock id={id} />
+			</SessionSideProvider>
 			<AboveBox />
 			{may && main.kind === "ready" ? (
-				<Field id={id} isPointed={isPointed} main={main.main} onSent={onSent} past={last?.past ?? NONE} />
+				<Field
+					cost={cost}
+					id={id}
+					isPointed={isPointed}
+					main={main.main}
+					onSent={onSent}
+					stops={runs && mayStop}
+					tokens={tokens}
+				/>
 			) : null}
 		</div>
 	);
 });
+
+/** Where its questions stand: a press there answers one. */
+const DOCK = "[data-kurowire-dock]";
 
 /** Whether the card `within` is on was pointed at, or had the keys, since it came: its last row shows only then. */
 function usePointed(within: RefObject<HTMLElement | null>): boolean {
@@ -134,56 +178,97 @@ function usePointed(within: RefObject<HTMLElement | null>): boolean {
 	return isPointed;
 }
 
+/** When what row `row` says began; 0: how it ended has no time. */
+const sinceOf = (row: Row): number => {
+	if ("at" in row) {
+		return row.at;
+	}
+	return row.kind === "did" ? row.from : 0;
+};
+/** A name for each of `rows` that it keeps while others come after it, or go before it. */
+function keysOf(rows: readonly Row[]): readonly string[] {
+	const seen = new Map<string, number>();
+	return rows.map((row) => {
+		const name = `${row.kind} ${sinceOf(row)}`;
+		const times = seen.get(name) ?? 0;
+		seen.set(name, times + 1);
+		return `${name} ${times}`;
+	});
+}
+
 /** What was said; `sent`: by the person here, just now. `isOlder`: the agent was told something since, which isn't in it. */
 function Rows({
 	id,
-	end,
+	main,
+	kept,
 	isOlder,
 	sent,
+	runs,
 	answeredAt,
 }: {
 	readonly id: SessionId;
-	readonly end: End | undefined;
+	readonly main: string;
+	readonly kept: Kept | undefined;
 	readonly isOlder: boolean;
 	readonly sent: readonly string[];
+	/** Whether the agent works: what it does just now stands at the end. */
+	readonly runs: boolean;
 	readonly answeredAt: number;
 }) {
 	const { awake } = useStill();
 	const last = useRef<HTMLDivElement>(null);
-	useSeen(last, id, end === undefined ? 0 : answeredAt);
+	const scroller = useStays();
+	useSeen(last, id, kept === undefined ? 0 : answeredAt);
 	const many = sent.length;
 	useLayoutEffect(() => {
 		if (many > 0) {
 			last.current?.scrollIntoView({ block: "end", behavior: "instant" });
 		}
 	}, [many]);
-	const rows = end?.rows ?? [];
+	const { rows = [], before = false, waits = [] } = kept ?? {};
+	const keys = keysOf(rows);
+	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
+	const known = new Set([...waits, ...rows].map((one) => ("text" in one ? one.text : "")));
 	return (
 		<div className={styles.list}>
 			<div
 				className={styles.scroller}
-				data-before={flag(end?.before === true)}
+				data-before={flag(before)}
 				data-kurowire-still=""
 				data-older={flag(isOlder)}
+				ref={scroller}
 			>
 				<TranscriptColumn>
 					<div className={styles.rows} data-kurowire-rows="">
 						<div className={styles.row}>
-							<Edge before={end?.before === true} onMore={() => void awake.ask(id)} />
+							<Edge before={before} onMore={() => void awake.ask(id)} />
 						</div>
 						{rows.map((row, at) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: they are told all at once, and never change in between.
-							<div className={styles.row} data-alone={isAlone(rows, at) ? "" : undefined} key={at}>
-								<RowView row={row} />
+							<div className={styles.row} data-alone={flag(isAlone(rows, at))} key={keys[at]}>
+								<RowView at={where} grows={runs && at === rows.length - 1} row={row} />
 							</div>
 						))}
-						{sent.map((text, at) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: one after the other, and none goes.
-							<div className={styles.row} key={at}>
-								<Asked text={text} />
+						{runs ? (
+							<div className={styles.now}>
+								<Step id={id} tone="working" />
+							</div>
+						) : null}
+						{waits.map(({ by, text, more }, at) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: they are read in order, the first one first.
+							<div className={styles.row} data-kurowire-waits="" key={at}>
+								<Asked by={by} text={more ? `${text}…` : text} />
 							</div>
 						))}
-						<div data-kurowire-last="" ref={last} />
+						{waits.length === 0 ? null : <p className={styles.waits}>Not read yet</p>}
+						{sent
+							.filter((text) => !known.has(text.trim()))
+							.map((text, at) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: one after the other, and none goes.
+								<div className={styles.row} key={at}>
+									<Asked text={text} />
+								</div>
+							))}
+						<div className={styles.last} data-kurowire-last="" ref={last} />
 					</div>
 				</TranscriptColumn>
 			</div>
@@ -221,8 +306,9 @@ function useSeen(end: RefObject<HTMLElement | null>, id: SessionId, answeredAt: 
 				statuses.seen(id, answeredAt);
 			}
 		};
-		const seen = new IntersectionObserver(([entry]) => {
-			isIn = entry?.isIntersecting === true;
+		// Several come together where the page is busy: the last one is how it is.
+		const seen = new IntersectionObserver((all) => {
+			isIn = all.at(-1)?.isIntersecting === true;
 			look();
 		});
 		seen.observe(end.current);

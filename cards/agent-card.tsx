@@ -23,7 +23,6 @@ import type { Agent } from "../shapes.ts";
 import { useAsked } from "../stores/awake.ts";
 import { useSize } from "../stores/boxes.ts";
 import { type Live, useLive } from "../stores/live.ts";
-import { useStatus } from "../stores/statuses.ts";
 import { Either } from "./either.tsx";
 import { Afar, type Drags, Near, Shell } from "./shell.tsx";
 import { Stubs } from "./stubs.tsx";
@@ -35,14 +34,13 @@ interface Shown {
 }
 
 export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent: Agent }) {
-	const { awake, boxes, live, statuses } = useStill();
+	const { awake, boxes, live } = useStill();
 	const { id, name } = agent;
 	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
 	const look = useLook(id);
 	const collapsed = useCollapsed({ id, kind: "agent" });
 	const does = useDoing(id);
-	const { runs: works } = useStatus(statuses, id);
 	const isAsked = useAsked(awake, id);
 	if (size === undefined) {
 		return null;
@@ -64,8 +62,8 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 			after={<Stubs of={id} sector={agent.sector} />}
 			collapsed={collapsed}
 			id={id}
-			// The end of one that sleeps is drawn again in no time.
-			keeps={shows !== "none" && (works || isAsked)}
+			// Still text is drawn again in no time.
+			keeps={shows !== "none" && isAsked}
 			kind="agent"
 			leads={agent.operator}
 			look={look}
@@ -112,7 +110,7 @@ function NearAgent({
 			name={name}
 			shows={shows}
 		>
-			{collapsed || shows !== "shown" ? <GlanceFeed id={id} /> : null}
+			<GlanceFeed id={id} />
 			{collapsed ? (
 				<div className={glances.small}>
 					{job}

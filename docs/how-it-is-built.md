@@ -14,24 +14,33 @@ A file is about one thing, and says in its first lines which.
   words, and `queue.ts` and `stands.ts` on a session's worker say them there and read what came of them. `store.ts` keeps it.
 - **For the agents**: `briefing.ts` is what they are told, `worker.ts` and `tools/` are their tools. `lock.ts` guards global
   notes.
-- **The grid on the page**: `grid-view.tsx` and `grid/`, a mouse in `pointer.ts`, fingers in `finger.ts` and `pinch.ts`. On it stand `cards/`, `cells/` and `groups/`, the notes on one card, each in short in `glance/`, with
+- **The grid on the page**: `grid-view.tsx` and `grid/`, a mouse in `pointer.ts`, fingers in `finger.ts` and `pinch.ts`, and the grid that moves along at the edge in `edges.ts`. On it stand `cards/`, `cells/` and `groups/`, the notes on one card, each in short in `glance/`, with
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
 - **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/` (on a phone in the frame of `sheets/`, which has what is only there), and `sidebar/` for the folders in Pi's sidebar. `stores/`
   has what moves without rendering. What a note shows is drawn once and goes from card to card (`stores/bodies.ts`), so whoever
   writes in it keeps the caret. The stage and what holds the cards never get a style or a variable
   that is handed down and changes while one moves: every open conversation would be styled anew. What has to know how far away
   one is has it for itself (`stores/unzoom.ts`).
+- **On a phone** (`phone/form.ts` says when) `phone/phone.tsx` stands in for the desk, with the same grid, cards and steps under
+  it. The map is `map.tsx`, its fingers `hand.ts`, and `world.ts` has it follow the view: cards are laid out as large as they are
+  shown, so a move shifts one layer. Inside a card is `inside.tsx`: `pager.tsx` has the cards side by side in the browser's own
+  scroller, `riding.ts` keeps the box on the keyboard, and `place.ts` keeps which card is open in the address. `bar.tsx` puts the
+  names into Pi's bar.
 - **What is on a card** goes by how large it is on the screen and whether it is in sight (`stores/sight.ts`): all of it, a
   glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
   so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
   places Kurowire knows. A part that asks the page for something on a card has to reckon with a bare one.
+- **What a page is sent** as it opens is what stands on the grid now. What is past, all that went between the agents and the
+  words of their tasks, is read where it is shown (`past.ts`): of a grid long in use that is most of it.
 - **How every agent does** comes from the project's list of its sessions, the one Pi's sidebar shows (`grid/watch.tsx`), and
   goes to each card from there (`stores/statuses.ts`). So the page asks once, however many there are.
-- **An agent's conversation on a card** is Pi's own while the agent works, and while somebody is with it (`stores/awake.ts`,
-  `grid/awake.ts`): Pi runs a process for each agent whose conversation is shown. Any other card has the end of it as still
-  text, from the same parts (`cards/still.tsx`), so a look starts nobody. The agent's own process says that end as a run of
-  its ends, and the server keeps it (`ends/`). `cards/either.tsx` changes one for the other within one picture. What is
-  drawn on a card or a row must hold nothing of the session's own process: `test/looked-at.e2e.test.ts` finds what does.
+- **An agent's conversation on a card** is Pi's own only while somebody is with it, three at most and one on a phone (`stores/awake.ts`,
+  `grid/awake.ts`): it is thousands of elements, and Pi runs a process for each agent whose conversation is shown. Any other
+  card has the end of it as still text, from the same parts (`cards/still.tsx`). The agent's own process says that end as a
+  run of its ends, and the server keeps it (`ends/`), so a look starts nobody. While the agent works its process tells the
+  same of what it did so far, once a second and only to who looks (`ends/at-work.ts`). `cards/either.tsx` changes one for the
+  other within one picture. What is drawn on a card or a row must hold nothing else of the session's own process:
+  `test/looked-at.e2e.test.ts` finds what does.
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as

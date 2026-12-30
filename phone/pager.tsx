@@ -168,8 +168,8 @@ function useRested(index: number): boolean {
 	return rested === index;
 }
 
-/** `beside`: a neighbour, seen as one swipes; `here`: it is read; `alive`: one has rested there, on none since. */
-export type Standing = "beside" | "here" | "alive";
+/** `beside`: a neighbour, seen as one swipes; `here`: it is read; `rested`: for a while, and on none since. */
+export type Standing = "beside" | "here" | "rested";
 
 export function Pager({
 	order,
@@ -200,7 +200,7 @@ export function Pager({
 	const standing = (n: number): Standing => {
 		// The one that was left stays as it is until one has come to rest on the next: nothing is taken down under a swipe.
 		if (n === drawn && wasRested) {
-			return "alive";
+			return "rested";
 		}
 		return n === index ? "here" : "beside";
 	};

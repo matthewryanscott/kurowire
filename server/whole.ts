@@ -13,11 +13,18 @@ import { changeNote, showThing } from "../ops/shown.ts";
 import type { Root } from "../root.ts";
 import type { Overview, SeenTask } from "../seen.ts";
 import { CORE, type Desk, type Task } from "../shapes.ts";
-import { boardOf, GLOBALS_MAX, KurowireStore, openTasks, TASKS_SHOWN } from "../store.ts";
+import { boardOf, GLOBALS_MAX, KurowireStore, openTasks, TASKS_SHOWN, taskOn } from "../store.ts";
 import { sure } from "../sure.ts";
 import { sessionOfAgent } from "./callers.ts";
 import { type Calls, type Members, placeOf } from "./calls.ts";
-import { shortTask } from "./state.ts";
+
+/** The most letters of a task and of its answer where many are listed; one by itself is told whole. */
+const SHORT = { details: 600, result: 1200 };
+const shortTask = (task: Task): Task => ({
+	...task,
+	details: task.details.slice(0, SHORT.details),
+	result: task.result.slice(0, SHORT.result),
+});
 
 export const wholeCalls = ({ grid, caller, workspace, looks, asked }: Calls) => {
 	/** What the calling operator may open of `things`: the names of others aren't told. */
@@ -40,11 +47,7 @@ export const wholeCalls = ({ grid, caller, workspace, looks, asked }: Calls) => 
 					const { items } = await store.tasks.of.page({ grid }, TASKS_SHOWN, root);
 					return items.map(({ task }) => seenTask(board, open, shortTask(task)));
 				}
-				const found = await store.task({ id }, root);
-				if (found?.grid !== grid) {
-					throw invalid("args", `kurowire: there is no task ${id} on this grid`);
-				}
-				return [seenTask(board, open, found.task)];
+				return [seenTask(board, open, await taskOn(grid, id, root))];
 			}),
 		overview: (_args, ctx) =>
 			looks(ctx, async ({ root }, _actor, board) => {

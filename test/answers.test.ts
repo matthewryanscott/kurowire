@@ -306,7 +306,7 @@ describe("no answer", () => {
 		const bob = await w.add("Bob", [sleeps(5), "First done."]);
 		await lead.go();
 		await w.heard(bob, /First/u);
-		const open = await w.settled("tasks");
+		const open = await w.tasksNow();
 		await w.asServer(async (ctx) => {
 			const store = await ctx.get(KurowireStore, {});
 			await store.drop({ grid: w.grid }, ctx);

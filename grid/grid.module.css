@@ -122,6 +122,15 @@
 	translate: 14px 14px;
 	white-space: nowrap;
 }
+/* Above a finger, in its middle. */
+.joins[data-finger] {
+	overflow: hidden;
+	box-sizing: border-box;
+	max-inline-size: 260px;
+	text-overflow: ellipsis;
+	transform-origin: 50% 100%;
+	translate: -50% -100%;
+}
 .world[data-joining] [data-kurowire-card][data-selected] {
 	opacity: 0.72;
 	scale: 0.97;

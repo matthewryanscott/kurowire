@@ -10,7 +10,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { EndStore } from "../ends/store.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { card, composer, dialog, STAGE, text } from "./elements.ts";
+import { card, composer, dialog, SELECTED, STAGE, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, type World } from "./kit.ts";
 
@@ -18,10 +18,11 @@ import { call, type World } from "./kit.ts";
 const SAYS = {
 	Ann: ["The parser counts twice.", "It counts once now."],
 	Bob: ["The queue is empty. See `notes.md`.", "Two came in."],
-	Cy: ["Nothing failed.", "One failed."],
+	Cy: ["Nothing failed.", call("bash", { command: "sleep 6" }), "One failed.", "None failed."],
 	Dee: [
 		call("ask_person", {
 			about: "Colours",
+			look: [{ name: "What there is", at: "notes.md" }],
 			questions: [{ question: "Which one?", choices: ["Red", "Blue"], suggested: [] }],
 		}),
 		"Asked.",
@@ -50,6 +51,8 @@ const COUNTED = `(() => {
 	});
 })()`;
 
+/** What an agent at work does just now, on its card. */
+const step = (name: string) => `${card(name)} [data-kurowire-step]`;
 /** What stands in front on a card: the conversation itself, or its end. */
 const way = (name: string, which: "alive" | "still") => `${card(name)} [data-way="${which}"]:not([data-behind])`;
 /** The field of the one that stands in front. */
@@ -114,6 +117,8 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.says(way("Ann", "still"), "The parser counts twice.");
 		await h.says(way("Cy", "still"), "Nothing failed.");
 		await h.there(`${way("Dee", "still")} [data-kurowire-choice="Blue"]`);
+		// What it says to look at first is there to be pressed, and nobody was started for that either.
+		await h.there(text(`${way("Dee", "still")} button`, "What there is"));
 	});
 	it("has Pi's colours for code ready before anybody is woken: that stops the page", async () => {
 		await h.see("patterns > 100");
@@ -149,24 +154,57 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.says(way("Ann", "alive"), "It counts once now.");
 		assert.match(await w.spoken((await w.agent("Ann")).id), /one more two/u);
 	});
-	it("shows one alive while it works, though nobody asked for it, but not while one presses on it", async () => {
-		const at = await h.at(text(`${way("Cy", "still")} p`, "Nothing failed."));
-		await h.hover(at);
-		await h.grab(at);
-		await w.tell((await w.agent("Cy")).id, "Look again");
-		await h.there(`${card("Cy")} [data-way="alive"][data-behind] [data-row-key]`);
-		await nap(1500);
-		assert.match(
-			await h.words(way("Cy", "still")),
-			/Nothing failed/u,
-			"what one presses on went from under the pointer",
-		);
-		await h.drop(at);
+	it("says what one at work does and said, as still text, and all of it comes by a press", async () => {
+		const { id } = await w.agent("Cy");
+		await w.tell(id, "Look again");
+		await h.says(step("Cy"), "sleep 6");
+		await h.says(way("Cy", "still"), "Look again");
+		// What it said before stands there still.
+		assert.match(await h.words(way("Cy", "still")), /Nothing failed/u);
+		await w.tell(id, "And once more");
+		await h.says(`${way("Cy", "still")} [data-kurowire-waits]`, "And once more");
+		assert.equal(await h.has(`${card("Cy")} [data-way="alive"]`), false, "nobody asked for its conversation");
+		await h.click(text(`${way("Cy", "still")} p`, "Nothing failed."));
 		await h.there(way("Cy", "alive"));
 		await h.says(way("Cy", "alive"), "One failed.");
+		await h.says(way("Cy", "alive"), "None failed.");
+	});
+	it("takes an answer for seen once its end is in sight, still text or not", async () => {
+		const { id } = await w.agent("Dee");
+		await h.click(`${way("Dee", "still")} [data-kurowire-skip]`);
+		await w.heard(id, /Asked/u);
+		await w.tell(id, "Anything else?");
+		await w.heard(id, /Anything else/u);
+		await h.there(`${card("Dee")}[data-tone="idle"]`);
+		assert.ok(await h.has(way("Dee", "still")));
+	});
+	it("changes nothing from under a press: that would be lost", async () => {
+		const at = await h.at(text(`${way("Bob", "still")} button`, "notes.md"));
+		await h.hover(at);
+		await h.grab(at);
+		await h.js(`document.querySelector(${JSON.stringify(field("Bob"))}).focus()`);
+		await h.there(`${card("Bob")} [data-way="alive"][data-behind] [data-row-key]`);
+		await nap(1500);
+		assert.match(await h.words(way("Bob", "still")), /The queue is empty/u, "it went from under the pointer");
+		await h.drop(at);
+		await h.there(way("Bob", "alive"));
+		await h.says(`${dialog("shown")} h1`, "Notes");
+		await h.key("Escape");
+		await h.gone(dialog("shown"));
+	});
+	it("has three awake at most: the one left longest ago goes back", async () => {
+		// None of them is left alone meanwhile, however slow the machine is.
+		await h.gridKey("a", { meta: true });
+		await h.thereAre(4, SELECTED);
+		for (const name of ["Bob", "Ann", "Cy", "Dee"] as const) {
+			await h.click(field(name));
+			await h.there(way(name, "alive"));
+		}
+		await h.there(way("Bob", "still"));
+		assert.equal(await h.count("[data-way='alive']:not([data-behind])"), 3);
 	});
 	it("opens a file named in what one said, though it sleeps", async () => {
-		assert.ok(!(await running()).includes("Bob"));
+		await h.key("Escape");
 		await h.click(text(`${way("Bob", "still")} button`, "notes.md"));
 		await h.there(way("Bob", "alive"));
 		await h.says(`${dialog("shown")} h1`, "Notes");
@@ -179,7 +217,7 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		for (const [name, said] of [
 			["Ann", "It counts once now."],
 			["Bob", "The queue is empty."],
-			["Cy", "One failed."],
+			["Cy", "None failed."],
 		] as const) {
 			await h.there(way(name, "still"));
 			await h.says(way(name, "still"), said);
@@ -191,12 +229,12 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		const session = (await w.agent("Cy")).id;
 		await w.asServer(async (ctx) => (await ctx.get(EndStore, {})).forget({ session }, ctx));
 		await open();
-		await h.says(way("Cy", "still"), "One failed.");
+		await h.says(way("Cy", "still"), "None failed.");
 		assert.deepEqual(await running(), ["Cy"]);
 		await leave();
 		await open();
 		assert.deepEqual(await startedNow(), []);
-		await h.says(way("Cy", "still"), "One failed.");
+		await h.says(way("Cy", "still"), "None failed.");
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

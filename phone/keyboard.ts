@@ -6,7 +6,7 @@ import { Signal } from "../stores/signal.ts";
 import { writes } from "../writing.ts";
 
 /** In pixels, as Pi has it: more than what the bars of a browser come and go by, less than any keyboard. */
-const LEAST = 150;
+export const LEAST = 150;
 /** How long it takes to go once nobody writes any more. */
 const GOES_MS = 700;
 

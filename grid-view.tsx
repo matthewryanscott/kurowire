@@ -76,6 +76,7 @@ export function GridScreen({
 	void data.questions;
 	// A phone shows them only in a sheet.
 	void data.daemons;
+	void data.settings;
 	void data.traffic;
 	const { edit, read } = held.can;
 	const mayEdit = edit !== undefined;

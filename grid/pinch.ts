@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { type Camera, type Point, shiftedBy, zoomedTo } from "../geometry.ts";
+import { byFinger } from "../press.ts";
 import type { Pointer } from "./pointer.ts";
 import type { Now, Scene } from "./scene.ts";
 
@@ -191,6 +192,9 @@ export function useFingers(scene: Scene, pointer: Pointer): void {
 		for (const kind of ["touchstart", "touchmove", "touchend"] as const) {
 			element.addEventListener(kind, onTouch, { ...first, passive: false });
 		}
+		// A link or a picture under a finger that is held: the browser would carry that instead, and take the finger for it.
+		const onCarried = (event: DragEvent) => (byFinger() ? event.preventDefault() : undefined);
+		element.addEventListener("dragstart", onCarried, first);
 		return () => {
 			heard.abort();
 			pinching.current = false;

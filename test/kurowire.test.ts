@@ -7,6 +7,8 @@ import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
+	epochNow,
+	epochPlus,
 	type KindName,
 	type SessionId,
 	type ThingId,
@@ -212,6 +214,35 @@ describe("a task", () => {
 		}, context);
 		await w.heard(operator, /Bob is away/u);
 		assert.match(await w.spoken(operator), /No answer to task \w+: Job\]/u);
+	});
+
+	it("is listed without its words, which are read whole by themselves, and what went round goes further back where it is listed", async () => {
+		const [from, to] = [await w.add("Lead", ["ok"]), await w.add("Bob", ["ok"])];
+		const [details, result] = ["Write it all down. ".repeat(100), "It is all written down. ".repeat(100)];
+		const [at, endedAt] = [epochNow(), epochNow()];
+		const line = { id: "one", from, to, title: "Write", state: "done", batch: null, at, endedAt } as const;
+		await w.asServer(async (root) => {
+			const store = await root.get(KurowireStore, {});
+			await store.putTasks({ grid: w.grid, tasks: [{ ...line, details, result }], delivered: true }, root);
+			for (let n = 0; n < 40; n++) {
+				const went = { id: `m${n}`, kind: "message", from, to, text: `Word ${n}`, at: epochPlus(at, n) } as const;
+				await store.note({ grid: w.grid, traffic: went }, root);
+			}
+		});
+		assert.deepEqual(await w.settled("tasks", ({ length }) => length > 0), [line]);
+		const read = (id: string) => w.as((grid, ctx) => grid.read.readTask({ id }, ctx));
+		assert.deepEqual(await read("one"), { details, result });
+		await assert.rejects(read("two"), /there is no task two on this grid/u);
+		const words = (first: number) => Array.from({ length: 40 - first }, (_, n) => `Word ${first + n}`);
+		const isWhole = (all: readonly { readonly text: string }[]) => all.at(-1)?.text === "Word 39";
+		assert.deepEqual(
+			(await w.settled("traffic", isWhole)).map(({ text }) => text),
+			words(10),
+		);
+		assert.deepEqual(
+			(await w.settled("past", isWhole)).map(({ text }) => text),
+			words(0),
+		);
 	});
 
 	it("is held while the grid is frozen", async () => {
