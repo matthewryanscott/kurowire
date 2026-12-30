@@ -55,10 +55,11 @@ import {
 	RunningSheet,
 	SettingsSheet,
 } from "./sheets.tsx";
-import { type Camera, Stage } from "./stage.ts";
+import { type Camera, type Joining, Stage } from "./stage.ts";
 import {
 	type Agent,
 	forYouIn,
+	type Group,
 	ITEMS,
 	type Item,
 	inOrder,
@@ -94,17 +95,49 @@ const membersOf = (items: readonly Item[], { id, kind }: Item): readonly Item[] 
 	return kind === "group" ? items.filter((each) => each.kind === "note" && each.group === id) : EMPTY;
 };
 
+/** What comes of laying `one` on `other`, in the words the desk has for it. */
+function joiningOf(one: Item | undefined, other: Item | undefined): Joining | undefined {
+	if (one?.kind === "note" && other?.kind === "note") {
+		return { words: `Group with ${other.name}` };
+	}
+	if (one?.kind === "note" && other?.kind === "group") {
+		return { words: `Put into ${other.name}` };
+	}
+	if (other?.kind !== "cell" || one === undefined || one.kind === "cell") {
+		return undefined;
+	}
+	return one.kind === "agent" && !one.operator
+		? { words: `Join ${other.name}` }
+		: { words: one.kind === "agent" ? `Lead ${other.name}` : `Give to ${other.name}`, stays: true };
+}
+/** `items` with `ids` in group `group`, after all that are in it. */
+const putInto = (items: readonly Item[], ids: readonly string[], group: string): readonly Item[] => {
+	const coming = ids.flatMap((id) => items.find((each) => each.id === id) ?? []) as readonly Note[];
+	const rest = items.filter(({ id }) => !ids.includes(id));
+	const last = rest.findLastIndex((each) => each.kind === "note" && each.group === group);
+	return rest.toSpliced(last === -1 ? rest.length : last + 1, 0, ...coming.map((note) => ({ ...note, group })));
+};
+/** A note on a card of its own. */
+const alone = ({ group: _, ...note }: Note, box: Place): Note => ({ ...note, box });
+interface Said {
+	readonly words: string;
+	readonly undo?: () => void;
+}
+
 /** The ground, the links and the cards in sight. It renders for what comes in sight, never for a move. */
 const MapView = memo(function MapViewView({
 	stage,
 	items,
 	picks,
 	letters,
+	links,
 	onOpen,
 	onMenu,
 	onPlace,
+	onJoin,
 }: {
 	readonly stage: Stage;
+	readonly links: typeof LINKS;
 	/** How much larger than usual the letters are. */
 	readonly letters: number;
 	readonly items: readonly Item[];
@@ -113,6 +146,7 @@ const MapView = memo(function MapViewView({
 	readonly onOpen: (id: string) => void;
 	readonly onMenu: (id: string | undefined, at: { readonly x: number; readonly y: number }) => void;
 	readonly onPlace: (id: string, box: Place) => void;
+	readonly onJoin: (id: string, over: string) => void;
 }) {
 	const [{ near, filled, z }, setShown] = useState<{
 		readonly near: readonly string[];
@@ -122,14 +156,20 @@ const MapView = memo(function MapViewView({
 	const element = useRef<HTMLDivElement>(null);
 	const world = useRef<HTMLDivElement>(null);
 	const ground = useRef<HTMLDivElement>(null);
-	const told = useRef({ onOpen, onMenu, onPlace });
+	const words = useRef<HTMLOutputElement>(null);
+	const told = useRef({ onOpen, onMenu, onPlace, onJoin, items });
 	useLayoutEffect(() => {
-		told.current = { onOpen, onMenu, onPlace };
+		told.current = { onOpen, onMenu, onPlace, onJoin, items };
 	});
 	useLayoutEffect(
 		() =>
-			element.current && world.current && ground.current
-				? stage.attach(element.current, world.current, ground.current, {
+			element.current && world.current && ground.current && words.current
+				? stage.attach([element.current, world.current, ground.current, words.current], {
+						joins: (id, over) => {
+							const [one, other] = [id, over].map((which) => told.current.items.find((each) => each.id === which));
+							return joiningOf(one, other);
+						},
+						join: (id, over) => told.current.onJoin(id, over),
 						open: (id) => told.current.onOpen(id),
 						menu: (id, at) => told.current.onMenu(id, at),
 						place: (id, box) => told.current.onPlace(id, box),
@@ -156,7 +196,7 @@ const MapView = memo(function MapViewView({
 		<div aria-label="The grid" className={styles.stage} ref={element} role="application">
 			<div className={styles.ground} ref={ground} />
 			<div className={styles.world} ref={world}>
-				<Links byId={byId} shown={near} />
+				<Links byId={byId} links={links} shown={near} />
 				{cards.map((item) => (
 					<Card
 						isFilled={filled.has(item.id)}
@@ -169,14 +209,17 @@ const MapView = memo(function MapViewView({
 					/>
 				))}
 			</div>
+			<output className={styles.joins} ref={words} />
 		</div>
 	);
 });
 
 const Links = memo(function LinksView({
 	byId,
+	links,
 	shown,
 }: {
+	readonly links: typeof LINKS;
 	readonly byId: ReadonlyMap<string, Item>;
 	readonly shown: readonly string[];
 }) {
@@ -186,7 +229,7 @@ const Links = memo(function LinksView({
 	};
 	return (
 		<svg aria-hidden="true" className={styles.links}>
-			{LINKS.map(([a, b, isBusy]) => {
+			{links.map(([a, b, isBusy]) => {
 				const [from, to] = [middle(a), middle(b)];
 				return from === undefined || to === undefined || !(shown.includes(a) || shown.includes(b)) ? null : (
 					<path
@@ -327,6 +370,7 @@ const answerTo = (text: string): string =>
 
 function App() {
 	const [items, setItems] = useState(ITEMS);
+	const [links, setLinks] = useState(LINKS);
 	const [sector, setSector] = useState(asked.get("sector") ?? "core");
 	const [at, setAt] = useState<string>();
 	/** The sheets that are open; one that is on its way down stays until it is there. */
@@ -340,7 +384,7 @@ function App() {
 	const [heldAt, setHeldAt] = useState<{ readonly x: number; readonly y: number }>();
 	const [picks, setPicks] = useState<ReadonlySet<string>>();
 	const [inGroup, setInGroup] = useState<string>();
-	const [toast, setToast] = useState<string>();
+	const [toast, setToast] = useState<Said>();
 	const [look, setLook] = useState(firstLook);
 	const [stage] = useState(() => {
 		const one = new Stage();
@@ -395,7 +439,7 @@ function App() {
 		}
 	}, [stage, sector]);
 
-	const say = useCallback((words: string) => setToast(words), []);
+	const say = useCallback((words: string, undo?: () => void) => setToast({ words, ...(undo && { undo }) }), []);
 	useEffect(() => {
 		// An answer one has looked at isn't new any more.
 		const wait =
@@ -415,7 +459,9 @@ function App() {
 		return () => clearTimeout(wait);
 	}, [at]);
 	useEffect(() => {
-		const wait = toast === undefined ? undefined : setTimeout(() => setToast(undefined), 1800 + toast.length * 45);
+		// What can be taken back stays until one has seen what came of it.
+		const ms = toast === undefined ? 0 : (toast.undo ? 5000 : 1800) + toast.words.length * 45;
+		const wait = toast === undefined ? undefined : setTimeout(() => setToast(undefined), ms);
 		return () => clearTimeout(wait);
 	}, [toast]);
 
@@ -578,9 +624,9 @@ function App() {
 		sheet: (name) => (name === "steps" ? say("The steps come as a sheet of their own") : setSheet(name)),
 	};
 	/** Where something new finds room: where one held the ground, else below what is in the middle of the screen. */
-	const spot = (w: number, h: number): Place => {
+	const spot = (w: number, h: number, near?: { readonly x: number; readonly y: number }): Place => {
 		const { camera, size, boxes } = stage;
-		const at = heldAt ?? { x: camera.x + size.w / 2 / camera.z, y: camera.y + size.h / 2 / camera.z };
+		const at = near ?? heldAt ?? { x: camera.x + size.w / 2 / camera.z, y: camera.y + size.h / 2 / camera.z };
 		const x = Math.round((at.x - w / 2) / 20) * 20;
 		let y = Math.round((at.y - h / 2) / 20) * 20;
 		const hits = () =>
@@ -653,6 +699,94 @@ function App() {
 		(id: string, box: Place) => setItems((all) => all.map((each) => (each.id === id ? { ...each, box } : each))),
 		[],
 	);
+
+	/** Notes on one card, where the first of them stood. */
+	const group = (ids: readonly string[], words: string) => {
+		const notes = ids.flatMap((id) => items.find((each) => each.id === id) ?? []) as readonly Note[];
+		const [first] = notes;
+		if (first === undefined) {
+			return;
+		}
+		const { tint } = first;
+		const made: Group = {
+			kind: "group",
+			id: `new${Date.now()}`,
+			name: `${first.name} and more`,
+			sector,
+			box: first.box,
+			...(tint !== undefined && notes.every((each) => each.tint === tint) ? { tint } : {}),
+		};
+		flushSync(() => {
+			setItems((all) => [...putInto(all, ids, made.id), made]);
+			stage.change(ids, [[made.id, made.box]]);
+		});
+		stage.settles(made.id);
+		say(words, () => {
+			setItems((all) =>
+				all
+					.filter(({ id }) => id !== made.id)
+					.map((each) => {
+						const was = notes.find(({ id }) => id === each.id);
+						return each.kind === "note" && was !== undefined ? alone(each, was.box) : each;
+					}),
+			);
+			stage.change([made.id], notes.map(({ id, box }) => [id, box]));
+		});
+	};
+	/** Each note of a group on a card of its own: the first where that stood. */
+	const ungroup = (from: Item) => {
+		const boxes: (readonly [string, Place])[] = [];
+		stage.change([from.id], []);
+		for (const [n, { id }] of membersOf(items, from).entries()) {
+			const { x, y } = from.box;
+			const box = n === 0 ? { ...from.box, w: 340, h: 300 } : spot(340, 300, { x: x + 170, y: y + 150 });
+			stage.change([], [[id, box]]);
+			boxes.push([id, box]);
+		}
+		const to = new Map(boxes);
+		setItems((all) =>
+			all
+				.filter(({ id }) => id !== from.id)
+				.map((each) => {
+					const box = to.get(each.id);
+					return each.kind === "note" && box !== undefined ? alone(each, box) : each;
+				}),
+		);
+		say(`${from.name} is ungrouped`);
+	};
+	const onJoin = (id: string, over: string) => {
+		const [one, other] = [id, over].map((which) => items.find((each) => each.id === which));
+		if (one === undefined || other === undefined) {
+			return;
+		}
+		if (one.kind === "note" && other.kind === "note") {
+			group([over, id], `${one.name} grouped with ${other.name}`);
+			return;
+		}
+		if (joiningOf(one, other)?.stays) {
+			const isKnown = links.some((link) => link.includes(id) && link.includes(over));
+			const before = links;
+			setLinks(isKnown ? links : [...links, [id, over, false]]);
+			say(one.kind === "agent" ? `${one.name} leads ${other.name}` : `All of ${other.name} reads ${one.name} now`, () =>
+				setLinks(before),
+			);
+			return;
+		}
+		const { box } = one;
+		flushSync(() => {
+			setItems((all) =>
+				one.kind === "note"
+					? putInto(all, [id], over)
+					: all.map((each) => (each.id === id && each.kind === "agent" ? { ...each, cell: over } : each)),
+			);
+			stage.change([id], []);
+		});
+		stage.settles(over);
+		say(one.kind === "note" ? `${one.name} put into ${other.name}` : `${one.name} joined ${other.name}`, () => {
+			setItems((all) => all.map((each) => (each.id === id ? one : each)));
+			stage.change([], [[id, box]]);
+		});
+	};
 
 	// The name, pulled down, brings the map back.
 	const pulls = useRef<{ y: number; t: number; by: number } | undefined>(undefined);
@@ -771,6 +905,8 @@ function App() {
 					<MapView
 						items={items}
 						letters={look.letters / 100}
+						links={links}
+						onJoin={onJoin}
 						onMenu={onMenu}
 						onOpen={open}
 						onPlace={onPlace}
@@ -785,7 +921,19 @@ function App() {
 						/>
 					) : null}
 					{picks !== undefined && item === undefined ? (
-						<Picked count={picks.size} onClose={() => setPicks(undefined)} onDo={say} />
+						<Picked
+							count={picks.size}
+							onClose={() => setPicks(undefined)}
+							onDo={say}
+							{...(picks.size > 1 && [...picks].every((id) => items.find((each) => each.id === id)?.kind === "note")
+								? {
+										onGroup: () => {
+											setPicks(undefined);
+											group([...picks], `${picks.size} notes are a group now`);
+										},
+									}
+								: {})}
+						/>
 					) : null}
 					{cards.length === 0 || picks !== undefined ? null : (
 						<div className={styles.thumb}>
@@ -870,8 +1018,19 @@ function App() {
 				/>
 			</main>
 			{toast === undefined ? null : (
-				<output className={styles.toast} data-inside={item === undefined ? undefined : ""} key={toast}>
-					{toast}
+				<output className={styles.toast} data-inside={item === undefined ? undefined : ""} key={toast.words}>
+					{toast.words}
+					{toast.undo === undefined ? null : (
+						<button
+							onClick={() => {
+								toast.undo?.();
+								setToast(undefined);
+							}}
+							type="button"
+						>
+							Undo
+						</button>
+					)}
 				</output>
 			)}
 			{(["here", "sectors"] as const).map((name) =>
@@ -929,6 +1088,12 @@ function App() {
 						onOpen={() => open(shown.id)}
 						onPick={() => setPicks(new Set([shown.id]))}
 						onShow={setSheet}
+						onUngroup={() => {
+							if (item !== undefined) {
+								back();
+							}
+							ungroup(shown);
+						}}
 					/>
 				) : null,
 			)}
@@ -969,8 +1134,11 @@ function App() {
 const Picked = ({
 	count,
 	onDo,
+	onGroup,
 	onClose,
 }: {
+	/** Where they are notes. */
+	readonly onGroup?: () => void;
 	readonly count: number;
 	readonly onDo: (words: string) => void;
 	readonly onClose: () => void;
@@ -990,7 +1158,12 @@ const Picked = ({
 						["Everything else", <MoreHorizIcon key="m" />],
 					] as const
 				).map(([name, icon]) => (
-					<button aria-label={name} key={name} onClick={() => onDo(`${name}: not in the trial`)} type="button">
+					<button
+						aria-label={name}
+						key={name}
+						onClick={() => (name === "Group them" && onGroup ? onGroup() : onDo(`${name}: not in the trial`))}
+						type="button"
+					>
 						{icon}
 					</button>
 				))}

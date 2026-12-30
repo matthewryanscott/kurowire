@@ -551,6 +551,60 @@
 	content: "";
 }
 
+/* Let go now, and the two are one: the lower one comes up around the card in the hand, which gets small on it, as if it went in.
+   A finger hides both, so the words stand over them. */
+.card[data-joins] {
+	z-index: 4;
+	border-color: var(--accent);
+	scale: 1.1;
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.card[data-lifted][data-joining] {
+	scale: 0.6;
+}
+.joins {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	max-inline-size: calc(100% - 16px);
+	padding: 9px 15px;
+	overflow: hidden;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-fill-inverse);
+	box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 140ms;
+}
+.joins[data-on] {
+	opacity: 1;
+}
+/* While one holds a card, all of the map is for that. */
+.stage ~ :is(.thumb, .sectorName) {
+	transition:
+		opacity 160ms,
+		translate 160ms var(--ease);
+}
+.stage[data-lifting] ~ :is(.thumb, .sectorName) {
+	opacity: 0;
+	pointer-events: none;
+}
+.stage[data-lifting] ~ .thumb {
+	translate: 0 12px;
+}
+.stage[data-lifting] ~ .thumb > * {
+	pointer-events: none;
+}
+
 /* From afar: in letters that have the same size however far one is. */
 .far {
 	position: absolute;
@@ -2157,6 +2211,24 @@
 	font: var(--semantic-typography-ui-secondary);
 	pointer-events: none;
 	animation: comes 220ms var(--ease);
+}
+.toast:has(> button) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding-block: 0;
+	padding-inline-end: 4px;
+}
+.toast > button {
+	flex: none;
+	min-block-size: 44px;
+	padding-inline: 14px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 700;
+	pointer-events: auto;
 }
 
 /* ---- One question, for one minute (`check.tsx`) ---- */

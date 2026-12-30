@@ -70,6 +70,11 @@ const PARTS: readonly (readonly [string, readonly Shown[]])[] = [
 				now: ["map-held", "map-menu"],
 			},
 			{
+				name: "Laid on another",
+				says: "Let go on another note, the two become one card. The words stand above, where no finger is. Undo takes it back.",
+				now: ["map-joins", "map-grouped"],
+			},
+			{
 				name: "All of it",
 				says: "Two fingers, or the ⋯. There is the map, and everything one needs less often.",
 				today: "15-more",
