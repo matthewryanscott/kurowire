@@ -116,6 +116,9 @@ const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").ma
 /** Shows `hint` with the fingers `one` and `two`, and learns it at its end; answers what ends it before. */
 function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light]): () => void {
 	const end = () => known().learn(hint);
+	// The hint before may have been broken off with both of them down.
+	one.leaves(1);
+	two.leaves(1);
 	const { width, height } = seen.camera.size;
 	const [card, rect] = (hint === "hold" ? cardToHold(seen) : undefined) ?? [];
 	if (isStill()) {
