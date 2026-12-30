@@ -8,12 +8,14 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionSideProvider, TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
+	createContext,
 	type FocusEvent,
 	type MouseEvent,
 	memo,
 	type ReactNode,
 	type RefObject,
 	useCallback,
+	useContext,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -21,7 +23,7 @@ import {
 	useState,
 } from "react";
 import { useEnd, useSoFar } from "../ends/held.ts";
-import type { Row, SoFar } from "../ends/shape.ts";
+import { endOfRows, type Row, type SoFar } from "../ends/shape.ts";
 import { useGlimpse } from "../glance/ended.ts";
 import { Step } from "../glance/step.tsx";
 import { useStill } from "../kurowire.ts";
@@ -37,6 +39,11 @@ import { Asked, RowView } from "./rows.tsx";
 import { useStays } from "./stays.ts";
 import styles from "./still.module.css";
 import { Field } from "./still-field.tsx";
+
+/** Whether only as much of it is drawn as fills a phone's screen: it is there at once then, and all of it a moment later. */
+export const BrieflyContext = createContext(false);
+/** So many letters do. */
+const SCREEN = 1600;
 
 /** Some rows of a conversation, and what waits there for its agent. */
 type Kept = Pick<SoFar, "rows" | "before"> & Partial<Pick<SoFar, "waits">>;
@@ -228,8 +235,11 @@ function Rows({
 			last.current?.scrollIntoView({ block: "end", behavior: "instant" });
 		}
 	}, [many]);
-	const { rows = [], before = false, waits = [] } = kept ?? {};
-	const keys = keysOf(rows);
+	const { rows: all = [], before = false, waits = [] } = kept ?? {};
+	const isBrief = useContext(BrieflyContext);
+	const rows = useMemo(() => (isBrief ? endOfRows(all, SCREEN) : all), [all, isBrief]);
+	// Each has the name it has among all of them.
+	const keys = keysOf(all).slice(all.length - rows.length);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const known = new Set([...waits, ...rows].map((one) => ("text" in one ? one.text : "")));
 	return (
@@ -244,7 +254,7 @@ function Rows({
 				<TranscriptColumn>
 					<div className={styles.rows} data-kurowire-rows="">
 						<div className={styles.row}>
-							<Edge before={before} onMore={() => void awake.ask(id)} />
+							{isBrief ? null : <Edge before={before} onMore={() => void awake.ask(id)} />}
 						</div>
 						{rows.map((row, at) => (
 							<div className={styles.row} data-alone={flag(isAlone(rows, at))} key={keys[at]}>

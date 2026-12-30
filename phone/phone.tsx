@@ -74,6 +74,24 @@ function useThere(at: Place, name: string | undefined, onGone: (name: string | u
 	return isThere ? at : undefined;
 }
 
+/** How long the map is seen beside a page that grows, and a little. */
+const GROWN = 400;
+/** `is`, once it has been so for that long. */
+function useLate(is: boolean): boolean {
+	const [isLong, setLong] = useState(false);
+	useEffect(() => {
+		if (!is) {
+			return;
+		}
+		const wait = setTimeout(setLong, GROWN, true);
+		return () => {
+			clearTimeout(wait);
+			setLong(false);
+		};
+	}, [is]);
+	return is && isLong;
+}
+
 /** What became of card `id`, called `name`, that isn't where one was with it any more. */
 function goneTo({ agents, cells, groups, pins, sectors }: Data, id: string, name: string): string {
 	const there = [...agents, ...cells, ...groups, ...pins].find((each) => each.id === id);
@@ -132,6 +150,7 @@ export function Phone({
 	useRiding(root);
 	const [held] = useState(() => new HeldStore());
 	const isLifting = useHeld(held) !== undefined;
+	const isAway = useLate(at !== undefined);
 	const isEmpty = order.length === 0;
 	const isWriting = useWriting();
 	const neighbour = order[placeIn(order, at) + 1];
@@ -153,7 +172,7 @@ export function Phone({
 	const line = isPicking ? (
 		<Picked onClose={() => scene.setPicking(false)} onLink={(ids) => void hands.steps.linkAll(ids)} />
 	) : (
-		<ThumbLine forYou={forYou} onRound={go} />
+		<ThumbLine forYou={forYou} isGone={isLifting} onRound={go} />
 	);
 	const over = isEmpty ? <div className={empty.nobody}>{children}</div> : line;
 	/** What stands at the foot, by its name: what is said for a moment stands over that. */
@@ -161,9 +180,13 @@ export function Phone({
 	return (
 		<StillContext.Provider value={still}>
 			<div className={styles.phone} data-picking={flag(isPicking)} ref={root}>
-				<div className={map.map} data-lifting={flag(isLifting)} inert={at !== undefined}>
+				<div className={map.map} data-away={flag(isAway)}>
 					<MapView hands={hands} held={held} marks={marks} order={order} scene={scene} />
-					{isNarrow ? <div className={styles.onGround}>{name}</div> : null}
+					{isNarrow ? (
+						<div className={styles.onGround} data-gone={flag(isLifting)}>
+							{name}
+						</div>
+					) : null}
 					{over}
 					<InHand held={held} marks={marks} scene={scene} />
 				</div>

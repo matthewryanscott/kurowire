@@ -110,6 +110,22 @@ export function endOfText(text: string, most: number): { readonly text: string; 
 	return { text: from.open + text.slice(from.at), more: true };
 }
 
+/** A row that isn't text is about as much as a line of it. */
+const LINE = 80;
+/** The end of `rows`, of about `most` letters: enough to fill a screen with. */
+export function endOfRows(rows: readonly Row[], most: number): readonly Row[] {
+	let left = most;
+	const all: Row[] = [];
+	for (const row of rows.toReversed()) {
+		if (left <= 0) {
+			break;
+		}
+		all.unshift(row.kind === "said" ? { ...row, ...endOfText(row.text, left) } : row);
+		left -= "text" in row ? row.text.length : LINE;
+	}
+	return all;
+}
+
 /** Who said what entry `entry` says to the agent; `undefined`: it says nothing to it. */
 function byOf(entry: EntryRecord): By | undefined {
 	const by = inputAuthor(entry as never);
