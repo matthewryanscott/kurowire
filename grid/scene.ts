@@ -7,6 +7,7 @@ import type { useHost } from "@earendil-works/pi-roam/v1/web";
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { inside, type Point, toGrid } from "../geometry.ts";
 import type { Data, Dialog, Edit, Tool } from "../kurowire.ts";
+import { BodyStore } from "../stores/bodies.ts";
 import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { LiveStore } from "../stores/live.ts";
@@ -20,6 +21,7 @@ import type { Marks } from "./marks.tsx";
 
 /** The stores of one grid on the page. */
 interface Stores {
+	readonly bodies: BodyStore;
 	readonly boxes: BoxStore;
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
@@ -93,6 +95,7 @@ export function useScene(now: Now, set: Setters): Scene {
 		const camera = new CameraStore(() => boxes.all());
 		const toasts = new ToastStore();
 		return {
+			bodies: new BodyStore(),
 			boxes,
 			camera,
 			statuses: new StatusStore(),

@@ -294,17 +294,17 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 			await h.gone(dialog("merge"));
 		};
 		await h.click(sectorRow("Side"));
-		await h.says(BAR, "nothing to merge yet");
+		await h.says(BAR, "Nothing to merge yet");
 		assert.equal(await h.count("[data-kurowire-merge]"), 0);
 		await writeFile(join(side.workdir, "b.txt"), "b\n");
 		// Git is read again as the merge is looked at, not only now and then.
 		await merging();
-		await h.says(BAR, "1 file to commit first");
+		await h.there(`${BAR} [aria-label^="1 changed file"]`);
 		await h.there(text(`${BAR} button`, "Merge…"));
 		await run(side.workdir, "git", "add", "-A");
 		await run(side.workdir, "git", "commit", "-qm", "Add b");
 		await merging();
-		await h.says(BAR, "1 commit to merge");
+		await h.there(`${BAR} [aria-label^="1 commit to merge"]`);
 		await w.add("Eve", [LONG, "ok"], { sector: side.id, x: 0, y: 0 });
 		await w.tell((await w.agent("Eve")).id, "Work");
 		await works("Eve");

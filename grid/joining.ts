@@ -1,21 +1,13 @@
-// What notes on the move would join if they were let go now: a group they are over, or a note, once the pointer rests on
-// it. Merely moved past a note or laid partly over one, they stay by themselves.
+// What notes on the move join if they are let go now: a group or a note that the pointer is on, or that the held one covers
+// a good part of. The page says so at once, and no longer once they are moved on: letting go is what counts. Laid side by
+// side, or a corner over a corner, they stay by themselves.
 
 import type { PointerEvent } from "react";
-import { type Box, inside, type Point } from "../geometry.ts";
+import { inside, overlap, type Placed, type Point } from "../geometry.ts";
 import type { Scene } from "./scene.ts";
 
-/** For how long the pointer rests on a note before those it holds would join that, and what still counts as rest, on the screen. */
-const REST = { ms: 320, slack: 6 };
-/** How much of a note's edge isn't it, on each side: who lays one beside another comes over that. */
-const EDGE = 0.12;
-
-const middleOf = ({ x, y, w, h }: Box): Box => ({
-	x: x + w * EDGE,
-	y: y + h * EDGE,
-	w: w * (1 - 2 * EDGE),
-	h: h * (1 - 2 * EDGE),
-});
+/** How much of the smaller of two one has to cover: one lays a note over another by its head, whatever the pointer is on. */
+const COVERS = 0.4;
 
 /** What they join, and before which of those in it. */
 export interface Joining {
@@ -28,19 +20,17 @@ interface Pointed {
 	readonly clientY: number;
 }
 
-/** Follows the pointer that holds the notes `which`, and shows what would come of letting go. */
+/** Follows the notes `which` as one of them, `held`, is moved, and shows what would come of letting go. */
 export class JoinTarget {
 	readonly #scene: Scene;
 	readonly #which: ReadonlySet<string>;
+	readonly #held: string;
 	#now: Joining | undefined;
-	/** The note the pointer is on, where and since when it rests there. */
-	#on: { readonly id: string; readonly from: Pointed } | undefined;
-	#timer: ReturnType<typeof setTimeout> | undefined;
-	#at: Point = { x: 0, y: 0 };
 
-	constructor(scene: Scene, which: ReadonlySet<string>) {
+	constructor(scene: Scene, which: ReadonlySet<string>, held: string) {
 		this.#scene = scene;
 		this.#which = which;
+		this.#held = held;
 	}
 
 	/** What they would join now. */
@@ -49,44 +39,42 @@ export class JoinTarget {
 	}
 
 	readonly follow = (event: PointerEvent, at: Point): void => {
-		this.#at = at;
 		const { groups, pins } = this.#scene.now().data;
 		// Only notes join: what else is held along with them, or a whole group, stays what it is.
-		if (event.altKey || ![...this.#which].every((id) => pins.some((pin) => pin.id === id))) {
+		const areNotes = [...this.#which].every((each) => pins.some((pin) => pin.id === each));
+		const id = event.altKey || !areNotes ? undefined : this.#under(at);
+		if (id === undefined) {
 			this.#leave();
 			return;
 		}
-		const over = this.#scene.boxes.all().findLast((box) => !this.#which.has(box.id) && inside(box, at));
-		const group = groups.find(({ id }) => id === over?.id);
-		if (group !== undefined) {
-			this.#leave();
-			const before = slotIn(group.id, event);
-			this.#show(before === undefined ? { into: group.id } : { into: group.id, before });
-			return;
-		}
-		const note = pins.find(({ id }) => id === over?.id);
-		if (note === undefined || over === undefined || !inside(middleOf(over), at)) {
-			this.#leave();
-		} else if (this.#now?.into === note.id) {
-			this.#show(this.#now);
-		} else {
-			this.#rest(note.id, event);
-		}
+		const before = groups.some((group) => group.id === id) ? slotIn(id, event) : undefined;
+		this.#show(before === undefined ? { into: id } : { into: id, before }, at);
 	};
 
-	/** The pointer is on note `id`: unless it goes on, that is meant. */
-	#rest(id: string, { clientX, clientY }: Pointed): void {
-		const goesOn =
-			this.#on?.id !== id ||
-			Math.hypot(clientX - this.#on.from.clientX, clientY - this.#on.from.clientY) > REST.slack;
-		if (goesOn) {
-			this.#leave();
-			this.#on = { id, from: { clientX, clientY } };
-			this.#timer = setTimeout(() => this.#show({ into: id }), REST.ms);
+	/** The note or the group that is meant: what the pointer is on, else what the held note covers most of. */
+	#under(at: Point): string | undefined {
+		const { boxes, now } = this.#scene;
+		const { groups, pins } = now().data;
+		const all = new Set([...pins, ...groups].map(({ id }) => id));
+		const isOne = ({ id }: Placed) => all.has(id);
+		const others = boxes.all().filter(({ id }) => !this.#which.has(id));
+		const on = others.findLast((box) => inside(box, at));
+		if (on !== undefined) {
+			return isOne(on) ? on.id : undefined;
 		}
+		// A row on its way out of its group has no card yet.
+		const held = boxes.of(this.#held);
+		if (held === undefined) {
+			return undefined;
+		}
+		const covered = others
+			.filter(isOne)
+			.map((box) => ({ id: box.id, share: overlap(held, box) / Math.min(held.w * held.h, box.w * box.h) }))
+			.filter(({ share }) => share >= COVERS);
+		return covered.toSorted((one, other) => other.share - one.share)[0]?.id;
 	}
 
-	#show(joining: Joining): void {
+	#show(joining: Joining, at: Point): void {
 		this.#now = joining;
 		const { data } = this.#scene.now();
 		const { into, before } = joining;
@@ -97,27 +85,23 @@ export class JoinTarget {
 		const words = group === undefined ? `Group with ${name}` : `Put into ${name}`;
 		this.#scene.mark({
 			guides: [],
-			joins: { id: into, before, words: isIn ? "" : words, at: this.#at, isNote: group === undefined },
+			joins: { id: into, before, words: isIn ? "" : words, at, isNote: group === undefined },
 		});
 	}
 
 	#leave(): void {
-		clearTimeout(this.#timer);
-		this.#on = undefined;
 		this.#now = undefined;
 		this.#scene.mark({ joins: undefined });
 	}
 
 	/** The pointer let go of them at `at`: what they join. */
 	end(event: PointerEvent, at: Point): Joining | undefined {
-		const armed = this.#now;
 		this.follow(event, at);
 		const joining = this.#now;
+		// It is done now, and no hint any more.
 		this.#leave();
-		return armed === undefined ? undefined : joining;
+		return joining;
 	}
-
-	readonly drop = (): void => clearTimeout(this.#timer);
 }
 
 /** The note of group `id` before whose row the pointer is; `undefined`: after all of them. */

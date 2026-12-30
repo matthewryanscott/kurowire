@@ -22,6 +22,8 @@ export class LiveStore extends Signal {
 	/** One that somebody waits for: it comes first, though the view moves. */
 	#hurried: string | undefined;
 	#frame = 0;
+	/** One that somebody writes in: it is shown wherever its card is, and while it has none. */
+	#held: string | undefined;
 	readonly #busy: () => boolean;
 
 	/** `busy`: whether the view moves now. */
@@ -50,10 +52,19 @@ export class LiveStore extends Signal {
 		this.#go();
 	}
 
+	/** Shows `id` until another is held, or none. */
+	hold(id: string | undefined): void {
+		if (this.#held !== id) {
+			this.#held = id;
+			this.tell();
+			this.#go();
+		}
+	}
+
 	/** Lets go of a conversation at once: its card shows none. */
 	drop(id: string): void {
 		this.#wanted.delete(id);
-		if (!this.#loaded.includes(id)) {
+		if (id === this.#held || !this.#loaded.includes(id)) {
 			return;
 		}
 		this.#loaded = this.#loaded.filter((each) => each !== id);
@@ -62,7 +73,7 @@ export class LiveStore extends Signal {
 	}
 
 	of(id: string): Live {
-		if (this.#shown.has(id)) {
+		if (this.#shown.has(id) || id === this.#held) {
 			return "shown";
 		}
 		return this.#loaded.includes(id) ? "kept" : "none";

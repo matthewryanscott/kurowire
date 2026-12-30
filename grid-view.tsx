@@ -7,6 +7,7 @@ import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Activity } from "./activity.tsx";
 import type { GridKind } from "./contract.ts";
+import controls from "./controls/controls.module.css";
 import { Dock } from "./controls/dock.tsx";
 import { SectorBar } from "./controls/sector-bar.tsx";
 import { TopControls } from "./controls/top.tsx";
@@ -29,6 +30,7 @@ import { Stage } from "./grid/stage.tsx";
 import { useAsked, useChosen, useGridState } from "./grid/state.ts";
 import { Toasts } from "./grid/toasts.tsx";
 import { Watch } from "./grid/watch.tsx";
+import { useFollowed, useLostField, useWritten } from "./grid/written.ts";
 import styles from "./kurowire.module.css";
 import { type Data, KurowireContext } from "./kurowire.ts";
 import { usePresses } from "./press.ts";
@@ -65,8 +67,11 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const { set, marks, dialog, focused, kept, hinting, picked, selected, tool, ...state } = useGridState(grid);
 	const sector = data.sectors.some(({ id }) => id === state.sector) ? state.sector : CORE;
 	const { crews, away, hinted } = useCrews(data, hinting);
-	const { cards, cellViews, groupViews, drawn, aside } = useShown(data, sector, { away, kept });
 	const scene = useScene({ data, edit, host, grid, workspace, sector, selected, picked, crews, tool }, set);
+	const { written, off } = useWritten(data, scene);
+	/** What is drawn whatever becomes of it: one writes in it. */
+	const holds = written ?? kept;
+	const { cards, cellViews, groupViews, drawn, aside } = useShown(data, sector, { away, kept: holds, off });
 	// Before the paint: a card is never drawn where the grid no longer has it.
 	useLayoutEffect(() => scene.boxes.base(drawn, aside), [scene, drawn, aside]);
 
@@ -76,7 +81,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const { acts, isBusy, showNext, steps, view } = hands;
 	const { kurowire, still } = useContexts(
 		{ workspace, grid, data, mayEdit },
-		{ sector, selected, crews, hinted, away, kept },
+		{ sector, selected, crews, hinted, away, kept: holds },
 		scene,
 		{ acts, git: git.states, book },
 	);
@@ -96,6 +101,8 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	usePresses();
 	useKeptFocus(root, scene);
 	useAwaitedCaret();
+	useFollowed(written, data, scene, { view, focused });
+	useLostField();
 	useArranged(grid, data, scene, steps);
 	useGuided(read, scene, { view, isBusy, sector, focused, kept });
 	useGridKeys(scene, hands, { data, may, dialog, focused, picked, selected, sector, tool, drawn, onActivity });
@@ -122,14 +129,19 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 							groups={groupViews}
 							hands={hands}
 							marks={marks}
+							off={off?.id}
 							picked={picked}
 							scene={scene}
 							still={still}
 							tool={tool}
 						/>
-						{any ? null : <Welcome onFollow={follow} protocols={library.protocols} write={send} />}
-						<SectorBar />
-						<TopControls activity={activity} onActivity={onActivity} onNext={showNext} />
+						<div className={controls.over} data-kurowire-over="">
+							<div className={controls.bars}>
+								<SectorBar />
+								<TopControls activity={activity} onActivity={onActivity} onNext={showNext} />
+							</div>
+							{any ? null : <Welcome onFollow={follow} protocols={library.protocols} write={send} />}
+						</div>
 						<Dock
 							canLink={selected.size > 1}
 							daemons={data.daemons.filter((daemon) => daemon.on).length}
@@ -140,7 +152,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 						/>
 						{any ? <ZoomControls onFit={() => view.showAll()} onTidy={() => void hands.layout.tidy()} /> : null}
 						<Toasts history={scene.history} onUndo={(step) => void steps.undo(step)} store={scene.toasts} />
-						<LargeCard id={focused} onClose={() => set.setFocused(undefined)} />
+						<LargeCard id={focused} off={off} onClose={() => set.setFocused(undefined)} />
 					</div>
 					{activity ? <Activity onClose={onActivity} /> : null}
 					{dialog === undefined ? null : (

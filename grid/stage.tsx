@@ -11,6 +11,7 @@ import { GroupCard, type GroupView } from "../groups/group-card.tsx";
 import shared from "../kurowire.module.css";
 import { type Still, StillContext, type Tool, useKurowire } from "../kurowire.ts";
 import { Links } from "../links.tsx";
+import { NoteBodies } from "../parts/note-place.tsx";
 import { twiceOn } from "../press.ts";
 import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
@@ -32,6 +33,7 @@ export function Stage({
 	cards,
 	cells,
 	groups,
+	off,
 	still,
 	tool,
 }: {
@@ -43,6 +45,7 @@ export function Stage({
 	readonly cards: readonly Card[];
 	readonly cells: readonly CellView[];
 	readonly groups: readonly GroupView[];
+	readonly off: string | undefined;
 	readonly still: Still;
 	readonly tool: Tool;
 }) {
@@ -98,8 +101,9 @@ export function Stage({
 				>
 					<Links loose={loose?.path} onPick={setPicked} picked={picked} />
 					<StillContext.Provider value={still}>
-						<Cards cards={cards} cells={cells} target={overCell} />
+						<Cards cards={cards} cells={cells} off={off} target={overCell} />
 						<Groups groups={groups} joins={joins} />
+						<NoteBodies />
 					</StillContext.Provider>
 					<MarksView store={marks} />
 				</div>
@@ -119,10 +123,13 @@ export function Stage({
 const Cards = memo(function CardsView({
 	cards,
 	cells,
+	off,
 	target,
 }: {
 	readonly cards: readonly Card[];
 	readonly cells: readonly CellView[];
+	/** The note somebody took off the grid while one writes in it. */
+	readonly off: string | undefined;
 	/** The cell a drag is over. */
 	readonly target: string | undefined;
 }) {
@@ -132,7 +139,11 @@ const Cards = memo(function CardsView({
 				<CellCard {...view} key={view.cell.id} target={view.cell.id === target} />
 			))}
 			{cards.map((card) =>
-				"thing" in card ? <PinCard key={card.id} pin={card} /> : <AgentCard agent={card} key={card.id} />,
+				"thing" in card ? (
+					<PinCard isOff={card.id === off} key={card.id} pin={card} />
+				) : (
+					<AgentCard agent={card} key={card.id} />
+				),
 			)}
 		</>
 	);

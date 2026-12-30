@@ -2,29 +2,38 @@
 
 import { Menu } from "@earendil-works/elanor-react";
 import { DescriptionIcon, useKindIcon } from "@earendil-works/pi-roam/v1/web";
-import { createElement, memo, useState } from "react";
+import { createElement, memo } from "react";
 import { useCollapsed } from "../collapsed.ts";
 import { NotesIcon } from "../icons.tsx";
 import { useFar, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
-import { Hosted } from "../parts/hosted.tsx";
+import { NotePlace } from "../parts/note-place.tsx";
 import { ScopeMark, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
+import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
 import afar from "./pin-card.module.css";
 import { Shell } from "./shell.tsx";
 
-export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin }) {
-	const { boxes, live, mayEdit, workspace } = useStill();
-	const { id, kind, name, thing } = pin;
+export const PinCard = memo(function PinCardView({
+	pin,
+	isOff = false,
+}: {
+	readonly pin: Pin;
+	/** Taken off the grid by somebody while one writes in it: it is there until one is through. */
+	readonly isOff?: boolean;
+}) {
+	const { boxes, live, mayEdit, now } = useStill();
+	const { id, kind, name } = pin;
 	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
 	const isFar = useFar(id);
-	const collapsed = useCollapsed({ id, kind: "pin" });
-	const [piece, setPiece] = useState<readonly string[]>([]);
+	const kept = useNow(now, (value) => value.kept === id);
+	// One that is written in is open wherever it comes to stand.
+	const collapsed = useCollapsed({ id, kind: "pin" }) && !kept;
 	if (size === undefined) {
 		return null;
 	}
@@ -40,7 +49,7 @@ export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin })
 					</span>
 					<strong className={styles.name}>
 						<span>{name}</span>
-						<ScopeTag pin={pin} />
+						{isOff ? <small data-kurowire-off="">Off the grid</small> : <ScopeTag pin={pin} />}
 					</strong>
 				</>
 			}
@@ -48,7 +57,7 @@ export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin })
 			isFar={isFar}
 			kind="pin"
 			menu={
-				mayEdit ? (
+				mayEdit && !isOff ? (
 					<DotsMenu handle="menu" label={`${name}'s menu`}>
 						<PinItems menu={Menu} pin={pin} />
 					</DotsMenu>
@@ -60,9 +69,7 @@ export const PinCard = memo(function PinCardView({ pin }: { readonly pin: Pin })
 			tint={pin.tint}
 			tone="idle"
 		>
-			{shows === "none" || collapsed ? null : (
-				<Hosted onPiece={setPiece} piece={piece} thing={thing} workspace={workspace} />
-			)}
+			{shows === "none" || collapsed ? null : <NotePlace pin={pin} />}
 		</Shell>
 	);
 });
