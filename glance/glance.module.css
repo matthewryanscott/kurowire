@@ -488,11 +488,20 @@ button.asks {
 	inline-size: 100%;
 }
 .named > strong {
+	position: relative;
 	order: -1;
 	overflow: hidden;
 	font-weight: 650;
-	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+/* A long name ends softly: dots would take the place of two letters. Laid over it, as a mask is a picture of its own. */
+.named > strong::after {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	inline-size: 0.45em;
+	background: linear-gradient(to right, transparent, var(--paper));
+	content: "";
 }
 .named > span {
 	font-size: 1.18em;
@@ -506,9 +515,9 @@ button.asks {
 	position: absolute;
 	inset-block-start: 0.33em;
 	inset-inline-end: 0.36em;
-	padding: 0 0 0 0.25em;
+	padding: 0 0 0 0.45em;
 	border-radius: 0;
-	background: var(--paper);
+	background: linear-gradient(to right, transparent, var(--paper) 0.4em);
 	font-size: 1em;
 }
 /* As high as its face: an icon has air around it, which the ring of who runs hasn't. */
