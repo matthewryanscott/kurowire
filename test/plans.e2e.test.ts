@@ -7,7 +7,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { neon } from "../themes/neon.ts";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, collapsed, LARGE, member, READER } from "./elements.ts";
+import { CELL, card, collapsed, LARGE, member, READER, SELECTED } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { assign, call, type World } from "./kit.ts";
 import { named } from "./lists.ts";
@@ -213,7 +213,9 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		);
 		await w.tell(boss, "Go");
 		await h.fit();
-		await h.select("Kim");
+		// From afar its head can't be pressed, only all of it.
+		await h.click(card("Kim"));
+		await h.there(`${SELECTED}${card("Kim")}`);
 		await h.gridKey("@", { shift: true });
 		await h.says(plan("Kim", "goes"), "1 of 3");
 		await h.twice(`${plan("Kim")} button`);
