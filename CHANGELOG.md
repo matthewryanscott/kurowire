@@ -16,17 +16,20 @@ it, and a tap opens a card over the whole screen.
   settings, merging. What a sheet is there for stands at its foot, in reach of a thumb, and the keyboard never covers it.
 - **It wears the theme you chose**, in every sheet, note and hint. The first time, a few hints show you the gestures.
 
+One thing to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
+further. 0.18.1 keeps it.
+
 You open it as you open Pi on your phone. [On a phone](https://www.kurowire.com/docs/phone) has all of it.
 
-**Smooth with 300 agents.** In case you're crazy. For those who like numbers, this is what the page has to do for one picture;
-under 17 ms it is smooth:
+**Smooth with 300 agents.** In case you're crazy. For those who like numbers: what the page has to do for one picture, with 300
+agents at rest, in Safari's engine on a Mac. To be smooth it has to stay under 17 ms:
 
-| | Before | Now |
-| --- | --- | --- |
-| iPhone, moving | 26 ms | 1.6 ms |
-| iPhone, zooming far out | 91 ms | 1.9 ms |
-| Mac app, moving near the cards | 616 ms | 7 ms |
-| Mac app, zooming from afar | 159 ms | 15 ms |
+| | 0.17.1 | 0.18.0 |
+| --- | ---: | ---: |
+| A phone's size, moving far out | 26 ms | 2 ms |
+| A phone's size, zooming far out | 91 ms | 2 ms |
+| A large window, moving near the cards | 616 ms | 8 ms |
+| A large window, zooming from afar | 159 ms | 15 ms |
 
 - **Looking at the grid no longer starts anybody.** With 15 agents at rest, opening it started all 15, with 2 GB of memory. Now
   it starts none. A card has the end of its conversation as text, and the agent wakes when you write to it, open something in it
