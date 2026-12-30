@@ -523,6 +523,16 @@
 	.chips {
 		gap: 8px;
 	}
+	/* All seven in a line. */
+	.days {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: 5px;
+		inline-size: 100%;
+	}
+	.days > .chip {
+		padding: 0;
+	}
 	.pick {
 		gap: 10px;
 	}
@@ -565,36 +575,18 @@
 	.crews {
 		max-block-size: none;
 	}
-}
-
-/* As a sheet: what is in the way of what one came for. */
-.block[data-warns] {
-	padding: 0 0 16px;
-	border: 0;
-	border-block-end: 1px solid var(--line);
-	border-radius: 0;
-}
-.block[data-warns] > b {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.block[data-warns] > b > svg {
-	flex: none;
-	inline-size: 20px;
-	block-size: 20px;
-	color: var(--warn);
-}
-/* What a sector has, read from a step away. */
-.dialogBody .facts {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px 14px;
-	font: var(--semantic-typography-ui-lead);
-}
-.facts [data-more] {
-	color: var(--good);
-}
-.facts [data-less] {
-	color: var(--bad);
+	.list:empty {
+		display: none;
+	}
+	.pickList > p {
+		padding: 8px var(--edge);
+	}
+	.daemons li {
+		border: 0;
+	}
+	.dialogBody code {
+		padding: 1px 5px;
+		border-radius: var(--kurowire-round-part, 5px);
+		background: var(--semantic-color-background-fill-secondary);
+	}
 }

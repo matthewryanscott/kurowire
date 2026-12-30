@@ -88,7 +88,7 @@ function Close({
 					</p>
 				) : null}
 				<p>There is no undo.</p>
-				<Actions error={error} holds={true} onClose={onClose}>
+				<Actions asks={true} error={error} holds={true} onClose={onClose}>
 					<Submit
 						icon={<Does.TakeOff />}
 						disabled={looking}

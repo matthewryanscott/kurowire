@@ -11,6 +11,7 @@ import { RunEnds, useAllRuns } from "../runs/ends.tsx";
 import { firstOf } from "../words.ts";
 import { AgentRow } from "./agent-row.tsx";
 import { Row, Rows } from "./row.tsx";
+import styles from "./running.module.css";
 
 export function RunningSheet({ onClose }: { readonly onClose: () => void }) {
 	const { acts, book, data } = useKurowire();
@@ -44,7 +45,7 @@ export function RunningSheet({ onClose }: { readonly onClose: () => void }) {
 				)}
 			</Rows>
 			<RunEnds also={also} ids={everybody} onAlso={setAlso} />
-			<p className={shared.muted}>
+			<p className={`${shared.muted} ${styles.ways}`}>
 				<b>Freeze</b> lets them finish, and holds what they send each other. Nothing is lost. The <b>kill switch</b>{" "}
 				ends every run now.
 			</p>

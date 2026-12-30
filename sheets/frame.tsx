@@ -19,6 +19,7 @@ import { useKeyboardUp } from "../phone/keyboard.ts";
 import { keepsInSight } from "./in-sight.ts";
 import { useLeaves } from "./leaves.ts";
 import styles from "./sheets.module.css";
+import { keepsClear } from "./untold.ts";
 import { useWayBack } from "./way-back.ts";
 
 export interface FrameProps {
@@ -79,7 +80,7 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 	const popup = useRef<HTMLDivElement>(null);
 	const [foot, setFoot] = useState<HTMLElement | null>(null);
 	const isOpen = useLeaves(popup);
-	useWayBack(() => {
+	useWayBack(popup, () => {
 		if (step === undefined) {
 			return onClose();
 		}
@@ -98,7 +99,7 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 			<Drawer.VirtualKeyboardProvider>
 				<Drawer.Portal>
 					<Drawer.Backdrop forceRender={true} />
-					<Drawer.Viewport className={styles.view} data-low={flag(low)}>
+					<Drawer.Viewport className={styles.view} data-low={flag(low)} ref={keepsClear}>
 						<Drawer.Popup
 							className={`${dialogs.sheet} ${styles.sheet}`}
 							data-kurowire-dialog={name}

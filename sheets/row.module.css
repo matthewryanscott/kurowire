@@ -34,6 +34,15 @@
 	font: var(--semantic-typography-ui-primary);
 	text-align: start;
 }
+.beside {
+	display: flex;
+	align-items: center;
+	padding-inline-end: var(--edge);
+}
+.beside > .row {
+	flex: 1;
+	min-inline-size: 0;
+}
 .row > svg {
 	flex: none;
 	inline-size: 22px;

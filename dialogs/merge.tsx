@@ -16,6 +16,7 @@ import { Over } from "./ask.tsx";
 import styles from "./dialogs.module.css";
 import { LeaveEnds, NotesEnd, namesOf, wordsFor } from "./ends.tsx";
 import { Actions, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
+import its from "./merge.module.css";
 
 /** How often the sectors' git state is read again while a dialog about it is open. */
 const FRESH = 3000;
@@ -238,12 +239,12 @@ function Facts({ state, into }: { readonly state: GitState | undefined; readonly
 	}
 	const { ahead, added, removed, behind, conflicts } = state;
 	return (
-		<p className={styles.facts}>
+		<div className={its.facts}>
 			<span>
 				<b>{ahead}</b> {ahead === 1 ? "commit" : "commits"}
 			</span>
 			<span>
-				<b data-more="">+{added}</b> <b data-less="">−{removed}</b>
+				<b data-more={flag(added > 0)}>+{added}</b> <b data-less={flag(removed > 0)}>−{removed}</b>
 			</span>
 			{conflicts.length === 0 ? <span>no conflicts</span> : null}
 			{behind > 0 ? (
@@ -251,7 +252,7 @@ function Facts({ state, into }: { readonly state: GitState | undefined; readonly
 					{behind} behind {into}
 				</span>
 			) : null}
-		</p>
+		</div>
 	);
 }
 
@@ -315,7 +316,7 @@ function Uncommitted({ state, isFresh, sector, pending, commit }: Merging) {
 	}
 	const { dirty, files } = state;
 	return (
-		<section className={styles.block} data-warns={flag(isPhone)}>
+		<section className={`${styles.block} ${isPhone ? its.warns : ""}`}>
 			<b>
 				{isPhone ? <WarningIcon /> : null}
 				{counted(dirty, "file")} not committed yet

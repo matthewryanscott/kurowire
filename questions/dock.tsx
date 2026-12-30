@@ -270,6 +270,8 @@ const GONE_MS = 60;
 
 /** How long after the form came its place is seen to: the page may still be laying out what stands before it. */
 const SETTLES_MS = 900;
+/** How long its place is seen to before that: on a slow way its head comes first, and what it asks a good while later. */
+const LOADS_MS = 8000;
 /** What a person moves a conversation by. */
 const MOVES = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
@@ -284,7 +286,8 @@ function useAway(end: End | undefined): boolean {
 			return;
 		}
 		const { scroller, last } = end;
-		let settles = performance.now() + SETTLES_MS;
+		let settles = performance.now() + LOADS_MS;
+		let isThere = false;
 		const stay = () => {
 			settles = 0;
 		};
@@ -293,6 +296,10 @@ function useAway(end: End | undefined): boolean {
 		}
 		let isFirst = true;
 		const grown = new ResizeObserver(() => {
+			if (!isThere && last.querySelector("form") !== null) {
+				isThere = true;
+				settles = Math.min(settles, performance.now() + SETTLES_MS);
+			}
 			if (performance.now() < settles && (!isFirst || wasAtEnd(end) || isAtBottom(scroller))) {
 				isFirst = false;
 				showForm(end);
@@ -349,19 +356,23 @@ function Head({
 	readonly onTurn: () => void;
 }) {
 	const count = left.length < all ? `${left.length} left of ${all}` : counted(all, "question");
+	const isPhone = usePhone();
 	return (
 		<header className={styles.head}>
 			<QuestionIcon />
 			<strong>{plainWords(about)}</strong>
 			<span>{count}</span>
 			<TimeAgo at={at} />
-			<IconButton
-				aria-expanded={isOpen}
-				aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
-				onClick={onTurn}
-			>
-				{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
-			</IconButton>
+			{/* On a phone one scrolls away from it. */}
+			{isPhone && isOpen ? null : (
+				<IconButton
+					aria-expanded={isOpen}
+					aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
+					onClick={onTurn}
+				>
+					{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
+				</IconButton>
+			)}
 		</header>
 	);
 }

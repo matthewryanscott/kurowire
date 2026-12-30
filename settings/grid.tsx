@@ -55,6 +55,80 @@ export function GridSection() {
 	);
 }
 
+interface Rail {
+	readonly name: string;
+	readonly label: string;
+	readonly hint: string;
+	/** The same in a few words, for a phone. */
+	readonly short: string;
+}
+type Switches = { readonly [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings];
+type Limits = { readonly [K in keyof Settings]: Settings[K] extends number ? K : never }[keyof Settings];
+type Guardrail =
+	| (Rail & { readonly kind: "switch"; readonly of: Switches })
+	| (Rail & { readonly kind: "limit"; readonly of: Limits });
+
+const RAILS: readonly Guardrail[] = [
+	{
+		kind: "switch",
+		of: "operatorsSpawn",
+		name: "operators-spawn",
+		label: "Operators may spawn agents",
+		hint: "They can add agents to the grid without you. Off: they can ask you to.",
+		short: "Off: they can ask you to",
+	},
+	{
+		kind: "limit",
+		of: "maxAgents",
+		name: "agents",
+		label: "Most agents on the grid",
+		hint: "Operators add no more once there are so many. You still can.",
+		short: "You still can add more",
+	},
+	{
+		kind: "switch",
+		of: "operatorsMerge",
+		name: "operators-merge",
+		label: "Operators may merge sectors",
+		hint: "They can merge a sector whose work is committed, without conflicts, into the project's branch. Off: only you can.",
+		short: "Off: only you can",
+	},
+	{
+		kind: "switch",
+		of: "agentsPush",
+		name: "agents-push",
+		label: "Agents may push",
+		hint: "They can push branches and open pull requests, with your git sign-in. Off: they are told to leave that to you.",
+		short: "With your git sign-in",
+	},
+	{
+		kind: "switch",
+		of: "agentsEditGlobals",
+		name: "agents-edit-globals",
+		label: "Agents may edit global notes",
+		hint: "They can change what agents in every project read. Off: they read it, and only you edit it.",
+		short: "Off: they read them",
+	},
+	{
+		kind: "limit",
+		of: "hourly",
+		name: "hourly",
+		label: "Most messages an hour",
+		hint: "Messages and tasks between agents. A stop for those that keep each other busy.",
+		short: "A stop for those that keep each other busy",
+	},
+	{
+		kind: "switch",
+		of: "frozen",
+		name: "frozen",
+		label: "Frozen",
+		hint: "Holds messages, tasks and daemons. You can still write to every agent.",
+		short: "Holds what agents send each other",
+	},
+];
+/** For a thumb: all one turns first, then what one writes a number in. */
+const ON_PHONE = RAILS.toSorted((one, other) => Number(one.kind === "limit") - Number(other.kind === "limit"));
+
 /** Who may only look sees how each is set, and can't press it. */
 function Guardrails({
 	settings,
@@ -64,66 +138,30 @@ function Guardrails({
 	readonly onChange: (change: Partial<Settings>) => void;
 }) {
 	const { mayEdit } = useKurowire();
+	const isPhone = usePhone();
 	return (
 		<section className={styles.settings}>
-			<h3>Guardrails</h3>
-			<p className={shared.muted}>What agents may do without asking you.</p>
-			<Toggle
-				disabled={!mayEdit}
-				checked={settings.operatorsSpawn}
-				hint="They can add agents to the grid without you. Off: they can ask you to."
-				label="Operators may spawn agents"
-				name="operators-spawn"
-				onChange={(operatorsSpawn) => onChange({ operatorsSpawn })}
-			/>
-			<Limit
-				disabled={!mayEdit}
-				hint="Operators add no more once there are so many. You still can."
-				label="Most agents on the grid"
-				name="agents"
-				onChange={(maxAgents) => onChange({ maxAgents })}
-				value={settings.maxAgents}
-			/>
-			<Toggle
-				disabled={!mayEdit}
-				checked={settings.operatorsMerge}
-				hint="They can merge a sector whose work is committed, without conflicts, into the project's branch. Off: only you can."
-				label="Operators may merge sectors"
-				name="operators-merge"
-				onChange={(operatorsMerge) => onChange({ operatorsMerge })}
-			/>
-			<Toggle
-				disabled={!mayEdit}
-				checked={settings.agentsPush}
-				hint="They can push branches and open pull requests, with your git sign-in. Off: they are told to leave that to you."
-				label="Agents may push"
-				name="agents-push"
-				onChange={(agentsPush) => onChange({ agentsPush })}
-			/>
-			<Toggle
-				disabled={!mayEdit}
-				checked={settings.agentsEditGlobals}
-				hint="They can change what agents in every project read. Off: they read it, and only you edit it."
-				label="Agents may edit global notes"
-				name="agents-edit-globals"
-				onChange={(agentsEditGlobals) => onChange({ agentsEditGlobals })}
-			/>
-			<Limit
-				disabled={!mayEdit}
-				hint="Messages and tasks between agents. A stop for those that keep each other busy."
-				label="Most messages an hour"
-				name="hourly"
-				onChange={(hourly) => onChange({ hourly })}
-				value={settings.hourly}
-			/>
-			<Toggle
-				disabled={!mayEdit}
-				checked={settings.frozen}
-				hint="Holds messages, tasks and daemons. You can still write to every agent."
-				label="Frozen"
-				name="frozen"
-				onChange={(frozen) => onChange({ frozen })}
-			/>
+			{/* A phone's list of the sections says that already. */}
+			{isPhone ? null : (
+				<>
+					<h3>Guardrails</h3>
+					<p className={shared.muted}>What agents may do without asking you.</p>
+				</>
+			)}
+			{(isPhone ? ON_PHONE : RAILS).map(({ hint, short, ...rail }) => {
+				const { name, label } = rail;
+				const its = { name, label, hint: isPhone ? short : hint, disabled: !mayEdit };
+				return rail.kind === "switch" ? (
+					<Toggle {...its} checked={settings[rail.of]} key={name} onChange={(is) => onChange({ [rail.of]: is })} />
+				) : (
+					<Limit
+						{...its}
+						key={name}
+						onChange={(most) => onChange({ [rail.of]: most })}
+						value={settings[rail.of]}
+					/>
+				);
+			})}
 		</section>
 	);
 }

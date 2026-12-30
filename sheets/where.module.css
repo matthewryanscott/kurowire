@@ -8,7 +8,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-block-start: -8px;
+	margin-block: -8px 6px;
 	padding-inline: 12px;
 	border: 1px solid var(--semantic-color-border-edge);
 	border-radius: var(--kurowire-round-part, 10px);
@@ -68,7 +68,7 @@
 	inline-size: auto;
 	min-inline-size: 0;
 }
-.sector[data-hue] > button > svg:first-child {
+.sector[data-hue] > button:first-child > svg:first-child {
 	color: var(--hue);
 }
 .sector[data-merged] > button:first-child {

@@ -4,6 +4,7 @@
 import { type ReactNode, useState } from "react";
 import { Toggle } from "../dialogs/frame.tsx";
 import { doing, type Edit, useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { firstOf } from "../words.ts";
 import { useRunning } from "./book.ts";
@@ -22,22 +23,38 @@ export function RunEnds({
 	readonly lost?: string;
 }): ReactNode {
 	const running = useRunning(ids);
+	const isPhone = usePhone();
 	if (running.length === 0) {
 		return null;
 	}
 	const one = running.length === 1;
 	const names = firstOf(running.map(({ name }) => name));
+	const fate = fateOf(one, also, lost);
+	const ends = (label: string, hint?: string) => (
+		<Toggle checked={also} label={label} name="runs" onChange={onAlso} {...(hint === undefined ? {} : { hint })} />
+	);
 	return (
 		<div data-kurowire-run-ends="">
-			<p>
-				{names} {one ? "runs" : "run"} in the background
-				{also
-					? ` and ${one ? "ends" : "end"} too.`
-					: `, and ${one ? "goes" : "go"} on${lost === "" ? "" : ` ${lost}`}.`}
-			</p>
-			<Toggle checked={also} label={one ? "End it too" : "End them too"} name="runs" onChange={onAlso} />
+			{isPhone ? (
+				ends("What runs in the background too", `${names} ${fate}`)
+			) : (
+				<>
+					<p>
+						{names} {one ? "runs" : "run"} in the background{also ? ` and ${fate} too.` : `, and ${fate}.`}
+					</p>
+					{ends(one ? "End it too" : "End them too")}
+				</>
+			)}
 		</div>
 	);
+}
+
+/** What becomes of `one` or of several; `lost`: what they go on without. */
+function fateOf(one: boolean, also: boolean, lost: string): string {
+	if (also) {
+		return one ? "ends" : "end";
+	}
+	return `${one ? "goes" : "go"} on${lost === "" ? "" : ` ${lost}`}`;
 }
 
 /** Ends all that runs of agents `ids`. */
