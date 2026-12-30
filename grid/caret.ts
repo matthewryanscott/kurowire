@@ -29,7 +29,7 @@ export function putCaret({ intent, live }: Pick<Scene, "intent" | "live">, id: s
 	live.hurry(id);
 	const isOver = (): boolean => {
 		const card = document.querySelector<HTMLElement>(`[data-kurowire-card="${CSS.escape(id)}"]`);
-		const box = card?.querySelector<HTMLElement>("[data-composer-field]");
+		const box = card?.querySelector<HTMLElement>("[data-composer-field]:not([data-behind] *)");
 		// Under its cover, or far away, it is there and takes no focus.
 		if (!card || box?.checkVisibility() !== true) {
 			return performance.now() > mine.until;

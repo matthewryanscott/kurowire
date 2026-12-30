@@ -1,0 +1,206 @@
+// The end of a conversation, kept by the server so that a card can show it without starting its agent.
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
+import { BACKGROUND_CONTEXT as context, type SessionId, until } from "@earendil-works/pi-roam/v1";
+import { person } from "@earendil-works/pi-roam/v1/testing";
+import { Ends } from "../ends/contract.ts";
+import { type End, endOf, endOfText, type Row } from "../ends/shape.ts";
+import { EndStore, forgetGone } from "../ends/store.ts";
+import type { Root } from "../root.ts";
+import { sure } from "../sure.ts";
+import { answer, BOSS, call, GHOST, input, text, view } from "./entries.ts";
+import { kurowireServer, type World, world } from "./kit.ts";
+
+const whole = { isWhole: true };
+const thought = (thinking: string) => ({ type: "thinking", thinking });
+const result = (isError = false) => ({ kind: "pi.tool-result", model: [{ role: "toolResult", isError, content: [] }] });
+/** A row in short. */
+const short = (row: Row): string => {
+	switch (row.kind) {
+		case "asked":
+			return `${row.by.name}: ${row.text}`;
+		case "did":
+			return `${row.tools.map(({ tool, times }) => `${tool} ${times}`).join(", ")}; ${row.steps} steps, ${row.failed} failed`;
+		case "said":
+			return `${row.final ? "answers" : "says"}: ${row.text}`;
+		default:
+			return `${row.how}: ${row.why}`;
+	}
+};
+
+describe("the end of a conversation", () => {
+	it("has its rows as Pi shows them: what was asked, the steps between two texts, what was said", () => {
+		const end = endOf(
+			view([
+				input("Fix the login.", GHOST, 1000),
+				answer([thought("Hm."), text("I look first."), call("1", "read"), call("2", "read")], { at: 1100 }),
+				result(),
+				result(true),
+				answer([call("3", "bash")], { at: 1200 }),
+				result(),
+				answer([text("Done."), text("It was the clock.")], { at: 1300 }),
+				input("And now?", BOSS, 2000),
+				answer([text("Nothing.")], { at: 2100 }),
+			]),
+			whole,
+		);
+		assert.deepEqual(end.rows.map(short), [
+			"Ghost: Fix the login.",
+			"; 1 steps, 0 failed",
+			"says: I look first.",
+			"read 2, bash 1; 3 steps, 1 failed",
+			"answers: Done.\n\nIt was the clock.",
+			"Boss: And now?",
+			"answers: Nothing.",
+		]);
+		assert.deepEqual([end.before, end.at, end.past.job], [false, 2100, "Fix the login."]);
+	});
+	it("says how it ended without an answer, once", () => {
+		const cut = [input("Go.", GHOST, 1), answer([text("I beg")], { at: 2, stopReason: "aborted" })];
+		const stopped = { how: "stopped", why: "aborted" } as const;
+		assert.deepEqual(endOf(view(cut), { ...whole, without: stopped }).rows.map(short), [
+			"Ghost: Go.",
+			"answers: I beg",
+			"stopped: ",
+		]);
+		const refused = { how: "failed", why: "No such model" } as const;
+		const end = endOf(view([input("Go.", GHOST, 1)]), { ...whole, without: refused, at: 9 });
+		assert.deepEqual([end.rows.map(short), end.at], [["Ghost: Go.", "failed: No such model"], 9]);
+	});
+	it("begins anew after the context was made short, and says that there was something before", () => {
+		const { rows, before: isMore } = endOf(
+			view([
+				input("Old.", GHOST, 1),
+				answer([text("Old too.")], { at: 2 }),
+				{ kind: "pi.compaction", model: [] },
+				input("New.", GHOST, 3),
+				answer([text("Yes.")], { at: 4 }),
+			]),
+			whole,
+		);
+		assert.deepEqual([rows.map(short), isMore], [["Ghost: New.", "answers: Yes."], true]);
+	});
+	it("keeps no more than a few cards hold, and the end of it all", () => {
+		const long = Array.from({ length: 400 }, (_, n) => `Paragraph ${n} says a little.`).join("\n\n");
+		const { rows, before: isMore } = endOf(
+			view([
+				input("One.", GHOST, 1),
+				answer([text(long)], { at: 2 }),
+				input("Two.", GHOST, 3),
+				answer([text(long)]),
+			]),
+			whole,
+		);
+		const last = sure(rows.at(-1)) as Extract<Row, { kind: "said" }>;
+		assert.deepEqual([rows.length, isMore, last.more], [1, true, true]);
+		assert.ok(last.text.length <= 8000 && last.text.length > 7900, `${last.text.length} letters`);
+		assert.match(last.text, /^Paragraph \d+ says/u);
+		assert.match(last.text, /Paragraph 399 says a little\.$/u);
+	});
+	it("cuts a text where a block of it begins, and opens code anew that is cut in the middle", () => {
+		const list = "First.\n\n- one\n- two\n\nLast words.";
+		assert.deepEqual(endOfText(list, 26), { text: "- one\n- two\n\nLast words.", more: true });
+		assert.deepEqual(endOfText(list, 100), { text: list, more: false });
+		const lines = Array.from({ length: 50 }, (_, n) => `line ${n}`).join("\n");
+		const { text: code } = endOfText(`Here:\n\n\`\`\`ts\n${lines}\n\`\`\``, 60);
+		assert.match(code, /^```ts\nline \d+\n/u);
+		assert.match(code, /line 49\n```$/u);
+		// A gap in code is none between two paragraphs.
+		const gaps = `Here:\n\n\`\`\`ts\n${lines.replaceAll("\n", "\n\n")}\n\`\`\`\n\nEnd.`;
+		assert.equal(endOfText(gaps, 40).text, "End.");
+	});
+});
+
+describe("what an agent came to last", () => {
+	let own: Awaited<ReturnType<typeof kurowireServer>>;
+	let w: World;
+	const kept = (session: SessionId) =>
+		w.asServer(async (root) => {
+			const { items } = await (await root.get(EndStore, {})).ends.of.page({ session }, 1, root);
+			return items[0]?.end;
+		});
+	/** What is kept of `session` once it is `like` that. */
+	const keptOnce = async (session: SessionId, like: RegExp): Promise<End> => {
+		for (let tries = 0; ; tries++) {
+			const end = await kept(session);
+			if (end !== undefined && like.test(end.rows.map(short).join("\n"))) {
+				return end;
+			}
+			assert.ok(tries < 100, `${JSON.stringify(end?.rows.map(short))} isn't like ${like}`);
+			await nap(100);
+		}
+	};
+	/** As the person whose grid it is. */
+	const asOwner = <T>(fn: (root: Root) => Promise<T>) => w.link.root(fn, context);
+	const running = async () => Object.keys(await own.t.workers(context));
+	const stops = async () => {
+		for (let tries = 0; (await running()).length > 0; tries++) {
+			assert.ok(tries < 100, "a process goes on");
+			await nap(100);
+		}
+	};
+	before(async () => {
+		own = await kurowireServer({ idleMs: 700 });
+		w = await world(own.t);
+	});
+	after(async () => {
+		await w.close();
+		await own.close();
+	});
+
+	it("is said by its own process as its run ends, and read later without starting it", async () => {
+		const ann = await w.add("Ann", ["The parser counts twice."], { x: 0, y: 0 });
+		await w.tell(ann, "Look at the parser");
+		const end = await keptOnce(ann, /counts twice/u);
+		assert.deepEqual(end.rows.map(short), [
+			`${w.owner.name}: Look at the parser`,
+			"answers: The parser counts twice.",
+		]);
+		assert.equal(end.past.job, "Look at the parser");
+		await stops();
+		const seen = await asOwner(async (root) => {
+			const held = await root.get(Ends, { session: ann });
+			return until(held.end, (now) => now !== null, root);
+		});
+		assert.equal(sure(seen).at, end.at);
+		assert.deepEqual(await running(), [], "asking for it started the agent");
+	});
+	it("is read from the session once where nothing is kept, and never again", async () => {
+		const bob = await w.add("Bob", ["Read me."], { x: 520, y: 0 });
+		await w.tell(bob, "Speak");
+		await keptOnce(bob, /Read me/u);
+		await w.asServer(async (root) => (await root.get(EndStore, {})).forget({ session: bob }, root));
+		await stops();
+		const read = () => asOwner(async (root) => (await root.get(Ends, { session: bob })).read({}, root));
+		await read();
+		assert.match((await keptOnce(bob, /Read me/u)).rows.map(short).join("\n"), /Speak/u);
+		await stops();
+		await read();
+		assert.deepEqual(await running(), [], "it was read a second time");
+	});
+	it("is for nobody who may not read the session, and nobody but the session says it", async () => {
+		const [ann] = (await w.agents()).map(({ id }) => id) as [SessionId];
+		const stranger = await person(own.t, { name: "Stranger" }, context);
+		const elsewhere = await own.t.client(stranger, context);
+		await assert.rejects(
+			elsewhere.root(async (root) => {
+				const held = await root.get(Ends, { session: ann });
+				return until(held.end, (now) => now !== null, root);
+			}, context),
+			/isn't given to you/u,
+		);
+		const end = sure(await kept(ann));
+		await assert.rejects(
+			asOwner(async (root) => (await root.get(Ends, { session: ann })).tell(end, root)),
+			/only the session itself/u,
+		);
+	});
+	it("goes once the agent is off the grid", async () => {
+		const bob = sure((await w.agents()).find(({ name }) => name === "Bob")).id;
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [bob], archive: false }, ctx));
+		await w.asServer(forgetGone);
+		assert.equal(await kept(bob), undefined);
+		assert.notEqual(await kept(sure((await w.agents())[0]).id), undefined, "Ann's went with it");
+	});
+});

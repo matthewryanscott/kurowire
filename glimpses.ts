@@ -2,10 +2,11 @@
 // which tools, what it does right now, how full its context is and what it cost. Never what it says: that is for whoever
 // opens it.
 
+import { arr, int, num, str } from "@earendil-works/pi-roam/v1";
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
 import { askedOf } from "./briefing.ts";
-import { toolWords, type Using, usingOf } from "./tool-words.ts";
+import { toolWords, Using, usingOf } from "./tool-words.ts";
 import { plainWords, shortened } from "./words.ts";
 
 export interface Glimpse {
@@ -35,9 +36,18 @@ const TOOLS = 4;
 
 /** What is kept of one once its run is over. */
 export type Past = Omit<Glimpse, "now" | "stepAt" | "inScript">;
+/** The same where it is kept. */
+export const PAST = {
+	job: str(),
+	startedAt: int(),
+	endedAt: int(),
+	using: arr(Using),
+	tokens: num(),
+	cost: num(),
+};
 export const NO_STEP = { now: "", stepAt: 0, inScript: false };
 
-export function glimpseOf({ docs, entries }: ConversationView): Glimpse {
+export function glimpseOf({ docs, entries }: Pick<ConversationView, "docs" | "entries">): Glimpse {
 	const live = docs["pi.live"] as LiveState | undefined;
 	const from = entries.findLastIndex((entry) => jobIn(entry) !== undefined);
 	const asked = entries[from];
@@ -88,7 +98,7 @@ export function asksIn(entry: EntryRecord): boolean {
 }
 
 /** What entry `entry` says to the agent, and when. */
-function toldIn(entry: EntryRecord): { readonly text: string; readonly at: number } | undefined {
+export function toldIn(entry: EntryRecord): { readonly text: string; readonly at: number } | undefined {
 	const message = entry.model?.find((each) => each.role === "user");
 	if (message === undefined) {
 		return undefined;
@@ -99,7 +109,7 @@ function toldIn(entry: EntryRecord): { readonly text: string; readonly at: numbe
 	return { text: text.trim(), at };
 }
 
-const answerIn = (entry: EntryRecord): AssistantMessage | undefined =>
+export const answerIn = (entry: EntryRecord): AssistantMessage | undefined =>
 	entry.model?.findLast((message): message is AssistantMessage => message.role === "assistant");
 
 const tokensOf = ({ usage }: AssistantMessage): number =>

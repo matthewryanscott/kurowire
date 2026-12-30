@@ -14,7 +14,8 @@ import { call, script, type World } from "./kit.ts";
 const SHOWN = dialog("shown");
 const FILE = (path: string) => `${SHOWN} [data-files-pane-file$="${path}"]`;
 /** The chip of what an answer names as `path`, on what `within` finds. */
-const chip = (path: string, within: string) => text(`${within} [data-mention-open]`, path);
+const chip = (path: string, within: string) =>
+	text(`${within} :is([data-mention-open], [data-kurowire-onward="file"])`, path);
 const LINES = Array.from({ length: 300 }, (_, n) => `Line ${n + 1}`).join("\n");
 const NAMED = "I **wrote** `docs/plan.md`, then `long.txt`. See `shot.png`, all of `docs/`, and `gone/none.md`.";
 

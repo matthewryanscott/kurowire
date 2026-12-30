@@ -31,6 +31,7 @@ import type {
 	Tint,
 	Traffic,
 } from "./shapes.ts";
+import type { AwakeStore } from "./stores/awake.ts";
 import type { BodyStore } from "./stores/bodies.ts";
 import type { BoxStore } from "./stores/boxes.ts";
 import { type CameraStore, useCamera } from "./stores/camera.ts";
@@ -268,6 +269,7 @@ export type Still = Pick<
 > & {
 	readonly now: NowStore<Now>;
 	readonly bodies: BodyStore;
+	readonly awake: AwakeStore;
 	readonly glimpses: GlimpseStore;
 	readonly turns: Turns;
 	/** The models offered here, for their names and how much they hold. */

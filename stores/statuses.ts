@@ -9,6 +9,8 @@ export type Standing = "working" | "needs-you" | "failed" | "stopped" | "answere
 
 export interface Status {
 	readonly activity: Standing;
+	/** Whether a run of its goes on, one that waits for a person's yes too. */
+	readonly runs: boolean;
 	/** Why its last run failed, as its session says it. */
 	readonly reason: string;
 	/** Since when it works. */
@@ -24,6 +26,7 @@ export interface Status {
 
 const UNKNOWN: Status = {
 	activity: "new",
+	runs: false,
 	reason: "",
 	since: 0,
 	answeredAt: 0,
@@ -62,6 +65,7 @@ export class StatusStore extends Signal {
 		const begunAt = atWork ? began : 0;
 		if (
 			before.activity === activity &&
+			before.runs === rest.runs &&
 			before.reason === rest.reason &&
 			before.answeredAt === rest.answeredAt &&
 			before.touchedAt === rest.touchedAt &&

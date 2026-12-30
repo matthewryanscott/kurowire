@@ -7,6 +7,7 @@ import type { useHost } from "@earendil-works/pi-roam/v1/web";
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { inside, type Point, toGrid } from "../geometry.ts";
 import type { Data, Dialog, Edit, Tool } from "../kurowire.ts";
+import { AwakeStore } from "../stores/awake.ts";
 import { BodyStore } from "../stores/bodies.ts";
 import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
@@ -26,6 +27,7 @@ interface Stores {
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
+	readonly awake: AwakeStore;
 	readonly history: UndoStack;
 	readonly toasts: ToastStore;
 }
@@ -100,6 +102,7 @@ export function useScene(now: Now, set: Setters): Scene {
 			camera,
 			statuses: new StatusStore(),
 			live: new LiveStore(() => camera.moving),
+			awake: new AwakeStore(),
 			history: new UndoStack(),
 			toasts,
 			now: () => latest.current,

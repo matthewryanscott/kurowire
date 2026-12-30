@@ -1,0 +1,83 @@
+// The field one writes in to an agent that sleeps (`still.tsx`): Pi's own, without what belongs to an agent that is awake. The
+// caret in it wakes the agent, so the agent's own field is there soon, with the same draft; what is sent before that waits
+// for it.
+
+import { type Context, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { AgentConversation, COMPACT_COMMAND } from "@earendil-works/pi-roam/v1/sessions";
+import { useHost } from "@earendil-works/pi-roam/v1/web";
+import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
+import { memo, useCallback, useMemo } from "react";
+import type { Past } from "../glimpses.ts";
+import { useStill } from "../kurowire.ts";
+import { DockedContext } from "../questions/dock.tsx";
+import { StillFooter } from "./still-footer.tsx";
+
+/** What Pi's own field takes for a command: the agent then forgets all but a summary. */
+const COMPACT = new RegExp(String.raw`^/${COMPACT_COMMAND}(?:\s+(?<how>[\s\S]*))?$`, "u");
+
+type Send = ComposerProps["send"];
+type Ctx = Parameters<Parameters<ReturnType<typeof useHost>["root"]>[0]>[0];
+type Feed = Awaited<ReturnType<typeof feedOf>>;
+
+const feedOf = (id: SessionId, main: ConversationKey, ctx: Ctx) =>
+	ctx.get(AgentConversation, { session: id, conversation: main });
+
+/** Sends `parts`, which say `text`, as Pi's own field does: a command for the agent's memory isn't said to it. */
+async function submit(feed: Feed, text: string, [parts, { whenBusy, to }]: Readonly<Parameters<Send>>, ctx: Ctx) {
+	const compact = COMPACT.exec(text);
+	const configure = compact === null ? undefined : withTicks(feed, "configure");
+	if (configure !== undefined) {
+		const how = compact?.groups?.how?.trim() ?? "";
+		await configure.compact(how === "" ? {} : { instructions: how }, ctx);
+		return;
+	}
+	const sender = withTicks(feed, "send");
+	if (sender === undefined) {
+		throw new Error("You can't write to this agent any more");
+	}
+	await sender.submit({ parts: [...parts], whenBusy, to, requestId: uuidv7() }, ctx);
+}
+
+export const Field = memo(function FieldView({
+	id,
+	main,
+	past,
+	isPointed,
+	onSent,
+}: {
+	readonly id: SessionId;
+	readonly main: ConversationKey;
+	readonly past: Past;
+	/** Whether what it runs on is seen: only on a card that is pointed at. */
+	readonly isPointed: boolean;
+	readonly onSent: (text: string) => void;
+}) {
+	const host = useHost();
+	const { awake } = useStill();
+	const where = useMemo(() => ({ workspace: id, session: id, conversation: main }), [id, main]);
+	const send = useCallback<Send>(
+		async (parts, how, context: Context) => {
+			const text = parts.map((part) => (typeof part === "string" ? part : part.label)).join("");
+			onSent(text);
+			const there = await awake.ask(id);
+			// Whoever talks to the other people in this session says it to them: only Pi's own field knows.
+			if (there?.querySelector("[data-composer-chat-mode='on']")) {
+				throw new Error("This would go to the agent, and here you talk to the people. Send it once more");
+			}
+			await host.root(async (ctx) => submit(await feedOf(id, main, ctx), text, [parts, how, ctx], ctx), context);
+		},
+		[host, id, main, awake, onSent],
+	);
+	const footer = useMemo(
+		() => (isPointed ? <StillFooter id={id} main={main} past={past} /> : undefined),
+		[isPointed, past, id, main],
+	);
+	return (
+		<TranscriptDock>
+			<DockedContext.Provider value={true}>
+				<Composer draft={`${id}/${main}`} footer={footer} send={send} where={where} />
+			</DockedContext.Provider>
+		</TranscriptDock>
+	);
+});

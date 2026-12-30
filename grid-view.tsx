@@ -15,6 +15,7 @@ import { ZoomControls } from "./controls/zoom.tsx";
 import { Dialogs } from "./dialogs.tsx";
 import { handsOf, write } from "./grid/acts.ts";
 import { useArranged } from "./grid/arranged.ts";
+import { useLeftAlone } from "./grid/awake.ts";
 import { useAwaitedCaret } from "./grid/caret.ts";
 import { useContexts } from "./grid/contexts.ts";
 import { intentHandlers, useKeptFocus } from "./grid/focus.ts";
@@ -101,6 +102,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	usePresses();
 	useKeptFocus(root, scene);
 	useAwaitedCaret();
+	useLeftAlone(scene);
 	useFollowed(written, data, scene, { view, focused });
 	useLostField();
 	useArranged(grid, data, scene, steps);
@@ -119,7 +121,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					{...intentHandlers(scene)}
 				>
 					{data.agents.map(({ id }) => (
-						<Watch id={id} key={id} statuses={scene.statuses} />
+						<Watch id={id} key={id} scene={scene} />
 					))}
 					<Rail marks={marks} />
 					<div className={styles.middle}>

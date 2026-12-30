@@ -10,6 +10,7 @@ An agent is a Pi session on a card: spawned, named, given a role, a model and an
 - `agent-remove` off the grid once one says so, its session kept or archived; undo.
 - `agent-place` move, snap, resize, nudge.
 - `agent-large` one agent large.
+- `agent-asleep` one that does nothing: its last words, and no process.
 
 ## How to get to it (user POV)
 
@@ -47,12 +48,16 @@ Preconditions:
 - **Nudge and double presses.** Run `verify prove "nudges to each side by the arrows, and ungroups by the keys"`. Run `verify prove "does no more by a quick double press on a button of a card's head"`. One step each way; no large agent.
 - **The keys stay the grid's.** Run `verify prove "leaves the keys to the grid as the conversation of a card one pressed arrives"`. The focus is on the grid, not in a field.
 - **Many.** Run `verify prove "keeps only the last ones loaded once nobody looks at them, and has one gone back to again"`. At most ten out of sight stay loaded.
+- **A look starts nobody.** Run `verify prove "starts nobody, however near, and shows what each said last, and what it asks"`. Run `verify prove "shows one alive while it works, though nobody asked for it"`. Run `verify prove "lets each go once nobody is with it, and shows its last words again"`. `workers` lists none of them while one only looks on.
+- **It wakes when one needs it.** Run `verify prove "starts the one whose field one goes to, and nothing jumps as its own conversation comes"`. Run `verify prove "opens a file named in what one said, though it sleeps"`. The words stand where they stood, the caret and what was begun too.
+- **Its last words.** Run `verify prove "is said by its own process as its run ends, and read later without starting it"`. Run `verify prove "is read from the session once where nothing is kept, and never again"`. Run `verify prove "reads what one said from its session once, where nobody kept it"`. Run `verify prove "is for nobody who may not read the session, and nobody but the session says it"`. Run `verify prove "goes once the agent is off the grid"`. Run `verify prove "has its rows as Pi shows them: what was asked, the steps between two texts, what was said"`. Run `verify prove "says how it ended without an answer, once"`. Run `verify prove "begins anew after the context was made short, and says that there was something before"`. Run `verify prove "keeps no more than a few cards hold, and the end of it all"`. Run `verify prove "cuts a text where a block of it begins, and opens code anew that is cut in the middle"`. What stands on the card is what the session has.
 - **Archived elsewhere.** Run `verify prove "says so of an agent whose session was archived elsewhere"`. The card says so.
 - **What is lost while held.** Run `verify prove "lets go of what is held when the window or the pointer is lost"`. No marquee and no hand is left over.
 - **Not there.** Run `verify prove "isn't there yet, or was never asked"`. No false answer is shown.
 
 ## Gotchas
 
+- On a card there may be two conversations for a moment, one behind the other. The one in front is `[data-way]:not([data-behind])`. An agent at rest has no `[data-transcript-scroller]`: its last words are in `[data-kurowire-still]`.
 - A plain letter is the grid's only while nobody writes. Focus the stage first (`verify do gridkey a`).
 - Whatever takes a card off the grid asks first, redo too, and an undo that does: `gridkey Backspace` alone removes nobody, nor does Enter after it. Press the button: `click "button:Remove Ann"`.
 - A card's composer appears a moment after the card: wait for it.

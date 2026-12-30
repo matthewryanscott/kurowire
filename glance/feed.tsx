@@ -1,23 +1,17 @@
-// What feeds a card shown in a glance: its agent's conversation, followed while it works, and read once when it ended.
+// What feeds a card shown in a glance: its agent's conversation, followed while it works, and what the server keeps of it once
+// it ended. A look from afar starts nobody.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import { type ConversationView, slotOf, useHeld, useHost, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { memo, useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useEnd } from "../ends/held.ts";
 import { glimpseOf } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
-import { type Status, useStatus } from "../stores/statuses.ts";
+import { useStatus } from "../stores/statuses.ts";
 import { useTurn } from "../stores/turns.ts";
-import { Ended, UNREAD } from "./ended.ts";
-
-/** Which end of its a session stands at: another one once it answered again, failed or was stopped. */
-function endOf({ activity, answeredAt }: Status): string {
-	if (activity === "failed" || activity === "stopped") {
-		return `${activity} ${answeredAt}`;
-	}
-	return answeredAt === 0 ? "" : String(answeredAt);
-}
+import { Ended, nameOf, pastOf, UNREAD } from "./ended.ts";
 
 /** Reads what a card shown in a glance says, while it is in view; draws nothing. */
 export const GlanceFeed = memo(function GlanceFeedView({ id }: { readonly id: SessionId }) {
@@ -25,70 +19,54 @@ export const GlanceFeed = memo(function GlanceFeedView({ id }: { readonly id: Se
 	const status = useStatus(statuses, id);
 	const [ended] = usePageSlot(Ended, id);
 	const working = status.activity === "working";
-	const end = endOf(status);
+	const end = nameOf(status);
 	const unread = end !== "" && ended?.of !== end;
 	const turn = useTurn(turns, id, status.main !== undefined && unread && !working);
 	if (status.main === undefined || !(working || turn)) {
 		return null;
 	}
-	return <Follow end={working ? "" : end} id={id} main={status.main as ConversationKey} />;
+	return working ? <Follow id={id} main={status.main as ConversationKey} /> : <Kept id={id} of={end} />;
+});
+
+/** Takes over how it ended, once; `of`: which end that is. */
+const Kept = memo(function KeptView({ id, of }: { readonly id: SessionId; readonly of: string }) {
+	const { statuses } = useStill();
+	const { end, state } = useEnd(id, useStatus(statuses, id), false);
+	const ended = slotOf(useHost(), Ended, id);
+	useEffect(() => {
+		if (end !== undefined) {
+			ended.set((before) => pastOf(end, of, before));
+		} else if (state !== "coming") {
+			// Nobody told it: what is known from before stays, and it isn't asked again.
+			ended.set((before) => ({ ...(before ?? UNREAD), of }));
+		}
+	}, [end, state, of, ended]);
+	return null;
 });
 
 const VIEW = ["view"] as const;
 /** How often a glance is worked out again while an answer streams in. */
 const EVERY = 200;
 
-const Follow = memo(function FollowView({
-	id,
-	main,
-	end,
-}: {
-	readonly id: SessionId;
-	readonly main: ConversationKey;
-	/** The end this is read for; `""`: it still works. */
-	readonly end: string;
-}) {
+const Follow = memo(function FollowView({ id, main }: { readonly id: SessionId; readonly main: ConversationKey }) {
 	const { glimpses } = useStill();
-	const ended = slotOf(useHost(), Ended, id);
 	const params = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const hold = useHeld(AgentConversation, params, VIEW);
 	// Durable's view, `null` until it arrived.
 	const view =
 		hold.kind === "ready" ? ((hold.held.data.view ?? undefined) as ConversationView | undefined) : undefined;
-	const refused = hold.kind === "unavailable" || hold.kind === "failed";
 	const due = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const look = useEffectEvent(() => {
 		due.current = undefined;
-		if (view === undefined) {
-			return;
+		if (view !== undefined) {
+			glimpses.set(id, glimpseOf(view));
 		}
-		const { now, stepAt, inScript, ...rest } = glimpseOf(view);
-		glimpses.set(id, { ...rest, now, stepAt, inScript });
-		if (end === "" || view.docs["pi.live"]?.run !== undefined) {
-			return;
-		}
-		ended.set((before) =>
-			// Asked further back than what was read.
-			rest.job === "" && before !== null
-				? { ...before, tokens: rest.tokens, cost: rest.cost, of: end }
-				: { ...rest, of: end },
-		);
 	});
 	useEffect(() => {
-		if (view === undefined) {
-			return;
-		}
-		if (end === "") {
+		if (view !== undefined) {
 			due.current ??= setTimeout(look, EVERY);
-		} else {
-			look();
 		}
-	}, [view, end]);
-	useEffect(() => {
-		if (refused && end !== "") {
-			ended.set((before) => ({ ...(before ?? UNREAD), of: end }));
-		}
-	}, [refused, end, ended]);
+	}, [view]);
 	useEffect(
 		() => () => {
 			clearTimeout(due.current);

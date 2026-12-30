@@ -28,6 +28,7 @@ export async function desk({
 	dark = false,
 	models,
 	more = [],
+	idleMs = 60_000,
 }: {
 	looksOnly?: boolean;
 	/** As somebody who may change the project, and nothing in Global. */
@@ -40,6 +41,8 @@ export async function desk({
 	models?: Readonly<Record<string, string>>;
 	/** Other plugins to have there, by their folders. */
 	more?: readonly string[];
+	/** How long an agent's process stays once nobody holds anything of it. */
+	idleMs?: number;
 } = {}): Promise<Desk> {
 	const plugin = await pluginCopy();
 	const provider = models === undefined ? undefined : await modelsNamed(models);
@@ -53,7 +56,7 @@ export async function desk({
 				? { width: 390, height: 844, phone }
 				: { width: low ? 1100 : 1680, height: low ? 620 : 980, phone },
 			...(dark ? { colorScheme: "dark" as const } : {}),
-			idleMs: 60_000,
+			idleMs,
 		},
 		context,
 	);

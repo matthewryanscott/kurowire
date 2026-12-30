@@ -4,7 +4,7 @@ import { IconButton } from "@earendil-works/elanor-react";
 import { CloseIcon, OpenInFullIcon } from "@earendil-works/pi-roam/v1/web";
 import { memo, useEffect } from "react";
 import cards from "../cards/cards.module.css";
-import { Conversation } from "../cards/conversation.tsx";
+import { Either } from "../cards/either.tsx";
 import { Hint } from "../controls/hint.tsx";
 import { RoleTag } from "../glance/face.tsx";
 import { Job } from "../glance/job.tsx";
@@ -31,6 +31,7 @@ export const Reader = memo(function ReaderView({
 	const does = useDoing(agent.id);
 	useEffect(() => live.want(agent.id, reads), [live, agent.id, reads]);
 	useEffect(() => () => live.drop(agent.id), [live, agent.id]);
+	const job = <Job agent={agent} working={does.tone === "working"} />;
 	return (
 		<div
 			className={styles.reader}
@@ -60,13 +61,13 @@ export const Reader = memo(function ReaderView({
 				</Hint>
 			</header>
 			<PlanLine agent={agent} />
-			{shows === "shown" || isFar ? null : (
-				<div className={styles.coming}>
-					<Job agent={agent} working={does.tone === "working"} />
-				</div>
-			)}
+			{shows === "shown" || isFar ? null : <div className={styles.coming}>{job}</div>}
 			<div className={cards.body} data-kurowire-scrolls="" data-shows={shows}>
-				{shows === "none" ? null : <Conversation id={agent.id} />}
+				{shows === "none" ? null : (
+					<Either id={agent.id} isSeen={shows === "shown" && !isFar}>
+						<div className={styles.coming}>{job}</div>
+					</Either>
+				)}
 			</div>
 		</div>
 	);

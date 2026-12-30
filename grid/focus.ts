@@ -132,9 +132,12 @@ class FocusKeeper {
 		}
 	};
 
-	/** Whether `field` is a composer the person didn't mean. */
+	/** Whether `field` is a composer the person didn't mean; one that is only made ready behind another isn't meant either. */
 	#isTaking(field: Element): boolean {
 		const card = composerCard(field);
+		if (field.closest("[data-behind]") !== null) {
+			return true;
+		}
 		const { at, card: meant, stays } = this.#intent.current;
 		const isMeant = meant === card && (stays === true || performance.now() - at < MEANT);
 		return card !== undefined && !isMeant;

@@ -1,11 +1,12 @@
 // What a conversation came to when it last ended: read once and kept on this device, so a grid of many wakes no sessions.
 
-import { arr, int, nullable, num, obj, type SessionId, str } from "@earendil-works/pi-roam/v1";
+import { nullable, obj, type SessionId, str } from "@earendil-works/pi-roam/v1";
 import { plugin, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useMemo, useSyncExternalStore } from "react";
-import { type Glimpse, NO_STEP, type Past } from "../glimpses.ts";
+import type { End as KeptEnd } from "../ends/shape.ts";
+import { type Glimpse, NO_STEP, PAST, type Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
-import { Using } from "../tool-words.ts";
+import type { Status } from "../stores/statuses.ts";
 
 /** `of`: which end of it this was. */
 type End = Past & { readonly of: string };
@@ -14,19 +15,24 @@ export const Ended = plugin("pasevin.kurowire").pageSlot<End | null>("glimpse", 
 	initial: null,
 	stored: {
 		version: 2,
-		schema: nullable(
-			obj({
-				of: str(),
-				job: str(),
-				startedAt: int(),
-				endedAt: int(),
-				using: arr(Using),
-				tokens: num(),
-				cost: num(),
-			}),
-		),
+		schema: nullable(obj({ of: str(), ...PAST })),
 	},
 });
+
+/** Which end of its a session stands at: another one once it answered again, failed or was stopped. */
+export function nameOf({ activity, answeredAt }: Status): string {
+	if (activity === "failed" || activity === "stopped") {
+		return `${activity} ${answeredAt}`;
+	}
+	return answeredAt === 0 ? "" : String(answeredAt);
+}
+
+/** What is kept here of `end`, the one called `of`; `before`: of the one before it. */
+export const pastOf = ({ past }: Pick<KeptEnd, "past">, of: string, before: End | null): End =>
+	// Asked further back than what was read: the job stays the one known.
+	past.job === "" && before !== null
+		? { ...before, tokens: past.tokens, cost: past.cost, of }
+		: { ...past, using: [...past.using], of };
 
 /** What one knows of a conversation nobody could read. */
 export const UNREAD: Past = { job: "", startedAt: 0, endedAt: 0, using: [], tokens: 0, cost: 0 };

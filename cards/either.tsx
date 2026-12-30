@@ -1,0 +1,181 @@
+// An agent's conversation on its card, in one of two ways: alive, which is Pi's own and runs the agent's process, or the end
+// of it as still text (`still.tsx`). It is alive while the agent works, and while somebody is with it. Each is made ready
+// behind the other and takes its place within one picture: as far down as the other was, the caret where it was.
+
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { carryCaret } from "../grid/caret-place.ts";
+import { useStill } from "../kurowire.ts";
+import { PATIENCE, useAsked } from "../stores/awake.ts";
+import { useStatus } from "../stores/statuses.ts";
+import styles from "./cards.module.css";
+import { Conversation } from "./conversation.tsx";
+import { hasAll } from "./onward.ts";
+import { StillConversation } from "./still.tsx";
+
+type Way = "alive" | "still";
+type Body = HTMLElement | null;
+
+/** What scrolls in a conversation: Pi's, or that of its end. */
+const SCROLLER = "[data-transcript-scroller], [data-kurowire-still]";
+/** Its place is counted from the end then. */
+const isOnHead = (scroller: Element): boolean => getComputedStyle(scroller).flexDirection === "column-reverse";
+
+/** How far up from its end the conversation in `body` is. */
+function upIn(body: Body): number {
+	const scroller = body?.querySelector(SCROLLER);
+	if (!scroller) {
+		return 0;
+	}
+	const { scrollTop, scrollHeight, clientHeight } = scroller;
+	return isOnHead(scroller) ? -scrollTop : scrollHeight - clientHeight - scrollTop;
+}
+/** This close to its end it stands at it, and stays there as more is said: moved by us, Pi's wouldn't. */
+const NEAR = 40;
+
+/** Puts the conversation in `body` as far up as the one in `other` is. */
+function standAs(other: Body, body: Body): void {
+	const up = upIn(other);
+	const scroller = body?.querySelector(SCROLLER);
+	if (scroller && up > NEAR) {
+		scroller.scrollTop = isOnHead(scroller) ? -up : scroller.scrollHeight - scroller.clientHeight - up;
+	}
+	alignTo(other, body);
+}
+
+const LAST = "[data-row-key]:last-child, [data-kurowire-last]";
+/** Moves the still text onto the very lines the other stood on: that one's scroller stops at whole pixels. */
+function alignTo(other: Body, body: Body): void {
+	const rows = body?.querySelector<HTMLElement>("[data-kurowire-still] [data-kurowire-rows]");
+	const [there, here] = [other, body].map((one) => one?.querySelector(LAST)?.getBoundingClientRect().bottom);
+	if (rows && body && there !== undefined && here !== undefined) {
+		const by = ((there - here) * body.offsetWidth) / body.getBoundingClientRect().width;
+		rows.style.translate = Math.abs(by) < 2 ? `0 ${by}px` : "";
+	}
+}
+
+const FIELD = "[data-composer-field]";
+const WORDS = "[data-row-key], [data-kurowire-still], [data-kurowire-unsaid='missing']";
+const has = (body: Body, what: string): boolean => (body?.querySelector(what) ?? null) !== null;
+
+/** Whether what is in `body` can take the place of what is in `other`: it has its words, and a field if that has one. */
+const isReady = (body: Body, other: Body): boolean => has(body, WORDS) && (has(body, FIELD) || !has(other, FIELD));
+/** How long it is waited for the rest of it once it is ready: what is in it is drawn as text first. */
+const REST = 1000;
+
+interface Asks {
+	readonly isReady: () => boolean;
+	/** Whether the rest of it is there too. */
+	readonly isWhole: () => boolean;
+	/** Whether it has to wait, however long. */
+	readonly isHeld: () => boolean;
+	readonly onReady: () => void;
+}
+
+/** Calls `onReady` in the first picture in which all is there, or after a while. */
+function useOnce(wanted: boolean, asks: Asks): void {
+	const latest = useRef(asks);
+	useLayoutEffect(() => {
+		latest.current = asks;
+	});
+	useEffect(() => {
+		if (!wanted) {
+			return;
+		}
+		let until = performance.now() + PATIENCE;
+		let isNear = false;
+		let frame = 0;
+		const look = () => {
+			const now = latest.current;
+			if (!isNear && now.isReady()) {
+				isNear = true;
+				until = performance.now() + REST;
+			}
+			if (!now.isHeld() && ((isNear && now.isWhole()) || performance.now() > until)) {
+				now.onReady();
+			} else {
+				frame = requestAnimationFrame(look);
+			}
+		};
+		frame = requestAnimationFrame(look);
+		return () => cancelAnimationFrame(frame);
+	}, [wanted]);
+}
+
+/** Agent `id`'s conversation; `children`: what stands there while nothing is known of it. */
+export function Either({
+	id,
+	isSeen,
+	children,
+}: {
+	readonly id: SessionId;
+	readonly isSeen: boolean;
+	readonly children: ReactNode;
+}) {
+	const { awake, statuses } = useStill();
+	const { runs: works } = useStatus(statuses, id);
+	const isAsked = useAsked(awake, id);
+	const wanted: Way = works || isAsked ? "alive" : "still";
+	const [front, setFront] = useState<Way>(wanted);
+	const alive = useRef<HTMLDivElement>(null);
+	const end = useRef<HTMLDivElement>(null);
+	/** Whether a word is being put together from several keys: it would break off. */
+	const composes = useRef(false);
+	const bodies = { alive, still: end } satisfies Record<Way, RefObject<HTMLDivElement | null>>;
+	const [now, next] = front === "alive" ? [alive, end] : [end, alive];
+	const isComing = front !== wanted;
+	// Nobody sees the change then.
+	if (isComing && !isSeen) {
+		setFront(wanted);
+	}
+	useOnce(isComing && isSeen, {
+		isReady: () => isReady(next.current, now.current),
+		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
+		// A menu of the field would close.
+		isHeld: () => composes.current || has(now.current, "[data-composer] [aria-expanded='true']"),
+		onReady: () => {
+			standAs(now.current, next.current);
+			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).
+			next.current?.removeAttribute("data-behind");
+			carryCaret(now.current, next.current);
+			// What has the keys in the one that goes takes them along: they are the grid's then.
+			if (now.current?.contains(document.activeElement) === true) {
+				now.current.closest<HTMLElement>("[data-kurowire-stage]")?.focus({ preventScroll: true });
+			}
+			setFront(wanted);
+		},
+	});
+	useLayoutEffect(() => {
+		if (front === "alive") {
+			awake.came(id, alive.current ?? undefined);
+		}
+		return () => awake.came(id, undefined);
+	}, [awake, front, id]);
+	const body = (way: Way, content: ReactNode) =>
+		front === way || wanted === way ? (
+			<div
+				aria-hidden={front === way ? undefined : true}
+				className={styles.way}
+				data-behind={front === way ? undefined : ""}
+				data-way={way}
+				ref={bodies[way]}
+			>
+				{content}
+			</div>
+		) : null;
+	return (
+		<div
+			className={styles.either}
+			data-coming={isComing ? "" : undefined}
+			onCompositionEnd={() => {
+				composes.current = false;
+			}}
+			onCompositionStart={() => {
+				composes.current = true;
+			}}
+		>
+			{body("still", <StillConversation id={id}>{children}</StillConversation>)}
+			{body("alive", <Conversation id={id} />)}
+		</div>
+	);
+}

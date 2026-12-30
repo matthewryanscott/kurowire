@@ -21,6 +21,11 @@ A file is about one thing, and says in its first lines which.
   writes in it keeps the caret. The stage and what holds the cards never get a style or a variable
   that is handed down and changes while one moves: every open conversation would be styled anew. What has to know how far away
   one is has it for itself (`stores/unzoom.ts`).
+- **An agent's conversation on a card** is Pi's own while the agent works, and while somebody is with it (`stores/awake.ts`,
+  `grid/awake.ts`): Pi runs a process for each agent whose conversation is shown. Any other card has the end of it as still
+  text, from the same parts (`cards/still.tsx`), so a look starts nobody. The agent's own process says that end as a run of
+  its ends, and the server keeps it (`ends/`). `cards/either.tsx` changes one for the other within one picture. What is
+  drawn on a card or a row must hold nothing of the session's own process: `test/looked-at.e2e.test.ts` finds what does.
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as

@@ -22,7 +22,7 @@ import runs from "../runs/runs.module.css";
 import type { Agent } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
-import { Conversation } from "./conversation.tsx";
+import { Either } from "./either.tsx";
 import { Shell } from "./shell.tsx";
 import { Stubs } from "./stubs.tsx";
 
@@ -86,7 +86,11 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 					</div>
 				</>
 			)}
-			{collapsed || shows === "none" ? null : <Conversation id={id} />}
+			{collapsed || shows === "none" ? null : (
+				<Either id={id} isSeen={shows === "shown" && !isFar}>
+					<div className={glances.small}>{job}</div>
+				</Either>
+			)}
 		</Shell>
 	);
 });
