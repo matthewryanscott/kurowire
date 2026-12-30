@@ -112,6 +112,7 @@ function OfThing({
 	readonly tint?: string;
 	readonly children: ReactNode;
 }) {
+	const { mayEdit } = useKurowire();
 	return (
 		<Frame
 			head={<Head data-hue={hue} data-tint={tint} icon={icon} line={line} name={name} />}
@@ -122,8 +123,10 @@ function OfThing({
 		>
 			<Rows>
 				{isInside ? null : <OpenRow icon={icon} id={id} onClose={onClose} />}
-				{children}
+				{mayEdit ? <UplinksRow id={id} line="Who works with it" /> : null}
+				{mayEdit ? children : null}
 			</Rows>
+			{mayEdit ? null : <LooksOnly />}
 		</Frame>
 	);
 }
@@ -150,6 +153,16 @@ function OpenRow({
 	);
 }
 
+function UplinksRow({ id, line }: { readonly id: string; readonly line: string }) {
+	const { acts } = useKurowire();
+	return <Row icon={<LanIcon />} line={line} name="Uplinks…" onPress={() => acts.open({ kind: "uplinks", id })} />;
+}
+
+/** For somebody who may do nothing with it. */
+const LooksOnly = () => (
+	<p className={styles.looks}>You can look at this grid. To change it takes Editor in its project.</p>
+);
+
 function OfAgent({ agent, isInside, onClose }: Its & { readonly agent: Agent }) {
 	const { mayEdit } = useKurowire();
 	const { id, name } = agent;
@@ -171,6 +184,7 @@ function OfAgent({ agent, isInside, onClose }: Its & { readonly agent: Agent }) 
 				<BehindRow id={id} />
 				{mayEdit ? <ChangesAgent agent={agent} onClose={onClose} /> : null}
 			</Rows>
+			{mayEdit ? null : <LooksOnly />}
 		</Frame>
 	);
 }
@@ -222,12 +236,7 @@ function ChangesAgent({
 	return (
 		<>
 			<Row icon={<EditIcon />} name="Role and name…" onPress={() => acts.open({ kind: "agent", id })} />
-			<Row
-				icon={<LanIcon />}
-				line="With whom it exchanges tasks"
-				name="Uplinks…"
-				onPress={() => acts.open({ kind: "uplinks", id })}
-			/>
+			<UplinksRow id={id} line="With whom it exchanges tasks" />
 			{cell === null ? null : (
 				<Row icon={<Does.TakeOff />} name="Take out of its cell" onPress={done(() => acts.letOut([id]))} />
 			)}

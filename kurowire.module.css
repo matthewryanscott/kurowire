@@ -220,6 +220,11 @@
 .ends:is(:hover, :focus-visible, [data-highlighted]) svg {
 	color: var(--semantic-color-text-negative);
 }
+/* A thumb doesn't point first. */
+[data-kurowire-sheet] .ends,
+[data-kurowire-sheet] .ends > svg {
+	color: var(--semantic-color-text-negative);
+}
 
 /* biome-ignore-start lint/complexity/noImportantStyles: a person's wish for less motion is over every rule here. */
 @media (prefers-reduced-motion: reduce) {

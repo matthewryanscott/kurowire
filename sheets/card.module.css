@@ -43,3 +43,8 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.looks {
+	padding-block: 12px;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
