@@ -108,8 +108,8 @@
 	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
 	border-color: color-mix(in srgb, var(--hue) var(--kurowire-cell-edge, 52%), var(--line));
 }
-/* Picked, with others. While one is inside of a card nobody sees the map. */
-.card[data-selected] {
+/* Picked, with others. Else who is selected is the one one is with, or was last: that is nothing to see here. */
+[data-picking] .card[data-selected] {
 	border-color: var(--accent);
 	box-shadow: 0 0 0 2px var(--accent);
 }
@@ -130,6 +130,20 @@
 	border: 2px solid var(--accent);
 	border-radius: inherit;
 	content: "";
+}
+
+/* Let go now, and the two are one: the lower one comes up around the card in the hand, which gets small on it, as if it went
+   in. */
+.card[data-takes] {
+	z-index: 4;
+	border-color: var(--accent);
+	scale: 1.1;
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.card[data-held][data-goes] {
+	scale: 0.6;
 }
 
 /* From furthest away it is its colour alone, and who needs one is the only one that is all of it: that is seen without telling

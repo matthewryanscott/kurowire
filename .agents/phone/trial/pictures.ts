@@ -62,6 +62,44 @@ const glide = (page: Page, how: "near" | "all") =>
 		).stage;
 		stage.glide(way === "all" ? stage.all : stage.at("tomas", stage.reading), 1);
 	}, how);
+/** Card `id` in the hand, over card `over`, where one rests with it. */
+const laid = async (page: Page, id: string, over: string) => {
+	await page.evaluate(() => {
+		const { stage } = globalThis as unknown as {
+			stage: { glide: (to: unknown, ms: number) => void; at: (id: string, z: number) => unknown };
+		};
+		stage.glide(stage.at("decisions", 0.26), 1);
+	});
+	await rest(page, 500);
+	await page.evaluate(
+		([one, other]) => {
+			const middle = (which: string) => {
+				const box = document.querySelector(`[data-card="${which}"]`)?.getBoundingClientRect() ?? new DOMRect();
+				return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+			};
+			const [from, to] = [middle(one), middle(other)];
+			const on = document.elementFromPoint(from.x, from.y);
+			const say = (type: string, part: number) =>
+				on?.dispatchEvent(
+					new PointerEvent(type, {
+						bubbles: true,
+						pointerId: 7,
+						pointerType: "touch",
+						isPrimary: true,
+						clientX: from.x + (to.x - from.x) * part + 8,
+						clientY: from.y + (to.y - from.y) * part + 10,
+					}),
+				);
+			say("pointerdown", 0);
+			for (const [n, part] of [0.3, 0.6, 0.85, 1].entries()) {
+				setTimeout(() => say("pointermove", part), 560 + n * 30);
+			}
+			Object.assign(globalThis, { letGo: () => say("pointerup", 1) });
+		},
+		[id, over] as const,
+	);
+	await rest(page, 1300);
+};
 const LONG =
 	"And does it hold when the clocks change in March? That night has an hour less, and the boat at 02:40 is gone then. I'd rather have it say so than leave a gap.";
 
@@ -102,6 +140,15 @@ const WAYS: Readonly<Record<string, Way>> = {
 				},
 				[(box?.x ?? 0) + 50, (box?.y ?? 0) + 60] as const,
 			);
+			await rest(page, 900);
+		},
+	},
+	"map-joins": { run: (page) => laid(page, "decisions", "roadmap") },
+	"map-puts": { run: (page) => laid(page, "decisions", "research") },
+	"map-grouped": {
+		run: async (page) => {
+			await laid(page, "decisions", "roadmap");
+			await page.evaluate(() => (globalThis as unknown as { letGo: () => void }).letGo());
 			await rest(page, 900);
 		},
 	},

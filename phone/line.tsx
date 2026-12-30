@@ -21,7 +21,7 @@ const NEXT: Readonly<Partial<Record<Doing["tone"], string>>> = {
 /** Over the box one writes in, once one goes round and is through here: who is next. */
 export function NextOne({ agent, tone, onNext }: ForYou & { readonly onNext: () => void }) {
 	return (
-		<button className={styles.next} data-kurowire-round="" onClick={onNext} type="button">
+		<button className={styles.next} data-kurowire-foot="" data-kurowire-round="" onClick={onNext} type="button">
 			<FaceOf id={agent.id} tone={tone} />
 			<span>
 				Next: <b>{agent.name}</b> {NEXT[tone]}
@@ -60,7 +60,7 @@ export function ThumbLine({
 	const { acts, mayEdit } = useKurowire();
 	const [first] = forYou;
 	return (
-		<div className={styles.line} data-kurowire-thumb="">
+		<div className={styles.line} data-kurowire-foot="" data-kurowire-thumb="">
 			{first === undefined ? null : (
 				<button
 					className={styles.forYou}

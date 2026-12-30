@@ -1,15 +1,17 @@
 // What the fingers can do, shown the first time it is of use: a finger of light does it, and the map or the page goes along.
 // Each hint comes once, when nobody has touched anything for a moment, and stands in nobody's way: any touch goes through it,
-// and ends it. Who does by themselves what one of them would show never sees it.
+// and ends it, and it leaves one alone until one is back there another time. Who has seen it once from its beginning to its end
+// has seen it, and who does by themselves what it would show never does.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Scene } from "../grid/scene.ts";
-import { flag } from "../parts/flag.ts";
 import { sure } from "../sure.ts";
 import { holdAt, holdsOf, Light, movesOf, play, putBack, swipesOf } from "./hinting.ts";
 import styles from "./hints.module.css";
 import { type Hint, known } from "./known.ts";
+import { useOverFoot } from "./over-foot.ts";
 import { unpeek } from "./pager.tsx";
+import { elementOf } from "./world.ts";
 
 /** How long nobody touches anything before one comes: on the map, and inside, where one begins to read. */
 const CALM: Readonly<Record<Hint, number>> = { move: 900, swipe: 1600, hold: 900 };
@@ -42,23 +44,18 @@ function cardToHold({ boxes, camera, stage }: Seen): readonly [HTMLElement, DOMR
 				left >= CLEAR.sides && right <= width - CLEAR.sides && top >= CLEAR.top && bottom <= height - CLEAR.bottom,
 		)
 		.toSorted((a, b) => a.away - b.away);
-	const card =
-		one === undefined
-			? undefined
-			: stage.current?.querySelector<HTMLElement>(
-					["card", "cell", "group"].map((kind) => `[data-kurowire-${kind}="${one.id}"]`).join(),
-				);
-	return one === undefined || !card ? undefined : [card, one.rect];
+	const card = elementOf(stage, one?.id);
+	return one === undefined || card === undefined ? undefined : [card, one.rect];
 }
 
 /** Which hint is of use now, once nobody has touched anything for a while. */
 function useDue({
-	isInside,
+	at,
 	next,
 	isCalm,
 	isEmpty,
 }: {
-	readonly isInside: boolean;
+	readonly at: string | undefined;
 	readonly next: string | undefined;
 	readonly isCalm: boolean;
 	readonly isEmpty: boolean;
@@ -66,9 +63,15 @@ function useDue({
 	const [hint, setHint] = useState<Hint>();
 	/** Whether one has been inside a card: only then one knows the map well enough to put it in order. */
 	const wasInside = useRef(false);
+	/** Where one was as the last one came: there is none after it before one was elsewhere. */
+	const shown = useRef<{ readonly at: string | undefined }>(undefined);
+	const isInside = at !== undefined;
 	const hasNext = next !== undefined;
 	useEffect(() => {
 		wasInside.current ||= isInside;
+		if (shown.current?.at !== at) {
+			shown.current = undefined;
+		}
 		const onMap = (): Hint | undefined => {
 			if (!known().has("move")) {
 				return "move";
@@ -80,8 +83,11 @@ function useDue({
 		const begin = () => {
 			clearTimeout(wait);
 			const due = isInside ? inside() : onMap();
-			if (due !== undefined && isCalm && !isEmpty) {
-				wait = setTimeout(setHint, CALM[due], due);
+			if (due !== undefined && isCalm && !isEmpty && shown.current === undefined) {
+				wait = setTimeout(() => {
+					shown.current = { at };
+					setHint(due);
+				}, CALM[due]);
 			}
 		};
 		/** Any touch ends it, and is the map's or the page's at once. */
@@ -101,7 +107,7 @@ function useDue({
 			clearTimeout(wait);
 			setHint(undefined);
 		};
-	}, [isInside, hasNext, isCalm, isEmpty]);
+	}, [at, isInside, hasNext, isCalm, isEmpty]);
 	return hint;
 }
 
@@ -142,18 +148,22 @@ function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light]): () =
 
 export function Hints({
 	scene,
+	at,
+	foot,
 	next,
 	...when
 }: {
 	readonly scene: Seen;
-	/** Whether one is inside a card, and who is next there. */
-	readonly isInside: boolean;
+	/** What stands at the foot (`over-foot.ts`). */
+	readonly foot: string;
+	/** The card one is inside of, and who is next there. */
+	readonly at: string | undefined;
 	readonly next: string | undefined;
 	/** Nothing is open over it, nobody writes and nobody picks. */
 	readonly isCalm: boolean;
 	readonly isEmpty: boolean;
 }) {
-	const hint = useDue({ ...when, next });
+	const hint = useDue({ ...when, at, next });
 	const fingers = useRef<HTMLDivElement>(null);
 	useLayoutEffect(() => {
 		const [one, two] = [...(fingers.current?.children ?? [])] as HTMLElement[];
@@ -161,8 +171,10 @@ export function Hints({
 	}, [hint, scene]);
 	const [words, more] = hint === undefined ? ["", ""] : WORDS[hint](next ?? "");
 	const isHidden = hint === undefined;
+	const all = useRef<HTMLDivElement>(null);
+	useOverFoot(all, !isHidden, foot);
 	return (
-		<div className={styles.hints} data-inside={flag(when.isInside)} data-kurowire-hint={hint}>
+		<div className={styles.hints} data-kurowire-hint={hint} ref={all}>
 			<div aria-hidden="true" ref={fingers}>
 				{["one", "two"].map((each) => (
 					<i className={styles.finger} hidden={isHidden} key={each}>

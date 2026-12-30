@@ -67,21 +67,21 @@ interface Dragged {
 	readonly event: PointerEvent;
 }
 
-/** A drag that begins once the pointer went a little way. Let go before, it was a press. */
-function drag(
-	scene: Scene,
-	pressed: PointerEvent,
-	doing: {
-		readonly move: (by: Dragged) => void;
-		readonly end: (event: PointerEvent) => void;
-		readonly press: () => void;
-	},
-): Gesture {
-	const from = pointAt(scene, pressed);
+interface Dragging {
+	readonly move: (by: Dragged) => void;
+	readonly end: (event: PointerEvent, at: Point) => void;
+	readonly press: () => void;
+}
+
+/** A drag that begins once the pointer went a little way. Let go before, it was a press. `aims`: what counts is so far off it. */
+function drag(scene: Scene, pressed: PointerEvent, doing: Dragging, aims: Point = { x: 0, y: 0 }): Gesture {
+	const aimed = ({ clientX, clientY }: PointerEvent): Point =>
+		pointAt(scene, { clientX: clientX + aims.x, clientY: clientY + aims.y });
+	const from = aimed(pressed);
 	let moved = false;
 	return {
 		move: (event) => {
-			const at = pointAt(scene, event);
+			const at = aimed(event);
 			const [dx, dy] = [at.x - from.x, at.y - from.y];
 			moved ||= Math.hypot(dx, dy) * scene.camera.value.zoom >= SLACK;
 			if (moved) {
@@ -90,7 +90,7 @@ function drag(
 		},
 		end: (event) => {
 			if (moved) {
-				doing.end(event);
+				doing.end(event, aimed(event));
 			} else {
 				doing.press();
 			}
@@ -118,12 +118,12 @@ export function resize(scene: Scene, { place }: AllSteps, event: PointerEvent, b
 const SNAP = 7;
 const NO_SNAP = { dx: 0, dy: 0, guides: [] };
 
-/** Cards moved together: about the grid, into a cell, or onto another sector's row. */
+/** Cards moved together: about the grid, into a cell, or onto another sector's row. `aims`: how far off the pointer counts. */
 export function moveCards(
 	scene: Scene,
 	steps: AllSteps,
 	event: PointerEvent,
-	{ ids, press }: { readonly ids: readonly string[]; readonly press: string },
+	{ ids, press, aims }: { readonly ids: readonly string[]; readonly press: string; readonly aims?: Point },
 ): Gesture {
 	const { boxes, camera, mark, now } = scene;
 	const moving = boxes.all().filter((box) => ids.includes(box.id));
@@ -136,7 +136,7 @@ export function moveCards(
 		return moving.every(({ id }) => [...pins, ...groups].some((each) => each.id === id));
 	};
 	const joins = new JoinTarget(scene, which, press);
-	return drag(scene, event, {
+	const doing: Dragging = {
 		move: ({ dx, dy, at, event: moved }) => {
 			const bounds = boundsOf(moving);
 			// Alt moves freely.
@@ -165,7 +165,7 @@ export function moveCards(
 				overCell: row === undefined ? cellUnder(scene, at, which) : undefined,
 			});
 		},
-		end: (released) => {
+		end: (released, at) => {
 			const placed = moving.map((box) => boxes.of(box.id) ?? box);
 			const row = sectorUnder(released);
 			const chosen = agents();
@@ -182,13 +182,13 @@ export function moveCards(
 				void steps.moveNotes([...which], row);
 				return;
 			}
-			const group = joins.end(released, pointAt(scene, released));
+			const group = joins.end(released, at);
 			if (group !== undefined) {
 				// They stay where they were let go until the grid has them in it.
 				void steps.groupNotes([...ids], group).finally(() => boxes.drop([...which]));
 				return;
 			}
-			const into = row === undefined ? cellUnder(scene, pointAt(scene, released), which) : undefined;
+			const into = row === undefined ? cellUnder(scene, at, which) : undefined;
 			if (into === undefined) {
 				void steps.place(placed, moving, "Move");
 				return;
@@ -204,7 +204,8 @@ export function moveCards(
 			}
 			boxes.drop();
 		},
-	});
+	};
+	return drag(scene, event, doing, aims);
 }
 
 /** What is dropped on a cell: agents join it. An operator leads it and a note is given to it, each from where it was. */

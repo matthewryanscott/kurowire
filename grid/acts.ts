@@ -4,6 +4,7 @@
 import { BACKGROUND_CONTEXT, type SessionId, uuidv7, withTicks } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import type { PointerEvent } from "react";
+import type { Point } from "../geometry.ts";
 import { type Acts, type Doing, doing } from "../kurowire.ts";
 import { pressUndrawn, putOnQuestion } from "./caret.ts";
 import { cellStepsOf } from "./cell-steps.ts";
@@ -82,9 +83,9 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		layout,
 		pointer,
 		/** Lifts card `id` as a finger does on a phone: alone, or with those that were picked with it. */
-		lift: (id: string, event: PointerEvent) => {
+		lift: (id: string, event: PointerEvent, aims: Point) => {
 			const { selected } = scene.now();
-			return moveCards(scene, all, event, { ids: selected.has(id) ? [...selected] : [id], press: id });
+			return moveCards(scene, all, event, { ids: selected.has(id) ? [...selected] : [id], press: id, aims });
 		},
 		isBusy: () => pointer.busy || scene.pinching.current,
 		showNext: () => showNext(scene, view),

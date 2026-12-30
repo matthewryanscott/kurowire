@@ -147,7 +147,7 @@ export function GridScreen({
 					<Watches ids={agentIds} scene={scene} workspace={workspace} />
 					<CodeColors />
 					{isPhone ? (
-						<Phone {...parts} at={focused} isCovered={dialog !== undefined} isPicking={isPicking}>
+						<Phone {...parts} at={focused} isCovered={dialog !== undefined} isPicking={isPicking} marks={marks}>
 							{welcome}
 						</Phone>
 					) : (

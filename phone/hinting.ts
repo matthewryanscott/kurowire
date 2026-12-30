@@ -13,7 +13,7 @@ interface Beat {
 const HALF = 0.5;
 const smooth = (part: number): number => (part < HALF ? 2 * part * part : 1 - (2 - 2 * part) ** 2 / 2);
 
-/** Plays `beats` one after the other, `rounds` times, and then `end`; answers how to stop it before. */
+/** Plays `beats` one after the other, `rounds` times, and answers how to stop it before. `end`: it was seen to its end once. */
 export function play(beats: readonly Beat[], rounds: number, end: () => void): () => void {
 	const all = Array.from({ length: rounds }, () => beats).flat();
 	let frame = 0;
@@ -34,7 +34,12 @@ export function play(beats: readonly Beat[], rounds: number, end: () => void): (
 		frame = requestAnimationFrame(step);
 	};
 	frame = requestAnimationFrame(step);
-	return () => cancelAnimationFrame(frame);
+	return () => {
+		cancelAnimationFrame(frame);
+		if (at >= beats.length) {
+			end();
+		}
+	};
 }
 
 /** How much larger a finger is as it comes, and as it leaves. */

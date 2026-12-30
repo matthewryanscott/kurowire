@@ -5,14 +5,13 @@ import { FaceOf } from "../glance/face.tsx";
 import { useJob } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { usePlan } from "../glance/plan.tsx";
-import { useDoing } from "../kurowire.ts";
+import { roleOf, useDoing } from "../kurowire.ts";
 import { useAsking } from "../questions/here.tsx";
-import { gist } from "../roles/here.ts";
 import type { Agent } from "../shapes.ts";
 import styles from "./agent-row.module.css";
 import { Row } from "./row.tsx";
 
-/** What it wants of the person, or else what it is at; at rest what it was asked last. */
+/** What it wants of the person, or else what it is at; at rest what it was asked last, and before anything was, what it is. */
 function useLine(agent: Agent): ReactNode {
 	const { tone, words } = useDoing(agent.id);
 	const asking = useAsking(agent.id);
@@ -35,7 +34,7 @@ function useLine(agent: Agent): ReactNode {
 		case "waiting":
 			return (tone === "working" ? plan?.steps[plan.done] : undefined) ?? words;
 		default:
-			return plan?.steps[plan.done] ?? (job || (agent.brief === "" ? words : gist(agent)));
+			return plan?.steps[plan.done] ?? (job || roleOf(agent));
 	}
 }
 const FAILED = /^Failed(?:: )?/u;

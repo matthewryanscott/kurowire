@@ -30,6 +30,8 @@ const FIELD = "[data-composer-field]";
 const WRITES = "input:not([type=checkbox], [type=radio]), textarea, [contenteditable=''], [contenteditable=true]";
 const HERE = "[data-kurowire-page]:not([inert])";
 const RIDES = `${HERE} [data-kurowire-rides]`;
+/** What is said for a moment goes along. */
+const GOES = `${RIDES}, [data-kurowire-said]`;
 /** What stands on the keyboard, the first of them that is there: the box one writes in, or else all of the page. */
 const FEET = [`${HERE} [data-way]:not([data-behind]) ${FIELD}`, `${HERE} ${FIELD}`, RIDES];
 
@@ -121,7 +123,7 @@ class Riding {
 			return;
 		}
 		const frames = [from, up].map((by) => ({ transform: `translateY(${-by}px)` }));
-		this.#rides = [...this.#root.querySelectorAll(RIDES)].map((each) =>
+		this.#rides = [...this.#root.querySelectorAll(GOES)].map((each) =>
 			each.animate(frames, { ...RISE, fill: up === 0 ? "none" : "forwards" }),
 		);
 	}
