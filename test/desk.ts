@@ -1,7 +1,8 @@
 // The grid's page in a browser, for a test of its own, with the hands to work on it.
 import { rm } from "node:fs/promises";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { openPage, owner, person, TEST_MODEL_PROVIDER, targetPath } from "@earendil-works/pi-roam/v1/testing";
+import { BACKGROUND_CONTEXT as context, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
+import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
+import { Browser, openPage, owner, person, TEST_MODEL_PROVIDER, targetPath } from "@earendil-works/pi-roam/v1/testing";
 import { STAGE } from "./elements.ts";
 import { Hands } from "./hands.ts";
 import { closePage, modelsNamed, pluginCopy, type World, world } from "./kit.ts";
@@ -76,4 +77,25 @@ export async function desk({
 			}
 		},
 	};
+}
+
+/** Another person who may edit the project, on a page of their own beside that of `desk`. */
+export async function secondPerson({ h, w }: Pick<Desk, "h" | "w">, name = "Mo") {
+	const mo = await person(w.t, { name }, context);
+	await w.share({ kind: "person", person: mo.person }, "editor");
+	const { token } = await w.asServer(async (ctx) =>
+		(await ctx.get(SignIns, {})).issue(
+			{ ...mo, provider: "test", subject: mo.person, label: "browser test", kind: "browser" },
+			ctx,
+		),
+	);
+	const { origin } = h.page;
+	const browser = await Browser.start();
+	await browser.size({ width: 1680, height: 980, phone: false });
+	await browser.open(`${origin}/_pi-roam/signed-in`);
+	await browser.evaluate(`localStorage.setItem(${JSON.stringify(SIGN_IN_STORAGE)}, ${JSON.stringify(token)})`);
+	await browser.open(`${origin}${addressOf(w)}`);
+	const hands = new Hands({ ...h.page, browser });
+	await hands.there(STAGE);
+	return { h: hands, close: () => browser.close() };
 }

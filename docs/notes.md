@@ -40,6 +40,9 @@ one too.
 - **Its name** comes from its first note. Double-click it, or right-click, **Rename…**. With a single note left there is no
   group any more.
 
+If somebody else, or an agent, regroups a note while you write in it, you write on at the same place, wherever it stands then.
+Taken off the grid, it stays open for you until you are through.
+
 Drag a group, or a note, on a sector's row to move it there. **Take all of it off the grid…** keeps the documents in the project;
 only **Delete…** deletes them, and names each before.
 

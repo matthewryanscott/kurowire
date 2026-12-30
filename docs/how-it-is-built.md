@@ -17,7 +17,8 @@ A file is about one thing, and says in its first lines which.
 - **The grid on the page**: `grid-view.tsx` and `grid/`. On it stand `cards/`, `cells/` and `groups/`, the notes on one card, each in short in `glance/`, with
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
 - **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
-  has what moves without rendering.
+  has what moves without rendering. What a note shows is drawn once and goes from card to card (`stores/bodies.ts`), so whoever
+  writes in it keeps the caret.
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as
