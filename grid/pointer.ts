@@ -122,9 +122,30 @@ export class Pointer {
 		this.#begin(marquee(this.#scene, event, event.shiftKey ? selected : NONE));
 	};
 
-	readonly move = (event: PointerEvent): void => this.#going?.move(event);
+	/** Where the pointer went last, until a picture is made of it. */
+	#moved: PointerEvent | undefined;
+	#picture = 0;
+
+	/** Some browsers tell of a mouse many times for one picture: only the last place counts, once as that is made. */
+	readonly move = (event: PointerEvent): void => {
+		if (this.busy) {
+			this.#moved = event;
+			this.#picture ||= requestAnimationFrame(this.#follow);
+		}
+	};
+	readonly #follow = (): void => {
+		cancelAnimationFrame(this.#picture);
+		this.#picture = 0;
+		const moved = this.#moved;
+		this.#moved = undefined;
+		if (moved !== undefined) {
+			this.#going?.move(moved);
+		}
+	};
 
 	readonly up = (event: PointerEvent): void => {
+		// It is let go where it went last, though no picture showed that yet.
+		this.#follow();
 		if (this.#gaveUp) {
 			this.#gaveUp = false;
 			swallowClick();
@@ -141,6 +162,7 @@ export class Pointer {
 	#letGo(): Gesture | undefined {
 		const was = this.#going;
 		this.#going = undefined;
+		this.#moved = undefined;
 		removeEventListener("keydown", this.#onKey, true);
 		this.#scene.mark(NO_MARKS);
 		return was;

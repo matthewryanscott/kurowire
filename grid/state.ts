@@ -5,7 +5,7 @@ import { type Ask, folders } from "../folders.ts";
 import type { Data, Dialog, Tool } from "../kurowire.ts";
 import { CORE } from "../shapes.ts";
 import { useCamera } from "../stores/camera.ts";
-import { useMarks } from "./marks.tsx";
+import { MarkStore } from "./marks.tsx";
 import { NONE, type Scene, type Setters } from "./scene.ts";
 import { lastSector } from "./stage.ts";
 import type { View } from "./view.ts";
@@ -19,7 +19,7 @@ export function useGridState(grid: string) {
 	const [picked, setPicked] = useState<string>();
 	const [hinting, setHinting] = useState<string>();
 	const [kept, setKept] = useState<string>();
-	const { marks, mark } = useMarks();
+	const [marks] = useState(() => new MarkStore());
 	const set: Setters = {
 		setSector,
 		setSelected,
@@ -29,7 +29,7 @@ export function useGridState(grid: string) {
 		setPicked,
 		setHinting,
 		setKept,
-		mark,
+		mark: marks.mark,
 	};
 	return { sector, selected, tool, dialog, focused, picked, hinting, kept, marks, set };
 }

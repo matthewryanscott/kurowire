@@ -1,6 +1,6 @@
 // The way around the cards: a search on the lines the cards themselves give, a margin off their edges.
 
-import type { Box, Point, Side } from "../geometry.ts";
+import { type Box, between, overlapping, type Point, type Side } from "../geometry.ts";
 import { sure } from "../sure.ts";
 import { Heap } from "./heap.ts";
 import { cuts, type End, isFlat, MARGIN, out, straightened } from "./lines.ts";
@@ -67,17 +67,17 @@ class Crossings {
 	}
 }
 
-/** The boxes near the way from `a` to `b`. */
-function nearBy(a: Point, b: Point, boxes: readonly Box[]): readonly Box[] {
-	const [left, right] = [Math.min(a.x, b.x) - REACH, Math.max(a.x, b.x) + REACH];
-	const [top, bottom] = [Math.min(a.y, b.y) - REACH, Math.max(a.y, b.y) + REACH];
-	return boxes.filter(({ x, y, w, h }) => x < right && x + w > left && y < bottom && y + h > top);
+/** All that counts for a line from `a` to `b`: what is outside of it changes nothing about its way. */
+export function reachOf(a: End, b: End): Box {
+	const { x, y, w, h } = between(out(a), out(b));
+	return { x: x - REACH, y: y - REACH, w: w + 2 * REACH, h: h + 2 * REACH };
 }
 
 /** The shortest way around `boxes` with the fewest turns (A*); none: walled in. */
 export function around(a: End, b: End, boxes: readonly Box[]): Point[] | undefined {
 	const [start, goal] = [out(a), out(b)];
-	const walls = nearBy(start, goal, boxes);
+	const reach = reachOf(a, b);
+	const walls = boxes.filter((box) => overlapping(box, reach));
 	const crossings = new Crossings(start, goal, walls);
 	const [first, last] = [stateOf(crossings.numberOf(start), wayFrom(a.side)), crossings.numberOf(goal)];
 	const cost = new Map([[first, 0]]);

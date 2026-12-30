@@ -3,7 +3,7 @@
 import type { PointerEvent } from "react";
 import { type Box, boundsOf, centreOf } from "../geometry.ts";
 import { doing, useKurowire } from "../kurowire.ts";
-import { useBoxes } from "../stores/boxes.ts";
+import { useBoxesCalmly } from "../stores/boxes.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { sure } from "../sure.ts";
@@ -14,7 +14,7 @@ const MAP = { w: 188, h: 116 };
 export function Minimap() {
 	const kurowire = useKurowire();
 	const { boxes, camera, selected, data, statuses } = kurowire;
-	const all = useBoxes(boxes);
+	const all = useBoxesCalmly(boxes);
 	useStatuses(statuses);
 	useCamera(camera, ({ value }) => value);
 	useCamera(camera, ({ size }) => size);

@@ -11,7 +11,7 @@ import { onCollapse, readIn } from "../collapsed.ts";
 import { type Still, useFar, useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
 import type { Group, Pin } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
 import { counted } from "../words.ts";
 import styles from "./groups.module.css";
@@ -40,16 +40,17 @@ const isSame = (one: Shown, other: Shown) =>
 export const GroupCard = memo(function GroupCardView({ group, notes, target, before }: Shown) {
 	const { acts, boxes, mayEdit, now } = useStill();
 	const { id, name } = group;
-	const box = useBox(boxes, id);
+	const size = useSize(boxes, id);
 	const isFar = useFar(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const kept = useNow(now, (value) => value.kept === id);
 	const element = useRef<HTMLElement>(null);
-	const inView = useInView(element, box !== undefined);
-	if (box === undefined) {
+	useStands(boxes, id, element, size !== undefined);
+	const inView = useInView(element, size !== undefined);
+	if (size === undefined) {
 		return null;
 	}
-	const both = box.w >= BOTH;
+	const both = size.w >= BOTH;
 	const onGrab = (event: PointerEvent) => acts.grab({ kind: "move", id }, event);
 	return (
 		<section
@@ -64,7 +65,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			data-tint={group.tint}
 			onPointerDownCapture={(event) => selectPressed(event, id, { acts, now })}
 			ref={element}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			style={{ width: size.w, height: size.h }}
 		>
 			<Inside
 				before={before}
