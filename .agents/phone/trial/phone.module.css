@@ -627,13 +627,45 @@
 }
 /* In the colour its face's eyes have (`kuro.module.css`), by day too: what warns in letters is brown there, and calls nobody. */
 .card[data-far="mark"][data-tone="needs"] {
-	background: #ffb62e;
+	background: var(--kurowire-calls, #ffb62e);
 }
 .card[data-far="mark"][data-tone="failed"] {
-	background: #ff6680;
+	background: var(--kurowire-hurt, #ff6680);
 }
-.card[data-far="name"] .farName {
+.line {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 3px;
+	block-size: 100%;
+	padding-inline: 5px;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.6875rem;
+	line-height: 1.25;
+}
+.line > .farName {
+	flex: 1;
+}
+.line > .sign {
+	inline-size: 12px;
+	block-size: 12px;
+}
+.card[data-far="name"] > .far {
+	padding: 6px;
+}
+/* As high as its sign, 13 pixels: the name is what one reads. */
+.card[data-far="name"] .farTop > [data-kurowire-mood] {
+	font-size: 6.5px;
+}
+.card[data-far="name"] .farTop > .sign {
+	inline-size: 13px;
+	block-size: 13px;
+}
+/* Dots would take the place of two letters. */
+.card[data-far^="name"] .farName {
 	font-size: 1.05em;
+	mask-image: linear-gradient(90deg, #000 calc(100% - 4px), transparent);
+	text-overflow: clip;
 }
 .card:is([data-far="glance low"], [data-far="glance flat"]) .farRole {
 	display: none;
@@ -647,7 +679,7 @@
 /* What moves there: the ring of who works, and the face of who calls. In between only so much that one sees it. */
 .card[data-far] [data-kurowire-mood]:not([data-kurowire-mood="calls"]),
 .card[data-far] [data-kurowire-mood] > svg,
-.card[data-far="name"] :is([data-kurowire-mood], .sign > i) {
+.card[data-far^="name"] :is([data-kurowire-mood], .sign > i) {
 	animation: none;
 	/* Else each of them is a layer of its own, moving or not. */
 	will-change: auto;
@@ -906,9 +938,19 @@
 	-webkit-line-clamp: 2;
 	white-space: normal;
 }
-.card[data-far="name"] > :is(.note, .many) > header {
+.card[data-far^="name"] > :is(.note, .many) > header {
 	padding: 0.5em;
 	font-size: 0.625rem;
+}
+.card[data-far="name low"] > :is(.note, .many) > header {
+	flex-direction: row;
+	min-block-size: 0;
+}
+.card[data-far="name low"] > :is(.note, .many) > header > strong {
+	display: block;
+	flex: 1;
+	mask-image: linear-gradient(90deg, #000 calc(100% - 4px), transparent);
+	white-space: nowrap;
 }
 .card[data-far] > :is(.note, .many) > header > svg {
 	inline-size: 1.5em;
@@ -935,7 +977,7 @@
 .card[data-far][data-kind="group"] > .many > ul {
 	display: none;
 }
-.card:is([data-far="glance low"], [data-far="glance flat"], [data-far="name"]) > .many > ul {
+.card:is([data-far="glance low"], [data-far="glance flat"], [data-far^="name"]) > .many > ul {
 	display: none;
 }
 

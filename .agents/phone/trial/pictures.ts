@@ -69,6 +69,16 @@ const WAYS: Readonly<Record<string, Way>> = {
 	map: {},
 	"map-near": { run: (page) => glide(page, "near") },
 	"map-all": { run: (page) => glide(page, "all") },
+	"map-low": {
+		// So far out that the low ones have no room for a face.
+		run: (page) =>
+			page.evaluate(() => {
+				const { stage } = globalThis as unknown as {
+					stage: { glide: (to: unknown, ms: number) => void; at: (id: string, z: number) => unknown };
+				};
+				stage.glide(stage.at("tomas", 0.118), 1);
+			}),
+	},
 	"map-held": {
 		run: async (page) => {
 			const box = await page.locator('[data-card="okoro"]').boundingBox();

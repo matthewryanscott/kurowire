@@ -53,6 +53,14 @@ export const lineOf = ({ tone, now, job }: Agent) => (tone === "idle" ? job : no
 const FarAgent = ({ agent, size }: { readonly agent: Agent; readonly size: Size }) => {
 	const { name, role, operator, tone, plan } = agent;
 	const isName = size === "name";
+	if (size === "name low") {
+		return (
+			<div className={styles.line}>
+				<strong className={styles.farName}>{name}</strong>
+				<Sign tone={tone} />
+			</div>
+		);
+	}
 	return (
 		<div className={styles.far}>
 			<span className={styles.farTop}>
@@ -164,8 +172,13 @@ const Many = ({ item, members }: { readonly item: Cell | Group; readonly members
 const NAMED = 46;
 const GLANCED = 90;
 const READ = 260;
-/** `glance low`: no room for a second line of what it does; `glance flat`: for none of it. */
-export type Size = "mark" | "name" | "glance" | "glance low" | "glance flat" | "end";
+/** How high a card has to be for a face over its name. */
+const FACED = 44;
+/**
+ * `name low`: no room for the face, only for the name with its sign beside it. `glance low`: none for a second line of what it
+ * does; `glance flat`: for none of it.
+ */
+export type Size = "mark" | "name" | "name low" | "glance" | "glance low" | "glance flat" | "end";
 /**
  * What there is room for on a card. It goes by how wide that is on the screen, not by the zoom, and by what a card may cost
  * there (Kei's measurements, `REPORT.md` of the sector "Fast with hundreds"): a `mark` is its colour alone, a `name` has its
@@ -179,8 +192,11 @@ export function sizeOf({ w, h }: Box, z: number, letters: number): Size {
 	}
 	// Larger letters need more room: as if the card were that much smaller.
 	const [wide, high] = [(w * z) / letters, (h * z) / letters];
+	if (wide < NAMED) {
+		return "mark";
+	}
 	if (wide < GLANCED) {
-		return wide < NAMED ? "mark" : "name";
+		return high < FACED ? "name low" : "name";
 	}
 	return (high < 68 && "glance flat") || (high < 100 && "glance low") || "glance";
 }
