@@ -247,6 +247,8 @@ export class Hands {
 	async #touch(type: Touching, on: readonly Point[], at?: number): Promise<void> {
 		this.trace.push(`${type} ${on.map(spot).join(" and ")}`);
 		const touchPoints = on.map(({ x, y }, id) => ({ x, y, id }));
+		// Never before its time: what comes after it isn't told when it was.
+		await nap(Math.max(0, (at ?? 0) * 1000 - Date.now()));
 		const when = at === undefined ? {} : { timestamp: at };
 		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints, ...when });
 	}

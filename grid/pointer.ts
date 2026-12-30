@@ -163,6 +163,7 @@ export class Pointer {
 
 	/** A finger came down: the grid stands still. Whether it was going on by itself: nothing else comes of that finger then. */
 	readonly halt = (): boolean => {
+		this.#finger = undefined;
 		this.#stopped = this.#scene.camera.halt();
 		return this.#stopped;
 	};
