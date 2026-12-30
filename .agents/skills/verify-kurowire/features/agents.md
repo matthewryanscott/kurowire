@@ -47,6 +47,7 @@ Preconditions:
 - **Nudge and double presses.** Run `verify prove "nudges to each side by the arrows, and ungroups by the keys"`. Run `verify prove "does no more by a quick double press on a button of a card's head"`. One step each way; no large agent.
 - **The keys stay the grid's.** Run `verify prove "leaves the keys to the grid as the conversation of a card one pressed arrives"`. The focus is on the grid, not in a field.
 - **Many.** Run `verify prove "keeps only the last ones loaded once nobody looks at them, and has one gone back to again"`. At most ten out of sight stay loaded.
+- **On a busy page.** Run `verify prove "keeps a card's conversation where it went out of sight and came back at once"`. Run `verify prove "doesn't say that a question is further down where one is back at it"`. What is in sight is there, however late the browser tells of it.
 - **Archived elsewhere.** Run `verify prove "says so of an agent whose session was archived elsewhere"`. The card says so.
 - **What is lost while held.** Run `verify prove "lets go of what is held when the window or the pointer is lost"`. No marquee and no hand is left over.
 - **Not there.** Run `verify prove "isn't there yet, or was never asked"`. No false answer is shown.
