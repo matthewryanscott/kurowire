@@ -6,7 +6,7 @@
 import { type RefObject, useEffect } from "react";
 import { keyOf } from "../kept-key.ts";
 import { focused, writeIn } from "../writing.ts";
-import { keyboard } from "./keyboard.ts";
+import { keyboard, LEAST } from "./keyboard.ts";
 
 /** The keyboard's own time and curve on an iPhone. */
 const RISE = { duration: 250, easing: "cubic-bezier(0.38, 0.7, 0.125, 1)" } as const;
@@ -14,8 +14,8 @@ const RISE = { duration: 250, easing: "cubic-bezier(0.38, 0.7, 0.125, 1)" } as c
 const TOLD_MS = 120;
 /** How long one waits for a keyboard that was expected: with keys of metal none comes. */
 const NONE_MS = 900;
-/** How high it is taken to be in a page of its own where none was seen yet: an iPhone's, with its line of words. */
-const USUAL = 336;
+/** Kept in place of a height: this phone has the page come up by itself, and it is left to that. */
+const MOVES = -1;
 /** So near where it stands already, nothing is moved. */
 const SAME = 1;
 /** How far a finger may move, and how long it may stay, and still have tapped. */
@@ -42,8 +42,8 @@ const writes = (): boolean => isWritten(focused());
 /** In a frame, as inside Radius's page: some browsers tell nothing of a keyboard there. */
 const isFramed = (): boolean => globalThis.parent !== globalThis.self;
 const keptAs = () => keyOf(`keyboard.${innerWidth}`);
-/** How high it was last; 0: none is expected, or nothing is known of it. */
-const known = (): number => Number(localStorage.getItem(keptAs()) ?? (isFramed() ? 0 : USUAL));
+/** How high it was last; 0: none is expected, or nothing is known of it; or `MOVES`. */
+const known = (): number => Number(localStorage.getItem(keptAs()) ?? 0);
 /** Whether a word comes of it here: never yet in a frame where none did. */
 export const isTold = (): boolean => !isFramed() || known() > 0;
 
@@ -67,8 +67,9 @@ interface Touched {
 class Riding {
 	readonly #root: HTMLElement;
 	readonly #air = airOf();
-	/** How high the page is without a keyboard. */
+	/** How high the page is without a keyboard, and how high the browser lays all of it out then. */
 	#full = 0;
+	#high = 0;
 	/**
 	 * `up`: what is written in stands over a keyboard, or is on its way there; `down`: on its way to the foot of the page
 	 * again. Left out: the page is as high as the phone has it.
@@ -90,6 +91,7 @@ class Riding {
 		const { signal } = heard;
 		addEventListener("resize", this.#onSize, { signal });
 		visualViewport?.addEventListener("resize", this.#onSize, { signal });
+		addEventListener("scroll", this.#onScroll, { signal });
 		this.#root.addEventListener("focusin", this.#onFocus, { signal });
 		this.#root.addEventListener("focusout", this.#onBlur, { signal });
 		this.#root.addEventListener("touchstart", this.#onTouch, { signal, passive: true });
@@ -141,21 +143,45 @@ class Riding {
 	/** The page as high as it is, with a keyboard of `height` or none, whatever the phone makes of it on the way. */
 	#set(height: number, isUp = height > 0): void {
 		this.#root.style.blockSize = `${this.#full - height}px`;
+		this.#say(isUp);
+	}
+	/** What stands on it keeps its air, and what gives up its room while one writes is told so. */
+	#say(isUp: boolean): void {
 		this.#root.style.setProperty("--air", `${this.#air}px`);
 		this.#root.toggleAttribute("data-keyboard", isUp);
 	}
-	#release(): void {
+	#release(isUp = false): void {
 		this.#way = undefined;
 		this.#isSeen = false;
+		for (const each of this.#rides) {
+			each.cancel();
+		}
+		this.#rides = [];
 		this.#root.style.removeProperty("block-size");
-		this.#root.toggleAttribute("data-keyboard", false);
+		this.#say(isUp);
 	}
+
+	/**
+	 * Pi's page itself never scrolls. Safari on an iPhone (27.3), in a page of its own, makes it as low as it has to be at once
+	 * and has it come up with the keyboard; only it scrolls it then, by as much as its own bar over that is high. That is put
+	 * back, and from now on the rest is left to it.
+	 */
+	readonly #onScroll = (): void => {
+		if (scrollY !== 0 && this.#high - document.documentElement.clientHeight > LEAST) {
+			scrollTo(0, 0);
+			localStorage.setItem(keptAs(), String(MOVES));
+			this.#release(writes());
+		}
+	};
 
 	readonly #onFocus = (event: FocusEvent): void => {
 		if (!isWritten(event.composedPath()[0]) || this.#way === "up" || !matchMedia("(pointer: coarse)").matches) {
 			return;
 		}
 		const { height } = keyboard();
+		if (height === 0) {
+			this.#high = document.documentElement.clientHeight;
+		}
 		if (this.#way === undefined) {
 			this.#full = this.#root.clientHeight + height;
 		}
@@ -183,6 +209,10 @@ class Riding {
 	readonly #settle = (): void => {
 		const { height } = keyboard();
 		const isHere = writes() && this.#root.contains(document.activeElement);
+		if (known() === MOVES) {
+			this.#say(isHere && height > 0);
+			return;
+		}
 		if (height > 0) {
 			localStorage.setItem(keptAs(), String(height));
 		}

@@ -178,6 +178,34 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await nap(700);
 		assert.equal(await foot(), was);
 	});
+	it("leaves the page to a phone that has it come up by itself, and puts back what that scrolls too far", async () => {
+		const kept = `Object.entries(localStorage).find(([key]) => key.endsWith(".keyboard.390"))?.[1]`;
+		await enters("Bob");
+		await tap(FIELD);
+		await nap(100);
+		// As Safari does: all of it lower at once, and then scrolled by as much as its own bar over the keyboard is high.
+		await h.page.browser.size({ width: 390, height: 508, phone: true });
+		await h.js(`document.body.style.cssText = "block-size: 606px"; document.documentElement.style.overflow = "auto"`);
+		await h.js("scrollTo(0, 98)");
+		await h.see(`scrollY === 0 && ${kept} === "-1"`);
+		await h.js(`document.body.style.cssText = ""; document.documentElement.style.overflow = ""`);
+		const box = async () => (await h.box(`${HERE} [data-way]:not([data-behind]) [data-composer-field]`)).bottom;
+		const up = await box();
+		assert.ok(up <= 508 - 8 && up > 508 - 60, `the box ends at ${up} of 508`);
+		await h.js("document.activeElement.blur()");
+		await upright();
+		await nap(300);
+		// The second time nothing of ours moves before the phone does.
+		const was = await box();
+		await tap(FIELD);
+		await nap(200);
+		const now = await box();
+		assert.ok(Math.abs(now - was) < 1, `${was} to ${now}`);
+		await h.js(
+			`for (const key of Object.keys(localStorage)) if (key.endsWith(".keyboard.390")) localStorage.removeItem(key)`,
+		);
+		await noErrors(h);
+	});
 	it("goes to whom one picks in the list, however far away, and back to the map from there", async () => {
 		await enters("Ann");
 		await tap(`${BAR} [data-kurowire-names]`);
