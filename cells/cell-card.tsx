@@ -12,7 +12,7 @@ import { useFar, useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
 import { onPress } from "../press.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
 import { counted, plainWords } from "../words.ts";
 import { useCellDoing } from "./cell-doing.ts";
@@ -57,7 +57,7 @@ function pressedIn(target: Element, cell: string, reading: string | undefined): 
 export const CellCard = memo(function CellCardView({ cell, members, notes, target }: Shown) {
 	const { acts, boxes, mayEdit, now } = useStill();
 	const { id, name } = cell;
-	const box = useBox(boxes, id);
+	const size = useSize(boxes, id);
 	const kept = useNow(now, (value) => value.kept === id);
 	const isFar = useFar(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
@@ -67,8 +67,9 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 	const reads = useSyncExternalStore(onCollapse, () => readIn(id));
 	const reading = members.find((agent) => agent.id === reads);
 	const element = useRef<HTMLElement>(null);
-	const inView = useInView(element, box !== undefined);
-	if (box === undefined) {
+	useStands(boxes, id, element, size !== undefined);
+	const inView = useInView(element, size !== undefined);
+	if (size === undefined) {
 		return null;
 	}
 	const isEmpty = members.length === 0;
@@ -99,7 +100,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 			data-tone={does.tone}
 			{...onPress(onDown)}
 			ref={element}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			style={{ width: size.w, height: size.h }}
 		>
 			{inView ? ids.map((each) => <GlanceFeed id={each} key={each} />) : null}
 			<span aria-hidden="true" className={styles.membrane} />

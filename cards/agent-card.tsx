@@ -20,7 +20,7 @@ import { DotsMenu } from "../parts/dots-menu.tsx";
 import { RunLine } from "../runs/line.tsx";
 import runs from "../runs/runs.module.css";
 import type { Agent } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
 import { Conversation } from "./conversation.tsx";
 import { Shell } from "./shell.tsx";
@@ -29,12 +29,12 @@ import { Stubs } from "./stubs.tsx";
 export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent: Agent }) {
 	const { boxes, live, mayEdit } = useStill();
 	const { id, name } = agent;
-	const box = useBox(boxes, id);
+	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
 	const isFar = useFar(id);
 	const collapsed = useCollapsed({ id, kind: "agent" });
 	const does = useDoing(id);
-	if (box === undefined) {
+	if (size === undefined) {
 		return null;
 	}
 	const { tone } = does;
@@ -42,7 +42,6 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 	return (
 		<Shell
 			after={<Stubs of={id} sector={agent.sector} />}
-			box={box}
 			collapsed={collapsed}
 			cover={<div className={glances.small}>{job}</div>}
 			far={<Far agent={agent} does={does} />}
@@ -66,6 +65,7 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 			}
 			name={name}
 			shows={shows}
+			size={size}
 			tone={tone}
 		>
 			{collapsed ? (

@@ -14,7 +14,7 @@ import { Links } from "../links.tsx";
 import { twiceOn } from "../press.ts";
 import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
-import { type Joins, type Marks, MarksView } from "./marks.tsx";
+import { type Joins, type MarkStore, MarksView, useMark } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
 import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
@@ -37,7 +37,7 @@ export function Stage({
 }: {
 	readonly scene: Scene;
 	readonly hands: Hands;
-	readonly marks: Marks;
+	readonly marks: MarkStore;
 	/** The uplink whose card is open. */
 	readonly picked: string | undefined;
 	readonly cards: readonly Card[];
@@ -56,6 +56,10 @@ export function Stage({
 	useSpace(scene);
 	const { layout, pointer, view } = hands;
 	useFingers(scene, pointer);
+	const panning = useMark(marks, (value) => value.panning);
+	const joins = useMark(marks, (value) => value.joins);
+	const loose = useMark(marks, (value) => value.loose);
+	const overCell = useMark(marks, (value) => value.overCell);
 	/** On the bare grid, pressed twice: a new agent there. */
 	const onDoubleClick = (event: MouseEvent) => {
 		if (mayEdit && event.target === event.currentTarget && twiceOn(event.currentTarget)) {
@@ -74,7 +78,7 @@ export function Stage({
 					<div
 						className={styles.stage}
 						data-kurowire-stage=""
-						data-panning={marks.panning ? "" : undefined}
+						data-panning={panning ? "" : undefined}
 						data-tool={tool}
 						onClickCapture={pointer.takeClick}
 						onContextMenuCapture={ask}
@@ -92,16 +96,16 @@ export function Stage({
 			>
 				<div
 					className={styles.world}
-					data-joining={marks.joins === undefined ? undefined : ""}
-					data-linking={marks.loose === undefined ? undefined : ""}
+					data-joining={joins === undefined ? undefined : ""}
+					data-linking={loose === undefined ? undefined : ""}
 					ref={world}
 				>
-					<Links loose={marks.loose?.path} onPick={setPicked} picked={picked} />
+					<Links loose={loose?.path} onPick={setPicked} picked={picked} />
 					<StillContext.Provider value={still}>
-						<Cards cards={cards} cells={cells} target={marks.overCell} />
-						<Groups groups={groups} joins={marks.joins} />
+						<Cards cards={cards} cells={cells} target={overCell} />
+						<Groups groups={groups} joins={joins} />
 					</StillContext.Provider>
-					<MarksView marks={marks} />
+					<MarksView store={marks} />
 				</div>
 			</ContextMenu.Trigger>
 			<ContextMenu.Portal>

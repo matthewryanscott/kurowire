@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, globSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { COPY, environment, fail, git, installed, isInUse, NODE, PI, PROOFS, REPO, SKILL, version } from "./bench.ts";
 import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
@@ -13,6 +14,7 @@ import { releases, upgrade } from "./upgrade.ts";
 
 const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit | themes [id…]
        storm [rounds] [seed] | upgrade [commit…] | launch [phone] [dark] [viewer]
+       speed [agents…] [desktop | phone | webkit | webkit-phone …] [times | wire | drag | spending] [of <commit>]
        do <step> [words…] | stop | clean`;
 
 /** Ends with what came of it: a pass is 0. */
@@ -80,6 +82,18 @@ function storm(words: readonly string[]): boolean {
 	return status === 0;
 }
 
+/** Measures large grids, into `proof`. Where it is to say who spends the time, Pi builds its page with every name. */
+function speed(proof: string, words: readonly string[]): boolean {
+	const names = pathToFileURL(join(SKILL, "scripts/speed/names.ts")).href;
+	const { status } = spawnSync(process.execPath, [...NODE, join(SKILL, "scripts/speed.ts"), proof, ...words], {
+		cwd: REPO,
+		stdio: "inherit",
+		env: environment(words.includes("spending") ? { NODE_OPTIONS: `--import ${names}` } : {}),
+	});
+	console.log(`The numbers: ${proof}`);
+	return status === 0;
+}
+
 function list(): void {
 	for (const { id, title, tests: of } of features()) {
 		console.log(`${id}: ${title} (${of.length})`);
@@ -111,6 +125,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	coverage: (_, pi) => ends(coverage(proofOf("coverage", pi), pi)),
 	webkit: (_, pi) => ends(pictures("webkit", proofOf("webkit", pi))),
 	themes: (words, pi) => ends(pictures("themes", proofOf("themes", pi), words)),
+	speed: (words, pi) => ends(speed(proofOf("speed", pi), words)),
 	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
 	launch,

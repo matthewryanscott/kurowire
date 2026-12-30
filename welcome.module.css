@@ -1,41 +1,36 @@
 /* An empty sector: what one can start with. */
 
-/* In the middle of what the dock leaves; where that is less than it says, it scrolls. */
+/* In the middle of what the controls leave; where that is less than it says, it scrolls. */
 .welcome {
-	position: absolute;
+	position: relative;
 	z-index: 5;
-	inset: 14px 0 84px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 14px;
 	box-sizing: border-box;
-	inline-size: min(904px, calc(100% - 24px));
-	block-size: fit-content;
-	max-block-size: calc(100% - 98px);
+	inline-size: min(904px, 100%);
+	min-block-size: 0;
 	margin: auto;
 	padding: 4px 12px;
 	overflow-y: auto;
 	scrollbar-width: none;
 	text-align: center;
 }
-@media (max-width: 700px) {
-	.welcome {
-		inset-block-start: 76px;
-		max-block-size: calc(100% - 160px);
-	}
-}
-/* Below the sector's bar, where that is below what stands top right. */
-@container (width < 900px) {
-	.welcome:has(~ [data-kurowire-sector-bar]) {
-		inset-block-start: 120px;
-		max-block-size: calc(100% - 204px);
-	}
-}
 .welcome h2 {
+	max-inline-size: 100%;
 	font-size: 25px;
 	font-weight: 680;
 	letter-spacing: -0.015em;
+}
+/* A sector's name: on one line, with dots where it is too long. */
+.name {
+	display: inline-block;
+	overflow: hidden;
+	max-inline-size: min(28ch, 100% - 1ch);
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+	white-space: nowrap;
 }
 .welcome > p {
 	max-inline-size: 54ch;
@@ -72,7 +67,7 @@
 	pointer-events: none;
 }
 /* Where it has no room beside the words above, it gets some. */
-@media (max-width: 700px) {
+@container (width < 640px) {
 	.goal {
 		margin-block-start: 32px;
 	}

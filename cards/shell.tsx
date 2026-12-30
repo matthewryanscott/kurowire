@@ -4,13 +4,13 @@ import { IconButton } from "@earendil-works/elanor-react";
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef } from "react";
 import type { Kind } from "../collapsed.ts";
 import { Hint } from "../controls/hint.tsx";
-import type { Box } from "../geometry.ts";
 import glances from "../glance/glance.module.css";
 import { CollapseIcon, ExpandIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
 import { onPress, twiceIn } from "../press.ts";
 import type { Tint } from "../shapes.ts";
+import { type Size, useStands } from "../stores/boxes.ts";
 import type { Live } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
@@ -32,7 +32,7 @@ interface Seen {
 
 export function Shell({
 	id,
-	box,
+	size,
 	name,
 	tone,
 	kind,
@@ -47,7 +47,7 @@ export function Shell({
 	...seen
 }: Seen & {
 	readonly id: string;
-	readonly box: Box;
+	readonly size: Size;
 	readonly name: string;
 	readonly tone: string;
 	readonly kind: Kind;
@@ -65,12 +65,13 @@ export function Shell({
 	/** What stands below the card. */
 	readonly after?: ReactNode;
 }) {
-	const { acts, mayEdit, now } = useStill();
+	const { acts, boxes, mayEdit, now } = useStill();
 	const { isFar, collapsed, shows } = seen;
 	const kept = useNow(now, (value) => value.kept === id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const card = useRef<HTMLElement>(null);
+	useStands(boxes, id, card);
 	const inView = useInView(card);
 	useReading(id, collapsed, kept || (inView && !isFar));
 	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
@@ -112,7 +113,7 @@ export function Shell({
 			data-tone={tone}
 			{...onPress(onDown)}
 			ref={card}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			style={{ width: size.w, height: size.h }}
 		>
 			{inView && (isFar || collapsed || shows !== "shown") ? feed : null}
 			{/* The drag has keys of its own: the arrows. */}

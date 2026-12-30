@@ -1,9 +1,9 @@
 // The links' lines: right angles only, around the cards rather than under them, links sharing a side spread along it.
-// Pure. A route is searched on the lines the cards themselves give (their edges, a margin off), so a grid of a few
-// dozen cards takes a few milliseconds; while a card is dragged its links take the direct elbow (`elbow`).
+// A route is searched on the lines the cards themselves give (their edges, a margin off): some milliseconds for a few
+// dozen cards, so what was found is kept (`Router`). While a card is dragged its links take the direct elbow (`elbow`).
 
-import { type Box, centreOf, type Placed, type Point, type Side } from "./geometry.ts";
-import { around } from "./routing/around.ts";
+import { type Box, centreOf, overlapping, type Placed, type Point, type Side } from "./geometry.ts";
+import { around, reachOf } from "./routing/around.ts";
 import { crosses, type End, elbow, isFlat, MARGIN, middleOf, rounded } from "./routing/lines.ts";
 import { sure } from "./sure.ts";
 
@@ -75,26 +75,82 @@ function portsOf(boxes: ReadonlyMap<string, Box>, wires: readonly Wire[]): Map<s
 	return ports;
 }
 
-/** The routes of `wires` over `boxes`; `quick`: the boxes on the move, whose wires take the direct elbow. */
-export function routed(
-	placed: readonly Placed[],
-	wires: readonly Wire[],
-	quick: ReadonlySet<string> = new Set(),
-): Route[] {
-	const boxes = new Map<string, Box>(placed.map((box) => [box.id, box]));
-	const ports = portsOf(boxes, wires);
-	return wires.flatMap((wire) => {
-		const ends = ports.get(wire.key);
-		if (ends === undefined) {
-			return [];
-		}
-		const [a, b] = ends;
-		const straight = elbow(a, b);
-		const fine = quick.has(wire.a) || quick.has(wire.b) || !crosses(straight, placed);
-		const points = fine ? straight : (around(a, b, placed) ?? straight);
-		return [routeOf(wire.key, points)];
-	});
+/** A route as it was found: between which ends, and within what part of the grid it was looked for. */
+interface Found {
+	readonly ends: readonly [End, End];
+	readonly reach: Box;
+	readonly route: Route;
 }
+const NONE: ReadonlySet<string> = new Set();
+
+const isSameEnd = (a: End, b: End): boolean => a.side === b.side && a.at.x === b.at.x && a.at.y === b.at.y;
+const isSameBox = (a: Box, b: Box): boolean => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+/** Where cards stood in `before` that stand elsewhere in `now`, and where they do; those that came and went too. */
+function changedIn(before: ReadonlyMap<string, Box>, now: ReadonlyMap<string, Box>): readonly Box[] {
+	const isKept = (id: string, box: Box, other: ReadonlyMap<string, Box>) => {
+		const there = other.get(id);
+		return there !== undefined && isSameBox(box, there);
+	};
+	return [
+		...[...before].filter(([id, box]) => !isKept(id, box, now)),
+		...[...now].filter(([id, box]) => !isKept(id, box, before)),
+	].map(([, box]) => box);
+}
+
+/**
+ * Finds the routes of a grid's wires, and keeps them: a search around the cards is dear, and most of what happens on a grid
+ * changes the way of a few. One is searched for again once its ends, or a card within its reach, stand elsewhere.
+ */
+export class Router {
+	#found: ReadonlyMap<string, Found> = new Map();
+	/** The cards as they stood for those. */
+	#stood: ReadonlyMap<string, Box> = new Map();
+
+	/**
+	 * The routes of `wires` over `placed`. As long as cards are on the move (`moving`), their wires take the direct elbow
+	 * and all others stay as they are, whatever is moved over them: as it rests, each goes its way around again.
+	 */
+	routes(placed: readonly Placed[], wires: readonly Wire[], moving = NONE): Route[] {
+		const boxes = new Map<string, Box>(placed.map((box) => [box.id, box]));
+		const ports = portsOf(boxes, wires);
+		if (moving.size > 0) {
+			return wires.flatMap(({ key, a, b }) => {
+				const ends = ports.get(key);
+				const before = moving.has(a) || moving.has(b) ? undefined : this.#found.get(key)?.route;
+				return ends === undefined ? [] : [before ?? routeOf(key, elbow(...ends))];
+			});
+		}
+		const changed = changedIn(this.#stood, boxes);
+		const found = new Map<string, Found>();
+		for (const { key } of wires) {
+			const ends = ports.get(key);
+			if (ends !== undefined) {
+				const before = this.#found.get(key);
+				found.set(key, isStill(before, ends, changed) ? before : foundFor(key, ends, placed));
+			}
+		}
+		[this.#found, this.#stood] = [found, boxes];
+		return [...found.values()].map(({ route }) => route);
+	}
+}
+
+/** Whether what was `found` is the way between `ends` still, with `changed` elsewhere. */
+const isStill = (found: Found | undefined, ends: Found["ends"], changed: readonly Box[]): found is Found =>
+	found !== undefined &&
+	isSameEnd(found.ends[0], ends[0]) &&
+	isSameEnd(found.ends[1], ends[1]) &&
+	!changed.some((box) => overlapping(box, found.reach));
+
+function foundFor(key: string, ends: Found["ends"], placed: readonly Placed[]): Found {
+	const straight = elbow(...ends);
+	const points = crosses(straight, placed) ? (around(...ends, placed) ?? straight) : straight;
+	return { ends, reach: reachOf(...ends), route: routeOf(key, points) };
+}
+
+/** The routes of `wires` over `placed`, for once. */
+export const routed = (placed: readonly Placed[], wires: readonly Wire[]): Route[] =>
+	new Router().routes(placed, wires);
 
 export function routeOf(key: string, points: readonly Point[]): Route {
 	return { key, points, path: rounded(points), middle: middleOf(points) };

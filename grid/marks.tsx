@@ -1,10 +1,12 @@
 // What a drag shows on the grid while it goes on: what it lines up with, what it takes in, where it would end.
 
-import { useCallback, useState } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
 import type { Box, Guide, Point } from "../geometry.ts";
 import { useKurowire } from "../kurowire.ts";
 import { useBox } from "../stores/boxes.ts";
+import { Signal } from "../stores/signal.ts";
 import styles from "./grid.module.css";
+
 export interface Marks {
 	readonly guides: readonly Guide[];
 	readonly marquee: Box | undefined;
@@ -46,19 +48,46 @@ export const NO_MARKS: Marks = {
 	panning: false,
 };
 
-/** The marks, and how to change some of them: nothing is drawn where all stay as they are. */
-export function useMarks() {
-	const [marks, setMarks] = useState(NO_MARKS);
-	const mark = useCallback((some: Partial<Marks>) => {
-		const next = some.guides?.length === 0 ? { ...some, guides: NO_GUIDES } : some;
-		setMarks((now) =>
-			Object.entries(next).every(([key, value]) => now[key as keyof Marks] === value) ? now : { ...now, ...next },
-		);
-	}, []);
-	return { marks, mark };
+const isSameGuides = (a: readonly Guide[], b: readonly Guide[]): boolean =>
+	a.length === b.length &&
+	a.every(({ axis, at, from, to }, n) => {
+		const other = b[n];
+		return axis === other?.axis && at === other.at && from === other.from && to === other.to;
+	});
+
+/** The marks as they are now: what shows some of them is drawn as those change, and nothing else is. */
+export class MarkStore extends Signal {
+	value = NO_MARKS;
+
+	/** Changes some of them; what is left out stays as it was. */
+	readonly mark = (some: Partial<Marks>): void => {
+		const guides = some.guides !== undefined && isSameGuides(some.guides, this.value.guides);
+		const next = guides ? { ...some, guides: this.value.guides } : some;
+		if (Object.entries(next).some(([key, value]) => this.value[key as keyof Marks] !== value)) {
+			this.value = { ...this.value, ...next };
+			this.tell();
+		}
+	};
 }
 
-export function MarksView({ marks: { guides, joins, landing, marquee, loose, pulled } }: { readonly marks: Marks }) {
+export const useMark = <T,>(store: MarkStore, pick: (marks: Marks) => T): T =>
+	useSyncExternalStore(store.subscribe, () => pick(store.value));
+
+const all = (marks: Marks) => marks;
+
+const AXES = ["x", "y"] as const;
+function guideStyle(axis: Guide["axis"], guide: Guide | undefined): CSSProperties {
+	if (guide === undefined) {
+		return { visibility: "hidden" };
+	}
+	const { at, from, to } = guide;
+	return axis === "x"
+		? { left: at, top: from, height: to - from, width: 0 }
+		: { top: at, left: from, width: to - from, height: 0 };
+}
+
+export function MarksView({ store }: { readonly store: MarkStore }) {
+	const { guides, joins, landing, marquee, loose, pulled } = useMark(store, all);
 	return (
 		<>
 			{loose?.target === undefined ? null : <TargetRing id={loose.target} />}
@@ -80,15 +109,16 @@ export function MarksView({ marks: { guides, joins, landing, marquee, loose, pul
 					{pulled.name}
 				</div>
 			)}
-			{guides.map(({ axis, at, from, to }) => (
+			{/* Always there, seen or not: putting one in has the browser look at all of the page's styles again. */}
+			{AXES.map((axis) => (
 				<div
 					className={styles.guide}
-					key={`${axis} ${at}`}
-					style={
-						axis === "x"
-							? { left: at, top: from, height: to - from, width: 0 }
-							: { top: at, left: from, width: to - from, height: 0 }
-					}
+					data-kurowire-guide={axis}
+					key={axis}
+					style={guideStyle(
+						axis,
+						guides.find((guide) => guide.axis === axis),
+					)}
 				/>
 			))}
 			{marquee === undefined ? null : (

@@ -91,7 +91,9 @@ section.group[data-target] {
 	.row:hover > .press {
 		background: color-mix(in srgb, var(--note) 10%, transparent);
 	}
-	.row:not(:hover, :focus-within, :has([data-popup-open])) > :not(.press) {
+	/* Named, not "all but the button": beside a `:has()` that has the browser look at every element of the page again,
+	   each time anything is put into it. */
+	.row:not(:hover, :focus-within, :has([data-popup-open])) > .acts {
 		opacity: 0;
 	}
 	.row:is(:hover, :focus-within) > .press {

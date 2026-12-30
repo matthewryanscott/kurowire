@@ -147,7 +147,7 @@ export class Pointer {
 	}
 
 	#putDown(): void {
-		this.#lifted?.removeAttribute("data-lifted");
+		this.#lifted?.removeAttribute("data-held");
 		this.#lifted = undefined;
 	}
 
@@ -155,7 +155,7 @@ export class Pointer {
 	#lift(id: string | undefined): void {
 		const of = ["card", "cell", "group", "member-id", "note-id"].map((name) => `[data-kurowire-${name}="${id}"]`);
 		this.#lifted = this.#scene.stage.current?.querySelector(of.join()) ?? undefined;
-		this.#lifted?.setAttribute("data-lifted", "");
+		this.#lifted?.setAttribute("data-held", "");
 	}
 	#lifted: Element | undefined;
 	#finger: Finger | undefined;
@@ -264,9 +264,33 @@ export class Pointer {
 		return this.#scene.now().tool === "hand" && event.target !== event.currentTarget && lands(event);
 	}
 
-	readonly move = (event: PointerEvent): void => this.#going?.move(event);
+	/** Where the pointer went last, until a picture is made of it. */
+	#moved: PointerEvent | undefined;
+	#picture = 0;
+
+	/** Some browsers tell of a mouse many times for one picture: only the last place counts, once as that is made. */
+	readonly move = (event: PointerEvent): void => {
+		if (this.#going === this.#finger && !this.hasFinger) {
+			// Whose the finger is has to be known at once: the browser asks right after this (`onTouch` in `pinch.ts`).
+			this.#going?.move(event);
+		} else if (this.busy) {
+			this.#moved = event;
+			this.#picture ||= requestAnimationFrame(this.#follow);
+		}
+	};
+	readonly #follow = (): void => {
+		cancelAnimationFrame(this.#picture);
+		this.#picture = 0;
+		const moved = this.#moved;
+		this.#moved = undefined;
+		if (moved !== undefined) {
+			this.#going?.move(moved);
+		}
+	};
 
 	readonly up = (event: PointerEvent): void => {
+		// It is let go where it went last, though no picture showed that yet.
+		this.#follow();
 		if (this.#gaveUp) {
 			this.#gaveUp = false;
 			swallowClick();
@@ -283,6 +307,7 @@ export class Pointer {
 	#letGo(): Gesture | undefined {
 		const was = this.#going;
 		this.#going = undefined;
+		this.#moved = undefined;
 		removeEventListener("keydown", this.#onKey, true);
 		this.#scene.mark(NO_MARKS);
 		this.#putDown();

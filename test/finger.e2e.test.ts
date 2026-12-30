@@ -256,13 +256,13 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await near(card("Ann"));
 		const [ann, was, at] = [await w.agent("Ann"), await view(), await middle(head("Ann"))];
 		await holds(at);
-		await h.there(`${card("Ann")}[data-lifted]`);
+		await h.there(`${card("Ann")}[data-held]`);
 		await h.shot("finger-lifted");
 		await goes(at, { x: 40, y: 80 });
 		await lifts();
 		await w.settled("agents", (agents) => named(agents, "Ann").y > ann.y + 40);
 		assert.deepEqual(await view(), was);
-		assert.equal(await h.count("[data-lifted]"), 0);
+		assert.equal(await h.count("[data-held]"), 0);
 		assert.equal(await h.count(MENU), 0);
 		await h.gridKey("z", { meta: true });
 		await w.settled("agents", (agents) => named(agents, "Ann").y === ann.y);
@@ -304,7 +304,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await near(row);
 		const at = await middle(row);
 		await holds(at);
-		await h.there("[data-kurowire-note-id][data-lifted]");
+		await h.there("[data-kurowire-note-id][data-held]");
 		const { bottom } = await h.box(GROUP);
 		await goes(at, { x: 0, y: bottom - at.y + 40 });
 		await lifts();
@@ -350,7 +350,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await holds(at);
 		await goes(at, { x: 0, y: 90 });
 		await h.fingers("touchStart", { x: at.x, y: at.y + 90 }, { x: at.x + 60, y: at.y + 90 });
-		await h.gone("[data-lifted]");
+		await h.gone("[data-held]");
 		await lifts();
 		await nap(150);
 		assert.equal((await w.agent("Ann")).y, ann.y);

@@ -5,6 +5,7 @@ import { IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { Hint } from "./controls/hint.tsx";
+import { type MarkStore, useMark } from "./grid/marks.tsx";
 import { keyOf } from "./kept-key.ts";
 import { useKurowire } from "./kurowire.ts";
 import { Keys } from "./menus.tsx";
@@ -19,9 +20,10 @@ function wasFolded(): boolean {
 	return kept === null ? innerWidth < WIDE : kept === "folded";
 }
 
-/** `over`: the sector a drag is over. */
-export function Rail({ over }: { readonly over: string | undefined }) {
+export function Rail({ marks }: { readonly marks: MarkStore }) {
 	const { data, mayEdit } = useKurowire();
+	/** The sector a drag is over. */
+	const over = useMark(marks, ({ overSector }) => overSector);
 	const [folded, setFolded] = useState(wasFolded);
 	const onFold = () => {
 		localStorage.setItem(keyOf("rail"), folded ? "" : "folded");
