@@ -3,7 +3,7 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { CheckIcon, ForumIcon, MoreHorizIcon, WarningIcon } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, memo } from "react";
-import { CircleIcon, ClockIcon, StopIcon } from "../icons.tsx";
+import { ClockIcon, DotIcon, StopIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
 import { useNow } from "../stores/now.ts";
 import { useStatus } from "../stores/statuses.ts";
@@ -37,7 +37,7 @@ export const pillOf = (tone: Doing["tone"], answered: boolean, partly = false): 
 		case "answered":
 			return said;
 		case "idle":
-			return answered ? said : { word: "Ready", look: "ready", Icon: CircleIcon };
+			return answered ? said : { word: "Ready", look: "ready", Icon: DotIcon };
 	}
 };
 

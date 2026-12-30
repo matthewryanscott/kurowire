@@ -8,10 +8,11 @@ asks for no password. 440 × 956 points, as Ghost's iPhone has it. **Brave isn't
 /tmp/heavy.sh node .agents/phone/iphone/iphone.ts steps.txt
 ```
 
-`steps.txt` has one step in each line. This one opens a Pi inside Radius's page, taps the box and says where that is then:
+`steps.txt` has one step in each line. This one opens the real grid inside Radius's page (`node … .agents/phone/pi.ts 4501` gives it out,
+and that page on the port after it), taps the box and says where that is then:
 
 ```
-around http://localhost:53112/coding/…
+open http://localhost:4502/?pi=http%3A%2F%2F127.0.0.1%3A4501
 wait 6000
 tap Tomas
 wait 1500
@@ -24,8 +25,7 @@ picture /tmp/box.png
 
 | Step | What it does |
 | --- | --- |
-| `open <address>` | opens it in Safari. `localhost` is the Mac's |
-| `around <address of a Pi>` | the same, inside Radius's page ([radius-replica.html](../radius-replica.html)). A Pi for tests lets nobody frame it; `around.ts` passes it on without that line |
+| `open <address>` | opens it in Safari. `localhost` is the Mac's. In a frame give the Pi as `127.0.0.1` and the page around it as `localhost`: only then they are strangers to each other, as Radius and a Pi are, and nothing is kept from one visit to the other form |
 | `tap <x> <y>`, `tap <name>` | a name is a word one sees, or one that is read out |
 | `hold <x> <y>` | 600 ms, then lets go |
 | `hold <x> <y> to <x> <y> rest <ms>` | lifts what is there, takes it along, and rests before it lets go |

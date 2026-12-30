@@ -9,7 +9,6 @@ import { mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { connect } from "node:net";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { around } from "./around.ts";
 
 const PHONE = "Kurowire 440";
 const KIND = "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max";
@@ -124,7 +123,6 @@ async function begin(id: string): Promise<void> {
 export class Iphone {
 	readonly #id: string;
 	#film: ChildProcess | undefined;
-	#around: (() => void) | undefined;
 	#isOff = false;
 	constructor(id: string) {
 		this.#id = id;
@@ -137,13 +135,6 @@ export class Iphone {
 	async open(address: string): Promise<void> {
 		simctl("openurl", this.#id, address);
 		await rest(1000);
-	}
-	/** Opens the Pi at `address` inside Radius's page. */
-	async around(address: string): Promise<void> {
-		this.#around?.();
-		const { address: page, close } = await around(address);
-		this.#around = close;
-		await this.open(page);
 	}
 	async tap(...on: readonly [string] | readonly [number, number]): Promise<void> {
 		await this.#ask(on.length === 1 ? { do: "tap", name: on[0] } : { do: "tap", x: on[0], y: on[1] });
@@ -199,7 +190,6 @@ export class Iphone {
 	async off(): Promise<void> {
 		this.#isOff = true;
 		await this.cut();
-		this.#around?.();
 		await finger({ do: "stop" }, 3000).catch(() => undefined);
 		simctl("shutdown", this.#id);
 		rmSync(TAKEN, { force: true });
@@ -251,9 +241,6 @@ async function step(iphone: Iphone, [what = "", ...words]: readonly string[]): P
 	switch (what) {
 		case "open":
 			await iphone.open(text);
-			return;
-		case "around":
-			await iphone.around(text);
 			return;
 		case "tap":
 			await (isPlace ? iphone.tap(x, y) : iphone.tap(text));

@@ -1,11 +1,13 @@
 // The thumb's line: what one presses over the map, in one line at its foot. Who needs one, everything else, something new.
 
 import { AddIcon, ChevronRightIcon, MoreHorizIcon } from "@earendil-works/pi-roam/v1/web";
+import { useMemo } from "react";
 import { FaceOf } from "../glance/face.tsx";
 import { Kuro } from "../kuro.tsx";
-import { type Doing, doing, useKurowire } from "../kurowire.ts";
+import { type Data, type Doing, doing, useKurowire } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import type { Agent } from "../shapes.ts";
-import { useStatuses } from "../stores/statuses.ts";
+import { type StatusStore, useStatuses } from "../stores/statuses.ts";
 import styles from "./line.module.css";
 
 /** How an agent does that has something for the person, what is most urgent first. */
@@ -36,10 +38,13 @@ export interface ForYou {
 	readonly agent: Agent;
 	readonly tone: Doing["tone"];
 }
-/** All of them, on the whole grid: those of the sector shown first. */
-export function useForYou(): readonly ForYou[] {
-	const { data, sector, statuses } = useKurowire();
-	useStatuses(statuses);
+/** What they are found by. `version`: the statuses are the same store, with others in it by each. */
+interface Seen {
+	readonly data: Data;
+	readonly statuses: StatusStore;
+	readonly version: number;
+}
+function forYouIn({ data, statuses }: Seen, sector: string): readonly ForYou[] {
 	const isElsewhere = ({ agent }: ForYou) => Number(agent.sector !== sector);
 	return data.agents
 		.map((agent): ForYou => ({ agent, tone: doing({ data, statuses }, agent.id).tone }))
@@ -48,11 +53,20 @@ export function useForYou(): readonly ForYou[] {
 			(one, other) => isElsewhere(one) - isElsewhere(other) || URGENT.indexOf(one.tone) - URGENT.indexOf(other.tone),
 		);
 }
+/** All of them, on the whole grid: those of the sector shown first. */
+export function useForYou(): readonly ForYou[] {
+	const { data, sector, statuses } = useKurowire();
+	const version = useStatuses(statuses);
+	return useMemo(() => forYouIn({ data, statuses, version }, sector), [data, statuses, version, sector]);
+}
 
 export function ThumbLine({
 	forYou,
+	isGone,
 	onRound,
 }: {
+	/** Whether it makes room, for as long as a card is in the hand. */
+	readonly isGone: boolean;
 	readonly forYou: readonly ForYou[];
 	/** Begins to go round among those who have something for one, with the first of them. */
 	readonly onRound: (id: string) => void;
@@ -60,7 +74,7 @@ export function ThumbLine({
 	const { acts, mayEdit } = useKurowire();
 	const [first] = forYou;
 	return (
-		<div className={styles.line} data-kurowire-foot="" data-kurowire-thumb="">
+		<div className={styles.line} data-gone={flag(isGone)} data-kurowire-foot="" data-kurowire-thumb="">
 			{first === undefined ? null : (
 				<button
 					className={styles.forYou}

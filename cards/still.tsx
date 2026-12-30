@@ -8,12 +8,14 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SessionSideProvider, TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
+	createContext,
 	type FocusEvent,
 	type MouseEvent,
 	memo,
 	type ReactNode,
 	type RefObject,
 	useCallback,
+	useContext,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -37,6 +39,13 @@ import { Asked, RowView } from "./rows.tsx";
 import { useStays } from "./stays.ts";
 import styles from "./still.module.css";
 import { Field } from "./still-field.tsx";
+
+/** So many letters fill a card of the usual size, and leave some to scroll to. */
+const A_CARD = 1000;
+/** How many of them are drawn before anybody scrolls. All of a long answer is one to two thousand elements a card. */
+export const FillsContext = createContext(A_CARD);
+/** There is at least so much more than one sees. */
+const ROOM = 1.4;
 
 /** Some rows of a conversation, and what waits there for its agent. */
 type Kept = Pick<SoFar, "rows" | "before"> & Partial<Pick<SoFar, "waits">>;
@@ -208,15 +217,13 @@ function keysOf(rows: readonly Row[]): readonly string[] {
 	});
 }
 
-/** So many letters fill a card of the usual size, and leave some to scroll to. */
-const FILLS = 1000;
-/** There is at least so much more than one sees. */
-const ROOM = 1.4;
-
-/** The end of `rows` that fills `scroller`: with a long answer all of them are a thousand elements a card. */
+/** The end of `rows` that fills `scroller`; `isAll`: all of them. */
 function useFilling(scroller: RefObject<HTMLElement | null>, rows: readonly Row[], isAll: boolean) {
-	const [letters, setLetters] = useState(FILLS);
-	const end = useMemo(() => endOfRows(rows, isAll ? Number.POSITIVE_INFINITY : letters), [rows, letters, isAll]);
+	const fills = useContext(FillsContext);
+	/** How many times that it takes here. */
+	const [times, setTimes] = useState(1);
+	const letters = isAll ? Number.POSITIVE_INFINITY : fills * times;
+	const end = useMemo(() => endOfRows(rows, letters), [rows, letters]);
 	useLayoutEffect(() => {
 		const box = scroller.current;
 		if (box === null || !end.isCut) {
@@ -224,7 +231,7 @@ function useFilling(scroller: RefObject<HTMLElement | null>, rows: readonly Row[
 		}
 		const fill = () => {
 			if (box.scrollHeight < box.clientHeight * ROOM) {
-				setLetters((now) => now * 2);
+				setTimes((now) => now * 2);
 			}
 		};
 		fill();

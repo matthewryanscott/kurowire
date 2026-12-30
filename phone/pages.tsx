@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
+import { FillsContext } from "../cards/still.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
@@ -52,6 +53,8 @@ const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent
 	);
 });
 
+/** So many letters of what it said last fill the screen: it is there at once then, and all of it as one has come to rest. */
+const SCREEN = 1600;
 /** So long one reads what an agent at work does until its own conversation comes, with each word as that is written. */
 const READS_ALONG = 1000;
 
@@ -94,11 +97,13 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 			>
 				<AnswerFoot.Provider value={place}>
 					<AboveBoxOnly isThere={stands !== "beside"}>
-						<Either id={id} isSeen={stands !== "beside"}>
-							<div className={glances.small}>
-								<Job agent={agent} working={tone === "working"} />
-							</div>
-						</Either>
+						<FillsContext.Provider value={stands === "rested" ? Number.POSITIVE_INFINITY : SCREEN}>
+							<Either id={id} isSeen={stands !== "beside"}>
+								<div className={glances.small}>
+									<Job agent={agent} working={tone === "working"} />
+								</div>
+							</Either>
+						</FillsContext.Provider>
 					</AboveBoxOnly>
 				</AnswerFoot.Provider>
 				<div className={styles.answers} data-kurowire-foot="" hidden={!isAsking} ref={setFoot} />

@@ -414,6 +414,8 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says("[data-kurowire-toast]", "Eda was taken off the grid");
 	});
 	it("has the box at the foot where nobody is yet, and the way to all the rest in the bar", async () => {
+		// Right after the way back a tap on the name is taken for a second one on that.
+		await nap(600);
 		await tap(`${BAR} [data-kurowire-sector-name]`);
 		await h.there(dialog("where"));
 		await h.click("[data-kurowire-new-sector]");
