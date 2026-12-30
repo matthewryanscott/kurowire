@@ -116,11 +116,15 @@ function one(numbers: Numbers): string {
 			ms(each.heap),
 			ms(each.process),
 		]),
-		...listed(["Over the wire", "to the page", "messages", "from it", "messages"], wire, (each) => [
+		...listed(["Over the wire", "to the page", "messages", "from it", "messages", "most of it"], wire, (each) => [
 			kilo(each.toBytes),
 			String(each.to),
 			kilo(each.fromBytes),
 			String(each.from),
+			Object.entries(each.of)
+				.slice(0, 3)
+				.map(([name, bytes]) => `${name} ${kilo(bytes)}`)
+				.join(", "),
 		]),
 		...listed(["One agent answers", ""], change, (value) => [ms(value)]),
 		...(kinds.length === 0

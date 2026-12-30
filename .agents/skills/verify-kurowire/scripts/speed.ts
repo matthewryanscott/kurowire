@@ -209,10 +209,10 @@ async function oneChange({ t, seed }: Loaded, wire: Wire, watching: Watching) {
 	await nap(4000);
 	const idle = sure(seed.agents[7]);
 	const { tell } = talksOn(t, seed.owner);
+	const { answeredAt } = await t.host.root((root) => runNow(idle, root), context);
 	const [before, cpu, queries] = [await spentBy(watching), process.cpuUsage(), t.count("chord.query.runs")];
 	wire.begin();
 	await tell(idle, job(7, 50));
-	const { answeredAt } = await t.host.root((root) => runNow(idle, root), context);
 	for (let tries = 0; tries < 400; tries++) {
 		const run = await t.host.root((root) => runNow(idle, root), context);
 		if (run.state !== "working" && run.answeredAt > answeredAt) {
