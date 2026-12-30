@@ -40,41 +40,53 @@ export type Deed = Static<typeof Deed>;
 
 /** `more`: there was more of it than is kept. */
 const KEPT = { text: str(), more: bool() };
-const Row = union([
-	obj({ kind: lit("asked"), at: EpochMs, by: By, ...KEPT }),
-	/**
-	 * What it did between two texts: its tools in the order it came to them, those its scripts used, `inside`, and how many
-	 * steps it were, its thoughts among them.
-	 */
-	obj({
-		kind: lit("did"),
-		tools: arr(Deed),
-		inside: arr(Deed),
-		steps: int(),
-		failed: int(),
-		from: EpochMs,
-		to: EpochMs,
-	}),
-	/** `final`: its answer; else what it said on the way. */
-	obj({ kind: lit("said"), at: EpochMs, final: bool(), ...KEPT }),
-	/** It asked somebody by Pi's own way, for a right or an answer: Pi has a card for that, and says there what at `entry` alone. */
-	obj({ kind: lit("request"), request: str<RequestId>({ min: 1 }), entry: str({ min: 1 }) }),
-	/** It ended without an answer: its answer failed, its run did, or somebody stopped it; `why`: in the words of whoever says so. */
-	obj({ kind: lit("ended"), how: oneOf("answer", "run", "stopped"), why: str() }),
-]);
+const ASKED_ROW = obj({ kind: lit("asked"), at: EpochMs, by: By, ...KEPT });
+/**
+ * What it did between two texts: its tools in the order it came to them, those its scripts used, `inside`, and how many steps it
+ * were, its thoughts among them.
+ */
+const DID_ROW = obj({
+	kind: lit("did"),
+	tools: arr(Deed),
+	inside: arr(Deed),
+	steps: int(),
+	failed: int(),
+	from: EpochMs,
+	to: EpochMs,
+});
+/** `final`: its answer; else what it said on the way. */
+const SAID_ROW = obj({ kind: lit("said"), at: EpochMs, final: bool(), ...KEPT });
+/** It asked somebody by Pi's own way, for a right or an answer: Pi has a card for that. */
+const REQUEST = { kind: lit("request"), request: str<RequestId>({ min: 1 }) };
+/** It ended without an answer: its answer failed, its run did, or somebody stopped it; `why`: in the words of whoever says so. */
+const ENDED_ROW = obj({ kind: lit("ended"), how: oneOf("answer", "run", "stopped"), why: str() });
+/** `entry`: where in the conversation it asked. Pi's card says what it is there alone. */
+const Row = union([ASKED_ROW, DID_ROW, SAID_ROW, obj({ ...REQUEST, entry: str({ min: 1 }) }), ENDED_ROW]);
 export type Row = Static<typeof Row>;
 
 /** `before`: whether there is something before these. */
 const ROWS = { rows: arr(Row), before: bool() };
-export const End = obj({
+const END = {
 	/** Which of the session's conversations it is the end of: the main one, which may be another later. */
 	conversation: ConversationKey,
 	/** When that run was over: what is said to the agent after that isn't in here. */
 	at: EpochMs,
 	past: obj(PAST),
-	...ROWS,
-});
+};
+export const End = obj({ ...END, ...ROWS });
 export type End = Static<typeof End>;
+
+/** As it was kept first, for some hours before 0.18.0 was out: without where something was asked by Pi's own way. */
+export const EndV1 = obj({
+	...END,
+	rows: arr(union([ASKED_ROW, DID_ROW, SAID_ROW, obj(REQUEST), ENDED_ROW])),
+	before: bool(),
+});
+/** The same as it is kept now. One in which something was asked that way counts as old: it is read from its session once more. */
+export function endFrom({ rows, ...end }: Static<typeof EndV1>): End {
+	const known = rows.flatMap((row) => (row.kind === "request" ? [] : [row]));
+	return { ...end, rows: known, at: known.length === rows.length ? end.at : epochOf(0) };
+}
 
 /** What was said and done so far in a conversation that goes on, and what waits there until the agent reads it. */
 export const SoFar = obj({ ...ROWS, waits: arr(obj({ by: By, ...KEPT })) });
