@@ -5,9 +5,12 @@ The design, for whoever builds it. How it feels is in the trial, how it looks in
 **In a sentence: the grid is a map, and a card is a place one steps into.** On the map one sees who is where and who needs one.
 Inside there is one conversation, and one writes.
 
-**The case that counts is Pi inside Radius's page**, in a phone's browser: that is how it is opened. About 390 × 662 are left there of
-a screen of 390 × 844, and it is in a frame, which the phone tells less. A page of its own is the easier case. Where the two differ,
-it says so.
+**The case that counts is Pi inside Radius's page**, in a phone's browser: that is how it is opened. On Ghost's iPhone (Brave, iOS
+27.3.1) 440 × 735 are left there of a screen of 440 × 956; on a smaller one it is about 390 × 662. A page of its own is the other
+case. Where the two differ, it says so.
+
+Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." Since then new: the keyboard, as his phone has
+shown it, and three hints for the first time.
 
 ## Principles
 
@@ -155,23 +158,27 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 
 ### The keyboard
 
-**Inside Radius's page** the phone tells nothing of it, now or later. So nothing there may need to know how high it is:
+What Ghost's iPhone did on 30 December 2026, inside Radius's page:
 
 | | |
 | --- | --- |
-| The box of a conversation | is left to the phone, the first tap too. It moves the whole page up until its foot stands on the keyboard. The bar is above the edge then, and all that is seen is conversation and box: more than any layout of ours would leave. Whom one writes to stands in the box |
-| Scrolling back | the conversation scrolls as ever. At its end the page itself goes down again, so no `overscroll-behavior` there |
-| What has its button at the foot | (a new agent, a note, an answer in one's own words) keeps to the **upper half** of the page while one writes in it. No keyboard of a phone held upright reaches higher. There the focus is ours, `preventScroll`, and nothing moves |
+| It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing** |
+| It doesn't tell | that Brave, with its address bar at the bottom, folds that to a thin line and floats it over the page, right above the keyboard. It is one line of the phone's small letters high, about 15, and counted nowhere. It covered the box, which stood 6 over the keyboard |
 
-**In a page of its own**, and in Radius's as soon as a keyboard was told of in there once:
+So this is how it goes, there and in a page of its own:
 
 | | |
 | --- | --- |
-| Rising | box and conversation rise together, 250 ms, `cubic-bezier(0.38, 0.7, 0.125, 1)`, by one transform. The page is laid out once, at the end |
-| How high | what it was last time, kept by the screen's width. The first time 336. The phone tells it only once it is up: a difference rides on in another 250 ms. None within 900 ms, and none is expected any more until one is seen |
-| The plan's line | is gone while one writes |
-| What is left of 844 | **395 for the conversation**, over a keyboard of 336. Today's opened card leaves 189. Without a keyboard 691 |
-| The first tap | is ours: `preventDefault` in `touchend`, then `focus({ preventScroll: true })`. Else the phone pushes the whole page up to the field |
+| **Air** | whatever stands on the keyboard keeps clear of it by **8, and by one line of `font: -apple-system-caption1`**: the box, an answer's buttons, a note's tools, the button of a sheet. So it grows with the letters the person has in his phone. Its height is asked once, of a hidden element. Where nobody knows that font it is a usual line |
+| Rising | box and conversation rise together, 250 ms, `cubic-bezier(0.38, 0.7, 0.125, 1)`, by one transform: as high as the keyboard was last time, kept by the screen's width, and by the air. The page is laid out once, at the end |
+| **What is told on the way** | **is waited out**, until nothing new came for 120 ms. Only where it ends counts, and a difference rides on in another 250 ms. Laid out for each step, the box dips 58 to 79 behind the keyboard and comes up again: the first trial did that |
+| The first time | in a frame nothing is known yet, and the tap is left to the phone. Then the steps are followed as they come, without a movement of ours. In a page of its own 336 are expected |
+| None comes | within 900 ms, and none is expected any more until one is seen |
+| **Only who writes has one** | A page that gets lower while no field has the caret has no keyboard. Brave tells a tab that it loads behind another one of the whole screen first (956), and of what is left once it is shown (735) |
+| The first tap | is ours otherwise: `preventDefault` in `touchend`, then `focus({ preventScroll: true })`. Else the phone pushes the page up to the field |
+| The plan's line | is gone while one writes. The name stays |
+| Where nothing is told | (Safari, in a frame) the box of a conversation is left to the phone: it moves the whole page up until its foot stands on the keyboard. What has its button at the foot keeps to the upper half, once no word has come for 350 ms |
+| No field | gets the keyboard by itself, neither a page nor a sheet. It comes with a tap |
 
 **Everywhere:** the conversation stands on its end (`column-reverse`), so the keyboard, the box growing and earlier messages move
 nothing one reads. And letters in a field are never under 16 px, or the phone zooms into it.
@@ -210,6 +217,28 @@ away from the question, the box is there again.
 `dialogs/frame.tsx` draws all of ours: that one draws a `SheetFrame` where `useNarrowViewport()` says so, and most of the dialogs
 need nothing else.
 
+### The first time: three hints
+
+A finger of light does it, and the map or the page goes along. Three and no more, each once, where it is of use:
+
+| | When | What one sees | Words |
+| --- | --- | --- | --- |
+| **move** | on the map, after 900 ms in which nobody touched it | one finger comes down at 64 % / 56 % and goes 84 to the left and 52 up, and the map with it; it leaves, and the map comes back. Then two fingers part around the middle, from 34 to 78 each, and the map grows by 42 % and comes back | One finger moves, two zoom |
+| **swipe** | inside, 1600 ms after one came in, if there is a next one | a finger goes 112 to the left, and the page and the names with it: one sees the edge of the next one. It comes back | Swipe: Okoro is next |
+| **hold** | on the map, once one has been inside and comes back | a finger rests on the card next to the middle and fills in 420 ms; the card comes off the ground, goes up by 34 and is put back | Hold a card to lift it |
+
+- **The finger**: 46, a ring of 2 in the accent colour, filled with 26 % of it. It comes in 180 ms from 1.4 of its size, and leaves in
+  200. What it does takes 750 to 800, slow at both ends; the way back 400. Twice, then it is over.
+- **The words**: one line in a pill, 72 over the foot, where a message stands, too.
+- **It is in nobody's way.** Nothing of it can be touched. Any touch ends it and is the map's or the page's at once: a tap on a card opens
+  that card. It never comes while a sheet is open, while one writes or picks.
+- **It never comes back.** Who has done it, or has seen it to its end, is done with it. Who does it by himself before never sees it.
+  Broken off by another touch, it comes once more at the next occasion. Kept on the device, all three together.
+- **Less motion**: the finger and the words stand still for five seconds.
+- **A screen reader** hears the words, and the other way there is: each card is a button; the name at the top has all of them; holding
+  also says what one can do with a card.
+- Only place, size and transparency change (one transform for each finger, the map's own for the map).
+
 ### Notes, groups, cells
 
 A note is read over the whole screen, on paper of its tint. Its boxes can be ticked while reading. **Write** stands where the thumb
@@ -234,16 +263,36 @@ Kuro, one question, and the same box in the same place as everywhere. Over it th
 
 ## What the phone allows
 
-- **The keyboard shrinks the page from iOS 27.3 on**, where the page asks for that (`interactive-widget=resizes-content`). Pi's page
-  does. Before, it lies over it, and only `visualViewport` tells how much. The trial takes both.
-- **In a frame it does neither**, and Radius shows Pi in one. Radius's page asks for nothing (its viewport line is `width=device-width,
-  initial-scale=1`), and doesn't pass on what it could know. Either of two small things there would end that, and Pi's page needs
-  nothing new for it: the same `interactive-widget=resizes-content` in *its* viewport line; or the keyboard counted into
-  `insets.bottom` of the host bridge, on `visualViewport`'s `resize`, which would serve older phones as well.
+- **How much of a page its keyboard leaves** depends on the browser. Brave makes the page lower, in a frame, too. Safari does so from iOS
+  27.3 on where the page asks for it (`interactive-widget=resizes-content`; Pi's page does), and in a frame only if the page around
+  asks, which Radius's doesn't. Before, only `visualViewport` tells how much.
+- **What a browser lays over a page** no page can find out. Brave has its line there. So there is air.
 - **The edges are the phone's.** From the left edge it goes back. Each thing that opens is a step in the page's history (Pi's
   `useSheet`), and where the phone has shown it leaving already (`hasUAVisualTransition`), we don't show it twice.
 - **Pi's bar stays** while the grid is a thing in Coding. The day Kurowire is an app of its own (`chrome: "app"`), it can go while
   one writes: 52 px more.
+
+## To test the real thing in his case
+
+[radius-replica.html](radius-replica.html) is Radius's page around a Pi, as a phone gets it: layout, bar, the rights of the frame, and
+Pi's host bridge. Pi draws its shared phone bar in it, and `useSharedPhoneBar()` is true. Give it out from another port than the Pi's,
+and open `?pi=<address, encoded>`. With `&line` Brave's line lies over its end once a keyboard makes it lower.
+
+A Pi for tests (`openPage`, `desk`) lets nobody frame it. In a driven browser that comes off for its first answer alone:
+
+```ts
+await page.route((to) => to.origin === pi.origin, async (route) => {
+	if (!route.request().isNavigationRequest()) return route.continue();
+	const response = await route.fetch();
+	const { "x-frame-options": _x, ...headers } = response.headers();
+	headers["content-security-policy"] = (headers["content-security-policy"] ?? "").replace("frame-ancestors 'none'", "frame-ancestors *");
+	return route.fulfill({ response, headers });
+});
+```
+
+The keyboard of Ghost's iPhone, as a test can make it: `setViewportSize` to what was left of 735, one after the other: 700, 663, 626,
+594, 567, 545, 528, 515, 505, 498, 493, 489, 486, 484, 483, 481, 481, 480, 479, from 100 ms after the tap on. `flows.ts` of the trial
+does it.
 
 ## The trial
 
@@ -261,14 +310,20 @@ page of its own. All commands from the repository's root.
 | `node .agents/phone/trial/speed.ts 6` | how many pictures come late on a processor six times slower |
 | `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page one starts from with today's beside them |
 
-In the address: `?keyboard=336` draws a keyboard, for a computer. `?sector=fleet` has 300 cards, `?letters=200` large letters,
+In the address: `?check` is one minute for the keyboard (does the box stand free? it goes up until one says yes). `?first` shows the
+hints as on the first day. `?keyboard=336` draws a keyboard, for a computer. `?sector=fleet` has 300 cards, `?letters=200` large letters,
 `?theme=pi`, `neon`, `deep-field` or `flight-plan`.
 
-**Tried**, 30 December 2026. The ways: 22 inside Radius's page in Chromium under real touches, 19 of them in WebKit, where a finger
-can only tap from outside. The same once that page is told of the keyboard (22 and 19), and in a page of its own (23 and 20). None
-failed. With the processor six times slower and other work on the Mac, inside Radius's page, late pictures: with ten cards none, in
-moving, zooming, opening and swiping. With three hundred 1 or 2 of 107 in moving, 2 of 65 in zooming, none or one of 19 in opening,
-none in swiping.
+**Tried**, 30 December 2026. The ways a person goes: `flows.ts` says how many there are. Inside Radius's page all of them went, in
+Chromium under real touches and in WebKit, where a finger can only tap from outside, so that three of them are left out. Among them
+the keyboard of Ghost's iPhone, step by step as it was told, with Brave's line over the page. In a page of its own, and once Radius's
+page tells of the keyboard, all went before the keyboard was changed; since then in WebKit those that have to do with it. With the
+processor six times slower and other work on the Mac, inside Radius's page, late pictures: with ten cards none, in moving, zooming,
+opening and swiping. With three hundred 1 or 2 of 107 in moving, 2 of 65 in zooming, none or one of 19 in opening, none in swiping.
+
+**On Ghost's iPhone** (Brave, iOS 27.3.1, 440 × 735 inside Radius's page), two visits on 30 December 2026, late pictures: moving the map
+20 of 1,464, zooming 2 of 307, a swipe 12 of 965, opening 10 of 172 (about one each time), going back none of 151. The slowest took
+42 ms. All cards he opened were in "Core", which has ten.
 
 **What it can't show**
 

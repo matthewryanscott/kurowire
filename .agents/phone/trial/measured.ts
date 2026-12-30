@@ -119,6 +119,17 @@ for (const [id, { form, began, said }] of visits) {
 			`  the other box took the caret ${how}: ${took ? "it has it" : "it DOESN'T HAVE it"}, the keyboard ${keyboard}${kept ? "" : "; Send had taken the caret away before"} (${(heights as number[][]).map(([at, height]) => `${at} ms ${height}`).join(", ")})`,
 		);
 	}
+	for (const { asked, answer, more, line } of said.filter(({ what }) => what === "check")) {
+		console.log(
+			asked === "free"
+				? `  "Do you see all of the box?" ${answer}, with ${8 + Number(line) + Number(more)} px under it (8, a line of ${line}, and ${more} more)`
+				: `  "A thin line with an address above the keyboard?" ${answer}`,
+		);
+	}
+	for (const { hint, how } of said.filter(({ what }) => what === "hint")) {
+		const HOW: Readonly<Record<string, string>> = { comes: "is shown", seen: "was seen to its end", done: "is done by the person" };
+		console.log(`  hint "${hint}" ${HOW[String(how)] ?? how}`);
+	}
 	const backs = said.filter(({ what }) => what === "back");
 	if (backs.length > 0) {
 		console.log(

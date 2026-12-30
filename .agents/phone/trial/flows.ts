@@ -1,5 +1,5 @@
 // Goes the ways a person goes, and says which of them don't lead where they should.
-// `node .agents/phone/trial/flows.ts [chromium|webkit] [radius|alone|told] [words in the name]`
+// `node .agents/phone/trial/flows.ts [chromium|webkit] [radius|alone|told] [words in the name | part/parts, such as 1/3]`
 //
 // In Chromium under real touches. In WebKit, the iPhone's own engine, fingers can only tap: what the map does with more is
 // told to it as events, and a swipe is the scroller's. The trial has to be given out already (`serve.ts`).
@@ -7,7 +7,11 @@
 import { chromium, type Page, webkit } from "playwright-core";
 import { type Form, HEIGHTS, openTrial } from "./open.ts";
 
-const [engine = "chromium", asked = "radius", only = ""] = process.argv.slice(2);
+const [engine = "chromium", asked = "radius", which = ""] = process.argv.slice(2);
+/** All of them take longer than a short look may: `1/3` is every third, beginning with the first. */
+const [part = 0, parts = 0] = /^\d+\/\d+$/u.test(which) ? which.split("/").map(Number) : [];
+const only = parts > 0 ? "" : which;
+let turn = 0;
 const form = asked as Form;
 const isWebKit = engine === "webkit";
 const isAlone = form === "alone";
@@ -95,6 +99,10 @@ async function flow(
 	if (!name.includes(only) || (forms !== undefined && !forms.includes(form))) {
 		return;
 	}
+	turn += 1;
+	if (parts > 0 && turn % parts !== part % parts) {
+		return;
+	}
 	if (needsFingers && isWebKit) {
 		console.log(`not tried here: ${name}`);
 		return;
@@ -145,10 +153,14 @@ async function flow(
 			},
 			swipe: async (from, to, holds = 0) => {
 				const isPage = await at.evaluate(
-					([x, y]) => document.elementFromPoint(x, y)?.closest("section") !== null,
-					[from.x, from.y] as const,
+					(y) => document.querySelector("section [data-rides]") !== null && y > 60,
+					from.y,
 				);
 				if (isWebKit && isPage) {
+					await at.evaluate(() =>
+						document.querySelector("section")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })),
+					);
+					await wait(200);
 					await at.evaluate((by) => {
 						const pager = document.querySelector("section")?.parentElement?.parentElement;
 						(document.activeElement as HTMLElement | null)?.blur();
@@ -195,6 +207,45 @@ const between = (found: number, from: number, to: number, what: string) => {
 		throw new Error(`${what}: ${found}, not from ${from} to ${to}`);
 	}
 };
+/**
+ * How Brave on Ghost's iPhone told of its keyboard on 30 December 2026: how much of the page was left, of 735, one picture
+ * after the other. `measured.ts` had it.
+ */
+const TOLD = [700, 663, 626, 594, 567, 545, 528, 515, 505, 498, 493, 489, 486, 484, 483, 481, 481, 480, 479];
+/** What is left of the page here in the end, and how high the line is that Brave has over it there. */
+const LEFT = HIGH - KEYBOARD;
+const LINE = 15;
+/** The keyboard comes as it does there, and the box is watched in each picture meanwhile. */
+async function keyboardComes(page: Page): Promise<readonly number[]> {
+	await page.evaluate((field) => {
+		const feet: number[] = [];
+		Object.assign(globalThis, { feet, watches: true });
+		const step = () => {
+			const box = document.querySelector(field)?.getBoundingClientRect();
+			feet.push(Math.round(box?.bottom ?? 0));
+			if ((globalThis as unknown as { watches: boolean }).watches) {
+				requestAnimationFrame(step);
+			}
+		};
+		step();
+	}, FIELD);
+	await page.waitForTimeout(100);
+	for (const left of TOLD) {
+		await page.setViewportSize({ width: 390, height: Math.round(HIGH - ((735 - left) / 256) * KEYBOARD) });
+	}
+	await page.waitForTimeout(700);
+	return page.evaluate(() => {
+		const all = globalThis as unknown as { feet: number[]; watches: boolean };
+		all.watches = false;
+		return all.feet;
+	});
+}
+/** How much what stands on the keyboard keeps clear of it here: a line of the phone's small letters, and a little. */
+const airOf = (page: Page) =>
+	page.evaluate(() => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--air")));
+/** A tap on a field. In WebKit one on a field in a sheet never ends for who drives it, though it does what it should. */
+const write = (page: Page, what: string) =>
+	isWebKit ? page.locator(what).evaluate((field) => (field as HTMLElement).focus()) : page.locator(what).tap();
 const depth = (page: Page) => page.evaluate(() => (history.state as { depth?: number } | null)?.depth ?? 0);
 const card = (page: Page, id: string) => page.locator(`[data-card="${id}"]`);
 
@@ -390,7 +441,8 @@ await flow("one writes, a swipe puts the keyboard away, the words stay", async (
 	is(await page.evaluate(() => document.activeElement?.matches("[contenteditable]")), true, "one can write");
 	await page.keyboard.type("Half a thought");
 	// In a frame it stays where it is: there the phone itself moves the whole page up.
-	between(await foot(), HIGH - (isAlone ? KEYBOARD : 0) - 12, HIGH - (isAlone ? KEYBOARD : 0), "the box ends at");
+	const end = isAlone ? HIGH - KEYBOARD - (await airOf(page)) : HIGH - 10;
+	between(await foot(), end - 2, end + 2, "the box ends at");
 	await swipe({ x: 330, y: 300 }, { x: 60, y: 300 });
 	is(await name(), "Okoro", "next door");
 	is(await page.locator("[data-keyboard]").count(), 0, "the keyboard is down");
@@ -561,9 +613,10 @@ await flow(
 		await wait(280);
 		// As the phone tells it: the page has that much less.
 		const left = HIGH - KEYBOARD - 45;
+		const end = left - (await airOf(page));
 		await page.setViewportSize({ width: 390, height: left });
 		await wait(600);
-		between(await foot(), left - 12, left, "the box ends at");
+		between(await foot(), end - 2, end + 2, "the box ends at");
 		is(await name(), "Tomas", "its name");
 		between((await page.locator('header [data-place="0"]').boundingBox())?.y ?? -1, 0, 10, "which stands at");
 		await page.setViewportSize({ width: 390, height: HIGH });
@@ -574,9 +627,206 @@ await flow(
 		// Seen once, it is expected: the box is there before the phone says a word.
 		await field.tap();
 		await wait(320);
-		between(await foot(), left - 12, left, "the second time the box ends at");
+		between(await foot(), end - 2, end + 2, "the second time the box ends at");
 	},
 	{ query: "keyboard=0", forms: ["alone", "told"] },
+);
+await flow(
+	"a keyboard told of in twenty steps: the box is clear of it and of the browser's line, and never dips behind it",
+	async ({ page, name, wait }) => {
+		await card(page, "tomas").tap();
+		await wait();
+		const field = page.locator(`${FIELD} [contenteditable]`);
+		for (const time of ["first", "second", "third"]) {
+			await field.tap();
+			const feet = await keyboardComes(page);
+			const [least, last] = [Math.min(...feet), feet.at(-1) ?? 0];
+			between(last, LEFT - (await airOf(page)) - 2, LEFT - LINE - 4, `the ${time} time the box ends at`);
+			// Once it has begun to rise it only rises.
+			const back = Math.max(...feet.map((foot, n) => foot - Math.min(...feet.slice(0, n + 1))));
+			between(back, 0, 3, `the ${time} time (${[...new Set(feet)].join(" ")}) it goes back by`);
+			between(last - least, 0, 3, `the ${time} time it overshoots by`);
+			is(await name(), "Tomas", "its name");
+			between((await page.locator('header [data-place="0"]').boundingBox())?.y ?? -1, 0, 10, "which stands at");
+			await field.evaluate((element) => (element as HTMLElement).blur());
+			await page.setViewportSize({ width: 390, height: HIGH });
+			await wait(1000);
+			is(await page.locator("[data-keyboard]").count(), 0, "a keyboard is up");
+		}
+	},
+	{ query: "keyboard=0", forms: ["radius", "told"] },
+);
+await flow(
+	"a page that gets lower while nobody writes has no keyboard",
+	async ({ page, wait, foot }) => {
+		// As a tab that was loaded behind another one, and is shown now.
+		await page.setViewportSize({ width: 390, height: HIGH + 221 });
+		await wait(400);
+		await page.setViewportSize({ width: 390, height: HIGH });
+		await wait(500);
+		is(await page.locator("[data-keyboard]").count(), 0, "a keyboard is up");
+		await card(page, "tomas").tap();
+		await wait();
+		between(await foot(), HIGH - 12, HIGH - 8, "the box ends at");
+		is(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("phone.keyboard"))), [], "kept");
+		await page.locator(`${FIELD} [contenteditable]`).tap();
+		await keyboardComes(page);
+		between(await foot(), LEFT - (await airOf(page)) - 2, LEFT - LINE - 4, "with a real one the box ends at");
+	},
+	{ query: "keyboard=0", forms: ["radius", "told"] },
+);
+await flow(
+	"the same under a sheet, in a note and in an answer: field and button are clear of it",
+	async ({ page, tap, wait, back }) => {
+		const clear = async (what: string, of: string) => {
+			const box = await page.locator(what).first().boundingBox();
+			between((box?.y ?? 0) + (box?.height ?? 0), 60, LEFT - LINE - 4, `${of} ends at`);
+			const isSeen = await page
+				.locator(what)
+				.first()
+				.evaluate((element) => {
+					const { left, top, width, height } = element.getBoundingClientRect();
+					const on = document.elementFromPoint(left + width / 2, top + height / 2);
+					return on !== null && (element === on || element.contains(on));
+				});
+			is(isSeen, true, `${of} is seen`);
+		};
+		await tap("Something new");
+		await write(page, '[data-sheet] textarea[placeholder="It can wait, too"]');
+		await keyboardComes(page);
+		await page.keyboard.type("Look why it starts slowly");
+		await clear('[data-sheet] textarea[placeholder="It can wait, too"]', "the field of a new agent");
+		await clear('[data-sheet] button:has-text("Spawn agent")', "its button");
+		await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await page.setViewportSize({ width: 390, height: HIGH });
+		await wait(900);
+		await back();
+		await card(page, "lune").tap();
+		await wait();
+		await page.locator(`${HERE} button`, { hasText: "In your words" }).first().tap();
+		await keyboardComes(page);
+		await page.keyboard.type("Amber, but only from five minutes on");
+		await clear(`${HERE} textarea[aria-label^="In your words"]`, "an answer's field");
+		await clear(`${HERE} button:has-text("Send 1 of 2")`, "Send");
+		await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await page.setViewportSize({ width: 390, height: HIGH });
+		await wait(900);
+		await page.locator('header [data-place="0"]').tap();
+		await wait();
+		await page
+			.locator("[data-sheet]")
+			.getByRole("button", { name: /^Roadmap/u })
+			.tap();
+		await wait(1000);
+		await page.locator(HERE).getByRole("button", { name: "Write" }).tap();
+		await keyboardComes(page);
+		await clear(`${HERE} button:has-text("Done")`, "a note's Done");
+	},
+	{ query: "keyboard=0", forms: ["radius", "told"] },
+);
+await flow(
+	"one minute: the box goes up with each Not yet, and stays there",
+	async ({ page, wait, foot, tap }) => {
+		await wait(1600);
+		await page.locator(`${FIELD} [contenteditable]`).tap();
+		await keyboardComes(page);
+		await wait(900);
+		const before = await foot();
+		await tap("Not yet");
+		await tap("Not yet");
+		const after = await foot();
+		is(before - after, 12, "higher by");
+		is(await page.evaluate(() => document.activeElement?.matches("[contenteditable]")), true, "one still writes");
+		await tap(/^Yes$/u);
+		await tap(/^No$/u);
+		await tap(/^Close$/u);
+		is(await page.getByRole("button", { name: "Close" }).count(), 0, "it is gone");
+		is(await page.evaluate(() => localStorage.getItem("phone.air")), "12", "kept");
+	},
+	{ query: "keyboard=0&check", forms: ["radius"] },
+);
+const shown = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>("[data-hint]")?.dataset.hint ?? "none");
+const camera = (page: Page) =>
+	page.evaluate(() => {
+		const { x, y, z } = (globalThis as unknown as { stage: { camera: { x: number; y: number; z: number } } }).stage.camera;
+		return [x, y, z].map((value) => Math.round(value * 100) / 100);
+	});
+await flow(
+	"the first time: the map shows how it is moved, a touch ends it and goes through, and it never comes back",
+	async ({ page, name, wait, back }) => {
+		const before = await camera(page);
+		await wait(900);
+		is(await shown(page), "move", "after a moment");
+		is((await page.locator("output").first().innerText()).includes("One finger moves, two zoom"), true, "it is said, too");
+		await wait(700);
+		const moved = await camera(page);
+		is(moved[0] !== before[0] && moved[1] !== before[1], true, "the map goes along");
+		const box = await card(page, "pia").boundingBox();
+		await page.touchscreen.tap((box?.x ?? 0) + 40, (box?.y ?? 0) + 30);
+		await wait(250);
+		is(await shown(page), "none", "touched, it is gone");
+		await wait(600);
+		is(await name(), "Pia", "and the card it was meant for is open");
+		await back();
+		await wait(500);
+		// Not seen to its end and not done: it comes once more, and all of it this time.
+		await wait(1000);
+		is(await shown(page), "move", "once more");
+		await wait(9400);
+		is(await shown(page), "none", "played to its end");
+		is(await page.evaluate(() => localStorage.getItem("phone.hints")), '["move"]', "kept on the device");
+	},
+	{ query: "keyboard=0&first" },
+);
+await flow(
+	"inside it shows who is next, and a swipe is the end of it",
+	async ({ page, name, wait, swipe, back }) => {
+		await swipe({ x: 200, y: HIGH - 144 }, { x: 150, y: HIGH - 170 });
+		is(await page.evaluate(() => localStorage.getItem("phone.hints")), '["move"]', "who moves the map needs no hint for it");
+		await card(page, "tomas").tap();
+		await wait(2100);
+		is(await shown(page), "swipe", "inside");
+		is((await page.locator("output").first().innerText()).includes("Swipe: Okoro is next"), true, "it says who");
+		await wait(350);
+		const at = await page
+			.locator('section[aria-label="Tomas"]')
+			.evaluate((section) => section.getBoundingClientRect().left);
+		between(at, -130, -20, "the page has gone aside by");
+		await swipe({ x: 330, y: 420 }, { x: 60, y: 420 });
+		is(await name(), "Okoro", "next door");
+		await wait(2600);
+		is(await shown(page), "none", "it doesn't come again");
+		is(
+			Math.round(await page.locator('section[aria-label="Okoro"]').evaluate((all) => all.getBoundingClientRect().left)),
+			0,
+			"the page is in its place",
+		);
+		await back();
+		await wait(1300);
+		is(await shown(page), "hold", "back on the map: a card is held");
+		await wait(900);
+		is(await page.locator("[data-lifted]").count(), 1, "it comes off the ground");
+		await wait(6500);
+		is(await shown(page), "none", "over");
+		is(await page.locator("[data-lifted]").count(), 0, "and it is put back");
+		await page.goto(page.url().replace("first", "quiet"));
+		await wait(2500);
+		is(await shown(page), "none", "never again");
+	},
+	{ query: "keyboard=0&first" },
+);
+await flow(
+	"with less motion a hint stands still, and is read out",
+	async ({ page, wait }) => {
+		const before = await camera(page);
+		await wait(1500);
+		is(await shown(page), "move", "it comes");
+		is(await camera(page), before, "nothing moves");
+		is((await page.locator("output").first().textContent())?.includes("Each card is a button, too"), true, "more for a screen reader");
+		await wait(5200);
+		is(await shown(page), "none", "it goes");
+	},
+	{ query: "keyboard=0&first", still: true },
 );
 await flow(
 	"where nobody may be framed, it is there all the same",

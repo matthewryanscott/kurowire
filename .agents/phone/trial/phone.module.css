@@ -1289,8 +1289,10 @@
 	background: inherit;
 	touch-action: pan-x;
 }
+/* What stands on the keyboard keeps clear of it by a line of the phone's small letters and a little air (`--air`, `room.ts`):
+   Brave has a line of its own there, over the page. */
 [data-keyboard] .dock {
-	padding-block-end: 6px;
+	padding-block-end: var(--air, 24px);
 }
 .boxRow {
 	display: flex;
@@ -1555,8 +1557,8 @@
 	border-block-start: 1px solid var(--line);
 	background: var(--semantic-color-background-surface);
 }
-.tools[data-keyboard-up] {
-	padding-block-end: 4px;
+[data-keyboard] .tools {
+	padding-block-end: var(--air, 24px);
 }
 .tools > button:not(:last-child) {
 	display: grid;
@@ -1827,6 +1829,9 @@
 	padding: 10px 16px max(12px, env(safe-area-inset-bottom, 0px));
 	border-block-start: 1px solid var(--semantic-color-border-secondary);
 }
+[data-keyboard] .sheetFoot {
+	padding-block-end: var(--air, 24px);
+}
 .go {
 	inline-size: 100%;
 	min-block-size: 48px;
@@ -1898,6 +1903,10 @@
 }
 .field input {
 	min-block-size: 44px;
+}
+/* What it asks for stays in sight over it. */
+.field :is(input, textarea) {
+	scroll-margin-block: 40px 14px;
 }
 /* Two lines of them; more go off to the side, where one sees that there are. */
 .chips {
@@ -2148,6 +2157,91 @@
 	font: var(--semantic-typography-ui-secondary);
 	pointer-events: none;
 	animation: comes 220ms var(--ease);
+}
+
+/* ---- One question, for one minute (`check.tsx`) ---- */
+
+.check {
+	position: absolute;
+	inset-block-start: 10px;
+	inset-inline: 12px;
+	z-index: 16;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-inline-size: 460px;
+	margin-inline: auto;
+	padding: 14px 16px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-surface);
+	box-shadow:
+		0 0 0 1px var(--accent),
+		0 10px 34px rgb(0 0 0 / 40%);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.check > p {
+	margin: 0;
+}
+.check > div {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+	gap: 10px;
+}
+.check button {
+	min-block-size: 46px;
+}
+
+/* ---- What the fingers can do, shown once (`hints.tsx`) ---- */
+
+/* Nothing of it can be touched: a finger goes through it to what is there. */
+.hints {
+	position: absolute;
+	inset: 0;
+	z-index: 15;
+	overflow: clip;
+	pointer-events: none;
+}
+.finger {
+	position: absolute;
+	inset: 0 auto auto 0;
+	box-sizing: border-box;
+	inline-size: 46px;
+	block-size: 46px;
+	margin: -23px 0 0 -23px;
+	border: 2px solid var(--accent);
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--accent) 26%, transparent);
+	box-shadow: 0 2px 14px rgb(0 0 0 / 35%);
+	opacity: 0;
+	will-change: transform, opacity;
+}
+.finger[hidden] {
+	display: none;
+}
+/* It fills as long as it holds. */
+.finger > b {
+	position: absolute;
+	inset: 3px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--accent) 60%, transparent);
+	transform: scale(0);
+}
+.hintWords {
+	position: absolute;
+	inset-block-end: calc(72px + var(--bottom));
+	inset-inline: 12px;
+	inline-size: fit-content;
+	margin-inline: auto;
+	padding: 10px 18px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-align: center;
+	animation: comes 240ms var(--ease);
 }
 
 /* ---- Nobody here yet ---- */
