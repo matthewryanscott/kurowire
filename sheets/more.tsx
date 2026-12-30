@@ -2,7 +2,7 @@
 // settings.
 
 import { Button } from "@earendil-works/elanor-react";
-import { AutoAwesomeIcon, HistoryIcon, MonitoringIcon, SettingsIcon } from "@earendil-works/pi-roam/v1/web";
+import { AutoAwesomeIcon, HistoryIcon, LayersIcon, MonitoringIcon, SettingsIcon } from "@earendil-works/pi-roam/v1/web";
 import { Does } from "../action-icons.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useKurowire } from "../kurowire.ts";
@@ -56,6 +56,19 @@ export function MoreSheet({ onClose }: { readonly onClose: () => void }) {
 					name="Activity"
 					onPress={() => acts.open({ kind: "activity" })}
 				/>
+				{isEmpty ? null : (
+					<Row
+						handle={{ "data-kurowire-pick": "" }}
+						icon={<LayersIcon />}
+						leads={true}
+						line="To write to them, link or group them at once"
+						name="Pick several"
+						onPress={() => {
+							onClose();
+							acts.pick();
+						}}
+					/>
+				)}
 				{mayEdit ? (
 					<Row
 						icon={<HistoryIcon />}

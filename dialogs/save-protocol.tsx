@@ -42,7 +42,7 @@ export function SaveProtocolDialog({
 		void run((edit, ctx) => edit.saveProtocol(of, ctx), { say: `${name} saved for every grid` });
 	};
 	return (
-		<Frame name="save-protocol" onClose={onClose} title="Save as protocol">
+		<Frame low={true} name="save-protocol" onClose={onClose} title="Save as protocol">
 			<Form onSend={() => (twin === undefined ? save() : setAsking(true))} ready={name !== ""}>
 				<p className={shared.muted}>
 					{picked.length > 1 ? `The ${picked.length} cards you selected` : "Everything in this sector"}: roles,

@@ -7,11 +7,10 @@ import { folded } from "../board/names.ts";
 import { loosePins } from "../board/spots.ts";
 import { PinIcon } from "../cards/pin-card.tsx";
 import { Choice, Frame } from "../dialogs/frame.tsx";
-import { WAITS } from "../grid/acts.ts";
 import { CellIcon, NotesIcon } from "../icons.tsx";
-import { type Data, doing, useKurowire } from "../kurowire.ts";
+import { type Data, useKurowire } from "../kurowire.ts";
+import { useForYou } from "../phone/line.tsx";
 import type { Agent, Cell, Group, Pin } from "../shapes.ts";
-import { useStatuses } from "../stores/statuses.ts";
 import { counted } from "../words.ts";
 import { AgentRow } from "./agent-row.tsx";
 import { useGrowing } from "./growing.ts";
@@ -149,15 +148,10 @@ function Found({
 	readonly isAll: boolean;
 	readonly onClose: () => void;
 }) {
-	const kurowire = useKurowire();
-	const { acts, data, statuses } = kurowire;
-	useStatuses(statuses);
+	const { acts, data, sector: shown } = useKurowire();
 	const list = useRef<HTMLDivElement>(null);
-	const waiting = isAll
-		? []
-		: agents.flatMap((entry) =>
-				entry.kind === "agent" && WAITS.has(doing(kurowire, entry.one.id).tone) ? [entry.one] : [],
-			);
+	const forYou = useForYou();
+	const waiting = isAll ? [] : forYou.map(({ agent }) => agent);
 	const here = agents.findIndex(({ one }) => one.id === at);
 	const many = useGrowing(agents.length + notes.length, here + AROUND);
 	// Where one is comes into sight, before anything is painted.
@@ -168,7 +162,8 @@ function Found({
 		onClose();
 		acts.focus(id);
 	};
-	const whereOf = (sector: string) => (isAll ? data.sectors.find(({ id }) => id === sector)?.name : undefined);
+	const nameOf = (sector: string) => data.sectors.find(({ id }) => id === sector)?.name;
+	const whereOf = (sector: string) => (isAll ? nameOf(sector) : undefined);
 	const rowOf = (entry: Entry) => (
 		<EntryRow at={at} entry={entry} key={entry.one.id} onGo={go} where={whereOf(entry.one.sector)} />
 	);
@@ -178,7 +173,12 @@ function Found({
 			<Rows>
 				{waiting.length === 0 ? null : <Heading count={waiting.length}>For you</Heading>}
 				{waiting.map((agent) => (
-					<AgentRow agent={agent} key={agent.id} onPick={({ id }) => go(id)} />
+					<AgentRow
+						agent={agent}
+						key={agent.id}
+						onPick={({ id }) => go(id)}
+						where={agent.sector === shown ? undefined : nameOf(agent.sector)}
+					/>
 				))}
 				{agents.length === 0 ? null : <Heading count={people}>Agents</Heading>}
 				{agents.slice(0, many).map(rowOf)}

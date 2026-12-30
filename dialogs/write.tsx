@@ -52,6 +52,7 @@ export function WriteDialog({
 	};
 	return (
 		<Frame
+			low={true}
 			name="write"
 			onClose={onClose}
 			title={cell === undefined ? `Write to ${agents.length} agents` : `Something for ${cell.name}`}

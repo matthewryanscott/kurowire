@@ -45,7 +45,7 @@ export function RenameProtocol({
 	};
 	const refused = error === undefined ? undefined : worded(error);
 	return (
-		<Frame name="rename-protocol" onClose={() => leave()} title={`Rename ${plan.name}`}>
+		<Frame low={true} name="rename-protocol" onClose={() => leave()} title={`Rename ${plan.name}`}>
 			<Form onSend={() => void save()} ready={isReady}>
 				<Field.Root>
 					<Field.Label>Name</Field.Label>

@@ -136,7 +136,7 @@ export function ExportDialog({ ids, onClose }: { readonly ids: readonly string[]
 	}
 	const replaces = there?.length ?? 0;
 	return (
-		<Frame name="export" onClose={onClose} title={`Export ${counted(files.length, "note")}`}>
+		<Frame low={true} name="export" onClose={onClose} title={`Export ${counted(files.length, "note")}`}>
 			<Form onSend={() => void save()} ready={there !== undefined && !pending}>
 				<p className={shared.muted}>As Markdown files. The notes stay where they are.</p>
 				<section className={styles.pick}>

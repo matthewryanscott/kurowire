@@ -43,7 +43,7 @@ const CloseContext = createContext<() => unknown>(() => undefined);
 /** Closes the sheet one is in. */
 export const useCloseSheet = (): (() => unknown) => useContext(CloseContext);
 
-/** Something that is open within a sheet: its name stands in the place of the title, with the way back to what led to it. */
+/** Something that is open within a sheet: its name stands in the place of the title, with the way back to what led to it. The phone's own way back goes there too. */
 interface Step {
 	readonly title: string;
 	readonly onBack: () => void;
@@ -78,7 +78,13 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 	const popup = useRef<HTMLDivElement>(null);
 	const [foot, setFoot] = useState<HTMLElement | null>(null);
 	const isOpen = useLeaves(popup);
-	useWayBack(onClose);
+	useWayBack(() => {
+		if (step === undefined) {
+			return onClose();
+		}
+		step.onBack();
+		return false;
+	});
 	const onOpenChange = (opens: boolean, { event, reason }: { readonly event: Event; readonly reason: string }) => {
 		// A terminal in it takes Escape for its program.
 		const isTaken = reason === "escape-key" && event.defaultPrevented;
