@@ -108,15 +108,19 @@ const inner = `127.0.0.1:${pi.port}`;
 const HERE = /^(?:localhost|127\.)/u;
 const START = /^\/(?:start)?$/u;
 
+/** What a forward adds, by which Pi would take it for asked by a stranger. */
+const FORWARDED = /^(?:x-)?forwarded/u;
 /** Pi answers only to a name it knows: what is asked of another one comes to it as asked of itself. */
 const headersOf = ({ headers }: IncomingMessage) => ({
-	...headers,
+	...Object.fromEntries(Object.entries(headers).filter(([name]) => !FORWARDED.test(name))),
 	host: inner,
 	...(headers.origin === undefined ? {} : { origin: `http://${inner}` }),
 	...(headers.referer === undefined ? {} : { referer: `http://${inner}/` }),
 });
 /** What Pi says a page may load, of the name it was asked by; and it may stand in the copy of Radius's page. */
-function policyFor(policy: string, { headers: { host = "" } }: IncomingMessage): string {
+function policyFor(policy: string, { headers }: IncomingMessage): string {
+	// Behind a forward the host is always this machine's own: the page's name stands beside it.
+	const host = String(headers["x-forwarded-host"] ?? headers.host ?? "");
 	const [socket, page] = HERE.test(host) ? ["ws", "http"] : ["wss", "https"];
 	return policy
 		.replace("frame-ancestors 'none'", "frame-ancestors *")
