@@ -29,7 +29,7 @@ What a card says goes by how large it is on your screen. No card is collapsed he
 
 ## Inside a card
 
-An agent has the whole screen: its conversation and the box you write in. Swipe to the side for the next one. The arrow at
+An agent has the whole screen: its conversation and the box you write in. The keyboard goes down as you send. Swipe to the side for the next one. The arrow at
 the top leads back to the map, and so does the phone's own way back.
 
 A cell shows what it is for and who is in it, with a box to give all of them something to do. A group shows its notes; one that
