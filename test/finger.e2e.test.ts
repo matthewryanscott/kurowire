@@ -252,6 +252,19 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await h.tap({ x: Math.max(left + 60, 110), y: bottom + 50 });
 		await h.thereAre(0, SELECTED);
 	});
+	it("leaves nothing of what is for a mouse beside a card one tapped and let go of", async () => {
+		await near(card("Ann"));
+		await h.tap(await h.at(head("Ann")));
+		await h.there(`${SELECTED}${card("Ann")}`);
+		// Let go of by the keys, it is pointed at still, for the browser.
+		await h.gridKey("Escape");
+		await h.thereAre(0, SELECTED);
+		const corner = `[...document.querySelector('${card("Ann")}').children].find((each) => each.className.includes("corner"))`;
+		assert.equal(
+			await h.js(`${corner}.matches(":hover *") && getComputedStyle(${corner}, "::after").content`),
+			"none",
+		);
+	});
 	it("lifts a card that is held, and moves that then", async () => {
 		await near(card("Ann"));
 		const [ann, was, at] = [await w.agent("Ann"), await view(), await middle(head("Ann"))];
