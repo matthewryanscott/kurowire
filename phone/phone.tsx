@@ -177,6 +177,7 @@ export function Phone({
 	const over = isEmpty ? <div className={empty.nobody}>{children}</div> : line;
 	/** What stands at the foot, by its name: what is said for a moment stands over that. */
 	const foot = [at, isPicking, next !== null].join();
+	const said = { foot, hands, scene };
 	return (
 		<StillContext.Provider value={still}>
 			<div className={styles.phone} data-picking={flag(isPicking)} ref={root}>
@@ -187,6 +188,7 @@ export function Phone({
 							{name}
 						</div>
 					) : null}
+					{at === undefined ? <Said {...said} /> : null}
 					{over}
 					<InHand held={held} marks={marks} scene={scene} />
 				</div>
@@ -203,7 +205,7 @@ export function Phone({
 					next={nextName}
 					scene={scene}
 				/>
-				<Said foot={foot} hands={hands} scene={scene} />
+				{at === undefined ? null : <Said {...said} />}
 			</div>
 		</StillContext.Provider>
 	);

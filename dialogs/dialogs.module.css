@@ -39,6 +39,10 @@
 [data-kurowire-holds] [data-kurowire-submit] {
 	min-inline-size: 210px;
 }
+/* What it is called, too, whatever Pi has for its titles. */
+:is(.dialog, .wide) h2 {
+	letter-spacing: inherit;
+}
 /* It has the keys only until one goes on to something in it. */
 :is(.dialog, .wide):focus {
 	outline: none;

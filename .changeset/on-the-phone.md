@@ -17,6 +17,7 @@ Everything else comes up from below, as wide as the screen: new agents, notes an
 - **What an agent asks** has answers as wide as the screen, and **Skip**, **All as suggested** and **Send** stand where the box was. While you write the box stays, and they come once you are through. A second tap on **Send** sends nothing of what you had begun in the box.
 - **Who is here** has everybody in the sector in one list, however many, and opens at the one you are with.
 - **Uplinks** have a list: a tick beside each card this one is linked with.
+- **It wears the theme you chose**, in every sheet, note and hint.
 - **What there is nothing of isn't there**: an agent's menu has a row for its plan only while it has one, and for what it left running only while that runs.
 
 [On a phone](https://www.kurowire.com/docs/phone) has all of it.

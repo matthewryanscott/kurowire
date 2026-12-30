@@ -21,7 +21,7 @@
 	max-inline-size: 100%;
 	font-size: 25px;
 	font-weight: 680;
-	letter-spacing: -0.015em;
+	letter-spacing: var(--kurowire-tracking, -0.015em);
 }
 /* A sector's name: on one line, with dots where it is too long. */
 .name {

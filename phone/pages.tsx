@@ -159,7 +159,13 @@ function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 const NO_SLOTS: ComposerProps["slots"] = [];
 
 const NotePage = ({ pin }: { readonly pin: Pin }) => (
-	<div className={`${cards.body} ${styles.note}`} data-kurowire-rides="" data-kurowire-scrolls="" data-shows="shown">
+	<div
+		className={`${cards.body} ${styles.note}`}
+		data-kurowire-rides=""
+		data-kurowire-scrolls=""
+		data-shows="shown"
+		data-tint={pin.tint}
+	>
 		<NotePlace pin={pin} />
 	</div>
 );
@@ -179,7 +185,13 @@ const GroupPage = ({ view, open }: { readonly view: GroupView; readonly open: st
 		</div>
 	) : (
 		<>
-			<button className={styles.trail} data-kurowire-trail="" onClick={() => acts.focus(group.id)} type="button">
+			<button
+				className={styles.trail}
+				data-kurowire-trail=""
+				data-tint={note.tint}
+				onClick={() => acts.focus(group.id)}
+				type="button"
+			>
 				<CloseIcon />
 				{note.name}
 			</button>

@@ -1,112 +1,103 @@
-// Pictures of each theme on the same grid, of those in the making too: the grid at work, one agent opened large, a file
-// an agent named, the settings, and all of Pi with a session. They go to the folder it is called with; more words are the themes to draw.
+// Pictures of each look on the same grid, Pi's own and those in the making too: the grid at work, one agent opened large, a file
+// an agent named, the settings, and all of Pi with a session. They go to the folder it is called with, one by one and side by
+// side; more words are the looks to draw.
 
-import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { desk } from "../../../../test/desk.ts";
-import { card, dialog, fileChip, head, LARGE, section, text } from "../../../../test/elements.ts";
-import { call, script } from "../../../../test/kit.ts";
-import { wears } from "../../../../test/wearing.ts";
-import { DRAFTS } from "../../../../themes/drafts.ts";
-import { THEMES } from "../../../../themes/list.ts";
+import { card, dialog, fileChip, head, LARGE, section } from "../../../../test/elements.ts";
+import { asked } from "./asked.ts";
+import { Camera } from "./contact.ts";
+import { harbour } from "./harbour.ts";
+import { type State, walk } from "./walk.ts";
 
-const [proof = ".", ...asked] = process.argv.slice(2);
-/** One with a day and a night is drawn as each. */
-const each = [...THEMES, ...DRAFTS].flatMap(({ day, ...night }) => (day === undefined ? [night] : [night, day]));
-const themes = each.filter(({ id }) => asked.length === 0 || asked.includes(id));
-
-const SPOKEN = [
-	"The window was held open by a timer that nobody cleared. It is closed now, and a test says so:",
-	'```ts\n// Closed once, however often it is asked.\nexport function close(door: Door): number {\n\tclearTimeout(door.timer);\n\treturn door.opened ? 1 : 0;\n}\nconst name: string = "airlock";\n```',
-	"- `airlock.ts` has 12 lines less\n- [The plan](https://example.com) is up to date",
-].join("\n\n");
-const NOTE =
-	"# Before we land\n\n- Tests run, all of them\n- The changelog says what people notice\n- Nobody pushes on their own";
+const [proof = ".", ...ids] = process.argv.slice(2);
 
 const { h, w, close } = await desk();
-await writeFile(join(w.folder, "airlock.ts"), `${/```ts\n(?<code>[^`]+)```/u.exec(SPOKEN)?.groups?.code}`);
-const shot = async (name: string) => {
-	await nap(500);
-	await h.page.browser.screenshot(join(proof, `${name}.png`));
-	console.log(join(proof, `${name}.png`));
-};
-
-const task = { to: "Ann", title: "Close the airlock", details: "Find what holds it open." };
-const boss = await w.add(
-	"Brain",
-	[script(`await tools.assign_task(${JSON.stringify({ tasks: [task] })})`), "Ann is on it."],
-	{
-		x: 0,
-		y: 260,
-		operator: true,
-		role: "Operator",
-	},
-);
-const ann = await w.add("Ann", [call("bash", { command: "sleep 900" }), "ok"], { x: 520, y: 0, role: "Engineer" });
-const bob = await w.add(
-	"Bob",
-	[call("bash", { command: "nohup sleep 900 > /tmp/airlock.log 2>&1 & echo on" }), SPOKEN],
-	{ x: 520, y: 560, role: "Reviewer" },
-);
-await w.as(async ({ edit }, ctx) => {
-	await edit.link({ a: boss, b: ann }, ctx);
-	await edit.link({ a: boss, b: bob }, ctx);
-	const { id } = await edit.makeCell(
-		{ name: "Film crew", members: [], x: 1040, y: 0, goal: "A film of the landing" },
-		ctx,
-	);
-	await edit.link({ a: boss, b: id }, ctx);
-	for (const [name, role] of [
-		["Lumen", "Light"],
-		["Fenn", "Motion"],
-		["Iris", "Sound"],
-	] as const) {
-		await edit.addAgent({ name, role, cell: id }, ctx);
-	}
-	await edit.addNote({ name: "Checklist", text: NOTE, x: 1040, y: 560 }, ctx);
-	await edit.openSector({ name: "Site", kind: "shared" }, ctx);
-});
+await harbour(w);
 await w.makeSession("Solo");
-await w.tell(bob, "Why does the airlock stay open?");
-await w.tell(boss, "The airlock stays open. Have somebody look.");
-await h.there(`${card("Ann")}[data-tone="working"]`);
-await h.says(card("Bob"), "12 lines less");
+await h.there(`${card("Tomas")}[data-tone="working"]`);
+await h.there(`${card("Lune")}[data-tone="needs"]`);
+await h.there(`${card("Rafa")}[data-tone="failed"]`);
+await h.says(card("Pia"), "The help page is written");
 await nap(1500);
+await h.calm();
 
-for (const theme of themes) {
-	await h.js(wears(theme));
-	await h.calm();
-	await shot(`${theme.id}-grid`);
-	await h.select("Bob");
-	await h.gridKey("i");
-	await shot(`${theme.id}-selected`);
-	await h.gridKey("i");
-	await h.gridKey("f");
-	await h.there(LARGE);
-	await shot(`${theme.id}-large`);
+/** All of the sector, and nobody chosen. */
+const all = async () => {
 	await h.gridKey("Escape");
-	await h.gone(LARGE);
-	await h.click(fileChip("airlock.ts", card("Bob")));
-	await h.there(`${dialog("shown")} [data-files-pane-file]`);
-	await shot(`${theme.id}-file`);
-	await h.key("Escape");
-	await h.gone(dialog("shown"));
-	await h.click("[data-kurowire-settings]");
-	for (const name of ["look", "roles", "grid"]) {
-		await h.click(section(name));
-		await shot(`${theme.id}-settings-${name}`);
-	}
-	await h.key("Escape");
-	await h.gone(dialog("settings"));
-	await h.js(wears(theme, true));
-	await shot(`${theme.id}-all-grid`);
-	await h.menuOn(head("Bob"));
-	await h.choose("Go to its session");
-	await h.there("[data-coding-session]");
-	await shot(`${theme.id}-all-session`);
-	await h.click(text("nav a", "Kurowire"));
+	await h.fit();
+	await nap(700);
+};
+/** Goes near one and selects it, by the finder: from afar it has no head to press. */
+const near = async (name: string) => {
+	await h.gridKey("/");
+	await h.there(dialog("find"));
+	await h.write(name);
+	await h.key("Enter");
+	await h.there(`${card(name)}[data-selected] header`);
+	await nap(900);
+};
+const settings = (name: string, more: Partial<State> = {}): State => ({
+	name: `settings-${name}`,
+	go: () => h.click(section(name)),
+	...more,
+});
+const STATES: readonly State[] = [
+	{ name: "grid", go: all },
+	{ name: "selected", go: () => near("Pia").then(() => h.gridKey("i")), leave: () => h.gridKey("i") },
+	{
+		name: "asks",
+		go: async () => {
+			await near("Lune");
+			await h.click(`${card("Lune")} [data-kurowire-choice="Amber, with the minutes"]`);
+		},
+		leave: all,
+	},
+	{ name: "plan", go: () => near("Tomas") },
+	{
+		name: "notes",
+		go: async () => {
+			await all();
+			await h.point(await h.at(`[data-kurowire-stage] [data-kurowire-name="Roadmap"]`));
+			await h.gridKey("@", { shift: true });
+			await nap(900);
+		},
+		leave: all,
+	},
+	{
+		name: "large",
+		go: () => near("Pia").then(() => h.gridKey("f")),
+		leave: () => h.gridKey("Escape").then(() => h.gone(LARGE)),
+	},
+	{
+		name: "file",
+		go: async () => {
+			await near("Pia");
+			await h.click(fileChip("today.ts", card("Pia")));
+			await h.there(`${dialog("shown")} [data-files-pane-file]`);
+		},
+		leave: () => h.key("Escape").then(() => h.gone(dialog("shown"))),
+	},
+	settings("look", { go: () => h.click("[data-kurowire-settings]").then(() => h.click(section("look"))) }),
+	settings("roles"),
+	settings("grid", { leave: () => h.key("Escape").then(() => h.gone(dialog("settings"))) }),
+	{
+		name: "session",
+		go: async () => {
+			await near("Pia");
+			await h.menuOn(head("Pia"));
+			await h.choose("Go to its session");
+			await h.there("[data-coding-session]");
+		},
+	},
+];
+
+const camera = new Camera(h, proof);
+await walk({ what: "desk", states: STATES, looks: asked(ids) }, camera, async () => {
+	await h.page.browser.reload();
 	await h.there("[data-kurowire-stage]");
-}
+	await nap(1500);
+});
+await camera.sheets("desk", { wide: 1120, across: 3 });
 await close();
-process.exit(0);
+process.exit();

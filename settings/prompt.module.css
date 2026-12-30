@@ -38,7 +38,7 @@
 	margin-inline-start: 8px;
 	padding: 1px 7px;
 	border: 1px solid var(--line);
-	border-radius: 99px;
+	border-radius: var(--kurowire-round-part, 99px);
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
 }

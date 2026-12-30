@@ -295,7 +295,7 @@
 	border: 1px solid var(--semantic-color-text-warning);
 	border-radius: var(--kurowire-round-card, 16px);
 	background: var(--semantic-color-background-surface);
-	box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+	box-shadow: var(--kurowire-lift, 0 2px 10px rgb(0 0 0 / 18%));
 	color: var(--semantic-color-text-primary);
 	cursor: pointer;
 	font: var(--semantic-typography-ui-secondary);
@@ -506,12 +506,12 @@
 	color: transparent;
 }
 .form[data-phone] .choice:has(:checked) > .mark {
-	border-color: var(--accent);
-	background: var(--accent);
+	border-color: var(--semantic-color-background-fill-primary);
+	background: var(--semantic-color-background-fill-primary);
 	color: var(--semantic-color-text-on-primary-fill);
 }
 .form[data-phone] .choice[data-several] > .mark {
-	border-radius: 6px;
+	border-radius: min(var(--kurowire-round-part, 6px), 6px);
 }
 .form[data-phone] .mark > svg {
 	inline-size: 16px;

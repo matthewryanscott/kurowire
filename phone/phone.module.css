@@ -33,27 +33,29 @@
 }
 /* While a card is in the hand, all of the map is for that. */
 .phone :is(.onGround, [data-kurowire-thumb]) {
-	transition:
-		opacity 160ms,
-		translate 160ms var(--ease);
+	transition: opacity 160ms;
 }
 .phone :is(.onGround, [data-kurowire-thumb])[data-gone] {
 	opacity: 0;
 	pointer-events: none;
 }
-/* What is said for a moment, over what is at the foot (`over-foot.ts`). With a keyboard up all of it stands so much higher. */
+/* What is said for a moment, over what is at the foot (`over-foot.ts`). With a keyboard up all of it stands so much higher.
+   Over the map it is under the thumb's line, or its shadow would lie on what one presses there. */
 .said {
 	position: absolute;
 	inset: 0;
-	z-index: 20;
+	z-index: 1;
 	pointer-events: none;
+}
+.phone > .said {
+	z-index: 20;
 }
 .said > div {
 	inset-block: auto calc(max(var(--foot, 0px), env(safe-area-inset-bottom, 0px)) + 8px);
 	inline-size: max-content;
 	max-inline-size: calc(100% - 24px);
 }
-[data-keyboard] > .said > div {
+[data-keyboard] .said > div {
 	inset-block-end: calc(var(--foot, 0px) + var(--air, 0px) + 8px);
 }
 /* One presses it with a thumb. What can be taken back goes by itself, and needs no sign for that. */

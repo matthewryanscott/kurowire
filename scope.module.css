@@ -8,7 +8,7 @@
 	gap: 0.32em;
 	padding: 0 0.5em 0 0.36em;
 	border: 0;
-	border-radius: 0.38em;
+	border-radius: min(var(--kurowire-round-part, 0.38em), 0.38em);
 	background: color-mix(in srgb, var(--quiet) 14%, transparent);
 	color: var(--quiet);
 	font: inherit;

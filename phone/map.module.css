@@ -105,9 +105,13 @@
 		var(--semantic-color-background-surface)
 	);
 }
+/* Of the same paper as its page inside (`.note` there). */
 .card:is([data-kind="pin"], [data-kind="group"]) {
-	--paper: var(--note-paper);
+	--paper: color-mix(in oklab, var(--note) 5%, var(--semantic-color-background-surface));
 	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
+}
+.card:is([data-kind="pin"], [data-kind="group"])[data-tint] {
+	--paper: color-mix(in oklab, var(--tinted) var(--kurowire-note-tint, 14%), var(--semantic-color-background-surface));
 }
 .card[data-kind="cell"] {
 	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
@@ -242,6 +246,37 @@
 
 /* ---- As wide as the screen: the end of its conversation ---- */
 
+/* The two corners a sight on a screen has, in a theme with those (`cards.module.css`): within its edge, as nothing of a card is
+   drawn beyond that here. */
+.card:not([data-far])::before {
+	--sight: var(--kurowire-sight-rest);
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	background:
+		linear-gradient(var(--sight), var(--sight)) 0 0 / 22px 1px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 0 0 / 1px 22px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 100% 100% / 22px 1px no-repeat,
+		linear-gradient(var(--sight), var(--sight)) 100% 100% / 1px 22px no-repeat;
+	content: var(--kurowire-sight, none);
+	pointer-events: none;
+}
+.card[data-operator]:not([data-far])::before {
+	--sight: var(--operator);
+}
+.card:is([data-tone="working"], [data-tone="waiting"]):not([data-far])::before {
+	--sight: var(--accent);
+}
+.card[data-tone="needs"]:not([data-far])::before {
+	--sight: var(--warn);
+}
+.card[data-tone="failed"]:not([data-far])::before {
+	--sight: var(--bad);
+}
+.card[data-tone="answered"]:not([data-far])::before {
+	--sight: var(--good);
+}
+
 .end,
 .card:not([data-far]) > :is(.note, .many) {
 	zoom: var(--z);
@@ -352,7 +387,7 @@
 }
 .note > header > svg {
 	flex: none;
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 /* Its text as it is read, without what one presses in it. */
 .text {
@@ -369,7 +404,7 @@
 }
 .many > header > svg {
 	flex: none;
-	color: var(--hue, var(--note));
+	color: var(--hue, var(--note-sign, var(--note)));
 }
 .many > header > strong {
 	flex: 1;
@@ -398,7 +433,7 @@
 }
 .many li > svg {
 	flex: none;
-	color: var(--note);
+	color: var(--note-sign, var(--note));
 }
 .card[data-far] > :is(.note, .many) > header {
 	flex-direction: column;

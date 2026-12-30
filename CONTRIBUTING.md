@@ -27,14 +27,19 @@ The second line sets up the git hooks, once for each clone. They look for the No
    `Theme` in `themes/theme.ts` says what each thing is for, and TypeScript what is missing. `tints` are for notes: eight that
    can be told apart, of which `tint.note` says how much is in the paper.
 2. Name it in `themes/drafts.ts`. Nobody is offered it yet, but the tests hold it to the same as the others:
-   `node --test test/themes.test.ts` says which letters can't be read on which ground.
-3. Look at it: `.agents/skills/verify-kurowire/verify themes <id>` draws the same grid in it, one agent opened large, the
-   settings, and all of Pi.
+   `node --test test/themes.test.ts test/phone-colours.test.ts` says which letters can't be read on which ground, on a desk and
+   on a phone.
+3. Look at it: `.agents/skills/verify-kurowire/verify themes <id>` draws the same grid in it on a desk and on a phone, with its
+   sheets, questions and settings, and lays the pictures side by side.
 4. One that is dark by night and light by day gives its light one as `day`, as `themes/deep-field.ts` does. It goes by Pi then.
 5. Move it to `themes/list.ts`. Settings, keys and menus have it from there.
 
 What a theme can't say yet becomes one more line in `Theme`, given its variable in `themes/sheet.ts`, and read in the part's
 stylesheet with Pi's own look as the fallback: `var(--kurowire-round-card, 14px)`. A stylesheet never names a theme.
+
+**A new part wears every theme.** It has no colour, corner, shadow or letters of its own: they are Pi's variables or the
+theme's. `test/worn.test.ts` finds one that has, and names the few that may, with why. `verify themes loud` draws a made-up theme
+in which all that can be said is as loud as it gets, and lists what keeps its usual look in it.
 
 ## Documentation
 

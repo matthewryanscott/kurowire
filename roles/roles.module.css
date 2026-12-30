@@ -198,9 +198,7 @@
 	border: 1px solid var(--line);
 	border-radius: var(--kurowire-round-part, 8px);
 	background: var(--ground);
-	box-shadow:
-		0 2px 4px rgb(0 0 0 / 10%),
-		0 16px 44px rgb(0 0 0 / 28%);
+	box-shadow: var(--kurowire-lift-high, 0 2px 4px rgb(0 0 0 / 10%), 0 16px 44px rgb(0 0 0 / 28%));
 }
 .popup > .list {
 	max-block-size: min(372px, 46vh);

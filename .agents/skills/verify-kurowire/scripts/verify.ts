@@ -12,7 +12,7 @@ import { features, tests } from "./map.ts";
 import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
-const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit | themes [id…]
+const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit | themes [desk | phone] [id…]
        storm [rounds] [seed] | upgrade [commit…] | launch [phone] [dark] [viewer]
        speed [agents…] [desktop | phone | webkit | webkit-phone …] [times | wire | drag | spending] [of <commit>]
        do <step> [words…] | stop | clean`;
@@ -62,7 +62,7 @@ function prove(names: readonly string[], pi: string | undefined): boolean {
 }
 
 /** Runs a script that takes pictures of the page, into `proof`; whether all went well. */
-function pictures(script: "webkit" | "themes", proof: string, words: readonly string[] = []): boolean {
+function pictures(script: "webkit" | "themes" | "themes-phone", proof: string, words: readonly string[] = []): boolean {
 	const { status } = spawnSync(process.execPath, [...NODE, join(SKILL, `scripts/${script}.ts`), proof, ...words], {
 		cwd: REPO,
 		stdio: ["ignore", "inherit", "ignore"],
@@ -70,6 +70,16 @@ function pictures(script: "webkit" | "themes", proof: string, words: readonly st
 	});
 	console.log(`Look at the pictures: ${proof}`);
 	return status === 0;
+}
+
+/** The themes on a desk and on a phone, or on that of the two which is among `words`; the others are the themes to draw. */
+function themes(proof: string, words: readonly string[]): boolean {
+	const ids = words.filter((word) => word !== "desk" && word !== "phone");
+	const drawn = [
+		words.includes("phone") || pictures("themes", proof, ids),
+		words.includes("desk") || pictures("themes-phone", proof, ids),
+	];
+	return drawn.every(Boolean);
 }
 
 /** Sends tasks by the dozen round between agents, `rounds` times; whether each came back right. */
@@ -124,7 +134,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	prove: (words, pi) => ends(prove(words, pi)),
 	coverage: (_, pi) => ends(coverage(proofOf("coverage", pi), pi)),
 	webkit: (_, pi) => ends(pictures("webkit", proofOf("webkit", pi))),
-	themes: (words, pi) => ends(pictures("themes", proofOf("themes", pi), words)),
+	themes: (words, pi) => ends(themes(proofOf("themes", pi), words)),
 	speed: (words, pi) => ends(speed(proofOf("speed", pi), words)),
 	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
