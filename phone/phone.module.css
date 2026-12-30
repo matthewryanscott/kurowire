@@ -1,0 +1,94 @@
+/* The grid on a phone: the map, with what is inside of a card over it. */
+
+.phone {
+	position: relative;
+	flex: 1;
+	box-sizing: border-box;
+	min-inline-size: 0;
+	min-block-size: 0;
+	overflow: clip;
+	background: var(--ground);
+}
+/* With a keyboard up it is as high as what is left (`riding.ts`). */
+.phone[style*="block-size"] {
+	flex: none;
+	inline-size: 100%;
+}
+/* Where the bar has no room for it, the sector's name lies on the ground, and takes no line. */
+.onGround {
+	position: absolute;
+	inset-block-start: 8px;
+	inset-inline-start: 12px;
+	z-index: 2;
+	max-inline-size: calc(100% - 24px);
+	border: 1px solid var(--line);
+	border-radius: var(--kurowire-round-card, 14px);
+	background: var(--paper);
+	box-shadow: var(--lift);
+}
+.onGround > button {
+	block-size: 40px;
+	max-inline-size: 100%;
+	padding-inline: 12px 14px;
+}
+/* While a card is in the hand, all of the map is for that. */
+.phone :is(.onGround, [data-kurowire-thumb]) {
+	transition:
+		opacity 160ms,
+		translate 160ms var(--ease);
+}
+[data-lifting] > :is(.onGround, [data-kurowire-thumb]) {
+	opacity: 0;
+	pointer-events: none;
+}
+[data-lifting] > [data-kurowire-thumb] {
+	translate: 0 12px;
+}
+[data-lifting] > [data-kurowire-thumb] > * {
+	pointer-events: none;
+}
+/* Nobody is here yet: what one can begin with has all of the screen. */
+.nobody {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	padding-block-end: env(safe-area-inset-bottom, 0px);
+	overflow-y: auto;
+	container-type: inline-size;
+	background: var(--ground);
+}
+/* What is said for a moment, over what is at the foot (`over-foot.ts`). With a keyboard up all of it stands so much higher. */
+.said {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	pointer-events: none;
+}
+.said > div {
+	inset-block: auto calc(max(var(--foot, 0px), env(safe-area-inset-bottom, 0px)) + 8px);
+	inline-size: max-content;
+	max-inline-size: calc(100% - 24px);
+}
+[data-keyboard] > .said > div {
+	inset-block-end: calc(var(--foot, 0px) + var(--air, 0px) + 8px);
+}
+/* One presses it with a thumb. What can be taken back goes by itself, and needs no sign for that. */
+.said [data-kurowire-toast] {
+	gap: 4px;
+	padding-block: 0;
+	padding-inline: 16px 4px;
+	font: var(--semantic-typography-ui-primary);
+}
+.said [data-kurowire-toast] > span {
+	padding-block: 10px;
+}
+.said [data-kurowire-toast] > button {
+	flex: none;
+	min-block-size: 44px;
+	min-inline-size: 44px;
+	padding-inline: 14px;
+	touch-action: manipulation;
+}
+.said [data-kurowire-toast] > button + button {
+	display: none;
+}

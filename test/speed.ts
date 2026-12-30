@@ -37,9 +37,9 @@ import type { Use } from "./steps.ts";
 
 /**
  * Another number where the same grid is made in another way: those kept of before aren't used then. 2: what each agent
- * said last is kept beside it (`ends/`), as on a grid in use.
+ * said last is kept beside it (`ends/`), as on a grid in use. 3: that is kept in the form it has since.
  */
-const RECIPE = 2;
+const RECIPE = 3;
 /** How many tokens a second one at work says. */
 const PACE = 60;
 /** How many things each agent was asked before. */

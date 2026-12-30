@@ -4,8 +4,9 @@ import { Button } from "@earendil-works/elanor-react";
 import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { Does } from "../action-icons.tsx";
-import { Refusal } from "../dialogs/frame.tsx";
+import { Refusal, Ways } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
+import { useFoot } from "../sheets/frame.tsx";
 import { worded } from "../words.ts";
 import type { RolesHeld } from "./held.ts";
 import type { SeenRole, Written } from "./kept.ts";
@@ -41,10 +42,37 @@ export function Reading({
 			onPick(role.id);
 		}
 	};
+	const isInSheet = useFoot() !== undefined;
+	const does = (
+		<>
+			{gone ? (
+				<Button
+					data-kurowire-put-back=""
+					iconStart={<Does.Restore />}
+					hierarchy="primary"
+					onClick={() => void putBack()}
+					pending={pending}
+				>
+					Put it back
+				</Button>
+			) : null}
+			{gone || roles.may.length === 0 ? null : (
+				<Button
+					data-kurowire-copy-role=""
+					iconStart={<Does.Copy />}
+					hierarchy="primary"
+					onClick={() => onCopy(role, role)}
+				>
+					Make a copy
+				</Button>
+			)}
+		</>
+	);
 	return (
 		<section className={styles.detail} data-kurowire-role-reading={name}>
 			<h2>
-				<span>{name}</span>
+				{/* A sheet is named by it. */}
+				{isInSheet ? null : <span>{name}</span>}
 				<PlaceTag at={at} />
 			</h2>
 			<p className={shared.muted}>
@@ -63,35 +91,19 @@ export function Reading({
 				{operator ? "Operator: can spawn agents and arrange the grid." : "Not an operator: it spawns nobody."}
 			</p>
 			<Refusal error={error === undefined ? undefined : worded(error)} />
-			<div className={styles.detailFoot}>
-				<span className={styles.apart} />
-				{onClose === undefined ? null : (
-					<Button hierarchy="tertiary" onClick={onClose}>
-						Done
-					</Button>
-				)}
-				{gone ? (
-					<Button
-						data-kurowire-put-back=""
-						iconStart={<Does.Restore />}
-						hierarchy="primary"
-						onClick={() => void putBack()}
-						pending={pending}
-					>
-						Put it back
-					</Button>
-				) : null}
-				{gone || roles.may.length === 0 ? null : (
-					<Button
-						data-kurowire-copy-role=""
-						iconStart={<Does.Copy />}
-						hierarchy="primary"
-						onClick={() => onCopy(role, role)}
-					>
-						Make a copy
-					</Button>
-				)}
-			</div>
+			{isInSheet ? (
+				<Ways>{does}</Ways>
+			) : (
+				<div className={styles.detailFoot}>
+					<span className={styles.apart} />
+					{onClose === undefined ? null : (
+						<Button hierarchy="tertiary" onClick={onClose}>
+							Done
+						</Button>
+					)}
+					{does}
+				</div>
+			)}
 		</section>
 	);
 }

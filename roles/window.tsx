@@ -1,14 +1,16 @@
 // The roles there are, to look at, make, change, copy, move, delete and put back: in the settings, on a library's page, and
-// in a window over any dialog in which one picks a role.
+// in a window over any dialog in which one picks a role. On a phone they are a list, and one opens in its place.
 
 import { Button, Search } from "@earendil-works/elanor-react";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { Defaults } from "../dialogs/defaults.tsx";
-import { Frame } from "../dialogs/frame.tsx";
+import { Frame, Ways } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
 import shared from "../kurowire.module.css";
+import { usePhone } from "../phone/form.ts";
 import type { Role } from "../shapes.ts";
+import { SheetStep } from "../sheets/frame.tsx";
 import { asNew, type Drafts, isNew, type Start, useDrafts } from "./drafts.ts";
 import { RoleForm } from "./form.tsx";
 import type { RolesHeld } from "./held.ts";
@@ -74,6 +76,7 @@ export function RolesPanel({
 	const isThere = (its: string) => drafts.of[its] !== undefined || there.some(({ id }) => id === its);
 	// One comes back to what one wrote. One that isn't there any more stays open while something is written in it.
 	const [first] = [...Object.keys(drafts.of), ...all.map(({ id }) => id)];
+	const isPhone = usePhone();
 	const open = picked !== undefined && isThere(picked) ? picked : (first ?? "");
 	const role = there.find(({ id }) => id === open);
 	const begun = Object.entries(drafts.of).filter(([id]) => isNew(id));
@@ -100,67 +103,144 @@ export function RolesPanel({
 			go(stepped(ids, open, step), true);
 		}
 	};
+	const listed = (
+		<div className={styles.side}>
+			<Seek
+				count={all.length}
+				onKeyDown={onKeyDown}
+				onMake={may.length === 0 ? undefined : make}
+				onQuery={setQuery}
+				query={query}
+			/>
+			<RoleList
+				above={isReady && !hasOwn && begun.length === 0 && query === "" ? <NoOwn may={may.length > 0} /> : null}
+				active={isPhone ? undefined : open}
+				begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
+				defaults={(rows) =>
+					query !== "" && rows.length === 0 ? null : (
+						<Defaults
+							{...fold}
+							all={roles.defaults}
+							away={roles.away}
+							count={defaults}
+							stays="Agents that have one keep it, with the text it has for them."
+							what="roles"
+						>
+							{rows}
+						</Defaults>
+					)
+				}
+				id={list}
+				onKeyDown={onKeyDown}
+				onPick={(id) => go(id)}
+				roles={roles}
+				shown={shown}
+				unsaved={new Set(Object.keys(drafts.of))}
+			>
+				{query !== "" && shown.length + begun.length === 0 ? (
+					<p className={styles.none}>No role has that in it</p>
+				) : null}
+			</RoleList>
+			{may.length === 0 ? null : <MakeAtFoot onMake={make} />}
+		</div>
+	);
+	const opened = (
+		<Opened
+			{...{ role, roles, having, drafts, open, onUse, onClose }}
+			isToWrite={!isStepped && (isNew(open) || (open === start?.id && onUse !== undefined))}
+			onCopy={copy}
+			onPick={(id) => go(id)}
+		/>
+	);
 	return (
+		<Laid
+			isOpen={open === picked}
+			list={listed}
+			onBack={() => go(undefined)}
+			opened={opened}
+			title={role?.name ?? "New role"}
+		/>
+	);
+}
+
+/** What one looks for among them, and the way to a new one. On a phone that is at the foot. */
+function Seek({
+	count,
+	query,
+	onQuery,
+	onKeyDown,
+	onMake,
+}: {
+	readonly count: number;
+	readonly query: string;
+	readonly onQuery: (query: string) => void;
+	readonly onKeyDown: (event: KeyboardEvent) => void;
+	/** Left out: this person may make none. */
+	readonly onMake: (() => void) | undefined;
+}) {
+	const isPhone = usePhone();
+	return (
+		<div className={styles.sideHead}>
+			<Search
+				aria-label="Search roles"
+				density={isPhone ? "default" : "compact"}
+				onKeyDown={onKeyDown}
+				onValueChange={onQuery}
+				placeholder={`Search ${count} roles`}
+				value={query}
+			/>
+			{onMake === undefined || isPhone ? null : (
+				<Button data-kurowire-make-role="" iconStart={<Does.Make />} hierarchy="secondary" onClick={onMake}>
+					New role
+				</Button>
+			)}
+		</div>
+	);
+}
+const MakeAtFoot = ({ onMake }: { readonly onMake: () => void }) =>
+	usePhone() ? (
+		<Ways>
+			<Button data-kurowire-make-role="" hierarchy="secondary" iconStart={<Does.Make />} onClick={onMake}>
+				New role
+			</Button>
+		</Ways>
+	) : null;
+
+/** The list beside the one that is open; on a phone the one or the other. */
+function Laid({
+	list,
+	opened,
+	isOpen,
+	title,
+	onBack,
+}: {
+	readonly list: ReactNode;
+	readonly opened: ReactNode;
+	/** Whether somebody opened it: one stands open beside the list anyway. */
+	readonly isOpen: boolean;
+	readonly title: string;
+	readonly onBack: () => void;
+}) {
+	const isPhone = usePhone();
+	if (isPhone && isOpen) {
+		return (
+			<>
+				<SheetStep onBack={onBack} title={title} />
+				{opened}
+			</>
+		);
+	}
+	return isPhone ? (
+		list
+	) : (
 		<>
 			<p className={shared.muted}>
 				A role says what an agent does and how it goes about it. The agent has it before it at every step, however
 				long it runs. It gets a copy as it is spawned: what you change here is for those to come.
 			</p>
 			<div className={styles.window} data-kurowire-roles-window="">
-				<div className={styles.side}>
-					<div className={styles.sideHead}>
-						<Search
-							aria-label="Search roles"
-							density="compact"
-							onKeyDown={onKeyDown}
-							onValueChange={setQuery}
-							placeholder={`Search ${all.length} roles`}
-							value={query}
-						/>
-						{may.length === 0 ? null : (
-							<Button data-kurowire-make-role="" iconStart={<Does.Make />} hierarchy="secondary" onClick={make}>
-								New role
-							</Button>
-						)}
-					</div>
-					<RoleList
-						above={
-							isReady && !hasOwn && begun.length === 0 && query === "" ? <NoOwn may={may.length > 0} /> : null
-						}
-						active={open}
-						begun={begun.map(([id, { written }]) => ({ id, name: written.name.trim() }))}
-						defaults={(rows) =>
-							query !== "" && rows.length === 0 ? null : (
-								<Defaults
-									{...fold}
-									all={roles.defaults}
-									away={roles.away}
-									count={defaults}
-									stays="Agents that have one keep it, with the text it has for them."
-									what="roles"
-								>
-									{rows}
-								</Defaults>
-							)
-						}
-						id={list}
-						onKeyDown={onKeyDown}
-						onPick={(id) => go(id)}
-						roles={roles}
-						shown={shown}
-						unsaved={new Set(Object.keys(drafts.of))}
-					>
-						{query !== "" && shown.length + begun.length === 0 ? (
-							<p className={styles.none}>No role has that in it</p>
-						) : null}
-					</RoleList>
-				</div>
-				<Opened
-					{...{ role, roles, having, drafts, open, onUse, onClose }}
-					isToWrite={!isStepped && (isNew(open) || (open === start?.id && onUse !== undefined))}
-					onCopy={copy}
-					onPick={(id) => go(id)}
-				/>
+				{list}
+				{opened}
 			</div>
 		</>
 	);

@@ -21,7 +21,7 @@ import { MenuItems, useMenu } from "./menu.tsx";
 import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
 import type { Card } from "./shown.ts";
-import { usePaintedWorld, useSight, useSpace, useWheel } from "./stage.ts";
+import { useMeasured, usePaintedWorld, useSight, useSpace, useWheel } from "./stage.ts";
 
 /** How far below its upper edge a new card has the point that was pressed: its head. */
 const HEAD = 40;
@@ -54,6 +54,7 @@ export function Stage({
 	const { setDialog, setPicked, stage } = scene;
 	const world = useRef<HTMLDivElement>(null);
 	const { asked, ask } = useMenu(scene);
+	useMeasured(scene);
 	usePaintedWorld(world, scene);
 	useSight(scene);
 	useHeads(scene, hands.pointer);

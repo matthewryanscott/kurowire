@@ -1,8 +1,9 @@
 // How a person looks at the grid and uses it: theirs alone, and gone with the page but for the sector.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Ask, folders } from "../folders.ts";
 import type { Data, Dialog, Tool } from "../kurowire.ts";
+import type { usePlace } from "../phone/place.ts";
 import { CORE } from "../shapes.ts";
 import { useCamera } from "../stores/camera.ts";
 import { MarkStore } from "./marks.tsx";
@@ -17,21 +18,44 @@ const onPointers = (listener: () => void) => {
 	return () => FINGER.removeEventListener("change", listener);
 };
 
-export function useGridState(grid: string) {
-	const [sector, setSector] = useState(() => lastSector(grid) ?? CORE);
-	const [selected, setSelected] = useState(NONE);
-	const [picks, setTool] = useState<Tool>("select");
+/** The sector card `id` is in; `undefined`: it isn't on the grid. */
+const sectorOf = ({ agents, cells, groups, pins }: Data, id: string | undefined): string | undefined =>
+	id === undefined ? undefined : [...agents, ...cells, ...groups, ...pins].find((each) => each.id === id)?.sector;
+
+/** `place`: the card that is open over the grid, and how to open another. */
+export function useGridState(
+	grid: string,
+	data: Data,
+	{
+		isPhone,
+		place: [focused, setFocused],
+	}: { readonly isPhone: boolean; readonly place: ReturnType<typeof usePlace> },
+) {
+	const [left, setSector] = useState(() => lastSector(grid) ?? CORE);
+	const [picks, setSelected] = useState(NONE);
+	const [isPicking, setPicking] = useState(false);
+	const [chosenTool, setTool] = useState<Tool>("select");
 	const isFinger = useSyncExternalStore(onPointers, () => FINGER.matches);
-	const tool = isFinger ? "select" : picks;
+	const tool = isFinger ? "select" : chosenTool;
 	const [dialog, setDialog] = useState<Dialog>();
-	const [focused, setFocused] = useState<string>();
 	const [picked, setPicked] = useState<string>();
 	const [hinting, setHinting] = useState<string>();
 	const [kept, setKept] = useState<string>();
 	const [marks] = useState(() => new MarkStore());
+	// Inside a card one is in its sector, wherever one came from, and wherever somebody moves it.
+	const around = isPhone ? sectorOf(data, focused) : undefined;
+	if (around !== undefined && around !== left) {
+		setSector(around);
+	}
+	const wanted = around ?? left;
+	const sector = data.sectors.some(({ id }) => id === wanted) ? wanted : CORE;
+	// Whom one is with on a phone is who is chosen: Pi's sidebar marks them, and their conversation stays awake.
+	const inside = useMemo(() => (focused === undefined ? NONE : new Set([focused])), [focused]);
+	const selected = isPhone && !(isPicking && focused === undefined) ? inside : picks;
 	const set: Setters = {
 		setSector,
 		setSelected,
+		setPicking,
 		setTool,
 		setDialog,
 		setFocused,
@@ -40,7 +64,7 @@ export function useGridState(grid: string) {
 		setKept,
 		mark: marks.mark,
 	};
-	return { sector, selected, tool, dialog, focused, picked, hinting, kept, marks, set };
+	return { sector, selected, isPicking, tool, dialog, focused, picked, hinting, kept, marks, set };
 }
 
 /** Does what the sidebar asks this grid for, once the grid has what it names. */
@@ -52,30 +76,44 @@ export function useAsked(grid: string, data: Data, scene: Scene, view: View): vo
 function doAsked(
 	{ add, card: cardId, cell: cellId, sector }: Ask,
 	{ agents, cells, pins }: Data,
-	{ setDialog, setFocused }: Scene,
-	{ show, showCell }: View,
+	scene: Scene,
+	view: View,
 ): boolean {
+	const { setDialog, setFocused } = scene;
 	const card = [...agents, ...pins].find(({ id }) => id === cardId);
 	const cell = cells.find(({ id }) => id === cellId);
 	if ((cardId !== undefined && card === undefined) || (cellId !== undefined && cell === undefined)) {
 		return false;
 	}
 	if (card !== undefined) {
-		show(card.sector, card.id);
+		goTo(card, scene, view);
 		return true;
 	}
 	setFocused(undefined);
 	if (sector !== undefined) {
-		show(sector);
+		view.show(sector);
 	}
 	if (add !== undefined) {
 		setDialog(
 			add === "note" ? { kind: "note" } : { kind: "agent", ...(cell === undefined ? {} : { cell: cell.id }) },
 		);
 	} else if (cell !== undefined) {
-		showCell(cell);
+		view.showCell(cell);
 	}
 	return true;
+}
+
+/** Shows `card`; on a phone one steps into it. */
+function goTo(
+	{ id, sector }: { readonly id: string; readonly sector: string },
+	{ now, setFocused }: Scene,
+	view: View,
+) {
+	if (now().isPhone) {
+		setFocused(id);
+	} else {
+		view.show(sector, id);
+	}
 }
 
 /** Tells the sidebar what is selected here, while this grid is the one on the page: it marks those agents. */

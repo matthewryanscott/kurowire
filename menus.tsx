@@ -1,6 +1,5 @@
 // What an agent, a note, a link or the grid offers: the same items in a card's own menu and in a right click's.
 
-import type { ContextMenu, Menu } from "@earendil-works/elanor-react";
 import {
 	DescriptionIcon,
 	ForumIcon,
@@ -12,7 +11,7 @@ import {
 	useLinks,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Does } from "./action-icons.tsx";
 import { crewsOf } from "./board/crews.ts";
 import { groupWith } from "./board.ts";
@@ -22,19 +21,35 @@ import type { Point } from "./geometry.ts";
 import { CellIcon, CollapseIcon, ExpandIcon, NotesIcon } from "./icons.tsx";
 import styles from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
+import { usePhone } from "./phone/form.ts";
 import { ScopeItems } from "./scope.tsx";
 import type { Agent, Cell, Group, Link, Pin } from "./shapes.ts";
 import { isAtWork, movedAtWork } from "./stake.ts";
 import { TintItems } from "./tints.tsx";
 import { counted, wordFor } from "./words.ts";
 
-/** Elanor's menu or its context menu: both have these parts. */
-export type Parts = Pick<typeof Menu | typeof ContextMenu, "Item" | "Separator" | "Group" | "GroupLabel">;
+/** What an item says and does. */
+export interface ItemProps {
+	readonly icon?: ReactNode;
+	readonly children?: ReactNode;
+	readonly className?: string | undefined;
+	readonly onClick?: () => void;
+	readonly "aria-label"?: string;
+	readonly [handle: `data-${string}`]: string | undefined;
+}
+/** What a menu is made of: Elanor's, its context menu, or the rows of a sheet (`sheets/menu-rows.tsx`). */
+export interface Parts {
+	readonly Item: ComponentType<ItemProps>;
+	readonly Separator: ComponentType;
+	readonly Group: ComponentType<{ readonly className?: string | undefined; readonly children?: ReactNode }>;
+	readonly GroupLabel: ComponentType<{ readonly children?: ReactNode }>;
+}
 type Of<T> = T & { readonly menu: Parts };
 
 export function Keys({ of }: { readonly of: keyof typeof COMMANDS }) {
 	const keys = useCommandKeys(COMMANDS[of]);
-	return keys === null ? null : <kbd className={styles.keys}>{keys}</kbd>;
+	const isPhone = usePhone();
+	return keys === null || isPhone ? null : <kbd className={styles.keys}>{keys}</kbd>;
 }
 
 /**
@@ -46,7 +61,7 @@ export function KeyItem({
 	keys,
 	children,
 	...item
-}: Of<{ readonly keys: keyof typeof COMMANDS }> & Parameters<Parts["Item"]>[0]) {
+}: Of<{ readonly keys: keyof typeof COMMANDS }> & ItemProps) {
 	return (
 		<M.Item {...item}>
 			<span className={styles.keyed}>
@@ -65,11 +80,12 @@ function collapseWords(count: number, open: boolean): string {
 	return open ? "Collapse" : "Open the card";
 }
 
-/** Collapses the cards `ids`, or opens them where all are collapsed. */
+/** Collapses the cards `ids`, or opens them where all are collapsed. No card is on a phone: what one shows goes by its width. */
 function CollapseItem({ ids, kind, menu: M }: Of<{ readonly ids: readonly string[]; readonly kind: Kind }>) {
 	const { acts } = useKurowire();
+	const isPhone = usePhone();
 	const open = !ids.every((id) => isCollapsed({ id, kind }));
-	return (
+	return isPhone ? null : (
 		<KeyItem
 			menu={M}
 			keys="collapse"
@@ -87,20 +103,30 @@ const asking = (asks: boolean): string => (asks ? "…" : "");
 /** The most sectors a menu has room for. */
 const SECTORS = 8;
 
-/** The other sectors there are to move something to that is in `from`. */
+/** The other sectors there are to move `ids` to, which are in `from`. On a phone they have a sheet of their own. */
 function SectorItems({
+	ids,
 	from,
 	asks,
 	onMove,
 	menu: M,
 }: Of<{
+	readonly ids: readonly string[];
 	readonly from: string;
 	/** Whether moving it there asks first. */
 	readonly asks?: (sector: string) => boolean;
 	readonly onMove: (sector: string) => void;
 }>) {
-	const { data } = useKurowire();
+	const { acts, data } = useKurowire();
+	const isPhone = usePhone();
 	const others = data.sectors.filter((sector) => sector.id !== from && sector.state === "ready");
+	if (isPhone && others.length > 0) {
+		return (
+			<M.Item icon={<Does.Move />} onClick={() => acts.open({ kind: "toSector", ids })}>
+				Move to another sector…
+			</M.Item>
+		);
+	}
 	return others.length === 0 ? null : (
 		<M.Group>
 			<M.GroupLabel>Move to sector</M.GroupLabel>
@@ -173,6 +199,7 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 			<SectorItems
 				asks={(sector) => movedAtWork({ data, statuses }, ids, sector).length > 0}
 				from={agent.sector}
+				ids={ids}
 				menu={M}
 				onMove={(sector) => acts.move(ids, sector)}
 			/>
@@ -187,6 +214,9 @@ export function AgentItems({ agent, menu: M }: Of<{ readonly agent: Agent }>) {
 	);
 }
 
+/** Where that leads, for who has "Open" above it. */
+const placeOf = (pin: Pin): string => (wordFor([pin]) === "note" ? "Go to its document" : "Open it in Pi");
+
 export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const { acts, data, selected, workspace } = useKurowire();
 	const links = useLinks();
@@ -196,13 +226,16 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 	const group = groupWith(data, pin.id);
 	/** How many are meant, before what is done to them; one goes without saying. */
 	const many = ids.length > 1 ? `${counted(ids.length, wordFor(those))} ` : "";
+	const isPhone = usePhone();
 	return (
 		<>
-			<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(pin.id)}>
-				Open large
-			</KeyItem>
+			{isPhone ? null : (
+				<KeyItem menu={M} keys="focus" icon={<Does.OpenLarge />} onClick={() => acts.focus(pin.id)}>
+					Open large
+				</KeyItem>
+			)}
 			<M.Item icon={<Does.GoTo />} onClick={() => links.open({ kind: "thing", workspace, thing: pin.thing })}>
-				Go to it
+				{isPhone ? placeOf(pin) : "Go to it"}
 			</M.Item>
 			{group === undefined ? <CollapseItem ids={[pin.id]} kind="pin" menu={M} /> : null}
 			<M.Separator />
@@ -216,7 +249,7 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 					<M.Separator />
 				</>
 			) : null}
-			<SectorItems from={pin.sector} menu={M} onMove={(sector) => acts.moveNotes(ids, sector)} />
+			<SectorItems from={pin.sector} ids={ids} menu={M} onMove={(sector) => acts.moveNotes(ids, sector)} />
 			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
 				{many === "" ? "Export" : `Export ${many.trim()}`}…
 			</M.Item>
@@ -262,8 +295,17 @@ function KeepItems({
 	);
 }
 
+/** What an item does, and what comes of it below that. */
+const Said = ({ words, more }: { readonly words: string; readonly more: string }) => (
+	<span className={styles.said}>
+		{words}
+		<small>{more}</small>
+	</span>
+);
+
 export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 	const { acts, data } = useKurowire();
+	const isPhone = usePhone();
 	const notes = data.pins.filter(({ id }) => group.notes.includes(id));
 	return (
 		<>
@@ -274,12 +316,21 @@ export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 			<M.Separator />
 			<ScopeItems menu={M} pin={group} />
 			<M.Separator />
-			<SectorItems from={group.sector} menu={M} onMove={(sector) => acts.moveNotes([group.id], sector)} />
+			<SectorItems
+				from={group.sector}
+				ids={[group.id]}
+				menu={M}
+				onMove={(sector) => acts.moveNotes([group.id], sector)}
+			/>
 			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids: [group.id] })}>
 				Export…
 			</M.Item>
 			<KeyItem menu={M} keys="ungroup" icon={<Does.Ungroup />} onClick={() => acts.ungroupNotes(group.id)}>
-				Ungroup, keep the {wordFor(notes)}s
+				{isPhone ? (
+					<Said more={`Each ${wordFor(notes)} on a card of its own`} words="Ungroup" />
+				) : (
+					`Ungroup, keep the ${wordFor(notes)}s`
+				)}
 			</KeyItem>
 			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([group.id])}>
 				Take all of it off the grid…

@@ -10,6 +10,7 @@ import { Frame, Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { Sign } from "../parts/sign.tsx";
+import { usePhone } from "../phone/form.ts";
 import { nameIn, type RunBook } from "./book.ts";
 import { RunSign, RunTime } from "./line.tsx";
 import styles from "./runs.module.css";
@@ -59,7 +60,7 @@ export function RunsDialog({
 const AGAIN = 3000;
 
 /** The last lines run `id` wrote, read while they are shown. */
-function useOutput(book: RunBook, id: string, shown: boolean, goesOn: boolean): string | undefined {
+export function useOutput(book: RunBook, id: string, shown: boolean, goesOn: boolean): string | undefined {
 	const [text, setText] = useState<string>();
 	useEffect(() => {
 		if (!shown) {
@@ -82,9 +83,20 @@ function useOutput(book: RunBook, id: string, shown: boolean, goesOn: boolean): 
 	return text;
 }
 
+/** What one does with a run: ends it, or leaves it out of the count. */
+export function useRunWays({ id, hidden }: Run) {
+	const { pending, error, run: call } = useCalls();
+	return {
+		pending,
+		error,
+		stop: () => void call((edit, ctx) => edit.stopRuns({ ids: [id] }, ctx), { stay: true }),
+		count: () => void call((edit, ctx) => edit.hideRun({ id, hidden: !hidden }, ctx), { stay: true }),
+	};
+}
+
 function Row({ run }: { readonly run: Run }) {
 	const { data, book, mayEdit } = useKurowire();
-	const { pending, error, run: call } = useCalls();
+	const { pending, error, stop, count } = useRunWays(run);
 	const [asks, setAsks] = useState(false);
 	const { id, session, state, hidden } = run;
 	const words = book.of(id);
@@ -113,9 +125,7 @@ function Row({ run }: { readonly run: Run }) {
 							Icon={hidden ? Does.Count : Does.DontCount}
 							label={hidden ? "Count it again" : "Don't count it"}
 							of={name}
-							onClick={() =>
-								void call((edit, ctx) => edit.hideRun({ id, hidden: !hidden }, ctx), { stay: true })
-							}
+							onClick={count}
 						/>
 						<Sign ends={true} Icon={Does.Stop} label="Stop…" of={name} onClick={() => setAsks(true)} />
 					</span>
@@ -132,7 +142,7 @@ function Row({ run }: { readonly run: Run }) {
 							data-kurowire-stop-run=""
 							iconStart={<Does.Stop />}
 							hierarchy="primary"
-							onClick={() => void call((edit, ctx) => edit.stopRuns({ ids: [id] }, ctx), { stay: true })}
+							onClick={stop}
 							pending={pending}
 							semantic="negative"
 						>
@@ -148,11 +158,20 @@ function Row({ run }: { readonly run: Run }) {
 }
 
 /** Its command, where it works, and what it wrote last. */
-function About({ words, output }: { readonly words: RunWords | undefined; readonly output: string | undefined }) {
+export function About({
+	words,
+	output,
+}: {
+	readonly words: RunWords | undefined;
+	readonly output: string | undefined;
+}) {
+	const isPhone = usePhone();
 	if (words === undefined) {
 		return <p className={shared.muted}>What it is stands in its agent's conversation, which isn't open to you.</p>;
 	}
-	const { command, folder, log, terminal } = words;
+	const { command, log, terminal } = words;
+	// All of a path takes three lines on a phone, and one knows a folder by its last name.
+	const [folder, file] = isPhone ? [nameOf(words.folder), nameOf(log)] : [words.folder, log];
 	return (
 		<>
 			<pre className={styles.command}>{command}</pre>
@@ -169,7 +188,7 @@ function About({ words, output }: { readonly words: RunWords | undefined; readon
 			) : null}
 			{log === "" ? null : (
 				<>
-					<span className={styles.where}>The end of {log}</span>
+					<span className={styles.where}>The end of {file}</span>
 					<pre className={styles.output} data-kurowire-run-output="">
 						{output === "" ? "Nothing yet." : (output ?? "…")}
 					</pre>
@@ -178,3 +197,6 @@ function About({ words, output }: { readonly words: RunWords | undefined; readon
 		</>
 	);
 }
+
+/** The last name of a path. */
+const nameOf = (path: string): string => path.split("/").findLast((part) => part !== "") ?? path;

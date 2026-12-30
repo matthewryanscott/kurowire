@@ -1,0 +1,145 @@
+/* The thumb's line, over the map at its foot. */
+
+.line {
+	--round: var(--kurowire-round-card, 14px);
+	--thumb: 48px;
+	position: absolute;
+	inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+	inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+	z-index: 2;
+	display: flex;
+	align-items: flex-end;
+	justify-content: flex-end;
+	pointer-events: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.line > * {
+	pointer-events: auto;
+}
+.line button {
+	touch-action: manipulation;
+}
+.forYou {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-block-size: var(--thumb);
+	margin-inline-end: auto;
+	padding: 0 18px 0 13px;
+	border: 1px solid var(--warn);
+	border-radius: var(--round);
+	background: color-mix(in srgb, var(--warn) 18%, var(--paper));
+	box-shadow: var(--lift);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.forYou > [data-kurowire-mood] {
+	font-size: 12px;
+}
+.tools {
+	display: flex;
+	overflow: clip;
+	border: 1px solid var(--kurowire-bar-line, var(--line));
+	border-radius: var(--round);
+	background: var(--paper);
+	box-shadow: var(--lift);
+}
+.tools > button {
+	display: grid;
+	inline-size: 52px;
+	block-size: var(--thumb);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	place-items: center;
+}
+.tools > button > svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+.tools > [data-new] {
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.next {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	inline-size: calc(100% - 20px);
+	max-inline-size: 720px;
+	min-block-size: 48px;
+	margin: 0 auto 8px;
+	padding: 6px 12px;
+	border: 1px solid var(--warn);
+	border-radius: var(--kurowire-round-part, 10px);
+	background: color-mix(in srgb, var(--warn) 14%, var(--ground));
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	touch-action: manipulation;
+	animation: comes 240ms var(--ease);
+}
+.next > span:nth-child(2) {
+	flex: 1;
+}
+.next > [data-kurowire-mood] {
+	font-size: 12px;
+}
+@keyframes comes {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+}
+/* While one writes, the conversation has that room. */
+[data-keyboard] .next {
+	display: none;
+}
+
+/* While one picks several, the whole line is about them. */
+.picked {
+	--round: var(--kurowire-round-card, 14px);
+	--thumb: 48px;
+	position: absolute;
+	inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+	inset-inline: 12px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	overflow: clip;
+	border: 1px solid var(--accent);
+	border-radius: var(--round);
+	background: var(--paper);
+	box-shadow: var(--lift);
+	-webkit-tap-highlight-color: transparent;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.picked > strong {
+	flex: 1;
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.picked > button {
+	display: grid;
+	flex: none;
+	inline-size: 50px;
+	block-size: var(--thumb);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	place-items: center;
+	touch-action: manipulation;
+}
+:is(.line, .picked) button:active {
+	filter: brightness(1.12);
+}

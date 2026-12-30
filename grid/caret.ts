@@ -22,13 +22,20 @@ let awaited: Awaited | undefined;
 
 export const isCaretAwaited = (): boolean => awaited !== undefined;
 
+/** The card of `id`, which on a phone is on the map too: the one that is open there. */
+const cardWith = (id: string): string => {
+	const card = `[data-kurowire-card="${CSS.escape(id)}"]`;
+	const open = `[data-kurowire-page]${card}`;
+	return document.querySelector(open) === null ? card : open;
+};
+
 /** Puts the caret in the message box of agent `id` as soon as that takes it; with `at`, only if the box is at that place in the card. */
 export function putCaret({ intent, live }: Pick<Scene, "intent" | "live">, id: string, at?: Point): void {
 	const mine = new Awaited();
 	awaited = mine;
 	live.hurry(id);
 	const isOver = (): boolean => {
-		const card = document.querySelector<HTMLElement>(`[data-kurowire-card="${CSS.escape(id)}"]`);
+		const card = document.querySelector<HTMLElement>(cardWith(id));
 		const box = card?.querySelector<HTMLElement>("[data-composer-field]:not([data-behind] *)");
 		// Under its cover, or far away, it is there and takes no focus.
 		if (!card || box?.checkVisibility() !== true) {
@@ -62,7 +69,7 @@ export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, 
 		if (awaited !== mine) {
 			return;
 		}
-		const card = `[data-kurowire-card="${CSS.escape(id)}"]`;
+		const card = cardWith(id);
 		// Collapsed, it has the form beside it, which takes the keys itself.
 		const answer = document.querySelector<HTMLElement>(
 			`${card}[data-collapsed]:not([data-far]) [data-kurowire-answer]`,

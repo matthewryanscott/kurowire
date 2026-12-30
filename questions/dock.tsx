@@ -16,6 +16,8 @@ import { createContext, type SyntheticEvent, useContext, useEffect, useMemo, use
 import { createPortal } from "react-dom";
 import { QuestionIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
+import { calmsDown } from "../sheets/calm.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted, plainLines, plainWords } from "../words.ts";
@@ -30,10 +32,24 @@ const NOBODY: readonly string[] = [];
 /** Whether a conversation has its questions put at its end by whoever shows it: its composer leaves it then (`AtEnd`). */
 export const DockedContext = createContext(false);
 
+/** The place a page gives a question's buttons, in that of the box one writes in. */
+export interface FootPlace {
+	readonly element: HTMLElement | null;
+	/**
+	 * Told as the question comes into sight; what it answers is called as that goes: the box stands there while it is away.
+	 * Two may say so at once, as one way to show the conversation takes the place of the other.
+	 */
+	readonly onSeen: () => () => void;
+}
+/** Without one its buttons stand below it. */
+export const AnswerFoot = createContext<FootPlace | undefined>(undefined);
+
 /** What agent `id` asks, at the end of its conversation on a card; read only once it asks something. */
 export function QuestionDock({ id }: { readonly id: SessionId }) {
 	const { now, camera } = useStill();
 	const zoom = useCamera(camera, ({ value }) => value.zoom);
+	// Inside a card on a phone nothing is drawn smaller, however far out the map is.
+	const isInside = useContext(AnswerFoot) !== undefined;
 	const asks = useNow(now, ({ data }) => data.questions.some(({ session }) => session === id));
 	/** Who waits for a task of its, by name. */
 	const waiting = useNow(now, ({ data }) =>
@@ -43,7 +59,7 @@ export function QuestionDock({ id }: { readonly id: SessionId }) {
 			.join("\n"),
 	);
 	const others = useMemo(() => [...new Set(waiting.split("\n").filter((name) => name !== ""))], [waiting]);
-	return asks ? <Asks id={id} others={others} zoom={zoom} /> : null;
+	return asks ? <Asks id={id} others={others} zoom={isInside ? 1 : zoom} /> : null;
 }
 
 /** The same wherever else a conversation is shown: a part of its composer, which it stands with. */
@@ -74,22 +90,32 @@ function Asks({
 	const by = useRef<HTMLElement>(null);
 	const asked = useAsked(id);
 	const { open } = asked;
-	const isThere = open.length > 0 || endedOf(asked).length > 0;
+	const ended = endedOf(asked);
+	const isThere = open.length > 0 || ended.length > 0;
 	const end = useEnd(by, isThere);
 	const isAway = useAway(end);
 	useEffect(() => (end === undefined ? undefined : stickFoot(end, zoom)), [end, zoom]);
 	const left = open.reduce((all, one) => all + one.left.length, 0);
 	const count = counted(left, "question");
-	/** What scrolls the form that was just sent. */
+	const isPhone = usePhone();
+	const { element: place } = useContext(AnswerFoot) ?? {};
+	const foot = useFootPlace(end !== undefined && !isAway && left > 0);
+	/** What scrolls the form that was just sent, until that is gone; and how many are left now. */
 	const sent = useRef<HTMLElement>(undefined);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once what was sent is gone from the form, and the page is as long as it is then.
-	useEffect(() => {
-		const scroller = sent.current;
-		sent.current = undefined;
+	const leftNow = useRef(left);
+	/** Once what was sent is gone from the form, and the page is as long as it is then. */
+	const follow = (scroller: HTMLElement | undefined) => {
 		if (scroller !== undefined) {
 			setTimeout(() => followEnd(scroller), GONE_MS);
 		}
-	}, [left]);
+	};
+	useEffect(() => {
+		if (leftNow.current !== left) {
+			leftNow.current = left;
+			follow(sent.current);
+			sent.current = undefined;
+		}
+	});
 	const form = (
 		<TranscriptColumn>
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps from the composer what isn't its own. */}
@@ -98,6 +124,7 @@ function Asks({
 				className={styles.dock}
 				data-kurowire-dock=""
 				data-kurowire-solid=""
+				data-phone={isPhone ? "" : undefined}
 				onChange={keep}
 				onClick={keep}
 				onKeyDown={keep}
@@ -108,8 +135,18 @@ function Asks({
 			>
 				<Matters
 					asked={asked}
+					foot={foot}
 					onSent={() => {
-						sent.current = end?.scroller;
+						// That it was sent is often heard only after it is gone.
+						if (leftNow.current === left) {
+							sent.current = end?.scroller;
+						} else {
+							follow(end?.scroller);
+						}
+						// The box comes where Send was: a second tap would send what one had begun to write in it.
+						if (place?.parentElement) {
+							calmsDown(place.parentElement);
+						}
 					}}
 					others={others}
 					session={id}
@@ -143,6 +180,13 @@ function Asks({
 	);
 }
 
+/** Where the buttons stand while the question `isSeen`; `undefined`: below it, `null`: nowhere now. */
+function useFootPlace(isSeen: boolean): HTMLElement | null | undefined {
+	const { element, onSeen } = useContext(AnswerFoot) ?? {};
+	useEffect(() => (isSeen ? onSeen?.() : undefined), [onSeen, isSeen]);
+	return isSeen || element === undefined ? element : null;
+}
+
 /** Those that were closed, and nobody saw that yet. */
 const endedOf = ({ closed }: ReturnType<typeof useAsked>) => closed.filter((one) => one.closed?.seen === false);
 
@@ -151,12 +195,15 @@ export function Matters({
 	asked: held,
 	session,
 	others,
+	foot,
 	onSent,
 	takesKeys = false,
 }: {
 	readonly asked: ReturnType<typeof useAsked>;
 	readonly session: SessionId;
 	readonly others: readonly string[];
+	/** Where the buttons of the first that is open stand, if not below it. */
+	readonly foot?: HTMLElement | null | undefined;
 	readonly onSent?: () => void;
 	readonly takesKeys?: boolean;
 }) {
@@ -171,20 +218,23 @@ export function Matters({
 	}
 	const { drafts, may } = begun;
 	const keptOf = ({ id }: Asked) => drafts.find((draft) => draft.id === id)?.reply;
+	// One it can go on without stands there in a line, until it is opened.
+	const isUnfolded = (asked: Asked) => (asked.waits || takesKeys) !== turned.has(asked.id);
+	const first = held.open.find(isUnfolded);
 	return (
 		<>
 			{endedOf(held).map((asked) => (
 				<Ended asked={asked} key={asked.id} kept={keptOf(asked)} may={may} />
 			))}
 			{held.open.map((asked, n) => {
-				// One it can go on without stands there in a line, until it is opened.
-				const isOpen = (asked.waits || takesKeys) !== turned.has(asked.id);
+				const isOpen = isUnfolded(asked);
 				return (
 					<article className={styles.asked} data-open={isOpen ? "" : undefined} key={asked.id}>
 						<Head asked={asked} isOpen={isOpen} onTurn={() => turn(asked.id)} />
 						{isOpen ? (
 							<FromPi
 								asked={asked}
+								foot={asked === first ? foot : undefined}
 								kept={keptOf(asked)}
 								may={may}
 								onSent={onSent}
@@ -238,6 +288,8 @@ const GONE_MS = 60;
 
 /** How long after the form came its place is seen to: the page may still be laying out what stands before it. */
 const SETTLES_MS = 900;
+/** How long its place is seen to before that: on a slow way its head comes first, and what it asks a good while later. */
+const LOADS_MS = 8000;
 /** What a person moves a conversation by. */
 const MOVES = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
@@ -252,7 +304,8 @@ function useAway(end: End | undefined): boolean {
 			return;
 		}
 		const { scroller, last } = end;
-		let settles = performance.now() + SETTLES_MS;
+		let settles = performance.now() + LOADS_MS;
+		let isThere = false;
 		const stay = () => {
 			settles = 0;
 		};
@@ -261,6 +314,10 @@ function useAway(end: End | undefined): boolean {
 		}
 		let isFirst = true;
 		const grown = new ResizeObserver(() => {
+			if (!isThere && last.querySelector("form") !== null) {
+				isThere = true;
+				settles = Math.min(settles, performance.now() + SETTLES_MS);
+			}
 			if (performance.now() < settles && (!isFirst || wasAtEnd(end) || isAtBottom(scroller))) {
 				isFirst = false;
 				showForm(end);
@@ -296,6 +353,7 @@ function FromPi({
 	readonly kept: Reply | undefined;
 	readonly may: boolean;
 	readonly others: readonly string[];
+	readonly foot: HTMLElement | null | undefined;
 	readonly onSent: (() => void) | undefined;
 	readonly takesKeys: boolean;
 }) {
@@ -316,19 +374,23 @@ function Head({
 	readonly onTurn: () => void;
 }) {
 	const count = left.length < all ? `${left.length} left of ${all}` : counted(all, "question");
+	const isPhone = usePhone();
 	return (
 		<header className={styles.head}>
 			<QuestionIcon />
 			<strong>{plainWords(about)}</strong>
 			<span>{count}</span>
 			<TimeAgo at={at} />
-			<IconButton
-				aria-expanded={isOpen}
-				aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
-				onClick={onTurn}
-			>
-				{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
-			</IconButton>
+			{/* On a phone one scrolls away from it. */}
+			{isPhone && isOpen ? null : (
+				<IconButton
+					aria-expanded={isOpen}
+					aria-label={isOpen ? `Fold ${plainWords(about)}` : `Open ${plainWords(about)}`}
+					onClick={onTurn}
+				>
+					{isOpen ? <ExpandMoreIcon /> : <ExpandLessIcon />}
+				</IconButton>
+			)}
 		</header>
 	);
 }

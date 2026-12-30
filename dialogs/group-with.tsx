@@ -11,7 +11,7 @@ import shared from "../kurowire.module.css";
 import { type Data, useKurowire } from "../kurowire.ts";
 import { counted, firstOf } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Frame } from "./frame.tsx";
+import { Frame, useCaretFirst } from "./frame.tsx";
 import { PickRow } from "./pick-row.tsx";
 
 const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
@@ -27,6 +27,7 @@ function targetsOf(data: Data, ids: readonly string[]) {
 }
 
 export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly string[]; readonly onClose: () => void }) {
+	const hasCaret = useCaretFirst();
 	const { acts, data } = useKurowire();
 	const [query, setQuery] = useState("");
 	const [at, setAt] = useState(0);
@@ -44,7 +45,7 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 		<Frame name="group-with" onClose={onClose} title={`Group ${firstOf(names)} with`}>
 			<Input
 				aria-label="Group or note"
-				autoFocus={true}
+				autoFocus={hasCaret}
 				data-kurowire-field="group-with"
 				onKeyDown={(event) => {
 					const step = STEPS[event.key];
@@ -66,7 +67,7 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 			/>
 			<div className={styles.pickList}>
 				{found.map((one, index) => (
-					<PickRow current={index === at} key={one.id} onPick={() => pick(index)}>
+					<PickRow current={hasCaret && index === at} key={one.id} onPick={() => pick(index)}>
 						{"notes" in one ? <NotesIcon /> : <DescriptionIcon />}
 						<span>{one.name}</span>
 						<small>{"notes" in one ? counted(one.notes.length, "note") : ""}</small>

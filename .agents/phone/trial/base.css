@@ -1,0 +1,39 @@
+/* As Pi's page has it (`src/web/page.css`, `reset.css`): Elanor's fonts, the brand's tokens, its parts. */
+@layer reset, elanor;
+@import "@earendil-works/design-tokens/pi.css";
+@import "@earendil-works/elanor-react/elanor.min.css";
+
+:root {
+	--semantic-font-family-ui: var(--primitive-font-family-sans-serif);
+}
+@layer reset {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+	html,
+	body {
+		height: 100%;
+		margin: 0;
+		overflow: hidden;
+		overscroll-behavior: none;
+		background: var(--semantic-color-background-canvas);
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+	body {
+		color: var(--semantic-color-text-primary);
+		font: var(--semantic-typography-ui-primary);
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	:where(input, textarea, [contenteditable]) {
+		-webkit-user-select: text;
+		user-select: text;
+	}
+	#root {
+		height: 100%;
+		isolation: isolate;
+	}
+}

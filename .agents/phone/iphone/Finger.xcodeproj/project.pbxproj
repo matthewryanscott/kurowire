@@ -1,0 +1,60 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		F10000000000000000000001 /* Finger.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Finger.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000002 /* Finger */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Finger; sourceTree = "<group>"; };
+		F10000000000000000000003 = {isa = PBXGroup; children = (F10000000000000000000002 /* Finger */, F10000000000000000000004 /* Products */, ); sourceTree = "<group>"; };
+		F10000000000000000000004 /* Products */ = {isa = PBXGroup; children = (F10000000000000000000001 /* Finger.xctest */, ); name = Products; sourceTree = "<group>"; };
+		F10000000000000000000005 /* Finger */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000000000000000000006;
+			buildPhases = (F10000000000000000000007 /* Sources */, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (F10000000000000000000002 /* Finger */, );
+			name = Finger;
+			productName = Finger;
+			productReference = F10000000000000000000001 /* Finger.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		F10000000000000000000007 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		F10000000000000000000008 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; };
+			buildConfigurationList = F10000000000000000000009;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = F10000000000000000000003;
+			productRefGroup = F10000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (F10000000000000000000005 /* Finger */, );
+		};
+		F1000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.kurowire.finger;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F1000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; }; name = Debug; };
+		F10000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (F1000000000000000000000A /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		F10000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (F1000000000000000000000B /* Debug */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+	};
+	rootObject = F10000000000000000000008 /* Project object */;
+}

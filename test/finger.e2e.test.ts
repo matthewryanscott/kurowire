@@ -68,7 +68,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	};
 
 	before(async () => {
-		d = await desk({ phone: true });
+		d = await desk({ tablet: true });
 		({ h, w } = d);
 		const ann = await w.add("Ann", [LONG], { x: 0, y: 0, w: 380, h: 420 });
 		await w.tell(ann, "Go");

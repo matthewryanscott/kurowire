@@ -47,3 +47,29 @@
 .tints:not(:has([data-highlighted])) .item[data-on] .name {
 	visibility: visible;
 }
+
+/* In a phone's sheet each is as large as a thumb asks for. Its name is read out. */
+[data-kurowire-sheet] {
+	.tints {
+		display: grid;
+		grid-template-columns: repeat(9, minmax(0, 1fr));
+		padding-inline: 6px;
+	}
+	.tints > legend {
+		padding-inline-start: calc(var(--edge) - 6px);
+	}
+	.item {
+		justify-content: center;
+		min-block-size: 48px;
+		padding: 0;
+	}
+	.item > span {
+		display: grid;
+		flex: none;
+		place-items: center;
+	}
+	.tints .item .dot {
+		inline-size: 26px;
+		block-size: 26px;
+	}
+}

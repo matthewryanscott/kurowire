@@ -29,6 +29,7 @@ import { flag } from "../parts/flag.ts";
 import { QuestionDock } from "../questions/dock.tsx";
 import { backTo, useSide } from "../shown/side.ts";
 import { type Status, useStatus } from "../stores/statuses.ts";
+import { AboveBox } from "./above-box.tsx";
 import cards from "./cards.module.css";
 import { Gone, writeAt } from "./conversation.tsx";
 import { onwardFrom } from "./onward.ts";
@@ -44,7 +45,7 @@ type Kept = Pick<SoFar, "rows" | "before"> & Partial<Pick<SoFar, "waits">>;
  * The rows that stand on agent `id`'s card: those of what it does now, else the end of what it did. What stood there stays
  * until there is something newer. `isOlder`: something was said since that isn't in them.
  */
-function useKept(id: SessionId, status: Status) {
+export function useKept(id: SessionId, status: Status) {
 	const { end, last, state, ...may } = useEnd(id, status, true);
 	const soFar = useSoFar(id, status);
 	const [stood, setStood] = useState<Kept>();
@@ -140,6 +141,7 @@ export const StillConversation = memo(function StillConversationView({
 			<SessionSideProvider value={side}>
 				<QuestionDock id={id} />
 			</SessionSideProvider>
+			<AboveBox />
 			{may && main.kind === "ready" ? (
 				<Field
 					cost={cost}

@@ -9,6 +9,7 @@ import styles from "./activity.module.css";
 import { Since } from "./clock.tsx";
 import { GridKind } from "./contract.ts";
 import { Hint } from "./controls/hint.tsx";
+import { Choice, Frame } from "./dialogs/frame.tsx";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { WORD } from "./links/link-card.tsx";
@@ -24,19 +25,28 @@ const TONE = { task: "working", message: "idle", result: "done", failed: "failed
 const TASK_TONE = { open: "working", done: "done", failed: "failed", cancelled: "failed" } as const;
 const STATE = { open: "Under way", done: "Answered", failed: "No answer", cancelled: "Taken back" } as const;
 
+type Part = "tasks" | "all";
+const PARTS = [
+	["tasks", "Tasks"],
+	["all", "Everything"],
+] as const satisfies readonly (readonly [Part, string])[];
+
 export function Activity({ onClose }: { readonly onClose: () => void }) {
-	const [shows, setShows] = useState<"tasks" | "all">("tasks");
+	const [shows, setShows] = useState<Part>("tasks");
 	return (
 		<aside aria-label="Activity" className={styles.activity} data-kurowire-activity-panel="" data-kurowire-solid="">
 			<header className={styles.activityHead}>
 				<SegmentedControl.Root
 					aria-label="What to show"
 					density="compact"
-					onValueChange={(value) => value[0] !== undefined && setShows(value[0] as typeof shows)}
+					onValueChange={(value) => value[0] !== undefined && setShows(value[0] as Part)}
 					value={[shows]}
 				>
-					<SegmentedControl.Item value="tasks">Tasks</SegmentedControl.Item>
-					<SegmentedControl.Item value="all">Everything</SegmentedControl.Item>
+					{PARTS.map(([part, words]) => (
+						<SegmentedControl.Item key={part} value={part}>
+							{words}
+						</SegmentedControl.Item>
+					))}
 				</SegmentedControl.Root>
 				<Hint label="Close" soon={true}>
 					<IconButton aria-label="Close the activity" onClick={onClose}>
@@ -46,6 +56,21 @@ export function Activity({ onClose }: { readonly onClose: () => void }) {
 			</header>
 			<div className={styles.activityBody}>{shows === "all" ? <Everything /> : <Tasks />}</div>
 		</aside>
+	);
+}
+
+/** The same on a phone, where there is no other side of the grid. */
+export function ActivitySheet({ onClose }: { readonly onClose: () => void }) {
+	const [shows, setShows] = useState<Part>("tasks");
+	return (
+		<Frame
+			name="activity"
+			onClose={onClose}
+			parts={<Choice handle="activity-part" label="What to show" of={PARTS} onPick={setShows} value={shows} />}
+			title="Activity"
+		>
+			<div className={styles.inSheet}>{shows === "all" ? <Everything /> : <Tasks />}</div>
+		</Frame>
 	);
 }
 

@@ -1,7 +1,8 @@
 /* The dialogs. They are drawn outside the grid: what they use of its colours is named again. */
 
 .dialog,
-.wide {
+.wide,
+.sheet {
 	--operator: var(--kurowire-operator);
 	--accent: var(--semantic-color-text-information);
 	--quiet: var(--semantic-color-text-secondary);
@@ -13,9 +14,12 @@
 	--bad: var(--semantic-color-text-negative);
 	--lift: var(--kurowire-lift, 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%));
 	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	letter-spacing: var(--kurowire-tracking, normal);
+}
+.dialog,
+.wide {
 	--edge: var(--semantic-dimension-space-padding-xxx-large);
 	inline-size: min(560px, calc(100vw - 32px));
-	letter-spacing: var(--kurowire-tracking, normal);
 	/* A field one tabs to isn't under the foot. */
 	scroll-padding-block-end: 104px;
 }
@@ -57,6 +61,22 @@
 	margin: 0 calc(-1 * var(--edge)) calc(-1 * var(--edge));
 	padding: 12px var(--edge) var(--edge);
 	background: var(--ground);
+}
+/* What a sheet is there for: over its whole width, or side by side. */
+.ways {
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	gap: 8px;
+}
+.ways:empty {
+	display: none;
+}
+.ways > button {
+	min-block-size: 48px;
+}
+[data-error-line] + .ways {
+	margin-block-start: 8px;
 }
 .form {
 	display: flex;
@@ -103,6 +123,12 @@
 	background: color-mix(in srgb, var(--accent) 15%, transparent);
 	color: var(--accent);
 	font-weight: 600;
+}
+[data-kurowire-sheet] .chip {
+	min-block-size: 44px;
+	padding: 0 16px;
+	border-radius: var(--kurowire-round-part, 10px);
+	font: var(--semantic-typography-ui-primary);
 }
 .pick {
 	display: flex;
@@ -451,4 +477,116 @@
 }
 .daemons li > button {
 	align-self: center;
+}
+
+/* ---- In a sheet: the same as wide as the screen, and for a thumb ---- */
+
+[data-kurowire-sheet] {
+	.pair {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+	input:not([type="checkbox"], [type="radio"]),
+	.select {
+		min-block-size: 44px;
+	}
+	.select {
+		inline-size: 100%;
+	}
+	/* The whole row turns it, up to the edges of the screen. */
+	.toggle {
+		gap: 14px;
+		min-block-size: 56px;
+		box-sizing: border-box;
+		margin-inline: calc(-1 * var(--edge));
+		padding: 8px var(--edge);
+	}
+	.toggle > span:first-child {
+		font-weight: 500;
+	}
+	.toggle small {
+		font: var(--semantic-typography-ui-secondary);
+	}
+	.toggle + .toggle {
+		margin-block-start: -16px;
+	}
+	.choice {
+		display: flex;
+		inline-size: 100%;
+	}
+	.choice > button {
+		flex: 1;
+		min-inline-size: 0;
+		min-block-size: 40px;
+		padding-inline: 4px;
+	}
+	.chips {
+		gap: 8px;
+	}
+	/* All seven in a line; with large letters in two, so that no name breaks. */
+	.days {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(2.55rem, 1fr));
+		gap: 5px;
+		inline-size: 100%;
+	}
+	.days > .chip {
+		padding: 0;
+	}
+	.pick {
+		gap: 10px;
+	}
+	.pick > b {
+		font: var(--semantic-typography-ui-label);
+	}
+	.hues {
+		justify-content: space-between;
+	}
+	.hues > button {
+		inline-size: 44px;
+		block-size: 44px;
+		border-width: 6px;
+	}
+	/* No card in a card. */
+	.block {
+		padding: 0;
+		border: 0;
+	}
+	/* All of the sheet scrolls, and nothing in it. */
+	.pickList {
+		gap: 0;
+		max-block-size: none;
+		margin: 8px calc(-1 * var(--edge)) 0;
+		overflow: visible;
+	}
+	.pickList h3 {
+		margin: 0;
+		padding: 14px var(--edge) 4px;
+	}
+	.pickRow {
+		gap: 14px;
+		min-block-size: 56px;
+		padding: 8px var(--edge);
+		border-radius: 0;
+	}
+	.tickRow > [data-kurowire-tick] {
+		margin-inline: 24px 0;
+	}
+	.crews {
+		max-block-size: none;
+	}
+	.list:empty {
+		display: none;
+	}
+	.pickList > p {
+		padding: 8px var(--edge);
+	}
+	.daemons li {
+		border: 0;
+	}
+	.dialogBody code {
+		padding: 1px 5px;
+		border-radius: var(--kurowire-round-part, 5px);
+		background: var(--semantic-color-background-fill-secondary);
+	}
 }

@@ -124,6 +124,7 @@ export type Dialog =
 	/** What notes are to be on one card with. */
 	| { readonly kind: "groupWith"; readonly ids: readonly string[] }
 	| { readonly kind: "renameGroup"; readonly id: string }
+	| { readonly kind: "renameSector"; readonly id: string }
 	/** Notes and groups, as files. */
 	| { readonly kind: "export"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
@@ -137,7 +138,30 @@ export type Dialog =
 	| (Opened & { readonly kind: "part"; readonly part: string })
 	| (Opened & { readonly kind: "thing"; readonly thing: ThingId })
 	/** A cell to make, at `at`, or one there is. */
-	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
+	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point }
+	| OnPhone;
+
+/** What only a phone has: there everything but the map and a card comes up from below. */
+type OnPhone =
+	/** Whatever can be made, side by side; `at`: where on the grid it goes. */
+	| { readonly kind: "new"; readonly part?: NewPart; readonly at?: Point }
+	/** Who is here, to go to, or the sectors. */
+	| { readonly kind: "where"; readonly part?: "here" | "sectors" }
+	/** All else one does with the grid. */
+	| { readonly kind: "more" }
+	/** What one can do with an agent, a note, a group or a cell. */
+	| { readonly kind: "card"; readonly id: string }
+	/** All steps of an agent's plan. */
+	| { readonly kind: "plan"; readonly id: SessionId }
+	/** With whom somebody or something is linked. */
+	| { readonly kind: "uplinks"; readonly id: string }
+	/** Where agents, notes and groups are to go. */
+	| { readonly kind: "toSector"; readonly ids: readonly string[] }
+	/** Who is at work, and the ways to hold or to end that. */
+	| { readonly kind: "running" }
+	| { readonly kind: "activity" };
+/** What can be made there. */
+export type NewPart = "agent" | "note" | "cell" | "other";
 
 export type Tool = "select" | "hand";
 
@@ -162,6 +186,8 @@ export interface Coming {
 export interface Acts {
 	readonly grab: (grab: Grab, event: PointerEvent) => void;
 	readonly select: (ids: readonly string[], add?: boolean) => void;
+	/** On a phone: from now on a tap picks a card, or lets go of it; `id`: with that one picked. */
+	readonly pick: (id?: string) => void;
 	readonly open: (dialog: Dialog) => void;
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */
@@ -225,12 +251,18 @@ export interface Acts {
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
+	/** Sends the person's own words to agents, as each one's composer would. */
+	readonly tell: (ids: readonly SessionId[], text: string) => Promise<void>;
 	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
 	readonly pressUndrawn: (id: string, event: MouseEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
 	readonly fit: () => void;
+	/** Shows all of the sector as it is. */
+	readonly showAll: () => void;
+	/** Puts the cards of the sector in order. */
+	readonly tidy: () => void;
 }
 
 export interface Kurowire {

@@ -3,7 +3,7 @@
 
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Does } from "./action-icons.tsx";
 import { calledFor, takenOn } from "./board/names.ts";
 import { Hint } from "./controls/hint.tsx";
@@ -12,6 +12,7 @@ import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { ownFirst } from "./library.ts";
+import { byFinger } from "./press.ts";
 import plans from "./protocols.module.css";
 import { CORE, type Protocol, type Sector, type Settings } from "./shapes.ts";
 import { Sketch } from "./sketch.tsx";
@@ -75,6 +76,7 @@ export function Welcome({
 	const { acts, sector, data, mayEdit } = useKurowire();
 	const isInSession = useIsInSession();
 	const [goal, setGoal] = useState("");
+	const field = useRef<HTMLTextAreaElement>(null);
 	const [applying, setApplying] = useState<string>();
 	const [idea] = useState(() => IDEAS[Math.floor(Math.random() * IDEAS.length)]);
 	const here = data.sectors.find((each) => each.id === sector);
@@ -95,6 +97,10 @@ export function Welcome({
 			return;
 		}
 		setApplying("goal");
+		if (byFinger()) {
+			// Sent, a phone's keyboard goes, as from Pi's own box.
+			field.current?.blur();
+		}
 		let made: SessionId | undefined;
 		const done = await acts.run(async (edit, ctx) => {
 			const name = calledFor(takenOn(data), "Operator");
@@ -149,6 +155,7 @@ export function Welcome({
 						void start();
 					}}
 					placeholder={`For example: ${idea}`}
+					ref={field}
 					rows={2}
 					value={goal}
 				/>

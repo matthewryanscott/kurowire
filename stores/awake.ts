@@ -11,13 +11,13 @@ export const PATIENCE = 8000;
 /** A conversation's own element. */
 type There = HTMLElement;
 
-/** The most of them on a desk. */
-const MOST = 3;
+/** The most of them. */
+export const MOST = { desk: 3, phone: 1 };
 
 export class AwakeStore extends Signal {
 	/** The one asked for last at the end. */
 	#asked: ReadonlySet<string> = new Set();
-	#most = MOST;
+	#most = MOST.desk;
 	/** Those that are alive and seen. */
 	readonly #there = new Map<string, There>();
 	readonly #waiting = new Map<string, Set<(there: There | undefined) => void>>();
@@ -26,10 +26,10 @@ export class AwakeStore extends Signal {
 	readonly all = (): ReadonlySet<string> => this.#asked;
 
 	/** How many there are at most: of more, those asked for longest ago go. */
-	set most(most: number) {
+	readonly allow = (most: number): void => {
 		this.#most = most;
 		this.#take([...this.#asked]);
-	}
+	};
 
 	/** Has the conversation of agent `id` come alive: what it is in, once it is there; `undefined`: it doesn't come. */
 	ask(id: string): Promise<There | undefined> {

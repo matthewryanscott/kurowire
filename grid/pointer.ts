@@ -1,11 +1,12 @@
 // The pointer on the grid: which press starts what, and one gesture at a time.
 
 import type { MouseEvent, PointerEvent } from "react";
+import { groupWith } from "../board.ts";
 import type { Grab } from "../kurowire.ts";
 import { byFinger } from "../press.ts";
 import { sure } from "../sure.ts";
 import type { AllSteps } from "./cell-steps.ts";
-import { Finger, type Fingering } from "./finger.ts";
+import { Finger, type Fingering, isHeldText } from "./finger.ts";
 import { lands, NO_INTENT } from "./focus.ts";
 import { type Gesture, marquee, moveCards, pan, pullOut, resize, swallowClick, takeOut } from "./gestures.ts";
 import { NO_MARKS } from "./marks.tsx";
@@ -31,7 +32,11 @@ export class Pointer {
 
 	/** A press on a card, a cell or a port. */
 	readonly grab = (grab: Grab, event: PointerEvent): void => {
-		const { edit, tool } = this.#scene.now();
+		const { edit, isPhone, tool } = this.#scene.now();
+		if (isPhone) {
+			// There the fingers on the map have it all (`phone/hand.ts`), and inside of a card nothing is carried.
+			return;
+		}
 		if (event.pointerType === "touch" && grab.kind !== "link" && grab.kind !== "size") {
 			this.#fingerOn(grab, event);
 			return;
@@ -70,20 +75,28 @@ export class Pointer {
 			}
 			return this.#start(grab, event);
 		};
-		const lifted = grab.kind === "link" || grab.kind === "size" ? undefined : grab.id;
 		const inside = insideOf(event.nativeEvent.composedPath(), this.#scene.stage.current);
 		this.#touch(event, {
 			tap: () => (mayEdit ? takes()?.end(event) : undefined),
-			hold: () => {
-				if (!mayEdit) {
-					return;
-				}
-				const { selected } = this.#scene.now();
-				this.#lift(lifted);
-				return this.#held(takes(), selected);
-			},
+			hold: () => (mayEdit ? this.#lifts(grab.id, takes) : undefined),
 			scrolls: (sideways) => scrollerIn(inside, sideways) !== undefined,
 		});
+	}
+
+	/** Lifts `id` once a finger was held on it, and goes on as `takes` says. */
+	#lifts(id: string, takes: () => Gesture | undefined): Gesture | undefined {
+		const { selected } = this.#scene.now();
+		this.#lift(id);
+		return this.#held(takes(), selected);
+	}
+
+	/** What a finger held on the text of a note lifts: that note, or the group it is open in. One it is written in keeps it. */
+	#noteAt(target: Element): string | undefined {
+		const id = isHeldText(target)
+			? target.closest<HTMLElement>("[data-kurowire-note]")?.dataset.kurowireNote
+			: undefined;
+		const { data, edit } = this.#scene.now();
+		return id === undefined || edit === undefined ? undefined : (groupWith(data, id)?.id ?? id);
 	}
 
 	/** A finger on the bare grid, on an uplink, or on what a card holds. */
@@ -115,7 +128,17 @@ export class Pointer {
 			mark({ marquee: { x: x - half, y: y - half, w: 2 * half, h: 2 * half } });
 			return this.#held(marquee(this.#scene, event, NONE), selected);
 		};
-		const hold = isOn ? undefined : frame;
+		const note = this.#noteAt(target);
+		const lift = () => {
+			const id = sure(note);
+			return this.#lifts(id, () => {
+				takeKeys(this.#scene);
+				this.#scene.intent.current = NO_INTENT;
+				return this.#start({ kind: "move", id }, event);
+			});
+		};
+		const onCard = note === undefined ? undefined : lift;
+		const hold = isOn ? onCard : frame;
 		this.#touch(event, {
 			tap: () => (isOn ? undefined : press()),
 			hold: isLink ? () => undefined : hold,

@@ -1,0 +1,455 @@
+/* The map on a phone. The cards are laid out as large as they are shown (`--z`, written as the map rests), so letters keep
+   their size, and a move is a shift of one layer (`world.ts`). */
+
+.map {
+	position: absolute;
+	inset: 0;
+	isolation: isolate;
+}
+.stage {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	contain: strict;
+	outline: none;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+/* More than twice as large as the screen, as it may be made half as large: moved by less than a square, and never painted
+   for a move. */
+.ground {
+	position: absolute;
+	inset: 0 -120% -120% 0;
+	transform-origin: 0 0;
+	background-image: var(
+		--kurowire-grid,
+		radial-gradient(color-mix(in srgb, var(--quiet) 30%, transparent) 1px, transparent 1px)
+	);
+}
+.world {
+	--z: 0.26;
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	inline-size: 0;
+	block-size: 0;
+	transform-origin: 0 0;
+}
+:is(.world, .ground) {
+	will-change: transform;
+}
+
+/* The uplinks: from afar straight to the point, and nothing flows along them. */
+.links {
+	position: absolute;
+	overflow: visible;
+	inline-size: 1px;
+	block-size: 1px;
+	fill: none;
+	pointer-events: none;
+	stroke: var(--kurowire-wire, var(--semantic-color-border-primary));
+	stroke-width: calc(1.5px / var(--z));
+	transform: scale(var(--z));
+	transform-origin: 0 0;
+}
+.links > [data-busy] {
+	stroke: var(--accent);
+	stroke-width: calc(2px / var(--z));
+}
+
+/* ---- A card ---- */
+
+.card {
+	--round: var(--kurowire-round-card, 14px);
+	position: absolute;
+	contain: strict;
+	box-sizing: border-box;
+	inline-size: calc(var(--w) * var(--z) * 1px);
+	block-size: calc(var(--h) * var(--z) * 1px);
+	translate: calc(var(--x) * var(--z) * 1px) calc(var(--y) * var(--z) * 1px);
+	border: 1px solid var(--line);
+	border-radius: var(--round);
+	background: var(--paper);
+	transition:
+		scale 160ms var(--ease),
+		opacity 160ms;
+}
+.card:focus-visible {
+	outline: 2px solid var(--accent);
+}
+.card[data-tone="working"] {
+	border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+.card[data-tone="needs"] {
+	border-color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 7%, var(--paper));
+}
+.card[data-tone="failed"] {
+	border-color: var(--bad);
+}
+.card[data-tone="answered"] {
+	border-color: color-mix(in srgb, var(--good) 70%, var(--line));
+}
+.card[data-operator] {
+	--paper: color-mix(
+		in srgb,
+		var(--operator) var(--kurowire-operator-tint, 11%),
+		var(--semantic-color-background-surface)
+	);
+}
+.card:is([data-kind="pin"], [data-kind="group"]) {
+	--paper: var(--note-paper);
+	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
+}
+.card[data-kind="cell"] {
+	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
+	border-color: color-mix(in srgb, var(--hue) var(--kurowire-cell-edge, 52%), var(--line));
+}
+/* Picked, with others. Else who is selected is the one one is with, or was last: that is nothing to see here. */
+[data-picking] .card[data-selected] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 2px var(--accent);
+}
+/* It gives way under a finger that means it. */
+.card[data-pressed] {
+	scale: 0.965;
+}
+/* Held: it comes off the ground, under the finger. */
+.card[data-held] {
+	z-index: 5;
+	scale: 1.06;
+	box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+	opacity: 0.94;
+}
+.card[data-held]::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--accent);
+	border-radius: inherit;
+	content: "";
+}
+
+/* Let go now, and the two are one: the lower one comes up around the card in the hand, which gets small on it, as if it went
+   in. */
+.card[data-takes] {
+	z-index: 4;
+	border-color: var(--accent);
+	scale: 1.1;
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.card[data-held][data-goes] {
+	scale: 0.6;
+}
+
+/* From furthest away it is its colour alone, and who needs one is the only one that is all of it: that is seen without telling
+   colours apart, too. In the colour of its face's eyes, by day as well: what warns in letters is brown there. */
+.card[data-far="mark"] {
+	border-radius: min(var(--round), 4px);
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--kurowire-calls);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--kurowire-hurt);
+}
+
+/* ---- A glance: in letters that have the same size however far away one is ---- */
+
+.glance {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 0.62em;
+	overflow: hidden;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.6875rem;
+	line-height: 1.25;
+}
+.top {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: 0.5em;
+	font-size: 0.95em;
+}
+.top > [data-kurowire-pill] {
+	padding: 0;
+	font-size: 1.25em;
+}
+.name {
+	flex: none;
+	overflow: hidden;
+	color: var(--semantic-color-text-primary);
+	font-size: 1.2em;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.role {
+	flex: none;
+	overflow: hidden;
+	color: var(--quiet);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.role[data-operator] {
+	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
+}
+.says {
+	display: -webkit-box;
+	margin-block-start: 0.35em;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: color-mix(in srgb, var(--semantic-color-text-primary) 80%, var(--quiet));
+	overflow-wrap: anywhere;
+}
+.says[data-tone="needs"] {
+	color: var(--warn);
+}
+.says[data-tone="failed"] {
+	color: var(--bad);
+}
+.says[data-tone="idle"] {
+	color: var(--quiet);
+}
+.card[data-room="low"] .says {
+	-webkit-line-clamp: 1;
+}
+.glance > [data-kurowire-plan] {
+	--bar: 0.32em;
+	margin-block-start: auto;
+	padding-block-start: 0.4em;
+}
+
+/* ---- As wide as the screen: the end of its conversation ---- */
+
+.end,
+.card:not([data-far]) > :is(.note, .many) {
+	zoom: var(--z);
+}
+.end {
+	--semantic-color-background-canvas: var(--paper);
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: inherit;
+}
+.end > header {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 11px;
+	box-sizing: border-box;
+	min-block-size: 52px;
+	padding: 8px 12px 8px 14px;
+	border-block-end: 1px solid var(--line);
+	font: var(--semantic-typography-ui-secondary);
+}
+.plan {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	padding: 5px 14px;
+	border-block-end: 1px solid var(--line);
+	font: var(--semantic-typography-ui-secondary);
+	white-space: nowrap;
+}
+.plan > :first-child {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.plan > [aria-hidden] {
+	flex: 0 0 76px;
+}
+.plan > small {
+	flex: none;
+	color: var(--quiet);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+/* It stands on its end: what has no room goes at the top, softly. */
+.words {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+	overflow: hidden;
+}
+.words::before {
+	position: absolute;
+	z-index: 1;
+	inset: 0 0 auto;
+	block-size: 28px;
+	background: linear-gradient(var(--paper), transparent);
+	content: "";
+}
+.words > div {
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px;
+	pointer-events: none;
+}
+.asks {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	border-block-start: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+	font: var(--semantic-typography-ui-secondary);
+}
+.asks > svg {
+	flex: none;
+	color: var(--warn);
+}
+
+/* ---- A note, and what holds several: a cell with its agents, a group with its notes ---- */
+
+.note,
+.many {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: inherit;
+}
+.note > header,
+.many > header {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 9px;
+	min-block-size: 42px;
+	padding: 6px 14px;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 650;
+}
+.note > header > svg {
+	flex: none;
+	color: var(--note);
+}
+/* Its text as it is read, without what one presses in it. */
+.text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	overflow: hidden;
+	border-block-start: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	pointer-events: none;
+}
+.text :is([data-markdown-documents-edit], [data-markdown-documents-comment]) {
+	display: none;
+}
+.many > header > svg {
+	flex: none;
+	color: var(--hue, var(--note));
+}
+.many > header > strong {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.many > header > small {
+	color: var(--quiet);
+	font: inherit;
+	font-weight: 400;
+}
+.many li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-block-size: 44px;
+	padding: 0 14px;
+	font: var(--semantic-typography-ui-secondary);
+}
+.many li > span:nth-child(2) {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.many li > svg {
+	flex: none;
+	color: var(--note);
+}
+.card[data-far] > :is(.note, .many) > header {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4em;
+	padding: 0.62em;
+	font-size: 0.75rem;
+	line-height: 1.2;
+}
+.card[data-far] > :is(.note, .many) > header > strong {
+	display: -webkit-box;
+	flex: none;
+	inline-size: 100%;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+.card[data-far="name"] > :is(.note, .many) > header {
+	min-block-size: 0;
+	padding: 0.5em;
+	font-size: 0.625rem;
+}
+.card[data-far] > :is(.note, .many) > header > svg {
+	inline-size: 1.5em;
+	block-size: 1.5em;
+}
+.card[data-far] > .many > header > :is(small, [data-kurowire-pill]) {
+	display: none;
+}
+/* Too low for both, as with large letters: the sign and one line of the name, beside each other. */
+.card[data-far="glance"][data-room="flat"] > :is(.note, .many) > header {
+	flex-direction: row;
+	align-items: center;
+}
+.card[data-far="glance"][data-room="flat"] > :is(.note, .many) > header > strong {
+	flex: 1;
+	-webkit-line-clamp: 1;
+}
+/* Whom it holds, by their faces alone. */
+.card[data-far] > .many > ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35em;
+	padding: 0 0.62em;
+	font-size: 0.625rem;
+}
+.card[data-far] > .many li {
+	min-block-size: 0;
+	padding: 0;
+	font-size: inherit;
+}
+.card[data-far] > .many li > :not(:first-child) {
+	display: none;
+}
+.card[data-far]:is([data-kind="group"], [data-far="name"], [data-room="low"], [data-room="flat"]) > .many > ul {
+	display: none;
+}

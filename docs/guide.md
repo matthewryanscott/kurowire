@@ -69,6 +69,10 @@ headings are kept here, so that links to them still lead somewhere. What came si
 
 [Cards and faces](cards.md#collapsed-cards)
 
+## On a phone
+
+[On a phone](phone.md)
+
 ## In Pi's sidebar
 
 [Grids in Pi's sidebar](sidebar.md)

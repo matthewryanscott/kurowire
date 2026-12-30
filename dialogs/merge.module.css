@@ -1,0 +1,36 @@
+/* A merge as a sheet has it. */
+
+/* What is in the way of what one came for. */
+[data-kurowire-sheet] section.warns {
+	padding: 0 0 16px;
+	border: 0;
+	border-block-end: 1px solid var(--line);
+	border-radius: 0;
+}
+section.warns > b {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+section.warns > b > svg {
+	flex: none;
+	inline-size: 20px;
+	block-size: 20px;
+	color: var(--warn);
+}
+/* What the sector has, read from a step away. */
+.facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	font: var(--semantic-typography-ui-lead);
+}
+.facts b:not(:only-of-type) {
+	color: var(--quiet);
+}
+.facts b[data-more]:not(:only-of-type) {
+	color: var(--good);
+}
+.facts b[data-less]:not(:only-of-type) {
+	color: var(--bad);
+}

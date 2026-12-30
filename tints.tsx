@@ -2,6 +2,7 @@
 
 import { useKurowire } from "./kurowire.ts";
 import type { Parts } from "./menus.tsx";
+import { usePhone } from "./phone/form.ts";
 import { TINTS, type Tint } from "./shapes.ts";
 import styles from "./tints.module.css";
 import { capital } from "./words.ts";
@@ -14,6 +15,7 @@ interface Tintable {
 /** `of`: all that a press tints. */
 export function TintItems({ of, menu: M }: { readonly of: readonly Tintable[]; readonly menu: Parts }) {
 	const { acts } = useKurowire();
+	const isPhone = usePhone();
 	const [first] = of;
 	const same = of.every(({ tint }) => tint === first?.tint);
 	const ids = of.map(({ id }) => id);
@@ -34,7 +36,7 @@ export function TintItems({ of, menu: M }: { readonly of: readonly Tintable[]; r
 						onClick={() => on || acts.tint(ids, tint)}
 					>
 						<span className={styles.dot} />
-						<span className={styles.name}>{name}</span>
+						{isPhone ? null : <span className={styles.name}>{name}</span>}
 					</M.Item>
 				);
 			})}

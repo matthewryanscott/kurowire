@@ -7,6 +7,8 @@
 			"**",
 			// It takes the head of a changeset or a skill for a heading, and breaks them.
 			"!**/*.md",
+			// A trial to hold in the hand, before anything is built. It goes once it is.
+			"!.agents/phone/trial",
 			"!site/**/*.html",
 			// Written by site/build.sh from what is beside it.
 			"!site/app.js",

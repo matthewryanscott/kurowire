@@ -6,12 +6,19 @@ import type { Point } from "../geometry.ts";
 import type { Gesture } from "./gestures.ts";
 import type { Scene } from "./scene.ts";
 
-/** How long it is held before it lifts something, and how far it may stray meanwhile: as in Pi's terminals. */
-const HOLD = { ms: 350, slack: 8 };
+/** How long it is held before it lifts something, and how far it may stray meanwhile: no hand is
+ * quite still, and an iPhone allows as much. */
+const HOLD = { ms: 350, slack: 10 };
 /** A finger that rested so long before it was lifted throws nothing. */
 const RESTED_MS = 80;
 /** How much its last move counts for how fast it is: one that slows down is slow. */
 const LATEST = 0.8;
+
+/** What of a note a finger may hold to lift it: its text, but for what one writes in. */
+export const isHeldText = (on: Element): boolean =>
+	on.closest("[data-kurowire-note]") !== null &&
+	on.closest("[data-text-editor], input, textarea, [contenteditable]") === null &&
+	on.closest("[data-kurowire-large]") === null;
 
 export interface Fingering {
 	/** What a tap does. */

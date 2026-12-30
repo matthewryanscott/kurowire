@@ -130,13 +130,13 @@ export class Hands {
 		);
 	shot = (name: string) => this.page.browser.screenshot(join(SHOTS, `hands-${name}.png`));
 
-	/** The middle of `what`, once it stands still and is on top there. */
+	/** The middle of `what`, once it stands still and is on top there, and no sheet of a phone comes up any more: that takes no press. */
 	async at(what: What): Promise<Point> {
 		await this.there(what);
 		this.trace.push(`goes to ${what}`);
 		const find = `(() => {
 			const element = ${found(what)};
-			if (!element) return null;
+			if (!element || document.querySelector("[data-kurowire-comes]")) return null;
 			const box = element.getBoundingClientRect();
 			const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 			const top = document.elementFromPoint(at.x, at.y);

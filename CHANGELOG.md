@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.1]
+
+**A card in sight never stands empty.** On a busy machine a card could be there with its head and no conversation, until you
+scrolled it away and back. The browser then tells late, and several things at once, and the oldest of them was taken for true.
+
 ## [0.17.0]
 
 **What you move sticks to your hand.** Dragging, panning and zooming are fast now, above all in Pi's Mac app, in Safari and on

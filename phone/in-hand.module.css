@@ -1,0 +1,26 @@
+/* What comes of letting go of the card in the hand: over the card it would go into, clear of the finger. */
+
+.words {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 3;
+	box-sizing: border-box;
+	max-inline-size: calc(100% - 16px);
+	padding: 9px 15px;
+	overflow: hidden;
+	border-radius: var(--kurowire-round-card, 14px);
+	background: var(--semantic-color-background-fill-inverse);
+	box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+}
+.words[data-on] {
+	opacity: 1;
+	transition: opacity 140ms;
+}

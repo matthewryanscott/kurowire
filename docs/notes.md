@@ -25,7 +25,8 @@ grid, one you make from a cell's menu for that cell.
 
 Drag a note onto another, head on head or anywhere over it: "Group with Roadmap" says at once what comes of letting go. They are
 one card then, a **group**, with the list of its notes on the left and the one you press on the right. Boards and widgets can be
-in one too. Laid beside another, or with only a corner over it, a note stays by itself.
+in one too. Laid beside another, or with only a corner over it, a note stays by itself. With a finger, hold the note until it
+lifts, on its text too, and then drag it; what comes of it is said above your finger.
 
 - **In and out:** drop a note on a group, or drag its row out of the list; it stands where you let go. In the list, dragging
   puts them in order. Escape lets go of what you drag, and with Alt a note never joins anything.

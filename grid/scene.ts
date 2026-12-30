@@ -50,6 +50,9 @@ export interface Now {
 	/** Who leads others, with everyone below it. */
 	readonly crews: ReadonlyMap<string, readonly string[]>;
 	readonly tool: Tool;
+	/** Whether the page has a phone's form, and whether one picks several cards there: a tap picks one then. */
+	readonly isPhone: boolean;
+	readonly isPicking: boolean;
 }
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -58,8 +61,9 @@ type Setter<T> = Dispatch<SetStateAction<T>>;
 export interface Setters {
 	readonly setSector: Setter<string>;
 	readonly setSelected: Setter<ReadonlySet<string>>;
-	/** The card shown large. */
-	readonly setFocused: Setter<string | undefined>;
+	readonly setPicking: Setter<boolean>;
+	/** The card shown large; on a phone the one that one is inside of. */
+	readonly setFocused: (id: string | undefined) => void;
 	/** The uplink whose card is open. */
 	readonly setPicked: Setter<string | undefined>;
 	readonly setTool: Setter<Tool>;
