@@ -110,7 +110,8 @@ function goTo(
 	view: View,
 ) {
 	if (now().isPhone) {
-		setFocused(id);
+		// What was pressed in the sidebar is a link to the grid, too, and that is the map: it is followed first.
+		setTimeout(setFocused, 0, id);
 	} else {
 		view.show(sector, id);
 	}

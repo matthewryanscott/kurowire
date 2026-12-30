@@ -130,7 +130,7 @@
 .card[data-held] {
 	z-index: 5;
 	scale: 1.06;
-	box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+	box-shadow: var(--lift-high);
 	opacity: 0.94;
 }
 .card[data-held]::after {
