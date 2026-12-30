@@ -8,7 +8,8 @@
 import { type RefObject, useEffect, useState } from "react";
 import styles from "./questions.module.css";
 
-const SCROLLER = "[data-transcript-scroller]";
+const STILL = "[data-kurowire-still]";
+const SCROLLER = `[data-transcript-scroller], ${STILL}`;
 
 /** The part of the page around `from` with one conversation in it, and what scrolls there. */
 function scrollerBy(from: HTMLElement): HTMLElement | undefined {
@@ -119,8 +120,15 @@ export function bringIntoSight(field: HTMLElement): void {
 	}
 }
 
-/** Has Pi's list go to its end and follow it, as when it is put back there (`data-restoring`, docs/page.md). */
+/**
+ * Has Pi's list go to its end and follow it, as when it is put back there (`data-restoring`, docs/page.md). The end of one
+ * that sleeps stands on its head, and its agent's own conversation comes as far down as that is.
+ */
 export function followEnd(scroller: HTMLElement): void {
+	if (scroller.matches(STILL)) {
+		scroller.scrollTop = 0;
+		return;
+	}
 	scroller.dataset.restoring = "end";
 	requestAnimationFrame(() => {
 		delete scroller.dataset.restoring;

@@ -675,7 +675,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const hook = join(w.folder, ".git/hooks/pre-commit");
 			await mkdir(dirname(hook), { recursive: true });
 			await writeFile(hook, "#!/bin/sh\nsleep 1\n", { mode: 0o755 });
-			await h.says("[data-kurowire-sector-bar]", "1 file to commit first");
+			await h.there('[data-kurowire-sector-bar] [aria-label^="1 changed file"]');
 			await h.click("[data-kurowire-merge]");
 			await h.click("[data-kurowire-commit]");
 			await h.there(`${submit("merge")}[aria-busy="true"]`);
@@ -784,7 +784,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.see(`!${found(submit("merge"))}.disabled`);
 			await h.key("Escape");
 			await h.gone(dialog("merge"));
-			await h.says("[data-kurowire-sector-bar]", "1 commit to merge");
+			await h.there('[data-kurowire-sector-bar] [aria-label^="1 commit to merge"]');
 			assert.equal((await h.box("[data-kurowire-merge]")).left, bar.left);
 			// Closed, it says what goes only once that is known.
 			await isSlow(false);
@@ -1188,9 +1188,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(await h.js(`${found(mark)}.dataset.kurowireMaker`), "anthropic");
 			assert.equal(await h.js(`${found(mark)}.title`), "Demo, by Anthropic");
 			assert.ok(await h.js(`${found(`${mark} svg`)}.checkVisibility()`));
-			for (let n = 0; n < 8; n++) {
-				await h.gridKey("-");
-			}
+			await h.away(card("Cy"), "glance");
 			await h.there(`${card("Cy")}[data-far] [data-kurowire-maker="anthropic"]`);
 			await h.shot("kuro-far");
 			await h.calm();

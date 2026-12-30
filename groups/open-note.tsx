@@ -2,41 +2,38 @@
 
 import { IconButton } from "@earendil-works/elanor-react";
 import { ArrowBackIcon, OpenInFullIcon } from "@earendil-works/pi-roam/v1/web";
-import { memo, type PointerEvent, useEffect, useState } from "react";
+import { memo, type PointerEvent, useEffect } from "react";
 import cards from "../cards/cards.module.css";
 import cells from "../cells/cells.module.css";
 import { Hint } from "../controls/hint.tsx";
 import { useStill } from "../kurowire.ts";
-import { Hosted } from "../parts/hosted.tsx";
+import { NotePlace } from "../parts/note-place.tsx";
 import type { Pin } from "../shapes.ts";
 import { useLive } from "../stores/live.ts";
 import { plainWords } from "../words.ts";
 import styles from "./groups.module.css";
 
 export const OpenNote = memo(function OpenNoteView({
-	note: { id, name, thing, tint },
-	isFar,
+	note,
 	reads,
 	back,
 	onGrab,
 }: {
 	readonly note: Pin;
-	readonly isFar: boolean;
-	/** Whether it can be read from here. */
+	/** Whether it can be read now, or is only kept for when one comes back. */
 	readonly reads: boolean;
 	/** Goes back to the list, where there is no room for both. */
 	readonly back: (() => void) | undefined;
 	readonly onGrab: (event: PointerEvent) => void;
 }) {
-	const { acts, live, workspace } = useStill();
+	const { acts, live } = useStill();
+	const { id, name, tint } = note;
 	const shows = useLive(live, id);
-	const [piece, setPiece] = useState<readonly string[]>([]);
 	useEffect(() => live.want(id, reads), [live, id, reads]);
 	useEffect(() => () => live.drop(id), [live, id]);
 	return (
 		<div
 			className={`${cells.reader} ${styles.reader}`}
-			data-far={isFar ? "" : undefined}
 			data-kurowire-card={id}
 			data-kurowire-name={name}
 			data-kurowire-note-id={id}
@@ -64,7 +61,7 @@ export const OpenNote = memo(function OpenNoteView({
 				</span>
 			</header>
 			<div className={cards.body} data-kurowire-scrolls="" data-shows={shows}>
-				{shows === "none" ? null : <Hosted onPiece={setPiece} piece={piece} thing={thing} workspace={workspace} />}
+				{shows === "none" ? null : <NotePlace pin={note} />}
 			</div>
 		</div>
 	);

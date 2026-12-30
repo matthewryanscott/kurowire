@@ -5,12 +5,9 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
-import { BACKGROUND_CONTEXT, SIGN_IN_STORAGE } from "@earendil-works/pi-roam/v1";
-import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
-import { Browser, person } from "@earendil-works/pi-roam/v1/testing";
 import { TOOLS } from "../../../../briefing.ts";
 import { sure } from "../../../../sure.ts";
-import { addressOf, desk } from "../../../../test/desk.ts";
+import { desk, secondPerson } from "../../../../test/desk.ts";
 import {
 	card,
 	composer,
@@ -23,7 +20,7 @@ import {
 	text,
 	type What,
 } from "../../../../test/elements.ts";
-import { Hands, type Point } from "../../../../test/hands.ts";
+import type { Hands, Point } from "../../../../test/hands.ts";
 import { call, type Part, script } from "../../../../test/kit.ts";
 import { wears } from "../../../../test/wearing.ts";
 import { THEMES } from "../../../../themes/list.ts";
@@ -81,8 +78,6 @@ function answerOf(answer: Answer): string {
 }
 
 const SPOT = /^(?<x>\d+),(?<y>\d+)$/u;
-/** How long a note is held over another one that means it: longer than that asks for (`grid/joining.ts`). */
-const RESTS = 700;
 
 type Steps = Readonly<Record<string, (...args: string[]) => Promise<unknown>>>;
 /** What can be done with the hands `h`, on their page. */
@@ -114,12 +109,11 @@ function stepsOf(h: Hands): Steps {
 			return h.choose(sure(words));
 		},
 		drag: async (from, ...to) => {
-			const rests = to.at(-1) === "rest";
 			const through: Point[] = [];
-			for (const each of rests ? to.slice(0, -1) : to) {
+			for (const each of to) {
 				through.push(await at(each));
 			}
-			return h.drag(await at(from), through, { hold: rests ? RESTS : 120 });
+			return h.drag(await at(from), through, { hold: 120 });
 		},
 		hover: async (on) => h.hover(await at(on)),
 		// As a swipe comes: one turn of the wheel after the other, at one place.
@@ -203,27 +197,12 @@ function stepsOf(h: Hands): Steps {
 /** The steps that answer something. */
 const SEEN = new Set(["read", "eval", "errors", "shot", "state", "folder", "agent", "note", "session"]);
 
-/** Another person who may edit the project, on a page of their own: opened as they first do something. */
+let other: Awaited<ReturnType<typeof secondPerson>> | undefined;
+/** Opened as they first do something. */
 async function otherPerson(): Promise<Hands> {
-	const mo = await person(w.t, { name: "Mo" }, BACKGROUND_CONTEXT);
-	await w.share({ kind: "person", person: mo.person }, "editor");
-	const { token } = await w.asServer(async (ctx) =>
-		(await ctx.get(SignIns, {})).issue(
-			{ ...mo, provider: "test", subject: mo.person, label: "browser test", kind: "browser" },
-			ctx,
-		),
-	);
-	const { origin } = first.page;
-	otherBrowser = await Browser.start();
-	await otherBrowser.size({ width: 1680, height: 980, phone: false });
-	await otherBrowser.open(`${origin}/_pi-roam/signed-in`);
-	await otherBrowser.evaluate(`localStorage.setItem(${JSON.stringify(SIGN_IN_STORAGE)}, ${JSON.stringify(token)})`);
-	await otherBrowser.open(`${origin}${addressOf(w)}`);
-	const hands = new Hands({ ...first.page, browser: otherBrowser });
-	await hands.there(STAGE);
-	return hands;
+	other = await secondPerson({ h: first, w });
+	return other.h;
 }
-let otherBrowser: Browser | undefined;
 const mine = stepsOf(first);
 let second: Steps | undefined;
 
@@ -282,7 +261,7 @@ async function end(): Promise<void> {
 	server.close();
 	rmSync(socket, { force: true });
 	rmSync(join(folder, "pid"), { force: true });
-	await otherBrowser?.close();
+	await other?.close();
 	await close();
 	process.exit(0);
 }

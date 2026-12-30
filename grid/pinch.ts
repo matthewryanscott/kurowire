@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { type Camera, type Point, shiftedBy, zoomedTo } from "../geometry.ts";
+import type { Pointer } from "./pointer.ts";
 import type { Now, Scene } from "./scene.ts";
 
 type Two = readonly [Point, Point];
@@ -36,8 +37,13 @@ class Fingers {
 	/** What was selected before the first of them came down. */
 	#before: Pick<Now, "picked" | "selected"> | undefined;
 
-	constructor(scene: Scene, stage: HTMLElement) {
+	readonly #pointer: Pointer;
+	/** Whether this one only stopped the grid. */
+	#isStop = false;
+
+	constructor(scene: Scene, stage: HTMLElement, pointer: Pointer) {
 		this.#scene = scene;
+		this.#pointer = pointer;
 		this.#stage = stage;
 	}
 
@@ -62,6 +68,7 @@ class Fingers {
 		}
 		if (this.#down.size === 0) {
 			this.#wereTwo = false;
+			this.#isStop = this.#pointer.halt();
 			this.#before = this.#scene.now();
 		}
 		this.#down.set(pointerId, { x, y, on });
@@ -82,7 +89,9 @@ class Fingers {
 		const [[one, a], [other, b]] = [first, second];
 		// As when the browser takes a finger for itself: each thing on the grid knows how to drop what that began.
 		const init = { bubbles: true, pointerId: one, pointerType: "touch", isPrimary: true };
-		(a.on ?? this.#stage).dispatchEvent(new PointerEvent("pointercancel", init));
+		a.on?.dispatchEvent(new PointerEvent("pointercancel", init));
+		// What it was on may be drawn no more: an uplink goes on in another sector, without the card it comes from.
+		this.#pointer.cancel();
 		this.#scene.setPicked(this.#before.picked);
 		this.#scene.setSelected(this.#before.selected);
 		this.#wereTwo = true;
@@ -128,9 +137,12 @@ class Fingers {
 		this.#scene.pinching.current = this.#down.size > 0;
 	}
 
-	/** The browser neither scrolls nor zooms the page by them, and what was under them isn't clicked. */
+	/**
+	 * The browser neither scrolls nor zooms the page by what the grid has, and what was under it isn't clicked. It takes only
+	 * this for a no: that the pointer was heard of doesn't count.
+	 */
 	readonly onTouch = (event: TouchEvent): void => {
-		if (this.#wereTwo) {
+		if (event.cancelable && (this.#wereTwo || this.#isStop || this.#pointer.hasFinger)) {
 			event.preventDefault();
 		}
 	};
@@ -162,14 +174,14 @@ export function useStillPage(): void {
 	}, []);
 }
 
-export function usePinch(scene: Scene): void {
+export function useFingers(scene: Scene, pointer: Pointer): void {
 	const { stage, pinching } = scene;
 	useEffect(() => {
 		const element = stage.current;
 		if (element === null) {
 			return;
 		}
-		const { onDown, onMove, onUp, onTouch } = new Fingers(scene, element);
+		const { onDown, onMove, onUp, onTouch } = new Fingers(scene, element, pointer);
 		const heard = new AbortController();
 		const first = { capture: true, signal: heard.signal };
 		addEventListener("pointerdown", onDown, first);
@@ -183,5 +195,5 @@ export function usePinch(scene: Scene): void {
 			heard.abort();
 			pinching.current = false;
 		};
-	}, [scene, stage, pinching]);
+	}, [scene, stage, pinching, pointer]);
 }

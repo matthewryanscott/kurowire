@@ -2,9 +2,11 @@
 
 import { memo, type PointerEvent } from "react";
 import { FaceOf } from "../glance/face.tsx";
+import glances from "../glance/glance.module.css";
 import { PillView } from "../glance/pill.tsx";
 import { CellIcon } from "../icons.tsx";
 import { useDoing } from "../kurowire.ts";
+import { FromAfar } from "../parts/from-afar.tsx";
 import type { Agent, Cell } from "../shapes.ts";
 import { counted } from "../words.ts";
 import { type CellDoing, cellPill } from "./cell-doing.ts";
@@ -17,19 +19,31 @@ export function FarCell({
 	cell,
 	members,
 	does,
+	isBrief,
 	onGrab,
 }: {
 	readonly cell: Cell;
+	/** Whether there is room for its name alone. */
+	readonly isBrief: boolean;
 	readonly members: readonly Agent[];
 	readonly does: CellDoing;
 	readonly onGrab: (event: PointerEvent) => void;
 }) {
+	if (isBrief) {
+		return (
+			<div className={styles.far} onPointerDown={onGrab}>
+				<FromAfar className={glances.named}>
+					<strong>{cell.name}</strong>
+				</FromAfar>
+			</div>
+		);
+	}
 	const pill = cellPill(does, members.length);
 	const shown = members.slice(0, members.length > FACES ? FACES - 1 : FACES);
 	const more = members.length - shown.length;
 	return (
 		<div className={styles.far} onPointerDown={onGrab}>
-			<div className={styles.farIn}>
+			<FromAfar className={styles.farIn}>
 				<span aria-hidden="true" className={styles.mark}>
 					<CellIcon />
 				</span>
@@ -48,7 +62,7 @@ export function FarCell({
 						</div>
 					</>
 				)}
-			</div>
+			</FromAfar>
 		</div>
 	);
 }

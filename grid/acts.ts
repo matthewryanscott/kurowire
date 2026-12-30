@@ -58,6 +58,7 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		collapseAll: layout.collapseEvery,
 		foldCrew: layout.foldCrew,
 		hint: scene.setHinting,
+		reach: view.reach,
 		read: view.read,
 		write: view.write,
 		pressUndrawn: (id, event) => pressUndrawn(scene, id, event),

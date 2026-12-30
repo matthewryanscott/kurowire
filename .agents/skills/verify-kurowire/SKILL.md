@@ -18,6 +18,7 @@ $V upgrade                     # every earlier release updated to this one, in a
 $V storm 20                    # tasks by the dozen between agents, 20 rounds: each answer back once, and the right one
 $V webkit                      # the main things in the engine of Pi's Mac app, with pictures
 $V themes deep-field           # pictures of a theme on the grid, in the settings and in all of Pi; without a name: of each
+$V speed 300 phone             # how a grid of 300 agents opens, moves, answers and what it holds, as a phone has it
 ```
 
 What there is to verify is in `features/README.md`, one file for each feature. Read the feature's file first: it names every way in, what to run and what proves it.
@@ -28,6 +29,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 - How tasks or answers go round changed (`ops/turns.ts`, `queue.ts`, `stands.ts`, `deliver.ts`, `board/answers.ts`): `storm` too, 20 rounds or more, half a minute each.
 - What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`, `role-store.ts`, `board/versions.ts`): `upgrade` too.
 - What agents are told changed (`briefing.ts`, a tool's words in `tools/`): a crew on a real model too, see "What this can't prove".
+- What is drawn, followed or moved on the grid changed: `speed`, before and after. See below.
 - Before a release, or an update of the plugin in a Pi people use: `coverage`, then `prove all --installed`, then `webkit`, then look at the pictures.
 - Something new was built: write its test, put it on the map; `doctor` fails until it is there. What a press changes also goes on the list in `references/actions.md`, with whether it asks first.
 - Something a person or an agent can see changed: its page in `docs/` changes in the same branch. A fix that makes a page wrong corrects it. `doctor` fails while a command, tool, setting or theme is on no page, and no release is made while it fails.
@@ -73,7 +75,7 @@ An agent that the page or another agent spawns has no answers there: it fails wi
 `verify do <step> …`, as the browser gets it; a control under something else can't be pressed:
 
 - `click`, `double`, `menu` (right click), `hover` on a target; `click <target> shift` or `mod`; `choose <words>` in an open menu
-- `drag <from> <to> …`; with `rest` at its end it stays there before it lets go, as one note put on another needs
+- `drag <from> <to> …`
 - `swipe <on> <right>,<down> [times]`: the wheel in small turns, one after the other; `swipe <on> 0,-4 10 ctrl` is a trackpad's pinch, as Chromium tells it
 - `pinch <on> <from> <to>`: two fingers on a screen, so many pixels to each side of it at first, and then; `touch start|move|end [<spot> …]` for fingers by themselves
 - `type <words>`, `fill <field> <words>`, `key <key>` where the focus is, `gridkey <key>` on the grid. Keys: `Enter`, `Escape`, `mod+z`, `shift+!`
@@ -98,6 +100,22 @@ What counts as proof:
 - One that hangs is a failure like any other: a test gives up after a minute, a step by hand after 10 seconds.
 - Look at the pictures. A test doesn't see an ugly card; for anything drawn, look at it in light, dark and neon.
 
+## Speed
+
+`verify speed` measures grids of 20, 100 and 300 agents (or as many as you say), a third as many notes, in crews with an operator, a cell and uplinks. Each agent has a conversation longer than what Pi loads of one at first, and a tenth of them is at work. A grid is made once, in minutes, and kept beside the proofs (`speed-seeds`); each run starts from a copy, so two versions are measured on the very same one.
+
+```sh
+$V speed 300 desktop phone               # all of it, both ways
+$V speed 20 drag webkit                  # how well what one drags sticks to the pointer, in pixels and pictures
+$V speed 300 wire                        # what goes over the wire, and what the page holds
+$V speed 300 desktop spending            # who spends the time: which plugin, which function, what the browser does itself
+$V speed 20 drag of 89bab3a              # the same of another commit
+```
+
+- `desktop` and `phone` are Chromium with the machine's own graphics, the phone's processor made six times slower. `webkit` and `webkit-phone` are the engine of Pi's Mac app and of every browser on an iPhone, as fast as this machine is.
+- **The times need the machine for themselves.** The load is written down with them: above one for each processor they say nothing. `wire` is the same on a busy one.
+- An engine has its own dear things: what costs Chromium a tenth of a second may cost WebKit nothing, and the other way round. Measure in both.
+
 ## Cleanup
 
 Each run removes its own copies and processes. `verify stop` ends the one driven by hand. After a run that was killed, `verify clean` removes what it left in the temporary folder. A copy whose run goes on stays, whoever's it is; what doesn't say whose it is stays for six hours. Proofs stay; delete old ones by hand. Never kill by name: the Pi you work in may run on this machine.
@@ -110,7 +128,7 @@ Each run removes its own copies and processes. `verify stop` ends the one driven
 
 - **Real models.** They are scripted: that the tools work is proven, not that a model uses them well. Before a change to a tool's description or the briefing, and after it, run a small crew in a real Pi on a cheap model: `references/real-crew.md` has what to ask it, so that each tool is needed once, and what tells right from wrong.
 - **WebKit.** The suites run in Chromium, Pi's Mac app is WebKit. `verify webkit` opens the grid there and does the main things, groups, plans and files with them; it is no full run.
-- **Taste, sound and speed on a slow machine.** Look, listen, and `node --import @earendil-works/pi-roam/v1/testing/register test/perf.ts` for the numbers.
+- **Taste and sound, and a real phone.** Look, and listen. `verify speed` has a phone's size and a slow processor, not its graphics, its memory or its fingers.
 - **Windows, and projects on another machine.** Sectors say they need macOS or Linux. The second machine of the tests is this one under another name; one over SSH was never driven.
 
 ## Upkeep

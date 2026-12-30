@@ -1,45 +1,17 @@
 // What a card says of its agent in a glance: read from a conversation's feed.
 import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
-import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { glimpseOf } from "../glimpses.ts";
 import { type Mood, moodOf, SMALL_EYES } from "../kuro.ts";
-import { sure } from "../sure.ts";
 import "./proof.ts";
 import type { Data } from "../kurowire.ts";
 import { doing } from "../kurowire.ts";
 import { makerOf, modelWords } from "../makers.ts";
 import { StatusStore } from "../stores/statuses.ts";
-import { Turns } from "../stores/turns.ts";
 import { lasted } from "../time.ts";
 import { toolWords, usingOf } from "../tool-words.ts";
 import { costWords, plainLines, plainWords } from "../words.ts";
-
-const usage = (totalTokens: number) => ({ totalTokens, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
-const answer = (content: object[], { tokens = 0, at = 0 } = {}) => ({
-	kind: "pi.assistant",
-	model: [{ role: "assistant", stopReason: "stop", content, usage: usage(tokens), timestamp: at }],
-});
-const text = (words: string) => ({ type: "text", text: words });
-const call = (id: string, name: string, args: object = {}) => ({ type: "toolCall", id, name, arguments: args });
-/** An input as the harness commits it: a sender block, then the words. */
-const input = (words: string, author: object, at = 0) => ({
-	kind: "pi.harness.input",
-	data: { author },
-	model: [
-		{
-			role: "user",
-			timestamp: at,
-			content: [text(`<sender kind="${"kind" in author ? author.kind : ""}"/>`), text(words)],
-		},
-	],
-});
-const GHOST = { kind: "person", person: "p", name: "Ghost" };
-const BOSS = { kind: "agent", session: "s", name: "Boss" };
-const KUROWIRE = { kind: "plugin", plugin: "pasevin.kurowire", name: "Kurowire" };
-// Only what a glimpse reads.
-const view = (entries: object[], docs: object = {}) =>
-	({ entries: entries.map((entry, id) => ({ id, ...entry })), docs }) as unknown as ConversationView;
+import { answer, BOSS, call, GHOST, input, KUROWIRE, text, view } from "./entries.ts";
 
 describe("a glimpse", () => {
 	it("says what a person asked for, how long it took, what it cost, and nothing it said", () => {
@@ -219,20 +191,9 @@ it("has a look of its own for each thing an agent does", () => {
 	assert.equal(new Set(looks.map((mood) => SMALL_EYES[mood])).size, looks.length);
 });
 
-it("gives turns to a few at once, in the order asked", () => {
-	const turns = new Turns();
-	const leave = ["a", "b", "c", "d"].map((id) => turns.join(id));
-	assert.deepEqual(
-		["a", "c", "d"].map((id) => turns.has(id)),
-		[true, true, false],
-	);
-	sure(leave[0])();
-	assert.deepEqual([turns.has("a"), turns.has("d")], [false, true]);
-});
-
 describe("an answer the person has on the screen", () => {
 	const status = (answeredAt: number) =>
-		({ run: "idle", reason: "", answeredAt, touchedAt: 0, main: undefined }) as const;
+		({ run: "idle", runs: false, reason: "", answeredAt, touchedAt: 0, main: undefined }) as const;
 	/** What this device keeps, for one test. */
 	const kept = new Map<string, string>();
 	const storage = {

@@ -69,6 +69,7 @@ function Name({ cell: { id, name } }: { readonly cell: Cell }) {
 		/>
 	) : (
 		<button
+			data-kurowire-drags=""
 			className={styles.name}
 			disabled={!mayEdit}
 			onDoubleClick={({ currentTarget }) => {

@@ -7,6 +7,10 @@ import { plainWords } from "../words.ts";
 /** How long one sees a plan that is done, once its agent is through. */
 const LINGERS = 6000;
 
+/** Whether its agent said that there is more to do than it did, and nothing else since: it answered, and isn't done. */
+export const isPartly = (plan: Plan | undefined): boolean =>
+	plan !== undefined && plan.over !== true && plan.done < plan.steps.length;
+
 export interface Standing {
 	readonly steps: readonly string[];
 	readonly done: number;

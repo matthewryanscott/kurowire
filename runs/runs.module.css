@@ -185,3 +185,10 @@
 	justify-content: space-between;
 	gap: 8px;
 }
+
+/* As high as a finger, where one is the pointer. */
+@media (pointer: coarse) {
+	.bar > .line {
+		min-block-size: 44px;
+	}
+}

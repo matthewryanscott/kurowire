@@ -5,20 +5,21 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
+import type { ThingId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { textOf } from "../ops/notes.ts";
+import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
-import { type Desk, desk } from "./desk.ts";
-import { card, dialog, EDITOR, head, item, NOTE, onMessage, submit, text } from "./elements.ts";
+import { type Desk, desk, secondPerson } from "./desk.ts";
+import { card, dialog, EDITOR, head, item, NOTE, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
-import type { World } from "./kit.ts";
+import type { GridRef, World } from "./kit.ts";
 
 const GROUP = "[data-kurowire-group]";
 const OPEN = "[data-kurowire-open-note]";
 const JOINS = "[data-kurowire-joins]";
 const row = (name: string) => `[data-kurowire-note-row="${name}"]`;
 const press = (name: string) => `${row(name)} button`;
-/** For how long a hand rests on a note that means it. */
-const REST = 700;
 
 describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
@@ -72,7 +73,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.fit();
 	};
 
-	it("groups a note with the one it rests on, which it says before one lets go, and one undo brings all back", async () => {
+	it("groups a note with the one it is held over, which it says before one lets go, and one undo brings all back", async () => {
 		const at = (await w.settled("pins")).map(({ name: of, x, y }) => [of, x, y]);
 		const [from, to] = [await h.at(head("Draft")), await on("Plan")];
 		await h.hover(from);
@@ -96,24 +97,43 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gridKey("z", { meta: true, shift: true });
 		await names("Plan", "Draft");
 	});
-	it("groups nothing that is only moved past a note, laid partly over it, or let go after Escape", async () => {
+	it("groups nothing that is only moved past a note, laid beside it, or let go after Escape", async () => {
+		const draftAt = (is: (x: number) => boolean) =>
+			w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && is(x)));
+		const undo = async () => {
+			await h.gridKey("z", { meta: true });
+			await draftAt((x) => x === 480);
+			await h.fit();
+		};
+		const isAlone = async () => {
+			await nap(300);
+			assert.equal((await w.settled("groups")).length, 0);
+		};
+		// Across all of it and on: the ring comes, and goes again.
 		const [from, over] = [await h.at(head("Draft")), await on("Plan")];
 		const { left, bottom } = await h.box(card("Plan"));
-		// Over its middle and on, without a rest; then its corner over the note, the pointer beside it.
-		await h.drag(from, [over, { x: left + 40, y: bottom + 60 }]);
-		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x < 400));
-		await nap(REST);
-		assert.equal((await w.settled("groups")).length, 0);
-		await h.gridKey("z", { meta: true });
-		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x === 480));
-		await h.fit();
-		// Laid over it and let go at once, it lies there: only a rest means the note under it.
-		await h.drag(await h.at(head("Draft")), [await on("Plan")]);
-		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x < 400));
-		assert.equal((await w.settled("groups")).length, 0);
-		await h.gridKey("z", { meta: true });
-		await w.settled("pins", (all) => all.some(({ name, x }) => name === "Draft" && x === 480));
-		await h.fit();
+		const past = { x: left + 60, y: bottom + 60 };
+		await h.hover(from);
+		await h.grab(from);
+		await h.carry(from, over, 12);
+		await h.there(JOINS);
+		await h.carry(over, past, 12);
+		await h.gone(JOINS);
+		await h.drop(past);
+		await draftAt((x) => x < 400);
+		await isAlone();
+		await undo();
+		// Side by side, edge over edge; and a corner over a corner.
+		for (const [dx, dy] of [
+			[-90, 0],
+			[-190, 190],
+		] as const) {
+			const at = await h.at(head("Draft"));
+			await h.drag(at, [{ x: at.x + dx, y: at.y + dy }]);
+			await draftAt((x) => x < 480);
+			await isAlone();
+			await undo();
+		}
 		const again = await h.at(head("Draft"));
 		const plan = await on("Plan");
 		await h.hover(again);
@@ -123,12 +143,72 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.key("Escape");
 		await h.gone(JOINS);
 		await h.drop(plan);
-		await nap(200);
-		assert.equal((await w.settled("groups")).length, 0);
-		assert.ok(
-			(await w.settled("pins")).some(({ name, x }) => name === "Draft" && x === 480),
-			"it is where it was",
-		);
+		await isAlone();
+		await draftAt((x) => x === 480);
+	});
+	it("groups by how the cards lie, as one does it the first time: taken by the head, moved over in half a second, let go", async () => {
+		// One small and one tall, beside each other.
+		await w.as(async ({ edit, read }, ctx) => {
+			await edit.remove({ ids: read.pins.value.map(({ id }) => id), archive: true }, ctx);
+			await edit.addNote({ name: "Tall", text: "# Tall", x: 0, y: 0, w: 340, h: 700 }, ctx);
+			await edit.addNote({ name: "Small", text: "# Small", x: 420, y: 100, w: 300, h: 220 }, ctx);
+		});
+		await h.there(card("Small"));
+		await h.fit();
+		const zoom = async () => Number(/scale\((?<by>[\d.]+)/u.exec(await h.view())?.groups?.by);
+		for (const wanted of [1, 0.5, 0.3]) {
+			await h.gridKey("0");
+			await nap(400);
+			while ((await zoom()) > wanted * 1.12) {
+				await h.gridKey("-");
+				await nap(250);
+			}
+			for (const [held, onto] of [
+				["Small", "Tall"],
+				["Tall", "Small"],
+			] as const) {
+				const by = await zoom();
+				const [mine, other] = [await h.box(card(held)), await h.box(card(onto))];
+				const from = { x: mine.left + mine.width * 0.65, y: mine.top + 18 * by };
+				// Head on head, a little lower and to the side, as a hand gets it.
+				const to = {
+					x: from.x + other.left - mine.left + 24 * by,
+					y: from.y + other.top - mine.top + 14 * by,
+				};
+				await h.hover(from);
+				await h.grab(from);
+				let at = from;
+				for (let step = 1; step <= 15; step++) {
+					const next = { x: from.x + ((to.x - from.x) * step) / 15, y: from.y + ((to.y - from.y) * step) / 15 };
+					await h.carry(at, next, 1);
+					at = next;
+					await nap(33);
+				}
+				await h.drop(to);
+				await w.settled("groups", ([one]) => one?.notes.length === 2);
+				await h.there(GROUP);
+				await h.gridKey("z", { meta: true });
+				await groups(0);
+				await h.there(card(held));
+				await nap(300);
+			}
+		}
+		await h.fit();
+	});
+	it("groups by the one that is held where several are, and by what it covers where the pointer is beside", async () => {
+		await h.select("Draft", "Log");
+		const [draft, plan] = [await h.box(card("Draft")), await h.box(card("Plan"))];
+		// Taken at its right end, and laid over so far that the hand is still beside the other.
+		const from = { x: draft.left + 175, y: draft.top + 12 };
+		const half = draft.left - plan.left - plan.width * 0.5;
+		const to = { x: from.x - half, y: from.y };
+		await h.hover(from);
+		await h.grab(from);
+		await h.carry(from, to);
+		await h.there(JOINS);
+		assert.equal(await h.words(JOINS), "Group with Plan");
+		await h.drop(to);
+		await names("Plan", "Draft", "Log");
 	});
 	it("takes a note into a group at once, orders it there, and lets it out where it is dropped", async () => {
 		await grouped("Plan", "Draft");
@@ -181,6 +261,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.over("pla");
 		await h.key("Enter");
 		await names("Plan", "Draft");
+		await h.there(press("Draft"));
 		await h.focus(press("Draft"));
 		await h.key("ArrowUp");
 		assert.equal(await h.js("document.activeElement.textContent"), "Plan");
@@ -242,11 +323,10 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gone(row("Plan"));
 		await h.click("[data-kurowire-group-back]");
 		await h.there(row("Plan"));
-		for (let steps = 0; steps < 7; steps++) {
-			await h.gridKey("-");
-		}
-		await h.there(`${GROUP}[data-far]`);
+		await h.away(GROUP, "glance");
 		assert.ok((await h.words(GROUP)).includes("Work2 notes"));
+		await h.away(GROUP, "name");
+		assert.equal(await h.words(GROUP), "Work");
 		await h.fit();
 	});
 	it("keeps what one writes in it while a note is put beside it", async () => {
@@ -268,7 +348,8 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.there(row("Log"));
 		await h.write("second");
 		await h.see(`${words.slice(3)}?.textContent.includes("First second")`);
-		await h.key("Escape");
+		// Through with it: the next one takes the notes off, and one that is written in would stay.
+		await h.gridKey("Escape");
 	});
 	it("tints one, several and a group by a row of dots, with a name for each, and takes it back", async () => {
 		await h.select("Plan", "Log");
@@ -279,6 +360,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 			`getComputedStyle(document.querySelector('${dot}').querySelector("span span:last-child")).visibility === "visible"`,
 		);
 		await h.click(dot);
+		await h.gone(dot);
 		const tints = async (...wanted: (string | undefined)[]) =>
 			w.settled(
 				"pins",
@@ -378,5 +460,174 @@ describe("notes on one card, for who only looks", { skip: BROWSER_SKIP }, () => 
 		await nap(300);
 		assert.equal((await w.settled("groups"))[0]?.notes.length, 2);
 		noErrors(h);
+	});
+});
+
+describe("a note one writes in, while somebody else moves it", { skip: BROWSER_SKIP }, () => {
+	let d: Desk;
+	let h: Hands;
+	let w: World;
+	before(async () => {
+		d = await desk();
+		({ h, w } = d);
+	});
+	after(async () => {
+		noErrors(h);
+		await d.close();
+	});
+	const LINES = Array.from({ length: 60 }, (_, at) => `Line ${at + 1}.`).join("\n");
+	const idOf = async (name: string) => sure((await w.settled("pins")).find((pin) => pin.name === name)).id;
+	/** What note `name` says, as the server has it. */
+	const says = async (name: string, words: string) => {
+		const { thing } = sure((await w.settled("pins")).find((pin) => pin.name === name) ?? things.get(name));
+		const textNow = () => w.asServer((root) => textOf(thing, w.home, root));
+		for (let tries = 0; tries < 60; tries++) {
+			if ((await textNow()).includes(words)) {
+				return;
+			}
+			await nap(100);
+		}
+		assert.fail(`${name} never said ${words}: ${await textNow()}`);
+	};
+	const things = new Map<string, { thing: ThingId }>();
+	/** The notes afresh, and the caret after "Line 3" in Plan. */
+	beforeEach(async () => {
+		await h.key("Escape");
+		await h.gridKey("Escape");
+		await h.click(sectorRow("Core"));
+		await w.as(async ({ edit, read }, ctx) => {
+			const ids = read.pins.value.map(({ id }) => id);
+			if (ids.length > 0) {
+				await edit.remove({ ids, archive: true }, ctx);
+			}
+			for (const [at, name] of ["Plan", "Draft", "Log"].entries()) {
+				const { thing } = await edit.addNote({ name, text: LINES, x: at * 480, y: 0, w: 380, h: 420 }, ctx);
+				things.set(name, { thing });
+			}
+		});
+		await h.there(`${card("Plan")} [data-markdown-documents-edit]`);
+		await h.fit();
+		await h.click(`${card("Plan")} [data-markdown-documents-edit]`);
+		await h.there(`js:${line(3)}`);
+		await h.point(
+			await h.js(
+				`(() => { const { right, top, height } = ${line(3)}.firstChild.parentElement.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(${line(3)}); const end = range.getBoundingClientRect(); return { x: end.right + 1, y: top + height / 2 }; })()`,
+			),
+		);
+		await h.write(" One");
+	});
+	/** The line of the open editor that begins with `Line n`. */
+	const line = (n: number) =>
+		`[...[...document.querySelectorAll("[data-kurowire-note] [data-text-editor]")].at(-1)?.shadowRoot.querySelectorAll(".cm-line") ?? []].find((each) => each.textContent.startsWith("Line ${n}."))`;
+	/** Types on, key by key as a hand does, with the letters that are the grid's own keys among them. */
+	const types = async (words: string) => {
+		for (const letter of words) {
+			await h.key(letter);
+		}
+	};
+	const wrote = async (words: string) => {
+		await h.see(`${line(3)}?.textContent === ${JSON.stringify(words)}`);
+		await says("Plan", words);
+		assert.equal(await h.has("[data-kurowire-dialog]"), false, "no letter was a key of the grid");
+	};
+
+	it("goes on at the same place as it is put into a group, into another, out of it and ungrouped", async () => {
+		const [plan, draft, log] = [await idOf("Plan"), await idOf("Draft"), await idOf("Log")];
+		const does = (fn: (edit: GridRef["edit"], ctx: Root) => Promise<unknown>) =>
+			w.as(({ edit }, ctx) => fn(edit, ctx));
+		await does((edit, ctx) => edit.groupNotes({ notes: [plan], into: draft }, ctx));
+		await h.there(`[data-kurowire-open-note="Plan"]`);
+		await types(" nab");
+		await wrote("Line 3. One nab");
+		await does((edit, ctx) => edit.takeOutNotes({ notes: [plan], x: 0, y: 700 }, ctx));
+		await h.gone(OPEN);
+		await types(" t");
+		await wrote("Line 3. One nab t");
+		// Far away, the view goes along.
+		await does((edit, ctx) => edit.groupNotes({ notes: [draft, log, plan], x: 9000, y: 9000 }, ctx));
+		await h.there(`[data-kurowire-open-note="Plan"]`);
+		await types("vh");
+		await wrote("Line 3. One nab tvh");
+		await h.at(`[data-kurowire-open-note="Plan"] strong`);
+		const [group] = await w.settled("groups");
+		await does((edit, ctx) => edit.ungroupNotes({ id: sure(group).id }, ctx));
+		await h.gone(OPEN);
+		await types("i!");
+		await wrote("Line 3. One nab tvhi!");
+		// What one wrote before is there to take back still.
+		await h.key("z", { meta: true });
+		await h.see(`${line(3)}?.textContent.endsWith("i!") === false`);
+	});
+	it("loses no letter of one who types on without a pause while it happens", async () => {
+		const [plan, draft] = [await idOf("Plan"), await idOf("Draft")];
+		const typing = types(" abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz");
+		for (let turn = 0; turn < 4; turn++) {
+			await w.as(({ edit }, ctx) =>
+				turn % 2 === 0
+					? edit.groupNotes({ notes: [plan], into: draft }, ctx)
+					: edit.takeOutNotes({ notes: [plan] }, ctx),
+			);
+			await nap(350);
+		}
+		await typing;
+		await wrote("Line 3. One abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz");
+	});
+	it("goes along to another sector, and says so", async () => {
+		const { id } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Side", kind: "shared" }, ctx));
+		const plan = await idOf("Plan");
+		await w.as(({ edit }, ctx) => edit.moveNotes({ ids: [plan], sector: id }, ctx));
+		await h.there(
+			onMessage("Somebody moved Plan to Side").replace('?.querySelector("button:not([aria-label])")', ""),
+		);
+		await types(" na");
+		await wrote("Line 3. One na");
+		await h.at(head("Plan"));
+	});
+	it("stays until one is through when it is taken off the grid, with a word on where its text is", async () => {
+		const plan = await idOf("Plan");
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [plan], archive: true }, ctx));
+		await w.settled("pins", (all) => all.length === 2);
+		await types(" na");
+		await h.see(`${line(3)}?.textContent === "Line 3. One na"`);
+		await says("Plan", "Line 3. One na");
+		await h.there(text("[data-kurowire-toast]", "Somebody took Plan off the grid. Its text stays in the project"));
+		await h.there(`${card("Plan")} [data-kurowire-off]`);
+		await h.point(await h.bare());
+		await h.gone(card("Plan"));
+		assert.equal(await h.has("[data-kurowire-dialog]"), false);
+	});
+	it("hands no letter to the grid when it is deleted under one's hands, and says that", async () => {
+		const plan = await idOf("Plan");
+		const typing = types(" nabnabnabnabnabnabnab");
+		await w.as(({ edit }, ctx) => edit.deleteNotes({ ids: [plan], everywhere: true }, ctx));
+		await typing;
+		await h.there(text("[data-kurowire-toast]", "Somebody deleted Plan"));
+		assert.equal(await h.has("[data-kurowire-dialog]"), false, "no letter was a key of the grid");
+		// After a pause the keys are the grid's again.
+		await nap(1700);
+		await h.gridKey("n");
+		await h.there(dialog("note"));
+		await h.key("Escape");
+	});
+	it("goes on while another person drags the note on their own page", async () => {
+		const mo = await secondPerson(d);
+		try {
+			await mo.h.there(card("Draft"));
+			await mo.h.fit();
+			const [from, box] = [await mo.h.at(head("Plan")), await mo.h.box(card("Draft"))];
+			const onto = { x: box.left + box.width / 2, y: box.top + box.height * 0.6 };
+			await mo.h.hover(from);
+			await mo.h.grab(from);
+			await mo.h.carry(from, onto);
+			await mo.h.there(JOINS);
+			const typing = types(" banana");
+			await mo.h.drop(onto);
+			await typing;
+			await h.there(`[data-kurowire-open-note="Plan"]`);
+			await wrote("Line 3. One banana");
+			await mo.h.see(`document.querySelector('[data-kurowire-group]') !== null`);
+		} finally {
+			await mo.close();
+		}
 	});
 });

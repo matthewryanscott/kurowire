@@ -31,3 +31,13 @@
 	overflow: auto;
 	padding: 6px 12px 12px;
 }
+/* A note goes from card to card in an element of its own (`note-place.tsx`): what is around it only hands its room on. */
+.place,
+.place > div,
+.body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}

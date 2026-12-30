@@ -2,7 +2,7 @@
 // Enter, or one wrote in the card shown large, which is closed. Until it is there the keys are nobody's: the grid does
 // nothing at them, and letters go into the box as soon as it takes them.
 
-import { type PointerEvent, useEffect } from "react";
+import { type MouseEvent, useEffect } from "react";
 import type { Point } from "../geometry.ts";
 import { bringIntoSight } from "../questions/place.ts";
 import { writeIn, writes } from "../writing.ts";
@@ -29,7 +29,7 @@ export function putCaret({ intent, live }: Pick<Scene, "intent" | "live">, id: s
 	live.hurry(id);
 	const isOver = (): boolean => {
 		const card = document.querySelector<HTMLElement>(`[data-kurowire-card="${CSS.escape(id)}"]`);
-		const box = card?.querySelector<HTMLElement>("[data-composer-field]");
+		const box = card?.querySelector<HTMLElement>("[data-composer-field]:not([data-behind] *)");
 		// Under its cover, or far away, it is there and takes no focus.
 		if (!card || box?.checkVisibility() !== true) {
 			return performance.now() > mine.until;
@@ -88,7 +88,7 @@ export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, 
 }
 
 /** A press in the card of agent `id` where its conversation isn't drawn yet: it is one on what comes there. */
-export function pressUndrawn(scene: Scene, id: string, event: PointerEvent<HTMLElement>): void {
+export function pressUndrawn(scene: Scene, id: string, event: MouseEvent<HTMLElement>): void {
 	const { currentTarget: card, target, clientX, clientY } = event;
 	const body = card.querySelector("[data-shows]");
 	// What covers it meanwhile is a handle to drag the card by, as its head.

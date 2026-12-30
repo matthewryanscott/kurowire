@@ -11,15 +11,17 @@ import { GroupCard, type GroupView } from "../groups/group-card.tsx";
 import shared from "../kurowire.module.css";
 import { type Still, StillContext, type Tool, useKurowire } from "../kurowire.ts";
 import { Links } from "../links.tsx";
+import { NoteBodies } from "../parts/note-place.tsx";
 import { twiceOn } from "../press.ts";
 import type { Hands } from "./acts.ts";
 import styles from "./grid.module.css";
-import { type Joins, type Marks, MarksView } from "./marks.tsx";
+import { useHeads } from "./heads.ts";
+import { type Joins, type MarkStore, MarksView, useMark } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
-import { usePinch, useStillPage } from "./pinch.ts";
+import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
 import type { Card } from "./shown.ts";
-import { usePaintedWorld, useSpace, useWheel } from "./stage.ts";
+import { usePaintedWorld, useSight, useSpace, useWheel } from "./stage.ts";
 
 /** How far below its upper edge a new card has the point that was pressed: its head. */
 const HEAD = 40;
@@ -32,17 +34,19 @@ export function Stage({
 	cards,
 	cells,
 	groups,
+	off,
 	still,
 	tool,
 }: {
 	readonly scene: Scene;
 	readonly hands: Hands;
-	readonly marks: Marks;
+	readonly marks: MarkStore;
 	/** The uplink whose card is open. */
 	readonly picked: string | undefined;
 	readonly cards: readonly Card[];
 	readonly cells: readonly CellView[];
 	readonly groups: readonly GroupView[];
+	readonly off: string | undefined;
 	readonly still: Still;
 	readonly tool: Tool;
 }) {
@@ -51,11 +55,17 @@ export function Stage({
 	const world = useRef<HTMLDivElement>(null);
 	const { asked, ask } = useMenu(scene);
 	usePaintedWorld(world, scene);
+	useSight(scene);
+	useHeads(scene, hands.pointer);
 	useWheel(scene);
-	usePinch(scene);
 	useStillPage();
 	useSpace(scene);
 	const { layout, pointer, view } = hands;
+	useFingers(scene, pointer);
+	const panning = useMark(marks, (value) => value.panning);
+	const joins = useMark(marks, (value) => value.joins);
+	const loose = useMark(marks, (value) => value.loose);
+	const overCell = useMark(marks, (value) => value.overCell);
 	/** On the bare grid, pressed twice: a new agent there. */
 	const onDoubleClick = (event: MouseEvent) => {
 		if (mayEdit && event.target === event.currentTarget && twiceOn(event.currentTarget)) {
@@ -66,18 +76,22 @@ export function Stage({
 	return (
 		<ContextMenu.Root disabled={!mayEdit}>
 			<ContextMenu.Trigger
+				// Its own hold would open it for text too, and while a card is lifted: `finger.ts` says when.
+				onTouchStart={(event) => event.preventBaseUIHandler()}
 				render={
 					// biome-ignore lint/a11y/noNoninteractiveElementInteractions: everything the pointer does here has keys (`commands.ts`).
 					// biome-ignore lint/a11y/noStaticElementInteractions: everything the pointer does here has keys (`commands.ts`).
 					<div
 						className={styles.stage}
 						data-kurowire-stage=""
-						data-panning={marks.panning ? "" : undefined}
+						data-panning={panning ? "" : undefined}
 						data-tool={tool}
+						onClickCapture={pointer.takeClick}
 						onContextMenuCapture={ask}
 						onDoubleClick={onDoubleClick}
 						onPointerCancel={pointer.cancel}
 						onPointerDown={pointer.down}
+						onPointerDownCapture={pointer.take}
 						onPointerMove={pointer.move}
 						onPointerUp={pointer.up}
 						ref={stage}
@@ -88,16 +102,17 @@ export function Stage({
 			>
 				<div
 					className={styles.world}
-					data-joining={marks.joins === undefined ? undefined : ""}
-					data-linking={marks.loose === undefined ? undefined : ""}
+					data-joining={joins === undefined ? undefined : ""}
+					data-linking={loose === undefined ? undefined : ""}
 					ref={world}
 				>
-					<Links loose={marks.loose?.path} onPick={setPicked} picked={picked} />
+					<Links loose={loose?.path} onPick={setPicked} picked={picked} />
 					<StillContext.Provider value={still}>
-						<Cards cards={cards} cells={cells} target={marks.overCell} />
-						<Groups groups={groups} joins={marks.joins} />
+						<Cards cards={cards} cells={cells} off={off} target={overCell} />
+						<Groups groups={groups} joins={joins} />
+						<NoteBodies />
 					</StillContext.Provider>
-					<MarksView marks={marks} />
+					<MarksView store={marks} />
 				</div>
 			</ContextMenu.Trigger>
 			<ContextMenu.Portal>
@@ -115,10 +130,13 @@ export function Stage({
 const Cards = memo(function CardsView({
 	cards,
 	cells,
+	off,
 	target,
 }: {
 	readonly cards: readonly Card[];
 	readonly cells: readonly CellView[];
+	/** The note somebody took off the grid while one writes in it. */
+	readonly off: string | undefined;
 	/** The cell a drag is over. */
 	readonly target: string | undefined;
 }) {
@@ -128,7 +146,11 @@ const Cards = memo(function CardsView({
 				<CellCard {...view} key={view.cell.id} target={view.cell.id === target} />
 			))}
 			{cards.map((card) =>
-				"thing" in card ? <PinCard key={card.id} pin={card} /> : <AgentCard agent={card} key={card.id} />,
+				"thing" in card ? (
+					<PinCard isOff={card.id === off} key={card.id} pin={card} />
+				) : (
+					<AgentCard agent={card} key={card.id} />
+				),
 			)}
 		</>
 	);
