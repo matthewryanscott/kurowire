@@ -37,25 +37,9 @@
 		opacity 160ms,
 		translate 160ms var(--ease);
 }
-[data-lifting] > :is(.onGround, [data-kurowire-thumb]) {
+.phone :is(.onGround, [data-kurowire-thumb])[data-gone] {
 	opacity: 0;
 	pointer-events: none;
-}
-[data-lifting] > [data-kurowire-thumb] {
-	translate: 0 12px;
-}
-[data-lifting] > [data-kurowire-thumb] > * {
-	pointer-events: none;
-}
-/* Nobody is here yet: what one can begin with has all of the screen. */
-.nobody {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	padding-block-end: env(safe-area-inset-bottom, 0px);
-	overflow-y: auto;
-	container-type: inline-size;
-	background: var(--ground);
 }
 /* What is said for a moment, over what is at the foot (`over-foot.ts`). With a keyboard up all of it stands so much higher. */
 .said {

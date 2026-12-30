@@ -224,7 +224,7 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		const answers = text(`${HERE} button`, "All as suggested");
 		const writes = (words: string) => h.page.browser.call("Input.insertText", { text: words });
 		// Its conversation comes alive for this and rests again: whichever of the two is there last, the answers are.
-		for (const [n, name] of ["Dee", "Dot", "Dag"].entries()) {
+		for (const [n, name] of ["Uma", "Udo", "Una"].entries()) {
 			const id = await w.add(name, ["Ready.", ASKS, "I have asked.", "Then so.", "Half of what?"], {
 				x: n * 520,
 				y: 1200,
@@ -327,6 +327,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await tap('[data-kurowire-merge="Night boats"]');
 		await h.there(sheet("merge"));
 		await h.says(sheet("merge"), "1 file not committed yet");
+		// The sheet gets higher as the rest is known, and the button goes along.
+		await h.says(sheet("merge"), "no conflicts");
 		await h.shot("phone-merge");
 		await tap("[data-kurowire-commit]");
 		await h.gone("[data-kurowire-commit]");

@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
+import { BrieflyContext } from "../cards/still.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
@@ -95,11 +96,13 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 			>
 				<AnswerFoot.Provider value={place}>
 					<AboveBoxOnly isThere={stands !== "beside"}>
-						<Either id={id} isSeen={stands !== "beside"}>
-							<div className={glances.small}>
-								<Job agent={agent} working={tone === "working"} />
-							</div>
-						</Either>
+						<BrieflyContext.Provider value={stands !== "rested"}>
+							<Either id={id} isSeen={stands !== "beside"}>
+								<div className={glances.small}>
+									<Job agent={agent} working={tone === "working"} />
+								</div>
+							</Either>
+						</BrieflyContext.Provider>
 					</AboveBoxOnly>
 				</AnswerFoot.Provider>
 				<div className={styles.answers} data-kurowire-foot="" hidden={!isAsking} ref={setFoot} />

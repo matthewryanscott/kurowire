@@ -27,6 +27,9 @@ A frozen grid says so under the sector's name, and **⋯** has **Unfreeze** firs
 
 What a card says goes by how large it is on your screen. No card is collapsed here.
 
+Where nobody is yet, the box you begin with is at the foot, the [protocols](protocols.md) are over it, side by side, and **⋯** is
+beside the sector's name.
+
 ## Inside a card
 
 An agent has the whole screen: its conversation and the box you write in. The keyboard goes down as you send. Swipe to the side for the next one. The arrow at

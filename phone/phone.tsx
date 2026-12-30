@@ -1,6 +1,8 @@
 // The grid on a phone. It is a map, and a card is a place one steps into: over the map lies one line for the thumb, inside
 // there is one conversation, and the names of both stand in Pi's bar.
 
+import { IconButton } from "@earendil-works/elanor-react";
+import { MoreHorizIcon } from "@earendil-works/pi-roam/v1/web";
 import {
 	type ReactNode,
 	useEffect,
@@ -21,7 +23,7 @@ import type { Card } from "../grid/shown.ts";
 import { Toasts } from "../grid/toasts.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { SectorIcon } from "../icons.tsx";
-import { type Data, type Still, StillContext, useKurowire } from "../kurowire.ts";
+import { type Data, type Still, StillContext, useKurowire, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NoteBodies } from "../parts/note-place.tsx";
 import { MOST } from "../stores/awake.ts";
@@ -36,6 +38,7 @@ import { Inside } from "./inside.tsx";
 import { NextOne, ThumbLine, useForYou } from "./line.tsx";
 import map from "./map.module.css";
 import { MapView } from "./map.tsx";
+import empty from "./nobody.module.css";
 import { nameIn, nameOf, orderOf, placeIn } from "./order.ts";
 import { useOverFoot } from "./over-foot.ts";
 import styles from "./phone.module.css";
@@ -69,6 +72,24 @@ function useThere(at: Place, name: string | undefined, onGone: (name: string | u
 		return () => clearTimeout(wait);
 	}, [isGone, patience]);
 	return isThere ? at : undefined;
+}
+
+/** How long the map is seen beside a page that grows, and a little. */
+const GROWN = 400;
+/** `is`, once it has been so for that long. */
+function useLate(is: boolean): boolean {
+	const [isLong, setLong] = useState(false);
+	useEffect(() => {
+		if (!is) {
+			return;
+		}
+		const wait = setTimeout(setLong, GROWN, true);
+		return () => {
+			clearTimeout(wait);
+			setLong(false);
+		};
+	}, [is]);
+	return is && isLong;
 }
 
 /** What became of card `id`, called `name`, that isn't where one was with it any more. */
@@ -129,6 +150,7 @@ export function Phone({
 	useRiding(root);
 	const [held] = useState(() => new HeldStore());
 	const isLifting = useHeld(held) !== undefined;
+	const isAway = useLate(at !== undefined);
 	const isEmpty = order.length === 0;
 	const isWriting = useWriting();
 	const neighbour = order[placeIn(order, at) + 1];
@@ -141,21 +163,30 @@ export function Phone({
 			cameBack.current = performance.now();
 		}
 	}, [at]);
-	const name = <SectorName isMeant={() => performance.now() - cameBack.current > TWICE_MS} />;
+	const name = (
+		<>
+			<SectorName isMeant={() => performance.now() - cameBack.current > TWICE_MS} />
+			{isEmpty ? <Everything /> : null}
+		</>
+	);
 	const line = isPicking ? (
 		<Picked onClose={() => scene.setPicking(false)} onLink={(ids) => void hands.steps.linkAll(ids)} />
 	) : (
-		<ThumbLine forYou={forYou} onRound={go} />
+		<ThumbLine forYou={forYou} isGone={isLifting} onRound={go} />
 	);
+	const over = isEmpty ? <div className={empty.nobody}>{children}</div> : line;
 	/** What stands at the foot, by its name: what is said for a moment stands over that. */
 	const foot = [at, isPicking, next !== null].join();
-	const over = isEmpty ? <div className={styles.nobody}>{children}</div> : line;
 	return (
 		<StillContext.Provider value={still}>
 			<div className={styles.phone} data-picking={flag(isPicking)} ref={root}>
-				<div className={map.map} data-lifting={flag(isLifting)} inert={at !== undefined}>
+				<div className={map.map} data-away={flag(isAway)}>
 					<MapView hands={hands} held={held} marks={marks} order={order} scene={scene} />
-					{isNarrow ? <div className={styles.onGround}>{name}</div> : null}
+					{isNarrow ? (
+						<div className={styles.onGround} data-gone={flag(isLifting)}>
+							{name}
+						</div>
+					) : null}
 					{over}
 					<InHand held={held} marks={marks} scene={scene} />
 				</div>
@@ -215,6 +246,21 @@ function useRound(at: Place, onOpen: (id: string) => void) {
 	const other = isAsked ? undefined : forYou.find(({ agent }) => agent.id !== at && round?.has(agent.id) === false);
 	const next = other === undefined ? null : <NextOne {...other} onNext={() => go(other.agent.id)} />;
 	return { forYou, next, go };
+}
+
+/** Where nobody is yet there is no line for the thumb: the box one begins with is in its place. */
+function Everything() {
+	const { acts } = useStill();
+	return (
+		<IconButton
+			aria-label="Everything else"
+			className={bar.button}
+			data-kurowire-about=""
+			onClick={() => acts.open({ kind: "more" })}
+		>
+			<MoreHorizIcon />
+		</IconButton>
+	);
 }
 
 /** Which sector the map shows, and the way to the others; and that the grid is frozen, for as long as it is. */

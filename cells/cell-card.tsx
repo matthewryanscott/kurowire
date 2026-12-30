@@ -72,7 +72,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 	const reached = useReached(id, isBare || level !== "near");
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
-	useUnzoom(camera.unzoom, element, size !== undefined);
+	useUnzoom(isBare ? camera.resting : camera.unzoom, element, size !== undefined);
 	if (size === undefined) {
 		return null;
 	}

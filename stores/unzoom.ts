@@ -8,13 +8,19 @@ import { Signal } from "./signal.ts";
 /** How finely it follows the zoom: by 5%, too little to see. */
 const FINE = 1.05;
 const STEP = Math.log(FINE);
+/** Under way by 12%: nobody sees that of an edge that moves, and all that take it are styled anew each time. */
+const UNDER_WAY = 1.12;
 const DIGITS = 3;
 
 /** How much larger than near something has to be drawn to look as large. */
 export class Unzoom extends Signal {
 	value = "1";
 
-	follow(zoom: number): void {
+	/** `isUnderWay`: the view still moves. As it rests this is told once more. */
+	follow(zoom: number, isUnderWay = false): void {
+		if (isUnderWay && Math.abs(Math.log(zoom * Number(this.value))) < Math.log(UNDER_WAY)) {
+			return;
+		}
 		const next = Math.exp(Math.round(Math.log(1 / zoom) / STEP) * STEP).toFixed(DIGITS);
 		if (next !== this.value) {
 			this.value = next;
@@ -23,7 +29,7 @@ export class Unzoom extends Signal {
 	}
 }
 
-/** Keeps it written on `element`; `there`: whether that is drawn at all. */
+/** Keeps it written on `element`; `there`: whether that is drawn at all. One out of sight has it from where the view rested. */
 export function useUnzoom(unzoom: Unzoom, element: RefObject<HTMLElement | SVGElement | null>, there = true): void {
 	useLayoutEffect(() => {
 		const { current } = element;

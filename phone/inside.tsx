@@ -3,10 +3,11 @@
 
 import { IconButton } from "@earendil-works/elanor-react";
 import { ArrowBackIcon } from "@earendil-works/pi-roam/v1/web";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { MoreVertIcon } from "../icons.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
 import type { Agent } from "../shapes.ts";
 import { plainWords } from "../words.ts";
 import bar from "./bar.module.css";
@@ -156,10 +157,17 @@ function Layer({
 			flushSync(() => onOpened(next.id));
 		}
 	};
+	/** On its way back into its card nothing in it is pressed any more. */
+	const drop = (event: PointerEvent) => {
+		if (isLeaving) {
+			event.stopPropagation();
+			event.preventDefault();
+		}
+	};
 	const back = `Back to ${outer === undefined ? "the map" : nameOf(outer)}`;
 	const head = <Head back={back} index={index} layer={layer} onLeave={leave} order={order} />;
 	return (
-		<div className={styles.layer} inert={isLeaving} ref={layer}>
+		<div className={styles.layer} data-leaves={flag(isLeaving)} onPointerDownCapture={drop} ref={layer}>
 			{isLeaving || isOwnLine ? null : <InBar>{head}</InBar>}
 			<div className={styles.whole} data-kurowire-large="" ref={page}>
 				{isOwnLine ? <header className={styles.line}>{head}</header> : null}

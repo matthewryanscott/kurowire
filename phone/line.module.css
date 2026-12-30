@@ -19,6 +19,12 @@
 .line > * {
 	pointer-events: auto;
 }
+.line[data-gone] {
+	translate: 0 12px;
+}
+.line[data-gone] > * {
+	pointer-events: none;
+}
 .line button {
 	touch-action: manipulation;
 }

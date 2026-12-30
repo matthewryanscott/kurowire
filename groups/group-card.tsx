@@ -46,14 +46,14 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 	const size = useSize(boxes, id);
 	/** The note in it that one writes in. */
 	const kept = useNow(now, (value) => (value.kept === id ? id : group.notes.find((note) => note === value.kept)));
-	const { level } = useLook(id);
+	const { level, isBare } = useLook(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const both = size !== undefined && size.w >= BOTH;
 	const { open, isNear, isSeen, isPlain } = useOpened({ group, notes }, both, kept);
 	const reached = useReached(id, isPlain || !isNear);
 	const element = useRef<HTMLElement>(null);
 	useStands(boxes, id, element, size !== undefined);
-	useUnzoom(camera.unzoom, element, size !== undefined);
+	useUnzoom(isBare ? camera.resting : camera.unzoom, element, size !== undefined);
 	if (size === undefined) {
 		return null;
 	}

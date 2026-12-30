@@ -6,6 +6,11 @@
 	inset: 0;
 	isolation: isolate;
 }
+/* Behind a card that has all of the screen nobody sees it, reaches it by a key or has it read out, and nothing of it is worked
+   out meanwhile. `inert` has the browser look at each of its cards, as one steps in and once more as one is back. */
+.map[data-away] {
+	content-visibility: hidden;
+}
 .stage {
 	position: absolute;
 	inset: 0;
