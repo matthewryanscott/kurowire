@@ -93,6 +93,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		if (await h.has(HERE)) {
 			await goesBack();
 			await h.gone("[data-kurowire-page]");
+			// The sector's name takes no second tap of the one on the arrow that stood there.
+			await nap(550);
 		}
 	});
 	after(() => d?.close());
