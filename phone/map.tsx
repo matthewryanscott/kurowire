@@ -3,10 +3,12 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { Hands } from "../grid/acts.ts";
 import { NO_INTENT } from "../grid/focus.ts";
+import { type MarkStore, NO_MARKS } from "../grid/marks.tsx";
 import { useStillPage } from "../grid/pinch.ts";
 import type { Scene } from "../grid/scene.ts";
 import { AgentOnMap, CellOnMap, GroupOnMap, NoteOnMap } from "./card.tsx";
 import { Hand } from "./hand.ts";
+import { type HeldStore, landing } from "./in-hand.tsx";
 import { Links } from "./links.tsx";
 import styles from "./map.module.css";
 import type { Page } from "./order.ts";
@@ -16,10 +18,14 @@ import { useMap } from "./world.ts";
 export const MapView = memo(function MapViewView({
 	scene,
 	hands,
+	marks,
+	held,
 	order,
 }: {
 	readonly scene: Scene;
 	readonly hands: Hands;
+	readonly marks: MarkStore;
+	readonly held: HeldStore;
 	/** All there is in the sector, in the order one goes through it: so it is read out, too. */
 	readonly order: readonly Page[];
 }) {
@@ -39,6 +45,14 @@ export const MapView = memo(function MapViewView({
 					hands.acts.focus(id);
 				},
 				lift: hands.lift,
+				hold: held.hold,
+				land: (id, end) => {
+					const { into, go } = landing(scene, marks, id);
+					end();
+					scene.mark(NO_MARKS);
+					held.hold(undefined, into);
+					go();
+				},
 				menu: (id, at) => hands.acts.open(id === undefined ? { kind: "new", at } : { kind: "card", id }),
 			}),
 	);

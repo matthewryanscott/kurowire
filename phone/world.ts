@@ -74,6 +74,12 @@ export function useMap(world: Ref, ground: Ref, scene: Scene): void {
 	useSight(scene);
 }
 
+/** The element of card `id` on the map. */
+export function elementOf(stage: Ref, id: string | undefined): HTMLElement | undefined {
+	const of = ["card", "cell", "group"].map((kind) => `[data-kurowire-${kind}="${id}"]`);
+	return stage.current?.querySelector<HTMLElement>(of.join()) ?? undefined;
+}
+
 /**
  * Keeps `element` where card `id` stands, in the grid's own units: how large those are the map says (`--z`). `there`: whether
  * it is drawn at all.

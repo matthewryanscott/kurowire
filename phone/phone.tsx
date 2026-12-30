@@ -1,11 +1,12 @@
 // The grid on a phone. It is a map, and a card is a place one steps into: over the map lies one line for the thumb, inside
 // there is one conversation, and the names of both stand in Pi's bar.
 
-import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Does } from "../action-icons.tsx";
 import { AboveBoxProvider } from "../cards/above-box.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import type { Hands } from "../grid/acts.ts";
+import type { MarkStore } from "../grid/marks.tsx";
 import type { Scene } from "../grid/scene.ts";
 import type { Card } from "../grid/shown.ts";
 import { Toasts } from "../grid/toasts.tsx";
@@ -19,11 +20,13 @@ import { useWriting } from "../writing.ts";
 import bar from "./bar.module.css";
 import { InBar, useNarrowBar } from "./bar.tsx";
 import { Hints } from "./hints.tsx";
+import { HeldStore, InHand, useHeld } from "./in-hand.tsx";
 import { Inside } from "./inside.tsx";
 import { NextOne, ThumbLine, useForYou } from "./line.tsx";
 import map from "./map.module.css";
 import { MapView } from "./map.tsx";
 import { nameOf, orderOf, placeIn } from "./order.ts";
+import { useOverFoot } from "./over-foot.ts";
 import styles from "./phone.module.css";
 import { Picked } from "./picked.tsx";
 import { type Place, useShownBack } from "./place.ts";
@@ -54,6 +57,7 @@ function useThere(at: Place, isThere: boolean, onGone: () => void): Place {
 export function Phone({
 	scene,
 	hands,
+	marks,
 	still,
 	at: wanted,
 	isPicking,
@@ -69,6 +73,7 @@ export function Phone({
 	readonly groups: readonly GroupView[];
 	readonly scene: Scene;
 	readonly hands: Hands;
+	readonly marks: MarkStore;
 	readonly still: Still;
 	/** The card one is inside of. */
 	readonly at: Place;
@@ -87,6 +92,8 @@ export function Phone({
 	useShownBack();
 	const root = useRef<HTMLDivElement>(null);
 	useRiding(root);
+	const [held] = useState(() => new HeldStore());
+	const isLifting = useHeld(held) !== undefined;
 	const isEmpty = order.length === 0;
 	const isWriting = useWriting();
 	const neighbour = order[placeIn(order, at) + 1];
@@ -98,14 +105,17 @@ export function Phone({
 	) : (
 		<ThumbLine forYou={forYou} onRound={go} />
 	);
+	/** What stands at the foot, by its name: what is said for a moment stands over that. */
+	const foot = [at, isPicking, next !== null].join();
 	const over = isEmpty ? <div className={styles.nobody}>{children}</div> : line;
 	return (
 		<StillContext.Provider value={still}>
-			<div className={styles.phone} ref={root}>
-				<div className={map.map} inert={at !== undefined}>
-					<MapView hands={hands} order={order} scene={scene} />
+			<div className={styles.phone} data-picking={flag(isPicking)} ref={root}>
+				<div className={map.map} data-lifting={flag(isLifting)} inert={at !== undefined}>
+					<MapView hands={hands} held={held} marks={marks} order={order} scene={scene} />
 					{isNarrow ? <div className={styles.onGround}>{name}</div> : null}
 					{over}
+					<InHand held={held} marks={marks} scene={scene} />
 				</div>
 				{at === undefined && isOnPage && !isNarrow ? <InBar>{name}</InBar> : null}
 				<AboveBoxProvider value={next}>
@@ -113,17 +123,29 @@ export function Phone({
 				</AboveBoxProvider>
 				<NoteBodies />
 				<Hints
+					at={at}
+					foot={foot}
 					isCalm={!(isCovered || isPicking || isWriting)}
 					isEmpty={isEmpty}
-					isInside={at !== undefined}
 					next={nextName}
 					scene={scene}
 				/>
-				<div className={styles.said} data-inside={flag(at !== undefined)}>
-					<Toasts history={scene.history} onUndo={(step) => void hands.steps.undo(step)} store={scene.toasts} />
-				</div>
+				<Said foot={foot} hands={hands} scene={scene} />
 			</div>
 		</StillContext.Provider>
+	);
+}
+
+/** What the grid says for a moment. */
+function Said({ scene, hands, foot }: { readonly scene: Scene; readonly hands: Hands; readonly foot: string }) {
+	const { history, toasts } = scene;
+	const said = useRef<HTMLDivElement>(null);
+	const isOn = useSyncExternalStore(toasts.subscribe, () => toasts.toasts.length > 0);
+	useOverFoot(said, isOn, foot);
+	return (
+		<div className={styles.said} data-kurowire-said="" ref={said}>
+			<Toasts history={history} onUndo={(step) => void hands.steps.undo(step)} store={toasts} />
+		</div>
 	);
 }
 

@@ -75,7 +75,7 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 						</Either>
 					</AboveBoxOnly>
 				</AnswerFoot.Provider>
-				<div className={styles.answers} hidden={!isAsking} ref={setFoot} />
+				<div className={styles.answers} data-kurowire-foot="" hidden={!isAsking} ref={setFoot} />
 			</div>
 		</>
 	);
