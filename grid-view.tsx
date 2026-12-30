@@ -5,7 +5,7 @@
 import { Tooltip } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Activity } from "./activity.tsx";
 import { groupWith } from "./board.ts";
 import type { GridKind } from "./contract.ts";
@@ -85,6 +85,8 @@ export function GridScreen({
 	const place = usePlace(route, isPhone, (note) => groupWith(data, note)?.id);
 	const { set, marks, sector, ...state } = useGridState(grid, data, { isPhone, place });
 	const { dialog, focused, isPicking, kept, hinting, picked, selected, tool } = state;
+	const { setDialog } = set;
+	const closeDialog = useCallback(() => setDialog(undefined), [setDialog]);
 	const { crews, away, hinted } = useCrews(data, hinting, isPhone);
 	const scene = useScene(
 		{ data, edit, host, grid, workspace, sector, selected, picked, crews, tool, isPhone, isPicking },
@@ -173,7 +175,7 @@ export function GridScreen({
 								at={focused}
 								dialog={dialog}
 								library={library}
-								onClose={() => set.setDialog(undefined)}
+								onClose={closeDialog}
 								roles={roles}
 								write={send}
 							/>

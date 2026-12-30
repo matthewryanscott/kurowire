@@ -20,7 +20,8 @@ import { NotePlace } from "../parts/note-place.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
-import { AgentRow } from "../sheets/agent-row.tsx";
+import { OneAgent } from "../sheets/agent-row.tsx";
+import { LongList } from "../sheets/long.tsx";
 import { Row, Rows } from "../sheets/row.tsx";
 import { useStatus } from "../stores/statuses.ts";
 import { counted, plainWords } from "../words.ts";
@@ -120,9 +121,12 @@ function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 			<div className={styles.plain}>
 				{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
 				<Rows>
-					{members.map((agent) => (
-						<AgentRow agent={agent} key={agent.id} onPick={({ id }) => acts.focus(id)} />
-					))}
+					<LongList
+						draw={(agent, told) => (
+							<OneAgent agent={agent} facts={told?.(agent)} key={agent.id} onPick={({ id }) => acts.focus(id)} />
+						)}
+						rows={members}
+					/>
 					{mayEdit ? (
 						<Row
 							icon={<AddIcon />}

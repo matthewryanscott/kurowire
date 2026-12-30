@@ -376,3 +376,75 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await noErrors(h);
 	});
 });
+
+describe("a sheet with many in it", { skip: BROWSER_SKIP }, () => {
+	/** More than a list has each of listen for itself. */
+	const MANY = 46;
+	const LIST = `${sheet("where")} [data-kurowire-long]`;
+	const boat = (n: number) => `${LIST} [data-kurowire-here="Boat ${n}"]`;
+	/** What scrolls in it, and how far. */
+	const SCROLLS = `document.querySelector('${LIST}').closest("[data-bare], [class*=body]")`;
+
+	let d: Desk;
+	before(async () => {
+		d = await desk({ phone: true });
+	});
+	after(() => d?.close());
+
+	it("has each in its place however far one scrolls, says what they are at, and finds them", async () => {
+		const { h, w } = d;
+		const tap = async (what: What) => h.tap(await h.at(what));
+		const opens = async () => {
+			await tap("[data-kurowire-sector-name]");
+			await tap('[data-kurowire-where="here"]');
+			await h.there(LIST);
+		};
+		for (let n = 1; n <= MANY; n++) {
+			const at = { x: (n % 5) * 520, y: Math.floor(n / 5) * 420 };
+			await w.as(({ edit }, ctx) => edit.addAgent({ name: `Boat ${n}`, ...at }, ctx));
+		}
+		await h.says("[data-kurowire-sector-name]", "Core");
+		await opens();
+		await h.thereAre(MANY, `${LIST} > li`);
+		const heights = await h.js<number[]>(
+			`[...new Set([...document.querySelectorAll('${LIST} > li')].map((row) => row.getBoundingClientRect().height))]`,
+		);
+		assert.equal(heights.length, 1, `they are all as high, not ${heights}`);
+		const changes = await h.js<number>(`(async () => {
+			const scroller = ${SCROLLS};
+			let changes = 0;
+			const watch = new MutationObserver((all) => { changes += all.length; });
+			watch.observe(scroller, { childList: true, subtree: true });
+			for (let n = 0; n < 40; n++) {
+				scroller.scrollTop += 120;
+				await new Promise(requestAnimationFrame);
+			}
+			watch.disconnect();
+			return changes;
+		})()`);
+		assert.equal(changes, 0, "nothing is put in or taken out by scrolling");
+		await h.shot("phone-many");
+		await tap(boat(MANY));
+		await h.gone(SHEET);
+		await h.says(NAME, `Boat ${MANY}`);
+		await tap("[data-kurowire-names]");
+		await h.there(`${boat(MANY)}[aria-current]`);
+		await tap(boat(MANY));
+		await h.gone(SHEET);
+		await tap("[data-kurowire-names]");
+		await h.thereAre(MANY, `${LIST} > li`);
+		// It says what an agent does now, though it doesn't listen to each.
+		const asks = (await w.agent("Boat 45")).id;
+		await w.scripted(asks, [ASKS, "I have asked."]);
+		await w.tell(asks, "Draw it");
+		await h.says(boat(45), "How a late boat looks");
+		await tap('[data-kurowire-field="where"]');
+		await h.write("boat 12");
+		await h.gone(LIST);
+		await h.thereAre(1, `${sheet("where")} [data-kurowire-here]`);
+		await tap(`${sheet("where")} [data-kurowire-here="Boat 12"]`);
+		await h.gone(SHEET);
+		await h.says(NAME, "Boat 12");
+		await noErrors(h);
+	});
+});

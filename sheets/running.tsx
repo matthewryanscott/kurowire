@@ -9,7 +9,8 @@ import { useKurowire } from "../kurowire.ts";
 import { isRunning, nameIn } from "../runs/book.ts";
 import { RunEnds, useAllRuns } from "../runs/ends.tsx";
 import { firstOf } from "../words.ts";
-import { AgentRow } from "./agent-row.tsx";
+import { OneAgent } from "./agent-row.tsx";
+import { LongList } from "./long.tsx";
 import { Row, Rows } from "./row.tsx";
 import styles from "./running.module.css";
 
@@ -30,9 +31,17 @@ export function RunningSheet({ onClose }: { readonly onClose: () => void }) {
 			title={working.length === 0 ? "Nobody at work" : `${working.length} running`}
 		>
 			<Rows>
-				{working.map((agent) => (
-					<AgentRow agent={agent} key={agent.id} onPick={({ id }) => done(() => acts.focus(id))()} />
-				))}
+				<LongList
+					draw={(agent, told) => (
+						<OneAgent
+							agent={agent}
+							facts={told?.(agent)}
+							key={agent.id}
+							onPick={({ id }) => done(() => acts.focus(id))()}
+						/>
+					)}
+					rows={working}
+				/>
 				{behind.length === 0 ? null : (
 					<Row
 						end={behind.length}

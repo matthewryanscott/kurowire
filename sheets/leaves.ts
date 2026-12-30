@@ -32,21 +32,29 @@ function goDown(sheet: HTMLElement): void {
 	if (view === null || duration === 0 || performance.now() - drawnBack < DRAWN_BACK) {
 		return;
 	}
-	const rest = document.createElement("div");
-	rest.inert = true;
-	delete sheet.dataset.kurowireDialog;
 	const from = transform === "none" ? "translateY(0)" : transform;
-	// Once React is through with it, and before the page is painted.
+	const opacity = behind instanceof HTMLElement ? getComputedStyle(behind).opacity : "1";
+	/** How far what is in it was scrolled: put somewhere else, it forgets that. */
+	const scrolled = [...sheet.children].map((part) => [part, part.scrollTop] as const).filter(([, top]) => top > 0);
+	const trims = [...sheet.querySelectorAll<HTMLElement>("[data-kurowire-long]")].map(trimOf);
+	// All of it is read by now: after a change each look at the page has it styled anew. The rest once React is through with
+	// it, and before the page is painted.
 	queueMicrotask(() => {
+		const rest = document.createElement("div");
+		rest.inert = true;
+		delete sheet.dataset.kurowireDialog;
+		for (const trim of trims) {
+			trim();
+		}
 		if (behind instanceof HTMLElement) {
 			rest.append(behind);
-			behind.animate(
-				{ opacity: [getComputedStyle(behind).opacity, "0"] },
-				{ duration: duration / 2, fill: "forwards" },
-			);
+			behind.animate({ opacity: [opacity, "0"] }, { duration: duration / 2, fill: "forwards" });
 		}
 		rest.append(view);
 		document.body.append(rest);
+		for (const [part, top] of scrolled) {
+			part.scrollTop = top;
+		}
 		const going = sheet.animate(
 			{ transform: [from, "translateY(100%)"] },
 			{ duration, easing: curveOf(transitionTimingFunction), fill: "forwards" },
@@ -54,6 +62,20 @@ function goDown(sheet: HTMLElement): void {
 		const gone = () => rest.remove();
 		going.finished.then(gone, gone);
 	});
+}
+
+/** Looks what is seen of `list`, whose rows are all as high, and leaves it that alone: of hundreds the rest had to be laid out again. */
+function trimOf(list: HTMLElement): () => void {
+	const rows = [...list.children];
+	const { top = 0, height = 0 } = rows[0]?.getBoundingClientRect() ?? {};
+	const from = Math.max(0, Math.floor(-top / height)) || 0;
+	const to = from + Math.ceil(innerHeight / height) + 1;
+	return () => {
+		if (rows.length > to - from) {
+			list.style.paddingBlock = `${from * height}px ${Math.max(0, rows.length - to) * height}px`;
+			list.replaceChildren(...rows.slice(from, to));
+		}
+	};
 }
 
 /** Whether `sheet` is open: from the moment it is there, so that it is seen coming. Going, it is seen too. */

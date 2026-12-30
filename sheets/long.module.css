@@ -1,22 +1,20 @@
-/* A long list: each of its rows has two lines, never three, and is as high as the highest. */
-.long small {
-	-webkit-line-clamp: 1;
+/* A long list: each of its rows has two lines, never three, and all are as high. */
+.long {
+	--row: 3.75rem;
 }
-.long > i {
-	display: block;
-}
-/* Those that aren't in sight aren't there: nothing has to find out which are. */
-.long > div > * {
+/* All of it is laid out once, while nothing moves. What is hidden until it comes into sight costs as one scrolls. */
+.long > li {
 	content-visibility: visible;
-}
-.long[data-measured] > div > * {
 	display: grid;
 	box-sizing: border-box;
 	block-size: var(--row);
 }
+.long small {
+	-webkit-line-clamp: 1;
+}
 /* Among so many only the sign of who runs moves, and no eyes open as they go by. */
-.long[data-measured] [data-kurowire-mood],
-.long[data-measured] [data-kurowire-mood] > svg + svg {
+.long > li [data-kurowire-mood],
+.long > li [data-kurowire-mood] > svg + svg {
 	animation: none;
 	will-change: auto;
 }
