@@ -93,6 +93,17 @@ function phone(): string {
 	return simctl("create", PHONE, KIND, system.identifier).trim();
 }
 
+/** What runs the finger. */
+let test: ChildProcess | undefined;
+/** It would wait for a phone that is off by now. */
+function endTest(): void {
+	try {
+		process.kill(-(test?.pid ?? Number.NaN), "SIGKILL");
+	} catch {
+		// It has ended by itself.
+	}
+}
+
 /** Its finger is a test of Apple's kind that never ends by itself: built once, and after a change to it. */
 async function begin(id: string): Promise<void> {
 	mkdirSync(kept, { recursive: true });
@@ -101,11 +112,14 @@ async function begin(id: string): Promise<void> {
 	run("nice", "xcodebuild", "build-for-testing", "-quiet", ...made, ...way, "-derivedDataPath", join(kept, "built"));
 	const how = run("find", built, "-name", "*.xctestrun").trim().split("\n").at(-1) ?? "";
 	const log = openSync(join(kept, "finger.log"), "w");
-	spawn("xcodebuild", ["test-without-building", "-xctestrun", how, ...way], {
+	// Else it gathers logs of the whole Mac for up to ten minutes, each time it is switched off.
+	const quiet = ["-collect-test-diagnostics", "never"];
+	test = spawn("xcodebuild", ["test-without-building", "-xctestrun", how, ...way, ...quiet], {
 		detached: true,
 		stdio: ["ignore", log, log],
 		env: { ...process.env, TEST_RUNNER_FINGER_PORT: String(PORT) },
-	}).unref();
+	});
+	test.unref();
 	const until = Date.now() + 90_000;
 	while (Date.now() < until) {
 		await rest(1000);
@@ -191,6 +205,7 @@ export class Iphone {
 		this.#isOff = true;
 		await this.cut();
 		await finger({ do: "stop" }, 3000).catch(() => undefined);
+		endTest();
 		simctl("shutdown", this.#id);
 		rmSync(TAKEN, { force: true });
 	}
