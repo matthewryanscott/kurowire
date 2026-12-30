@@ -101,5 +101,28 @@ describe("what one drags", { skip: BROWSER_SKIP }, () => {
 		);
 		await w.settled("agents", (all) => all.some((one) => one.name === "Bob" && one.x > x + 150 / zoom));
 	});
+	it("keeps to the card what that wears by how its agent does: its conversation isn't styled anew with it", async () => {
+		/** What the card and its corners wear, and all that is in it. */
+		const worn = () =>
+			h.js<{ shine: string; corner: string; inside: string[] }>(`(() => {
+				const card = document.querySelector(${JSON.stringify(card("Ann"))});
+				const of = (element, name, pseudo) => getComputedStyle(element, pseudo).getPropertyValue(name);
+				return {
+					shine: of(card, "--shine"),
+					corner: of(card, "--sight", "::before"),
+					inside: [card, ...card.querySelectorAll("*")].flatMap((each) =>
+						each === card ? [of(each, "--sight")] : [of(each, "--sight"), of(each, "--shine")]),
+				};
+			})()`);
+		await h.gridKey("Escape");
+		const rests = await worn();
+		await h.select("Ann");
+		const selected = await worn();
+		assert.ok(
+			rests.shine !== "" && selected.corner !== "" && selected.corner !== rests.corner,
+			JSON.stringify(rests),
+		);
+		assert.deepEqual([...new Set([...rests.inside, ...selected.inside])], [""], "handed down to what is in the card");
+	});
 	it("wrote no error to the page", () => noErrors(h));
 });
