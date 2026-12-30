@@ -6,6 +6,8 @@ Create your own workflow on an infinite grid for AI agents. Put them where they 
 
 [Get started](https://www.kurowire.com/#start)
 
+[New: Kurowire on your phone](https://www.kurowire.com/docs/phone)
+
 ## The thread was a wrong turn.
 
 Since the first ChatGPT, nearly every AI tool has been a chat with a list of older chats beside it. The models got better every few months. The thread stayed.

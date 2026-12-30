@@ -459,6 +459,19 @@ nav li a:hover {
 	font-weight: 500;
 	line-height: 1.45;
 }
+/* One quiet line for whoever comes for it. */
+.hero-words .new {
+	margin-block-start: clamp(16px, 1.5 * var(--unit), 24px);
+	font-size: 1em;
+	font-weight: 600;
+}
+.hero-words .new a {
+	text-decoration-thickness: 2px;
+	text-underline-offset: 5px;
+}
+.hero-words .new a:hover {
+	text-decoration-thickness: 3px;
+}
 .hero-words .tag {
 	display: inline-flex;
 	align-items: center;
