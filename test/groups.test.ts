@@ -281,6 +281,20 @@ describe("an operator with groups of notes", () => {
 			layout.items.filter(({ kind }) => kind !== "agent").map(({ kind, notes }) => [kind, notes]),
 			[["group", ["Draft", "Log", "Plan"]]],
 		);
+		// Beside something it stands clear of that, and an uplink of its is told by its name.
+		await runs(by, `await grid.place({ items: [{ name: "Week", at: { beside: "Ann", side: "below" } }] });`);
+		const beside = await w.agent("Ann");
+		await w.settled("groups", ([one]) => one?.x === beside.x && one.y > beside.y);
+		await runs(by, `await grid.add_note({ name: "Alone", text: "x", scope: "linked" });`);
+		await w.as(({ edit }, ctx) => edit.link({ a: by, b: sure(now).id }, ctx));
+		const { uplinks } = await runs<{ uplinks: { b: object }[] }>(by, "return await grid.overview();");
+		for (const end of [
+			{ name: "Week", kind: "group" },
+			{ name: "Alone", kind: "note" },
+		]) {
+			assert.ok(JSON.stringify(uplinks).includes(JSON.stringify(end)), JSON.stringify(uplinks));
+		}
+		await runs(by, `await grid.take_off_note({ note: "Alone" });`);
 		await runs(by, `await grid.ungroup_notes({ notes: ["Log"], at: { x: 0, y: 3000 } });`);
 		await w.settled("pins", (all) => all.some(({ name, y }) => name === "Log" && y === 3000));
 		await runs(by, `await grid.ungroup_notes({ notes: ["Week"] });`);
@@ -342,6 +356,15 @@ describe("an operator with groups of notes", () => {
 			[(await w.settled("pins", ({ length }) => length === 0)).length, await w.settled("groups")],
 			[0, []],
 		);
+	});
+	it("keeps a global note everybody's in a group that only those with an uplink see", async () => {
+		await w.add("Ann", ["ok"], { x: 600, y: 0 });
+		await add("Plan", "linked");
+		const { id: law } = await add("Law");
+		await w.as(({ edit }, ctx) => edit.setScope({ id: law, scope: "global" }, ctx));
+		const [plan] = await w.settled("pins", (pins) => pins.some(({ scope }) => scope === "global"));
+		const { seen } = await w.as(({ edit }, ctx) => edit.groupNotes({ notes: [sure(plan).id, law] }, ctx));
+		assert.deepEqual(seen, [], "somebody sees one anew, or no longer");
 	});
 	it("has a group of a single note no more once the other was deleted", async () => {
 		await add("Plan");

@@ -49,6 +49,8 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 
 ## Not here
 
+- `grid/stage.ts onPinch`: a trackpad's pinch as WebKit alone tells it. `verify webkit` proves it there; this counts in Chromium.
+- `grid/stage.ts pinchOf`: the same.
 - `questions/place.ts place`: WebKit alone needs the buttons of a form held at the edge of a zoomed card. `verify webkit` proves that they are in reach there; this counts in Chromium.
 - `questions/place.ts ReturnStatement`: the same, let go of.
 - `icons.tsx ClockIcon`: stands by "Needs you". Pi Roam 1.11 says that of no session yet; what the word looks like is proven in `glimpses.test.ts`.
