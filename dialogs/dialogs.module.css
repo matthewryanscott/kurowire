@@ -523,10 +523,10 @@
 	.chips {
 		gap: 8px;
 	}
-	/* All seven in a line. */
+	/* All seven in a line; with large letters in two, so that no name breaks. */
 	.days {
 		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(2.55rem, 1fr));
 		gap: 5px;
 		inline-size: 100%;
 	}

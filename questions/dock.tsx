@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 import { QuestionIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { usePhone } from "../phone/form.ts";
+import { calmsDown } from "../sheets/calm.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted, plainLines, plainWords } from "../words.ts";
@@ -34,8 +35,11 @@ export const DockedContext = createContext(false);
 /** The place a page gives a question's buttons, in that of the box one writes in. */
 export interface FootPlace {
 	readonly element: HTMLElement | null;
-	/** Told as the question comes into sight, and as it goes: the box stands there while it is away. */
-	readonly onSeen: (isSeen: boolean) => void;
+	/**
+	 * Told as the question comes into sight; what it answers is called as that goes: the box stands there while it is away.
+	 * Two may say so at once, as one way to show the conversation takes the place of the other.
+	 */
+	readonly onSeen: () => () => void;
 }
 /** Without one its buttons stand below it. */
 export const AnswerFoot = createContext<FootPlace | undefined>(undefined);
@@ -86,24 +90,32 @@ function Asks({
 	const by = useRef<HTMLElement>(null);
 	const asked = useAsked(id);
 	const { open } = asked;
-	const isThere = open.length > 0 || endedOf(asked).length > 0;
+	const ended = endedOf(asked);
+	const isThere = open.length > 0 || ended.length > 0;
 	const end = useEnd(by, isThere);
 	const isAway = useAway(end);
 	useEffect(() => (end === undefined ? undefined : stickFoot(end, zoom)), [end, zoom]);
 	const left = open.reduce((all, one) => all + one.left.length, 0);
 	const count = counted(left, "question");
 	const isPhone = usePhone();
+	const { element: place } = useContext(AnswerFoot) ?? {};
 	const foot = useFootPlace(end !== undefined && !isAway && left > 0);
-	/** What scrolls the form that was just sent. */
+	/** What scrolls the form that was just sent, until that is gone; and how many are left now. */
 	const sent = useRef<HTMLElement>(undefined);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once what was sent is gone from the form, and the page is as long as it is then.
-	useEffect(() => {
-		const scroller = sent.current;
-		sent.current = undefined;
+	const leftNow = useRef(left);
+	/** Once what was sent is gone from the form, and the page is as long as it is then. */
+	const follow = (scroller: HTMLElement | undefined) => {
 		if (scroller !== undefined) {
 			setTimeout(() => followEnd(scroller), GONE_MS);
 		}
-	}, [left]);
+	};
+	useEffect(() => {
+		if (leftNow.current !== left) {
+			leftNow.current = left;
+			follow(sent.current);
+			sent.current = undefined;
+		}
+	});
 	const form = (
 		<TranscriptColumn>
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps from the composer what isn't its own. */}
@@ -125,7 +137,16 @@ function Asks({
 					asked={asked}
 					foot={foot}
 					onSent={() => {
-						sent.current = end?.scroller;
+						// That it was sent is often heard only after it is gone.
+						if (leftNow.current === left) {
+							sent.current = end?.scroller;
+						} else {
+							follow(end?.scroller);
+						}
+						// The box comes where Send was: a second tap would send what one had begun to write in it.
+						if (place?.parentElement) {
+							calmsDown(place.parentElement);
+						}
 					}}
 					others={others}
 					session={id}
@@ -162,10 +183,7 @@ function Asks({
 /** Where the buttons stand while the question `isSeen`; `undefined`: below it, `null`: nowhere now. */
 function useFootPlace(isSeen: boolean): HTMLElement | null | undefined {
 	const { element, onSeen } = useContext(AnswerFoot) ?? {};
-	useEffect(() => {
-		onSeen?.(isSeen);
-		return () => onSeen?.(false);
-	}, [onSeen, isSeen]);
+	useEffect(() => (isSeen ? onSeen?.() : undefined), [onSeen, isSeen]);
 	return isSeen || element === undefined ? element : null;
 }
 

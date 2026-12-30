@@ -74,11 +74,15 @@ export function writeIn(box: Element, text = ""): boolean {
 	return true;
 }
 
-export function useWriting(): boolean {
-	const [writing, setWriting] = useState(writes);
+/** Whether one has the caret in the box of the conversation one is in, not in another field there. */
+export const writesInBox = (): boolean => writes() && focused()?.closest("[data-main-foot]") !== null;
+
+/** `is`: what counts for writing. It is asked again each time the caret moves. */
+export function useWriting(is = writes): boolean {
+	const [writing, setWriting] = useState(is);
 	useEffect(() => {
 		// A focus that moves tells both ends; the element has it only once the event is over.
-		const look = () => queueMicrotask(() => setWriting(writes()));
+		const look = () => queueMicrotask(() => setWriting(is()));
 		look();
 		globalThis.addEventListener("focusin", look, true);
 		globalThis.addEventListener("focusout", look, true);
@@ -86,6 +90,6 @@ export function useWriting(): boolean {
 			globalThis.removeEventListener("focusin", look, true);
 			globalThis.removeEventListener("focusout", look, true);
 		};
-	}, []);
+	}, [is]);
 	return writing;
 }

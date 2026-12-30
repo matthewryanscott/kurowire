@@ -6,6 +6,11 @@ const COMES_MS = 500;
 /** Not how one ends: whoever has a finger on the map as the sheet comes is told that it is lifted. */
 const PRESSES = ["pointerdown", "mousedown", "touchstart", "click"] as const;
 
+/** Has `view` take no press for as long as that: what came in the place of a button one may tap twice. */
+export function calmsDown(view: HTMLElement): void {
+	setTimeout(keepsCalm(view) ?? (() => undefined), COMES_MS);
+}
+
 /** As the `ref` of a sheet's view. */
 export function keepsCalm(view: HTMLElement | null): (() => void) | undefined {
 	if (view === null) {
