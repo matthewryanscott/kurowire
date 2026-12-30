@@ -53,17 +53,25 @@ const UNKNOWN = lookOf("near", true);
 
 /** How far around the view, in pixels, a card counts as in sight. */
 const SOON = 240;
-/** What it takes to fill a card or to clear it, and how much of that goes into one picture. */
+/**
+ * What it takes to fill a card or to clear it, and how much of that goes into one picture. Chrome styles all of the page anew
+ * for whatever comes or goes, be it one card or twenty (Pi has four rules with `:has()` that ask for it). Where a picture
+ * takes that long all goes into one, once the view rests; on its way there only what is in view already.
+ */
 const COSTS: Readonly<Record<Level, number>> = { near: 4, glance: 1, name: 0.5, mark: 0.2 };
 const costOf = ({ level, isBare }: Look): number => (isBare ? COSTS.mark : COSTS[level]);
 const A_PICTURE = 8;
 const A_PICTURE_UNDER_WAY = 2;
+/** So long a picture takes in which cards are filled, in milliseconds, where that is dear: two of them were missed. */
+const DEAR = 45;
 
 export class SightStore extends Signal {
 	readonly #looks = new Map<string, Look>();
 	/** What is to change, the nearest to the middle first. */
-	#line: readonly { readonly id: string; readonly look: Look }[] = [];
+	#line: readonly { readonly id: string; readonly look: Look; readonly isInView: boolean }[] = [];
 	#frame = 0;
+	/** Whether it was dear to fill some the last time. */
+	#isDear = false;
 	readonly #camera: CameraStore;
 	readonly #boxes: () => readonly Placed[];
 	#levels: () => typeof levelAt = levelsAtDesk;
@@ -102,6 +110,7 @@ export class SightStore extends Signal {
 			.map((box) => ({
 				id: box.id,
 				look: lookOf(level(box, value.zoom), !overlapping(box, sight)),
+				isInView: overlapping(box, view),
 				away: far(box),
 			}))
 			.filter(({ id, look }) => this.#looks.get(id) !== look)
@@ -128,14 +137,31 @@ export class SightStore extends Signal {
 		}
 	}
 
-	readonly #step = (): void => {
+	/** Whether what is in the line can wait. */
+	#waits(): boolean {
+		const { moving, isSlow, isGoing } = this.#camera;
+		if (!moving) {
+			return false;
+		}
+		return !isSlow || (this.#isDear && (isGoing || !this.#line.some(({ isInView }) => isInView)));
+	}
+
+	/** How much goes into one picture now. */
+	#most(): number {
+		if (this.#isDear) {
+			return Number.POSITIVE_INFINITY;
+		}
+		return this.#camera.moving ? A_PICTURE_UNDER_WAY : A_PICTURE;
+	}
+
+	readonly #step = (now: number): void => {
 		this.#frame = 0;
 		// It is looked again once the view rests, or goes slowly.
-		if (this.#camera.moving && !this.#camera.isSlow) {
+		if (this.#waits()) {
 			this.#line = [];
 			return;
 		}
-		const most = this.#camera.moving ? A_PICTURE_UNDER_WAY : A_PICTURE;
+		const most = this.#most();
 		let cost = 0;
 		let many = 0;
 		for (const { id, look } of this.#line) {
@@ -149,6 +175,13 @@ export class SightStore extends Signal {
 		this.#line = this.#line.slice(many);
 		if (many > 0) {
 			this.tell();
+			// The next picture comes when this one is done. Many at once take long anywhere: that tells nothing.
+			requestAnimationFrame((then) => {
+				const isLong = then - now > DEAR;
+				if (!isLong || cost <= A_PICTURE) {
+					this.#isDear = isLong;
+				}
+			});
 		}
 		if (this.#line.length > 0) {
 			this.#frame = requestAnimationFrame(this.#step);
