@@ -67,7 +67,22 @@ export class Finger implements Gesture {
 		this.#scene.stage.current?.setPointerCapture(this.#from.pointerId);
 	}
 
+	/** Where the page heard late of what the finger did, it was no hold: that is told by when it was done. */
+	#mend({ timeStamp }: PointerEvent): void {
+		if (this.#state === "holds" && timeStamp - this.#from.timeStamp < HOLD.ms) {
+			this.#letGo();
+			this.#state = "waits";
+		}
+	}
+
+	#letGo(): void {
+		this.#held?.drop?.();
+		this.#held = undefined;
+		this.#scene.boxes.drop();
+	}
+
 	readonly move = (event: PointerEvent): void => {
+		this.#mend(event);
 		const [dx, dy] = [event.clientX - this.#from.clientX, event.clientY - this.#from.clientY];
 		const isFar = Math.hypot(dx, dy) > HOLD.slack;
 		if (this.#state === "waits" && isFar) {
@@ -95,6 +110,7 @@ export class Finger implements Gesture {
 
 	readonly end = (event: PointerEvent): void => {
 		clearTimeout(this.#timer);
+		this.#mend(event);
 		switch (this.#state) {
 			case "waits":
 				this.#doing.tap();
@@ -105,8 +121,7 @@ export class Finger implements Gesture {
 				}
 				break;
 			case "holds":
-				this.#held?.drop?.();
-				this.#scene.boxes.drop();
+				this.#letGo();
 				this.#doing.menu(event);
 				break;
 			case "drags":

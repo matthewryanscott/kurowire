@@ -250,6 +250,12 @@ export class Hands {
 		const when = at === undefined ? {} : { timestamp: at };
 		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints, ...when });
 	}
+	/** Taps with one finger, however slowly the page is told of it. */
+	async tap(at: Point): Promise<void> {
+		const began = Date.now() / 1000;
+		await this.#touch("touchStart", [at], began);
+		await this.#touch("touchEnd", [], began + 3 * FRAME);
+	}
 	/** Swipes with one finger from `from`, `by` that far in `steps`, a frame each; it is down after it, unless it is `thrown`. */
 	async swipe(
 		from: Point,

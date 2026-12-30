@@ -182,8 +182,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	/** Selects Ann's card by a tap, or lets go of all. */
 	const selects = async (isSelected: boolean) => {
 		if ((await h.count(`${SELECTED}${card("Ann")}`)) !== Number(isSelected)) {
-			await h.fingers("touchStart", isSelected ? await middle(head("Ann")) : await h.bare());
-			await lifts();
+			await h.tap(isSelected ? await middle(head("Ann")) : await h.bare());
 			await h.thereAre(Number(isSelected), `${SELECTED}${card("Ann")}`);
 		}
 	};
@@ -247,12 +246,10 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	});
 	it("selects by a tap, and lets go of it by one beside", async () => {
 		await near(card("Ann"));
-		await h.fingers("touchStart", await middle(head("Ann")));
-		await lifts();
+		await h.tap(await middle(head("Ann")));
 		await h.there(`${SELECTED}${card("Ann")}`);
 		const { left, bottom } = await h.box(card("Ann"));
-		await h.fingers("touchStart", { x: Math.max(left + 60, 110), y: bottom + 50 });
-		await lifts();
+		await h.tap({ x: Math.max(left + 60, 110), y: bottom + 50 });
 		await h.thereAre(0, SELECTED);
 	});
 	it("lifts a card that is held, and moves that then", async () => {
@@ -316,12 +313,11 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 			(groups) => groups.length === 0 || (groups[0] as unknown as { notes: string[] }).notes.length < 2,
 		);
 		await h.gridKey("z", { meta: true });
-		await h.thereAre(2, `${GROUP} [data-kurowire-note-id]`);
+		await h.thereAre(2, `${GROUP} [data-kurowire-note-row]`);
 	});
 	it("draws an uplink from a card's dot at once, which a second finger drops, in another sector too", async () => {
 		await near(card("Ann"));
-		await h.fingers("touchStart", await middle(head("Ann")));
-		await lifts();
+		await h.tap(await middle(head("Ann")));
 		await h.there(`${SELECTED}${card("Ann")}`);
 		const loose = '[class*="links_loose"]';
 		const { x, y } = await middle(`${card("Ann")} [data-kurowire-port="bottom"]`);
@@ -343,8 +339,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await nap(150);
 		assert.equal(await h.count(dialog("agent")), 0);
 		assert.equal((await w.settled("links")).length, 0);
-		await h.fingers("touchStart", await middle(sectorRow("Core")));
-		await lifts();
+		await h.tap(await middle(sectorRow("Core")));
 		await h.there(card("Ann"));
 	});
 	it("puts down what it had lifted as a second one comes", async () => {

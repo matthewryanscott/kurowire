@@ -78,8 +78,9 @@ export class Pointer {
 				if (!mayEdit) {
 					return;
 				}
+				const { selected } = this.#scene.now();
 				this.#lift(lifted);
-				return takes();
+				return this.#held(takes(), selected);
 			},
 			scrolls: (sideways) => scrollerIn(inside, sideways) !== undefined,
 		});
@@ -112,7 +113,7 @@ export class Pointer {
 			const { x, y } = pointAt(this.#scene, event);
 			const half = FINGER / 2 / this.#scene.camera.value.zoom;
 			mark({ marquee: { x: x - half, y: y - half, w: 2 * half, h: 2 * half } });
-			return { ...marquee(this.#scene, event, NONE), drop: () => setSelected(selected) };
+			return this.#held(marquee(this.#scene, event, NONE), selected);
 		};
 		const hold = isOn ? undefined : frame;
 		this.#touch(event, {
@@ -127,6 +128,27 @@ export class Pointer {
 		const tap = this.#stopped ? () => undefined : doing.tap;
 		this.#finger = new Finger(this.#scene, event, { ...doing, tap, menu: (at) => askMenu(event.target, at) });
 		this.#begin(this.#finger);
+	}
+
+	/** `gesture`, which leaves nothing behind once it is dropped: `selected` is again what was before. */
+	#held(gesture: Gesture | undefined, selected: ReadonlySet<string>): Gesture | undefined {
+		return (
+			gesture && {
+				move: gesture.move,
+				end: gesture.end,
+				drop: () => {
+					gesture.drop?.();
+					this.#scene.mark(NO_MARKS);
+					this.#scene.setSelected(selected);
+					this.#putDown();
+				},
+			}
+		);
+	}
+
+	#putDown(): void {
+		this.#lifted?.removeAttribute("data-lifted");
+		this.#lifted = undefined;
 	}
 
 	/** Shows that something is held: it stands above the others until it is let go. */
@@ -262,8 +284,7 @@ export class Pointer {
 		this.#going = undefined;
 		removeEventListener("keydown", this.#onKey, true);
 		this.#scene.mark(NO_MARKS);
-		this.#lifted?.removeAttribute("data-lifted");
-		this.#lifted = undefined;
+		this.#putDown();
 		return was;
 	}
 }
