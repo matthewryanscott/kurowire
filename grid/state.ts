@@ -1,6 +1,6 @@
 // How a person looks at the grid and uses it: theirs alone, and gone with the page but for the sector.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { type Ask, folders } from "../folders.ts";
 import type { Data, Dialog, Tool } from "../kurowire.ts";
 import { CORE } from "../shapes.ts";
@@ -10,10 +10,19 @@ import { NONE, type Scene, type Setters } from "./scene.ts";
 import { lastSector } from "./stage.ts";
 import type { View } from "./view.ts";
 
+/** Whether what one points with is a finger, and nothing finer: that moves the grid by itself, and has no use for the hand. */
+const FINGER = matchMedia("(pointer: coarse)");
+const onPointers = (listener: () => void) => {
+	FINGER.addEventListener("change", listener);
+	return () => FINGER.removeEventListener("change", listener);
+};
+
 export function useGridState(grid: string) {
 	const [sector, setSector] = useState(() => lastSector(grid) ?? CORE);
 	const [selected, setSelected] = useState(NONE);
-	const [tool, setTool] = useState<Tool>("select");
+	const [picks, setTool] = useState<Tool>("select");
+	const isFinger = useSyncExternalStore(onPointers, () => FINGER.matches);
+	const tool = isFinger ? "select" : picks;
 	const [dialog, setDialog] = useState<Dialog>();
 	const [focused, setFocused] = useState<string>();
 	const [picked, setPicked] = useState<string>();

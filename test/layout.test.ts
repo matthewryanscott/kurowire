@@ -18,6 +18,7 @@ import {
 	zoomedTo,
 } from "../geometry.ts";
 import { pinched } from "../grid/pinch.ts";
+import { Roll } from "../grid/stage.ts";
 import { type Route, Router, routed } from "../routing.ts";
 import { foundAgain, framed, framedOne, leftAt, NEAR } from "../stores/framing.ts";
 import "./proof.ts";
@@ -302,6 +303,58 @@ it("tidies into columns from the operator, nothing overlapping", () => {
 	}
 	const x = (id: string) => centreOf(sure(placed.find((each) => each.id === id))).x;
 	assert.ok(x("operator") < x("a") && x("a") === x("b") && x("a") < x("c"));
+});
+
+describe("what rolls out of a pinch", () => {
+	/** Which of the turns `all` are more of the same, each `ms` after the one before. */
+	const rolling = (all: readonly (readonly [dx: number, dy: number, ms?: number])[]) => {
+		const roll = new Roll();
+		let timeStamp = 0;
+		return all.map(([deltaX, deltaY, ms = 16]) => {
+			timeStamp += ms;
+			return roll.goesOn({ deltaX, deltaY, shiftKey: false, timeStamp } as WheelEvent);
+		});
+	};
+	it("gets weaker, one way and without a pause", () => {
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[1, 24],
+				[0, 26],
+				[0, 12],
+				[0, 5],
+				[0, 1],
+				[0, 1],
+			]),
+			Array.from({ length: 7 }, () => true),
+		);
+	});
+	it("is a new swipe once it turns, gets stronger again, or comes after a few frames of nothing", () => {
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 20],
+				[0, -6],
+			]),
+			[true, true, false],
+		);
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 6],
+				[0, 18],
+			]),
+			[true, true, false],
+		);
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 6],
+				[0, 6, 100],
+			]),
+			[true, true, false],
+		);
+	});
 });
 
 describe("two fingers on the grid", () => {

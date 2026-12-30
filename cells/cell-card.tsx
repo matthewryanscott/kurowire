@@ -3,13 +3,14 @@
 // on a row opens that agent's conversation in the cell, beside the rows. Its agents have no cards of their own: pulled out
 // of it, one gets its own.
 
-import { memo, type PointerEvent, useMemo, useRef, useSyncExternalStore } from "react";
+import { type MouseEvent, memo, type PointerEvent, useMemo, useRef, useSyncExternalStore } from "react";
 import { Ports } from "../cards/ports.tsx";
 import { Stubs } from "../cards/stubs.tsx";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
 import { useFar, useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
+import { onPress } from "../press.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
@@ -73,7 +74,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 	}
 	const isEmpty = members.length === 0;
 	const onGrab = (event: PointerEvent) => acts.grab({ kind: "move", id }, event);
-	const onDown = (event: PointerEvent) => {
+	const onDown = (event: MouseEvent) => {
 		const at = event.target as Element;
 		if (!event.currentTarget.contains(at) || event.button !== 0 || event.shiftKey) {
 			return;
@@ -97,7 +98,7 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 			data-selected={selected ? "" : undefined}
 			data-target={target ? "" : undefined}
 			data-tone={does.tone}
-			onPointerDownCapture={onDown}
+			{...onPress(onDown)}
 			ref={element}
 			style={{ width: size.w, height: size.h }}
 		>

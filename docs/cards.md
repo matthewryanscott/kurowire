@@ -30,6 +30,7 @@ all of them; press again for the line. Each card stays as you left it, on your d
 - **It says what the agent said, and no more.** The step it is at is marked, and nothing in it moves: that the agent works,
   the card says at its head. If it stops before the end, or begins something else, the plan turns grey, and after a minute
   says how long ago it was.
+- **"Answered"** instead of "Done" stands on a card whose agent answered while its plan isn't through.
 - **Done, it goes** a few seconds after the agent is through. For small things there is no plan, and nothing in its place.
 - **Elsewhere it is shorter:** a bar on a collapsed card and on one seen from afar, in an agent's row in a [cell](cells.md), and
   on the card of its [sector](sectors.md). Point at the row or at the bar for the steps.

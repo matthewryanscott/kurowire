@@ -13,9 +13,7 @@ The grid is a surface without edges. A project can have several grids.
   the pointer. One that begins on a card scrolls what is in it; where nothing scrolls that way, it moves the grid. In Chrome
   and Edge, a swipe that begins on a widget stays the widget's.
 - Hold Ctrl or ⌘ and scroll to zoom, or pinch with two fingers on a trackpad: about where the pointer is, over cards too.
-- **On a touch screen** two fingers move the grid and zoom it at once, as on a map, wherever they begin. One finger does what a
-  mouse does, and scrolls in a card. If a second one comes, whatever the first had begun is dropped. A widget keeps the fingers
-  and the pinch that begin on it.
+- On a touch screen, see [with your fingers](#with-your-fingers).
 - The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
 - **/** finds an agent by its name. **.** goes to the next one that needs you.
 - **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as
@@ -32,6 +30,21 @@ The grid is a surface without edges. A project can have several grids.
   that is taken, and the dialog says so before anything is saved. A cell nobody named, or one that comes with a protocol or
   back by Undo, gets one that is free. A grid from before may have two cells of one name: agents are told so when they use
   it, until you rename one.
+
+## With your fingers
+
+| With | You |
+| --- | --- |
+| **One finger**, swiped | Move the grid, from an empty place, from a card's head, or from a card seen from afar. In a card the text scrolls; where nothing scrolls that way, the grid moves. |
+| **A tap** | Select a card, press a button, write in a field. |
+| **A finger held** for a moment on a card's head, a cell, a group or a row in one | Lift it, and drag it where you want it. Let go without a move, and it is the menu, as with a right click. |
+| **A finger held** where nothing is | Begin a frame, and drag it over what you want to select. Let go without a move, and it is the grid's menu. |
+| **Two fingers** | Move the grid and zoom it at once, as on a map, wherever they begin. What the first finger had begun is dropped. |
+
+A swipe goes on for a moment after you let go, unless your system asks for less motion; the next touch stops it. The dots for
+uplinks and the corner for the size are on the card you selected, and are dragged at once. Where a finger is the main pointer
+there is no arrow and no hand to pick: on a laptop with both, a finger acts as with the arrow, whatever is picked. A widget
+keeps the fingers that begin on it, and a board draws with one.
 
 ## Uplinks
 

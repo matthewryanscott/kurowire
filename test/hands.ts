@@ -89,6 +89,10 @@ function writtenBy(name: string, keys: Keys): string | undefined {
 const spot = ({ x, y }: Point) => `${Math.round(x)},${Math.round(y)}`;
 const HELD = { button: "left", buttons: 1 } as const;
 
+type Touching = "touchStart" | "touchMove" | "touchEnd";
+/** A frame, in seconds. */
+const FRAME = 0.016;
+
 export class Hands {
 	readonly page: OpenedPage;
 	/** What was done and seen, step by step: a proof is that and the picture after it. */
@@ -238,10 +242,40 @@ export class Hands {
 		this.#mouseEvent("mouseWheel", at, { deltaX: right, deltaY: down, modifiers: bitsOf(keys) });
 
 	/** Fingers on the screen, as the browser gets them: `on` is where each is that is down now, none once all are lifted. */
-	async fingers(type: "touchStart" | "touchMove" | "touchEnd", ...on: readonly Point[]): Promise<void> {
+	fingers = (type: Touching, ...on: readonly Point[]): Promise<void> => this.#touch(type, on);
+	/** `at`: when it was done, in seconds, however slowly the page is told of it. */
+	async #touch(type: Touching, on: readonly Point[], at?: number): Promise<void> {
 		this.trace.push(`${type} ${on.map(spot).join(" and ")}`);
 		const touchPoints = on.map(({ x, y }, id) => ({ x, y, id }));
-		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints });
+		// Never before its time: what comes after it isn't told when it was.
+		await nap(Math.max(0, (at ?? 0) * 1000 - Date.now()));
+		const when = at === undefined ? {} : { timestamp: at };
+		await this.page.browser.call("Input.dispatchTouchEvent", { type, touchPoints, ...when });
+	}
+	/** Taps with one finger, however slowly the page is told of it. */
+	async tap(at: Point): Promise<void> {
+		const began = Date.now() / 1000;
+		await this.#touch("touchStart", [at], began);
+		await this.#touch("touchEnd", [], began + 3 * FRAME);
+	}
+	/** Swipes with one finger from `from`, `by` that far in `steps`, a frame each; it is down after it, unless it is `thrown`. */
+	async swipe(
+		from: Point,
+		by: { readonly x?: number; readonly y?: number },
+		steps = 6,
+		thrown = false,
+	): Promise<Point> {
+		const { x: dx = 0, y: dy = 0 } = by;
+		const began = Date.now() / 1000;
+		await this.#touch("touchStart", [from], began);
+		for (let step = 1; step <= steps; step++) {
+			const at = { x: from.x + (dx * step) / steps, y: from.y + (dy * step) / steps };
+			await this.#touch("touchMove", [at], began + step * FRAME);
+		}
+		if (thrown) {
+			await this.#touch("touchEnd", [], began + (steps + 1) * FRAME);
+		}
+		return { x: from.x + dx, y: from.y + dy };
 	}
 	/** Goes with two fingers from one place each to another, in `steps`; they are still down after it. */
 	async spread(from: readonly [Point, Point], to: readonly [Point, Point], steps = 8): Promise<void> {

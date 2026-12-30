@@ -2,7 +2,7 @@
 // Too narrow for both, it shows the list, and a note over it with a way back. A note in it has no card of its own: pulled
 // out, it gets that again.
 
-import { memo, type PointerEvent, useRef, useSyncExternalStore } from "react";
+import { type MouseEvent, memo, type PointerEvent, useRef, useSyncExternalStore } from "react";
 import { BOTH } from "../board/groups.ts";
 import cards from "../cards/cards.module.css";
 import { Ports } from "../cards/ports.tsx";
@@ -10,6 +10,7 @@ import cells from "../cells/cells.module.css";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { type Still, useFar, useStill } from "../kurowire.ts";
 import { useInView } from "../parts/in-view.ts";
+import { onPress } from "../press.ts";
 import type { Group, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
@@ -64,7 +65,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			data-selected={selected ? "" : undefined}
 			data-target={target ? "" : undefined}
 			data-tint={group.tint}
-			onPointerDownCapture={(event) => selectPressed(event, id, { acts, now })}
+			{...onPress((event) => selectPressed(event, id, { acts, now }))}
 			ref={element}
 			style={{ width: size.w, height: size.h }}
 		>
@@ -95,7 +96,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 }, isSame);
 
 /** A press anywhere in a group selects it, or the note whose row or text it is in. */
-function selectPressed(event: PointerEvent, group: string, { acts, now }: Pick<Still, "acts" | "now">): void {
+function selectPressed(event: MouseEvent, group: string, { acts, now }: Pick<Still, "acts" | "now">): void {
 	const at = event.target as Element;
 	if (!event.currentTarget.contains(at) || event.button !== 0 || event.shiftKey) {
 		return;

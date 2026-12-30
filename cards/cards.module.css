@@ -433,3 +433,73 @@
 	content: "";
 	opacity: 0.6;
 }
+
+/* For a finger the dots are as large as one, most of that beside the card: on its head one moves the grid. They are there on
+   the card that is selected, and nowhere else is one drawn by accident. */
+@media (pointer: coarse) {
+	.port {
+		inline-size: var(--finger);
+		block-size: var(--finger);
+	}
+	.port::after {
+		inset: auto;
+		inline-size: 10px;
+		block-size: 10px;
+	}
+	.card:not([data-selected]) .port,
+	:is([data-kurowire-cell], [data-kurowire-group]):not([data-selected]) > .port {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.port[data-kurowire-port="left"] {
+		inset-block-start: calc(50% - var(--finger) / 2);
+		inset-inline-start: calc(12px - var(--finger));
+	}
+	.port[data-kurowire-port="left"]::after {
+		inset-block-start: calc(50% - 7px);
+		inset-inline-end: 5px;
+	}
+	.port[data-kurowire-port="right"] {
+		inset-block-start: calc(50% - var(--finger) / 2);
+		inset-inline-end: calc(12px - var(--finger));
+	}
+	.port[data-kurowire-port="right"]::after {
+		inset-block-start: calc(50% - 7px);
+		inset-inline-start: 5px;
+	}
+	.port[data-kurowire-port="top"] {
+		inset-block-start: calc(12px - var(--finger));
+		inset-inline-start: calc(50% - var(--finger) / 2);
+	}
+	.port[data-kurowire-port="top"]::after {
+		inset-block-end: 5px;
+		inset-inline-start: calc(50% - 7px);
+	}
+	.port[data-kurowire-port="bottom"] {
+		inset-block-end: calc(12px - var(--finger));
+		inset-inline-start: calc(50% - var(--finger) / 2);
+	}
+	.port[data-kurowire-port="bottom"]::after {
+		inset-block-start: 5px;
+		inset-inline-start: calc(50% - 7px);
+	}
+	.corner {
+		inset-block-end: calc(14px - var(--finger));
+		inset-inline-end: calc(14px - var(--finger));
+		inline-size: var(--finger);
+		block-size: var(--finger);
+	}
+	.card:not([data-selected]) .corner {
+		pointer-events: none;
+	}
+	.card[data-selected] .corner::after {
+		position: absolute;
+		inset: 4px auto auto 4px;
+		inline-size: 10px;
+		block-size: 10px;
+		border-block-end: 2px solid var(--quiet);
+		border-end-end-radius: 6px;
+		border-inline-end: 2px solid var(--quiet);
+		content: "";
+	}
+}

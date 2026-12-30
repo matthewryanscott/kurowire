@@ -232,3 +232,23 @@
 	padding-inline-start: 18px;
 	list-style: disc;
 }
+
+/* A finger moves the grid by itself: it has no use for the tools. */
+@media (pointer: coarse) {
+	:is(.dock, .top, .zoom, .sectorBar) button {
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+	.split button:last-child {
+		min-inline-size: 44px;
+		justify-content: center;
+	}
+	.dock > :is(.tool, .divider) {
+		display: none;
+	}
+	@container (width < 780px) {
+		.zoom {
+			inset-block-end: 80px;
+		}
+	}
+}

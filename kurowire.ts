@@ -5,10 +5,11 @@ import type { SessionId, ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { ProviderRows } from "@earendil-works/pi-roam/v1/providers";
 import type { Access } from "@earendil-works/pi-roam/v1/web";
-import { createContext, type PointerEvent, useContext, useMemo, useSyncExternalStore } from "react";
+import { createContext, type MouseEvent, type PointerEvent, useContext, useMemo, useSyncExternalStore } from "react";
 import { folded } from "./board/names.ts";
 import type { GridKind } from "./contract.ts";
 import type { Point, Side } from "./geometry.ts";
+import { isPartly } from "./glance/plans.ts";
 import type { OpenMatter } from "./questions/kept.ts";
 import type { RunBook } from "./runs/book.ts";
 import type { Run } from "./runs/shape.ts";
@@ -221,7 +222,7 @@ export interface Acts {
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
 	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
-	readonly pressUndrawn: (id: string, event: PointerEvent<HTMLElement>) => void;
+	readonly pressUndrawn: (id: string, event: MouseEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
@@ -397,7 +398,9 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 	if (activity === "answered") {
 		return { tone: "answered", words: "New answer" };
 	}
-	return { tone: "idle", words: answeredAt === 0 ? "Ready" : "Done" };
+	const isMore = isPartly(data.agents.find((agent) => agent.id === id)?.plan);
+	const words = isMore ? "Answered" : "Done";
+	return { tone: "idle", words: answeredAt === 0 ? "Ready" : words };
 }
 
 /** What agent `agent` is, as its card says beside its name: always there, so a name is never taken for it. */
