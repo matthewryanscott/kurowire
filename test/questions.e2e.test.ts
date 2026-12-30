@@ -296,6 +296,8 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			const { top } = await place(`${card("Ann")} [data-kurowire-dock]`);
 			assert.ok(top < 0, `it begins at ${top}`);
 			await staysAt(top);
+			// Back to its beginning, for whoever comes next.
+			await wheel(button("Ann", "send"), top - 58);
 		});
 
 		it("leave one who reads further up where they are as they come, and say so at the edge", async () => {
