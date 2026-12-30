@@ -1,6 +1,6 @@
 // Every theme is held to the same: all of Pi's tokens filled, every variable of the parts given, letters one can read.
 import assert from "node:assert/strict";
-import { glob, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import { TINTS } from "../shapes.ts";
 import { sure } from "../sure.ts";
@@ -8,8 +8,10 @@ import { DRAFTS } from "../themes/drafts.ts";
 import { THEMES } from "../themes/list.ts";
 import { partsOf, sheetOf, tokensOf } from "../themes/sheet.ts";
 import type { Colour, Theme } from "../themes/theme.ts";
+import { contrast, type Light, light, over, piColours } from "./colours.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
+import { stylesheets } from "./stylesheets.ts";
 
 /** Each theme, and its day where it has one. */
 const EACH = [...THEMES, ...DRAFTS];
@@ -19,28 +21,6 @@ const ALL: readonly Theme[] = EACH.flatMap((theme) => [theme, ...(theme.day === 
 const PIS = /-data-viz-|-logo-|-radius-full$/u;
 /** How much letters stand out from what they stand on, by the rule for the web (WCAG AA). */
 const READABLE = 4.5;
-
-type Light = readonly [number, number, number];
-const light = (colour: string): Light => {
-	assert.match(colour, /^#[0-9a-f]{6}$/u, colour);
-	return [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16)) as unknown as Light;
-};
-/** `percent` of `colour` over `ground`. */
-const over = (colour: Light, percent: string, ground: Light): Light => {
-	const share = Number.parseFloat(percent) / 100;
-	return colour.map((part, at) => part * share + (ground[at] ?? 0) * (1 - share)) as unknown as Light;
-};
-const shine = (colour: Light): number => {
-	const [r, g, b] = colour.map((part) => {
-		const of = part / 255;
-		return of <= 0.040_45 ? of / 12.92 : ((of + 0.055) / 1.055) ** 2.4;
-	}) as [number, number, number];
-	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (one: Light, other: Light): number => {
-	const [a, b] = [shine(one), shine(other)];
-	return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-};
 
 /** Code, on what it stands on; on a tinted note its comments and its signs are quiet letters (`kurowire.module.css`). */
 function* codePairs(
@@ -108,67 +88,6 @@ function* pairs(theme: Theme): Generator<readonly [what: string, letters: Light,
 	yield ["a heading on a panel", light(theme.words.heading.colour), light(grounds.side)];
 }
 
-const TOKENS = "node_modules/@earendil-works/design-tokens/dist/pi/tokens.css";
-const OKLCH = /^oklch\((?<l>[\d.]+)% (?<c>[\d.]+) (?<h>[\d.]+)\)$/u;
-const NAMED = /^var\((?<name>--[\w-]+)\)$/u;
-
-/** Pi's own colours, by night or by day, as a screen shows them. */
-async function piColours(scheme: "dark" | "light"): Promise<(token: string) => Light> {
-	const css = await readFile(TOKENS, "utf8");
-	const blockOf = (selector: string) => {
-		const from = css.indexOf(`\n${selector} {`);
-		assert.notEqual(from, -1, selector);
-		return css.slice(from, css.indexOf("\n}", from));
-	};
-	const said = [blockOf(":root"), ...(scheme === "dark" ? [blockOf(':root[data-color-scheme="dark"]')] : [])];
-	const all = new Map(
-		said.flatMap((block) =>
-			[...block.matchAll(/(?<name>--[\w-]+):\s*(?<value>[^;]+);/gu)].map(({ groups }) => [
-				groups?.name,
-				groups?.value,
-			]),
-		),
-	);
-	const of = (token: string): Light => {
-		const value = all.get(token) ?? "";
-		const other = NAMED.exec(value)?.groups?.name;
-		return other === undefined ? shown(value) : of(other);
-	};
-	return of;
-}
-
-/** `oklch(…)` in red, green and blue (https://bottosson.github.io/posts/oklab). */
-function shown(value: string): Light {
-	if (value.startsWith("#")) {
-		return light(value);
-	}
-	const { l, c, h } = OKLCH.exec(value)?.groups ?? {};
-	assert.ok(l !== undefined, value);
-	const [bright, much, turn] = [Number(l) / 100, Number(c), (Number(h) * Math.PI) / 180];
-	const [a, b] = [much * Math.cos(turn), much * Math.sin(turn)];
-	const [long, middle, short] = [
-		bright + 0.396_337_777_4 * a + 0.215_803_757_3 * b,
-		bright - 0.105_561_345_8 * a - 0.063_854_172_8 * b,
-		bright - 0.089_484_177_5 * a - 1.291_485_548 * b,
-	].map((part) => part ** 3) as [number, number, number];
-	return [
-		4.076_741_662_1 * long - 3.307_711_591_3 * middle + 0.230_969_929_2 * short,
-		-1.268_438_004_6 * long + 2.609_757_401_1 * middle - 0.341_319_396_5 * short,
-		-0.004_196_086_3 * long - 0.703_418_614_7 * middle + 1.707_614_701 * short,
-	].map((part) => {
-		const lit = Math.min(1, Math.max(0, part));
-		return 255 * (lit <= 0.003_130_8 ? 12.92 * lit : 1.055 * lit ** (1 / 2.4) - 0.055);
-	}) as unknown as Light;
-}
-
-const stylesheets = async (): Promise<readonly (readonly [string, string])[]> => {
-	const files: string[] = [];
-	for await (const file of glob("**/*.css", { exclude: (name) => name === "node_modules" || name === "site" })) {
-		files.push(file);
-	}
-	return Promise.all(files.map(async (file) => [file, await readFile(file, "utf8")] as const));
-};
-
 describe("the themes", () => {
 	it("have an id, a name and a line of their own", () => {
 		assert.equal(new Set(ALL.map(({ id }) => id)).size, ALL.length);
@@ -214,7 +133,7 @@ describe("the themes", () => {
 				naming.push(file);
 			}
 		}
-		// How far the grid is zoomed out: no theme's to say.
+		// No theme's to say: how far the grid is zoomed out.
 		read.delete("--kurowire-unzoom");
 		assert.deepEqual(sorted([...read]), sorted(Object.keys(partsOf(any))));
 		assert.deepEqual(naming, []);

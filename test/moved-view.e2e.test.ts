@@ -11,15 +11,16 @@ import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
-import { card, SELECTED, STAGE, text } from "./elements.ts";
+import { card, SELECTED, STAGE, TALK, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
+import { named } from "./lists.ts";
 
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
 const BUTTON = `<button style="position:fixed;inset:0;width:100%" onclick="this.textContent='Pressed'">Roll</button>`;
 /** What a pan goes over: a conversation, a note, a board and a widget. */
 const OVER = {
-	Ann: "[data-transcript-scroller]",
+	Ann: TALK,
 	Long: "[data-markdown-documents-view]",
 	Sketch: "[data-canvas-surface]",
 	Dice: "iframe",
@@ -92,7 +93,7 @@ describe("the view, moved over what is on the grid", { skip: BROWSER_SKIP }, () 
 					letters: letters === undefined ? 0 : Number(of(letters)),
 					size: letters === undefined ? 0 : parseFloat(getComputedStyle(letters).fontSize),
 					inside: [...new Set(all.filter((each) => !takers.includes(each)).map(of))],
-					talk: takers.filter((each) => each.querySelector("[data-row-key]") !== null).length,
+					talk: takers.filter((each) => each.querySelector("[data-row-key], [data-kurowire-rows]") !== null).length,
 					above: ["${STAGE}", "${STAGE} > div"].map((each) => document.querySelector(each).style.cssText).join(" "),
 				};
 			})()`);
@@ -118,6 +119,35 @@ describe("the view, moved over what is on the grid", { skip: BROWSER_SKIP }, () 
 		const { moving, rests, near } = await zoomedOut();
 		assert.equal(moving.letters, first.rests.letters, "they were laid out anew under way");
 		assert.ok(Math.abs(rests.letters * near - 1) < 0.04, `at ${near} they are told ${rests.letters}`);
+	});
+	it("tells it under way only to who is in sight, and in few steps", async () => {
+		const names = ["Ann", "Far off"];
+		await shown("Ann");
+		await w.as(({ edit }, ctx) => edit.addNote({ name: "Far off", text: "x", x: 9000, y: 0 }, ctx));
+		await h.there(card("Far off"));
+		await nap(400);
+		const told = await h.js<Record<string, number>>(`(async () => {
+			const stage = document.querySelector("${STAGE}");
+			const { left, top, width, height } = stage.getBoundingClientRect();
+			const told = Object.fromEntries(${JSON.stringify(names)}.map((name) => [name, 0]));
+			const all = Object.keys(told).map((name) => {
+				const seen = new MutationObserver((changes) => { told[name] += changes.length; });
+				seen.observe(document.querySelector('[data-kurowire-name="' + name + '"]'), { attributeFilter: ["style"] });
+				return seen;
+			});
+			for (let n = 0; n < 10; n++) {
+				const at = { clientX: left + width / 2, clientY: top + height / 2 };
+				stage.dispatchEvent(new WheelEvent("wheel", { ...at, deltaY: 4, ctrlKey: true, cancelable: true, bubbles: true }));
+			}
+			await new Promise(requestAnimationFrame);
+			for (const each of all) each.disconnect();
+			return told;
+		})()`);
+		assert.equal(told["Far off"], 0, "one out of sight was told");
+		assert.ok((told.Ann ?? 0) > 0 && (told.Ann ?? 0) <= 4, `one in sight was told ${told.Ann} times`);
+		const far = named(await w.settled("pins"), "Far off");
+		await w.as(({ edit }, ctx) => edit.remove({ ids: [far.id], archive: true }, ctx));
+		await h.gone(card("Far off"));
 	});
 	it("is panned under a sheet: nothing on it is told or pointed at, nor pressed, and all is as before after it", async () => {
 		const board = () => h.js<string>(`document.querySelector("[data-canvas-surface]").innerHTML`);

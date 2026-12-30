@@ -50,6 +50,8 @@ import { Task, Traffic } from "./shapes.ts";
 
 /** How much of a grid's past its page shows. */
 export const TRAFFIC_SHOWN = 200;
+/** Of that, how much is seen on its way: more in one moment nobody could follow. */
+export const TRAFFIC_GOING = 30;
 export const TASKS_SHOWN = 200;
 
 const BoardRow = obj({ grid: ThingId, place: WorkspaceId, revision: int(), board: Board });
@@ -517,6 +519,15 @@ export async function edit(grid: ThingId, change: (board: Board) => Board, root:
 
 /** The most open tasks of all grids that are read at once. */
 const OPEN_MAX = 1000;
+
+/** Task `id` of grid `grid`, whole. */
+export async function taskOn(grid: ThingId, id: string, root: Root): Promise<Task> {
+	const found = await (await root.get(KurowireStore, {})).task({ id }, root);
+	if (found?.grid !== grid) {
+		throw invalid("args", `kurowire: there is no task ${id} on this grid`);
+	}
+	return found.task;
+}
 
 /** The tasks of every grid that are open, or over with their answer still on its way back. */
 export async function liveTasks(root: Root): Promise<Task[]> {

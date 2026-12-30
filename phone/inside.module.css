@@ -1,0 +1,201 @@
+/* Inside a card on a phone: as wide as that, and all of its height below the bar. */
+
+.layer {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	transform-origin: 50% 100%;
+}
+.whole {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--ground);
+	transform-origin: 0 0;
+}
+/* Where the bar has no room for the names, they have a line that is the page's: it grows out of the card with it. */
+.line {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	block-size: max(44px, 2.75rem);
+	padding-inline: 4px;
+	border-block-end: 1px solid var(--line);
+}
+
+.pager {
+	flex: 1;
+	min-block-size: 0;
+	container-type: size;
+	overflow: auto hidden;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+.pager::-webkit-scrollbar {
+	display: none;
+}
+/* At its end it neither goes back in the page's history nor takes the page along. */
+@supports (overscroll-behavior: contain) {
+	:is(.pager, .plain) {
+		overscroll-behavior: contain;
+	}
+}
+.pages {
+	position: relative;
+	block-size: 100%;
+}
+.page {
+	--paper: var(--ground);
+	position: absolute;
+	inset-block: 0;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100cqi;
+	contain: strict;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+	background: var(--ground);
+}
+
+/* Its plan: the step it is at, and how far it is along the line's foot. */
+.plan {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	min-block-size: 36px;
+	padding: 5px 14px;
+	border: 0;
+	background: var(--ground);
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	touch-action: manipulation;
+	white-space: nowrap;
+}
+.plan > :first-child {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.plan > small {
+	flex: none;
+	color: var(--quiet);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+.plan > [aria-hidden] {
+	--bar: 3px;
+	position: absolute;
+	inset: auto 0 0;
+}
+.rides {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	border-radius: 0;
+}
+/* One foot: the box one writes in, or the buttons that answer. Never both. */
+.rides[data-asking] [data-main-foot] {
+	display: none;
+}
+.answers {
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	margin-inline: auto;
+	padding: 6px 10px max(10px, env(safe-area-inset-bottom, 0px));
+	background: var(--paper);
+}
+/* While one writes, the plan gives its room to the conversation, and the box keeps clear of what a browser lays over the end of
+   the page (`riding.ts`). */
+[data-keyboard] .plan {
+	display: none;
+}
+[data-keyboard] .page {
+	padding-block-end: var(--air, 0px);
+}
+/* Pi leaves the room below its box out as well, once it hears of the keyboard: that is later, and the box would jump. */
+[data-keyboard] .page [data-main-foot] {
+	padding-block-end: 0;
+}
+
+/* ---- Who is in a cell, and the notes of a group ---- */
+
+.plain {
+	--edge: 16px;
+	flex: 1;
+	min-block-size: 0;
+	padding: 16px var(--edge) calc(24px + env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+}
+.goal {
+	margin: 0;
+	padding: 0 0 12px;
+	font: var(--semantic-typography-ui-lead);
+}
+/* ---- A note, on paper of its tint. What one presses in it is where the thumb is ---- */
+
+.note {
+	/* Mixed as the eye does it: halfway from amber to a dark blue is a dead grey `in srgb`. */
+	--paper: color-mix(in oklab, var(--tinted, var(--note)) calc(var(--kurowire-note-tint, 10%) * 0.7), var(--ground));
+	position: relative;
+	border-radius: 0;
+	background: var(--paper);
+}
+.note [data-markdown-documents-text] {
+	padding-block-end: 90px;
+}
+/* Pi shows a tick one makes there, and doesn't keep it: nobody is to take it for done. */
+.note [role="checkbox"] {
+	pointer-events: none;
+}
+/* Which note of a group it is, and the way back to all of them. */
+.trail {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	padding: 0 12px;
+	border: 0;
+	border-block-end: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	text-align: start;
+	touch-action: manipulation;
+}
+/* Pi's own bar of it, at the other end. */
+.page .note [data-markdown-documents-view] > :first-child {
+	position: absolute;
+	inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)) auto;
+	block-size: auto;
+	margin: 0;
+}
+.page .note :is([data-markdown-documents-edit], [data-markdown-documents-comment], [data-markdown-documents-done]) {
+	min-block-size: 48px;
+	padding-inline: 18px;
+	border-radius: var(--kurowire-round-card, 14px);
+	background: var(--semantic-color-background-fill-primary);
+	box-shadow: var(--lift);
+	color: var(--semantic-color-text-on-primary-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+/* Written in, the text has the screen, and Done stands over the keyboard. */
+.page .note [data-markdown-documents-editing] > :first-child {
+	order: 1;
+	position: static;
+	block-size: auto;
+	margin: 0;
+	background: var(--paper);
+}

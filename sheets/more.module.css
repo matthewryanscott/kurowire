@@ -1,0 +1,71 @@
+/* What else one does with the grid. */
+
+.map {
+	display: block;
+	inline-size: 100%;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--kurowire-round-part, 10px);
+	background: var(--paper);
+}
+.map > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 168px;
+}
+.map path {
+	--tone: color-mix(in srgb, var(--quiet) 45%, var(--paper));
+	fill: var(--tone);
+}
+.map path[data-tone="note"] {
+	--tone: color-mix(in srgb, var(--quiet) 22%, var(--paper));
+}
+.map path:is([data-tone="working"], [data-tone="waiting"]) {
+	--tone: var(--accent);
+}
+.map path[data-tone="needs"] {
+	--tone: var(--kurowire-calls, var(--warn));
+}
+.map path[data-tone="failed"] {
+	--tone: var(--kurowire-hurt, var(--bad));
+}
+.map path[data-tone="answered"] {
+	--tone: var(--good);
+}
+.view {
+	fill: color-mix(in srgb, var(--accent) 10%, transparent);
+	stroke: var(--accent);
+	stroke-width: 1.5px;
+	vector-effect: non-scaling-stroke;
+}
+.two {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	margin-block: 10px 4px;
+}
+.two > button {
+	min-block-size: 44px;
+}
+/* What holds everything up stands before all else. */
+.frozen {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-block-end: 14px;
+}
+.frozen > svg {
+	flex: none;
+	inline-size: 22px;
+	block-size: 22px;
+	color: var(--accent);
+}
+.frozen > p {
+	flex: 1;
+	font: var(--semantic-typography-ui-secondary);
+}
+.frozen > button {
+	flex: none;
+	min-block-size: 44px;
+}

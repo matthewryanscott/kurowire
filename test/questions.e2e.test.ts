@@ -62,7 +62,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 		await h.there(what);
 		await h.js(`(() => {
 			const it = document.querySelector(${JSON.stringify(what)});
-			const scroller = it.closest("[data-transcript-scroller]");
+			const scroller = it.closest("[data-transcript-scroller], [data-kurowire-still]");
 			if (scroller !== null) {
 				const [at, all] = [it.getBoundingClientRect(), scroller.getBoundingClientRect()];
 				if (at.top < all.top + 50 || at.bottom > all.bottom - 60) scroller.scrollTop += at.top - all.top - all.height / 3;
@@ -219,7 +219,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 
 	describe("at the end of a conversation", () => {
 		const scroller = (within = card("Ann")) =>
-			`document.querySelector(${JSON.stringify(`${within} [data-transcript-scroller]`)})`;
+			`document.querySelector(${JSON.stringify(`${within} :is([data-transcript-scroller], [data-kurowire-still]):not([data-behind] *)`)})`;
 		const position = (within?: string) => h.js<number>(`Math.round(${scroller(within)}.scrollTop)`);
 		/** Where `what` is under the top of what scrolls, and how high that is. */
 		const place = (what: string, within?: string) =>
@@ -231,6 +231,38 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			const { x, y } = await h.at(what);
 			await h.page.browser.call("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: by });
 			await nap(500);
+		};
+		/** Notes in each picture where what is asked stands in the conversation in front on card `within`; answers what it was. */
+		const watched = async (within: string) => {
+			await h.js(`(() => {
+				const seen = (globalThis.seen = new Set());
+				globalThis.watches = true;
+				const look = () => {
+					const way = document.querySelector(${JSON.stringify(`${within} [data-way]:not([data-behind])`)});
+					const all = way?.querySelector("[data-transcript-scroller], [data-kurowire-still]");
+					const it = way?.querySelector("[data-kurowire-dock]");
+					const top = (element) => element.getBoundingClientRect().top;
+					seen.add((way?.dataset.way ?? "none") + " " + (all && it ? Math.round(top(it) - top(all)) : "gone"));
+					if (globalThis.watches) requestAnimationFrame(look);
+				};
+				look();
+			})()`);
+			return () => h.js<string[]>("(() => { globalThis.watches = false; return [...globalThis.seen]; })()");
+		};
+		const front = (way: "alive" | "still") => `${card("Ann")} [data-way="${way}"]:not([data-behind])`;
+		/** Goes to Ann's message box, by which her own conversation comes: what she asks is at `top` in each picture of that. */
+		const staysAt = async (top: number) => {
+			const seen = await watched(card("Ann"));
+			await h.click(`${front("still")} [data-composer-field] [contenteditable]`);
+			await h.there(front("alive"));
+			await nap(1200);
+			const all = await seen();
+			assert.ok(
+				all.some((one) => one.startsWith("still ")) && all.some((one) => one.startsWith("alive ")),
+				`${all}`,
+			);
+			const moved = all.filter((one) => !(Math.abs(Number(one.split(" ")[1]) - top) <= 4));
+			assert.deepEqual(moved, [], `it stood at ${top}`);
 		};
 		const PILL = `${card("Ann")} [data-kurowire-to-question]`;
 		let ann: SessionId;
@@ -252,8 +284,20 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			assert.ok(top.bottom > top.high, "it is no taller than the card: this proves nothing");
 			const send = await place(button("Ann", "send"));
 			assert.ok(send.bottom <= send.high && send.bottom > send.high - 30, JSON.stringify(send));
-			await h.click(`${card("Ann")} [data-composer-field] [contenteditable]`);
+			await staysAt(top.top);
 			await h.gone(PILL);
+		});
+
+		it("stay where one has read them to as one goes to the message box", async () => {
+			await h.gridKey("Escape");
+			await h.hover(await h.bare());
+			await h.there(front("still"));
+			await wheel(`${form("Ann")} [data-question="0"] p`, 900);
+			const { top } = await place(`${card("Ann")} [data-kurowire-dock]`);
+			assert.ok(top < 0, `it begins at ${top}`);
+			await staysAt(top);
+			// Back to its beginning, for whoever comes next.
+			await wheel(button("Ann", "send"), top - 58);
 		});
 
 		it("leave one who reads further up where they are as they come, and say so at the edge", async () => {
@@ -264,11 +308,13 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.there(text(`${card("Zoe")} p`, "Line 39"));
 			await nap(500);
 			await wheel(text(`${card("Zoe")} p`, "Line 39"), -900);
-			const up = await position(card("Zoe"));
+			// Where it is scrolled to is counted from the end in one way and from the top in another: a line is what one reads.
+			const line = async () => (await h.box(text(`${card("Zoe")} p`, "Line 12"))).top;
+			const up = await line();
 			await w.tell(zoe, "Go");
 			await h.there(form("Zoe"));
 			await nap(1200);
-			const now = await position(card("Zoe"));
+			const now = await line();
 			assert.ok(Math.abs(now - up) < 5, `from ${up} to ${now}`);
 			await h.there(text(`${card("Zoe")} [data-kurowire-to-question]`, "3 questions"));
 			await w.as(({ edit }, ctx) => edit.remove({ ids: [zoe], archive: true }, ctx));
@@ -421,10 +467,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 
 		it("open from afar at one press", async () => {
 			await h.gridKey("c", { shift: true });
-			for (let n = 0; n < 5; n++) {
-				await h.gridKey("-");
-			}
-			await h.there(`${card("Bob")}[data-far]`);
+			await h.away(card("Bob"), "glance");
 			await h.click(answer("Bob"));
 			await h.there(`${HERE} [data-question="0"] input:focus`);
 			await h.key("Enter", { meta: true });

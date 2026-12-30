@@ -4,11 +4,13 @@
 // By the keys: a number picks, Enter goes on, a letter begins one's own words, and with ⌘ or Ctrl, Enter sends.
 
 import { Button } from "@earendil-works/elanor-react";
-import { EditIcon, ErrorLine, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, EditIcon, ErrorLine, OpenInNewIcon } from "@earendil-works/pi-roam/v1/web";
 import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
-import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Does } from "../action-icons.tsx";
 import { SuggestedIcon } from "../icons.tsx";
+import { usePhone } from "../phone/form.ts";
 import { plainLines } from "../words.ts";
 import { useReply } from "./held.ts";
 import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
@@ -24,6 +26,7 @@ export function MatterForm({
 	may,
 	others,
 	isNamed = false,
+	foot,
 	onSent,
 	takesKeys,
 }: {
@@ -36,6 +39,8 @@ export function MatterForm({
 	readonly others: readonly string[];
 	/** Whether a question that is alone stands over it already. */
 	readonly isNamed?: boolean;
+	/** Where its buttons stand, if not below it; `null`: nowhere now. */
+	readonly foot?: HTMLElement | null | undefined;
 	readonly onSent: (() => void) | undefined;
 	/** Whether its first question has the keys as it comes. */
 	readonly takesKeys: boolean;
@@ -57,8 +62,9 @@ export function MatterForm({
 		return one === undefined ? [] : [{ at, one, said: reply.each[at] ?? NOTHING }];
 	});
 	const answered = open.filter(({ said }) => isSaid(said)).length;
+	const isNothing = answered === 0 && reply.all.trim() === "";
 	const onSend = async () => {
-		if (answered === 0 && reply.all.trim() === "") {
+		if (isNothing) {
 			setIsEmpty(true);
 			focusOn(form.current, open[0]?.at);
 		} else {
@@ -75,12 +81,31 @@ export function MatterForm({
 		write({ ...reply, each: questions.map((_one, n) => (n === at ? said : (reply.each[n] ?? NOTHING))) });
 	};
 	const disabled = !may || pending;
+	const isPhone = usePhone();
+	const id = useId();
+	const buttons = (
+		<Foot
+			all={open.length}
+			answered={answered}
+			form={id}
+			isApart={foot !== undefined}
+			isEmpty={isEmpty}
+			isNothing={isNothing}
+			onSkip={() => void sends(null)}
+			onSuggested={
+				open.length > 1 && open.some(hasSuggestion) ? () => write(withSuggested(matter, reply, left)) : undefined
+			}
+			pending={pending}
+		/>
+	);
 	return (
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the fields in it are what takes the keys.
 		<form
 			className={styles.form}
 			data-kurowire-questions={matter.about}
 			data-many={many ? "" : undefined}
+			data-phone={isPhone ? "" : undefined}
+			id={id}
 			onBlur={(event: FocusEvent) => {
 				if (!event.currentTarget.contains(event.relatedTarget)) {
 					onLeft();
@@ -122,50 +147,48 @@ export function MatterForm({
 				) : null}
 			</div>
 			<ErrorLine {...(error === undefined ? {} : { text: error })} />
-			{may ? (
-				<Foot
-					all={open.length}
-					answered={answered}
-					isEmpty={isEmpty}
-					onSkip={() => void sends(null)}
-					onSuggested={
-						open.length > 1 && open.some(hasSuggestion)
-							? () => write(withSuggested(matter, reply, left))
-							: undefined
-					}
-					pending={pending}
-				/>
-			) : (
-				<p className={styles.quiet}>Whoever may write to this agent can answer it.</p>
-			)}
+			{may ? placed(buttons, foot) : <p className={styles.quiet}>Whoever may write to this agent can answer it.</p>}
 		</form>
 	);
 }
+
+/** `what` where it belongs: right here, or in `place`. */
+const placed = (what: ReactNode, place: HTMLElement | null | undefined): ReactNode =>
+	place ? createPortal(what, place) : place === undefined && what;
 
 /** Whether its agent suggests something to a question nothing was said to yet. */
 const hasSuggestion = ({ one, said }: { readonly one: One; readonly said: Said }) =>
 	!isSaid(said) && (one.suggested?.length ?? 0) > 0;
 
 function Foot({
+	form,
+	isApart,
 	all,
 	answered,
 	isEmpty,
+	isNothing,
 	pending,
 	onSkip,
 	onSuggested,
 }: {
+	/** The form they are of, wherever they stand. */
+	readonly form: string;
+	/** Whether they stand elsewhere: in the place of what one writes in. */
+	readonly isApart: boolean;
 	/** How many questions are open, and how many of them have an answer here. */
 	readonly all: number;
 	readonly answered: number;
 	/** Whether one tried to send nothing. */
 	readonly isEmpty: boolean;
+	/** Whether there is nothing to send. Where its buttons are the foot of the screen, one sees that before one presses. */
+	readonly isNothing: boolean;
 	readonly pending: boolean;
 	readonly onSkip: () => void;
 	/** Fills in what the agent suggests where nothing is said yet; `undefined`: nothing is left to. */
 	readonly onSuggested: (() => void) | undefined;
 }) {
 	return (
-		<footer className={styles.foot}>
+		<footer className={isApart ? styles.instead : styles.foot}>
 			<Button
 				data-kurowire-skip=""
 				disabled={pending}
@@ -176,7 +199,9 @@ function Foot({
 			>
 				Skip
 			</Button>
-			<output className={styles.gap}>{isEmpty ? "Pick something, or write" : ""}</output>
+			{isEmpty || !isApart ? (
+				<output className={styles.gap}>{isEmpty ? "Pick something, or write" : ""}</output>
+			) : null}
 			{onSuggested === undefined ? null : (
 				<Button
 					data-kurowire-suggested=""
@@ -189,7 +214,15 @@ function Foot({
 					{answered === 0 ? "All as suggested" : "Rest as suggested"}
 				</Button>
 			)}
-			<Button data-kurowire-send="" hierarchy="primary" iconStart={<Does.Send />} pending={pending} type="submit">
+			<Button
+				data-kurowire-send=""
+				disabled={isApart && isNothing}
+				form={form}
+				hierarchy="primary"
+				iconStart={isApart ? undefined : <Does.Send />}
+				pending={pending}
+				type="submit"
+			>
 				{answered > 0 && answered < all ? `Send ${answered} of ${all}` : "Send"}
 			</Button>
 		</footer>
@@ -210,7 +243,8 @@ function withSuggested({ questions }: Matter, reply: Reply, left: readonly numbe
 /** Puts the keys on question `at`; `undefined`: on the button that sends. */
 function focusOn(form: HTMLFormElement | null, at: number | undefined): void {
 	const where = at === undefined ? "[data-kurowire-send]" : `[data-question="${at}"] :is(input, textarea)`;
-	const field = form?.querySelector<HTMLElement>(where);
+	// Its buttons are its own wherever they stand.
+	const field = [...(form?.elements ?? [])].find((each): each is HTMLElement => each.matches(where));
 	field?.focus({ preventScroll: true });
 	if (field) {
 		bringIntoSight(field);
@@ -311,6 +345,7 @@ function Question({
 	readonly onNext: () => void;
 }) {
 	const id = useId();
+	const isPhone = usePhone();
 	const [writing, setWriting] = useState(false);
 	const pick = (choice: string) => {
 		const has = said.picks.includes(choice);
@@ -342,14 +377,19 @@ function Question({
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the choices in it are what takes the keys. */}
 			<fieldset aria-labelledby={id} onKeyDown={onKeyDown}>
 				<p className={isNamed ? styles.unseen : styles.words} id={id}>
-					{many ? <span className={styles.number}>{at + 1}</span> : null}
+					{many && !isPhone ? <span className={styles.number}>{at + 1}</span> : null}
 					<span>{plainLines(question)}</span>
 				</p>
 				{because === undefined || because === "" ? null : <p className={styles.because}>{plainLines(because)}</p>}
 				{several ? <p className={styles.because}>Pick as many as you like.</p> : null}
 				<div className={styles.choices}>
 					{choices?.map((choice, n) => (
-						<label className={styles.choice} data-kurowire-choice={choice} key={choice}>
+						<label
+							className={styles.choice}
+							data-kurowire-choice={choice}
+							data-several={several ? "" : undefined}
+							key={choice}
+						>
 							<input
 								checked={said.picks.includes(choice)}
 								disabled={disabled}
@@ -360,18 +400,18 @@ function Question({
 								type={several ? "checkbox" : "radio"}
 							/>
 							<span aria-hidden="true" className={styles.mark}>
-								{n + 1}
+								{isPhone ? <CheckIcon /> : n + 1}
 							</span>
-							<span>{plainLines(choice)}</span>
+							<span className={styles.said}>{plainLines(choice)}</span>
 							{suggested.includes(choice) ? (
 								<span className={styles.hint} data-kurowire-hint="" title="Suggested">
 									<SuggestedIcon />
-									<span className={styles.unseen}>, suggested</span>
+									{isPhone ? "Suggested" : <span className={styles.unseen}>, suggested</span>}
 								</span>
 							) : null}
 						</label>
 					))}
-					{writing || !many || choices === undefined || said.words !== "" ? (
+					{writing || choices === undefined || said.words !== "" || !(many || isPhone) ? (
 						<Words
 							disabled={disabled}
 							focus={writing}
@@ -426,6 +466,7 @@ function Words({
 	readonly onEnter: () => void;
 	readonly onLeave?: () => void;
 }) {
+	const isPhone = usePhone();
 	return (
 		<textarea
 			aria-label={label}
@@ -436,6 +477,8 @@ function Words({
 			onChange={({ target }) => onWrite(target.value)}
 			onKeyDown={(event) => {
 				if (
+					// A phone's has no Shift beside it: it begins a new line.
+					!isPhone &&
 					event.key === "Enter" &&
 					!(event.shiftKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing)
 				) {

@@ -295,7 +295,7 @@
 	border: 1px solid var(--semantic-color-text-warning);
 	border-radius: var(--kurowire-round-card, 16px);
 	background: var(--semantic-color-background-surface);
-	box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+	box-shadow: var(--kurowire-lift, 0 2px 10px rgb(0 0 0 / 18%));
 	color: var(--semantic-color-text-primary);
 	cursor: pointer;
 	font: var(--semantic-typography-ui-secondary);
@@ -429,4 +429,116 @@
 	margin: 0;
 	overflow-y: auto;
 	border: 0;
+}
+
+/* ---- On a phone: each answer as wide as the screen, its mark where the thumb is ---- */
+
+.dock[data-phone] {
+	--asks-paper: var(--semantic-color-background-canvas);
+
+	margin-block: 6px 0;
+	border-width: 1px 0 0;
+	border-color: var(--line);
+	border-radius: 0;
+	background: none;
+}
+.dock[data-phone] .head {
+	min-block-size: 44px;
+	padding-inline: 0;
+}
+.dock[data-phone] .scroll {
+	gap: 22px;
+	padding: 0 0 14px;
+}
+.form[data-phone] .questions {
+	gap: 22px;
+}
+.form[data-phone] :is(.because, .choices) {
+	margin-inline-start: 0;
+}
+/* What is asked stays in sight while one is at its answers, and while one writes one's own. */
+.form[data-phone] .words {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	padding-block: 6px;
+	background: var(--asks-paper, var(--semantic-color-background-canvas));
+	font: var(--semantic-typography-heading-app-5);
+}
+.form[data-phone] .choices {
+	flex-flow: column nowrap;
+	gap: 8px;
+}
+.form[data-phone] :is(.choice, .say) {
+	gap: 10px;
+	min-block-size: 52px;
+	padding: 8px 14px;
+	font: var(--semantic-typography-ui-primary);
+}
+.form[data-phone] .say > svg {
+	inline-size: 20px;
+	block-size: 20px;
+}
+.form[data-phone] .choice {
+	background: var(--semantic-color-background-surface);
+}
+.form[data-phone] .said {
+	flex: 1;
+}
+.form[data-phone] .choice > .hint {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	margin: 0;
+	font: var(--semantic-typography-ui-tertiary);
+}
+.form[data-phone] .choice:has(:checked) {
+	background: color-mix(in srgb, var(--accent) 13%, var(--semantic-color-background-surface));
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+.form[data-phone] .mark {
+	order: 1;
+	inline-size: 24px;
+	block-size: 24px;
+	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	border-radius: 50%;
+	background: none;
+	color: transparent;
+}
+.form[data-phone] .choice:has(:checked) > .mark {
+	border-color: var(--semantic-color-background-fill-primary);
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+.form[data-phone] .choice[data-several] > .mark {
+	border-radius: min(var(--kurowire-round-part, 6px), 6px);
+}
+.form[data-phone] .mark > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.form[data-phone] .field {
+	flex: none;
+	min-block-size: 52px;
+	padding: 13px 14px;
+	/* Under the question, which stays at the top. */
+	scroll-margin-block: 80px 12px;
+	font: var(--semantic-typography-ui-primary);
+}
+/* In the place of the box one writes in. */
+.instead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-block-size: 48px;
+}
+.instead > button {
+	min-block-size: 44px;
+}
+.instead > :last-child {
+	min-inline-size: 112px;
+}
+.instead > .gap {
+	min-inline-size: 0;
 }

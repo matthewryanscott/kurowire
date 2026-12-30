@@ -122,3 +122,31 @@
 .whoLink:hover {
 	text-decoration: underline;
 }
+
+/* In a sheet: no card in a card, and all of it a thumb can press. */
+.inSheet {
+	display: flex;
+	flex-direction: column;
+}
+.inSheet > h3 {
+	margin: 0;
+	padding-block: 14px 4px;
+	color: var(--kurowire-heading-colour, var(--quiet));
+	font: var(--kurowire-heading, var(--semantic-typography-ui-label));
+	letter-spacing: var(--kurowire-heading-spacing, normal);
+	text-transform: var(--kurowire-heading-case, none);
+}
+.inSheet > .task {
+	padding: 6px 0;
+	border: 0;
+}
+.inSheet .taskTitle {
+	min-block-size: 32px;
+	font-weight: 500;
+}
+.inSheet .taskLine {
+	font: var(--semantic-typography-ui-secondary);
+}
+.inSheet .taskBody {
+	max-block-size: none;
+}

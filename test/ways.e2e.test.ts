@@ -294,19 +294,20 @@ describe("what is in sight, on a page that is busy", { skip: BROWSER_SKIP }, () 
 	});
 	it("doesn't say that a question is further down where one is back at it", async () => {
 		const away = `${card("Cy")} [data-kurowire-to-question]`;
+		// It stands on its end: that is 0, and what was said before is further up.
 		const scrolls = (to: string) =>
 			h.js(
-				`(() => { const one = document.querySelector('${card("Cy")} [data-transcript-scroller]'); one.scrollTo({ top: ${to}, behavior: "instant" }); })()`,
+				`(() => { const one = document.querySelector('${card("Cy")} [data-kurowire-still]'); one.scrollTo({ top: ${to}, behavior: "instant" }); })()`,
 			);
 		await h.there(`${card("Cy")} [data-kurowire-dock]`);
-		await scrolls("0");
+		await scrolls("-one.scrollHeight");
 		await h.there(away);
-		await scrolls("one.scrollHeight");
+		await scrolls("0");
 		await h.gone(away);
 		await nap(700);
-		await scrolls("0");
+		await scrolls("-one.scrollHeight");
 		await nap(120);
-		await scrolls("one.scrollHeight");
+		await scrolls("0");
 		await nap(1200);
 		assert.equal(await h.has(away), false, "it is in sight");
 	});

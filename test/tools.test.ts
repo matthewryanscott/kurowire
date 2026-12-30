@@ -719,7 +719,7 @@ describe("the guardrails hold", () => {
 		assert.deepEqual(await w.settled("traffic"), []);
 	});
 
-	it("see what another said last and whom it waits on, spawn with a task nobody titled, and keep a few as a protocol", async () => {
+	it("see what another said last and whom it waits on, keep a few as a protocol, and spawn with a task nobody titled", async () => {
 		const id = await boss();
 		const ann = await w.add("Ann", [assign([{ to: "Bob", title: "Half", details: "x" }]), "Asked Bob.", "All done."]);
 		const bob = await w.add("Bob", [call("bash", { command: "sleep 30" }), "Late."]);
@@ -730,15 +730,6 @@ describe("the guardrails hold", () => {
 		assert.match(JSON.stringify(seen), /Asked Bob\./u);
 		assert.match(JSON.stringify(seen), /"Bob"/u);
 		await w.as(({ edit }, ctx) => edit.stop({ ids: [bob] }, ctx));
-		const long = "Look at every file of the project and say which ones nobody needs any more, one by one. Then stop.";
-		const spawned = await runs<{ name?: string }>(
-			id,
-			`return tools.spawn_agent({ name: "Zed", role: "Reviewer", task: ${JSON.stringify(long)} });`,
-		);
-		assert.equal(spawned.name, "Zed", JSON.stringify(spawned));
-		const mine = sure(await w.tasks((all) => all.find(({ from }) => from === id)));
-		assert.match(mine.title, /^Look at every file.*…$/u);
-		assert.ok(mine.title.length <= 60);
 		await runs(
 			id,
 			`return grid.save_protocol({ name: "Pair", description: "Two of them", agents: ["Ann", "Bob"] });`,
@@ -748,6 +739,16 @@ describe("the guardrails hold", () => {
 			`const pair = (await grid.protocols()).find(({ name }) => name === "Pair"); return grid.run_protocol({ protocol: pair.id });`,
 		);
 		assert.equal(agents.length, 2, "it kept others than the two named");
+		// Last: what becomes of that task wakes the operator, and would take the step after it.
+		const long = "Look at every file of the project and say which ones nobody needs any more, one by one. Then stop.";
+		const spawned = await runs<{ name?: string }>(
+			id,
+			`return tools.spawn_agent({ name: "Zed", role: "Reviewer", task: ${JSON.stringify(long)} });`,
+		);
+		assert.equal(spawned.name, "Zed", JSON.stringify(spawned));
+		const mine = sure(await w.tasks((all) => all.find(({ from }) => from === id)));
+		assert.match(mine.title, /^Look at every file.*…$/u);
+		assert.ok(mine.title.length <= 60);
 	});
 
 	it("put a crew on whose model is gone since: on the project's own", async () => {

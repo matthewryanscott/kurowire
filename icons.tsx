@@ -42,6 +42,11 @@ export const AgentIcon = ({ color }: { readonly color?: string }) => (
 /** An agent that may spawn others and open sectors. */
 export const OperatorIcon = () => <AgentIcon color="var(--kurowire-operator)" />;
 
+/** All that can be done with what one is inside of, on a phone. */
+export const MoreVertIcon = () => (
+	<Icon path="M479.79-192Q450-192 429-213.21t-21-51Q408-294 429.21-315t51-21Q510-336 531-314.79t21 51Q552-234 530.79-213t-51 21Zm0-216Q450-408 429-429.21t-21-51Q408-510 429.21-531t51-21Q510-552 531-530.79t21 51Q552-450 530.79-429t-51 21Zm0-216Q450-624 429-645.21t-21-51Q408-726 429.21-747t51-21Q510-768 531-746.79t21 51Q552-666 530.79-645t-51 21Z" />
+);
+
 /** A sector: one part of a field, filled in its colour. */
 export const SectorIcon = () => (
 	<svg aria-hidden="true" fill="none" height={SIZE} viewBox="0 0 20 20" width={SIZE}>
@@ -103,8 +108,8 @@ export const ClockIcon = () => (
 	<Icon path="m614-310 51-51-149-149v-210h-72v240l170 170ZM480-96q-79.38 0-149.19-30T208.5-208.5Q156-261 126-330.96t-30-149.5Q96-560 126-630q30-70 82.5-122t122.46-82q69.96-30 149.5-30t149.55 30.24q70 30.24 121.79 82.08 51.78 51.84 81.99 121.92Q864-559.68 864-480q0 79.38-30 149.19T752-208.5Q700-156 629.87-126T480-96Zm0-384Zm.48 312q129.47 0 220.5-91.5Q792-351 792-480.48q0-129.47-91.02-220.5Q609.95-792 480.48-792 351-792 259.5-700.98 168-609.95 168-480.48 168-351 259.5-259.5T480.48-168Z" />
 );
 export const StopIcon = () => <Icon path="M336-624v288-288Zm-72 360v-432h432v432H264Zm72-72h288v-288H336v288Z" />;
-export const CircleIcon = () => (
-	<Icon path="M480.28-96Q401-96 331-126t-122.5-82.5Q156-261 126-330.96t-30-149.5Q96-560 126-629.5q30-69.5 82.5-122T330.96-834q69.96-30 149.5-30t149.04 30q69.5 30 122 82.5T834-629.28q30 69.73 30 149Q864-401 834-331t-82.5 122.5Q699-156 629.28-126q-69.73 30-149 30Zm-.28-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z" />
+export const DotIcon = () => (
+	<Icon path="M480-320q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47Z" />
 );
 export const CollapseIcon = () => <Icon path="M432-432v240h-72v-168H192v-72h240Zm168-336v168h168v72H528v-240h72Z" />;
 export const ExpandIcon = () => <Icon path="M240-240v-240h72v168h168v72H240Zm408-240v-168H480v-72h240v240h-72Z" />;

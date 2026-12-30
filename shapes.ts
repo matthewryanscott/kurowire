@@ -434,8 +434,7 @@ export const OPEN_SETTINGS: Settings = {
 	hourly: 0,
 };
 
-/** A piece of work one agent gave another; its answer goes back by itself. */
-export const Task = obj({
+const TASK = {
 	id: Id,
 	from: SessionId,
 	to: SessionId,
@@ -449,8 +448,17 @@ export const Task = obj({
 	batch: orNull(Id),
 	at: EpochMs,
 	endedAt: orNull(EpochMs),
-});
+};
+/** A piece of work one agent gave another; its answer goes back by itself. */
+export const Task = obj(TASK);
 export type Task = Static<typeof Task>;
+
+const { details, result, ...line } = TASK;
+/** A task without its words, as the page has them all. Those are most of it, and read one by one. */
+export const TaskLine = obj(line);
+export type TaskLine = Static<typeof TaskLine>;
+export const TaskWords = obj({ details, result });
+export type TaskWords = Static<typeof TaskWords>;
 
 /** Something that went from one agent to another, as the grid shows it. */
 export const Traffic = obj({

@@ -1,5 +1,5 @@
 // All of Kurowire's settings in one window: its sections on the left, or above where there is little room, and the one
-// that is open.
+// that is open. On a phone the sections are a list, and each opens in its place.
 
 import { Button } from "@earendil-works/elanor-react";
 import { LanIcon, TerminalIcon } from "@earendil-works/pi-roam/v1/web";
@@ -11,9 +11,12 @@ import { useLeaving } from "../dialogs/leaving.tsx";
 import { ThemeIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type SettingsSection, useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import { asNew, startNew, useDrafts } from "../roles/drafts.ts";
 import type { RolesHeld } from "../roles/held.ts";
 import { RolesPanel } from "../roles/window.tsx";
+import { SheetStep } from "../sheets/frame.tsx";
+import { Row, Rows } from "../sheets/row.tsx";
 import type { LibraryHeld } from "./gallery.tsx";
 import { GridSection } from "./grid.tsx";
 import { LookSection } from "./look.tsx";
@@ -27,18 +30,45 @@ interface Section {
 	readonly Icon: ComponentType;
 	/** Whom it applies to. */
 	readonly to: string;
+	/** What it is about, where one sees nothing of it yet. */
+	readonly about: string;
 }
 const SECTIONS: readonly Section[] = [
-	{ id: "grid", name: "This grid", Icon: LanIcon, to: "For this grid alone, whoever opens it." },
+	{
+		id: "grid",
+		name: "This grid",
+		Icon: LanIcon,
+		to: "For this grid alone, whoever opens it.",
+		about: "What agents may do without asking you",
+	},
 	{
 		id: "roles",
 		name: "Roles",
 		Icon: Does.Roles,
 		to: "Each is for this project or for every project. It says which.",
+		about: "What agents do, and how they go about it",
 	},
-	{ id: "protocols", name: "Protocols", Icon: Does.Protocols, to: "For every project: each grid offers them." },
-	{ id: "prompt", name: "System prompt", Icon: TerminalIcon, to: "For every agent on this grid, and no other grid." },
-	{ id: "look", name: "Look", Icon: ThemeIcon, to: "Only for you, on this device." },
+	{
+		id: "protocols",
+		name: "Protocols",
+		Icon: Does.Protocols,
+		to: "For every project: each grid offers them.",
+		about: "Crews to put on a grid at once",
+	},
+	{
+		id: "prompt",
+		name: "System prompt",
+		Icon: TerminalIcon,
+		to: "For every agent on this grid, and no other grid.",
+		about: "What every agent here is told",
+	},
+	{
+		id: "look",
+		name: "Look",
+		Icon: ThemeIcon,
+		to: "Only for you, on this device.",
+		about: "The theme, on this device",
+	},
 ];
 /** What a key does in the list of sections. */
 const STEPS: Readonly<Record<string, (at: number) => number>> = {
@@ -51,7 +81,7 @@ const STEPS: Readonly<Record<string, (at: number) => number>> = {
 };
 
 export function SettingsWindow({
-	at = "grid",
+	at,
 	newRole,
 	roles,
 	library,
@@ -68,7 +98,10 @@ export function SettingsWindow({
 	const { mayEdit } = useKurowire();
 	const having = useHaving();
 	const panel = useId();
-	const [section, setSection] = useState(at);
+	const isPhone = usePhone();
+	/** On a phone none at first: they are a list then. */
+	const [picked, setSection] = useState(at);
+	const section = picked ?? "grid";
 	const [start] = useState(() => (newRole === undefined ? undefined : startNew(asNew({ name: newRole }, roles))));
 	// What is written is kept here, so that it is there when one comes back to its section.
 	const drafts = useDrafts(roles, start);
@@ -97,6 +130,27 @@ export function SettingsWindow({
 		prompt: () => <PromptSection onWords={setWords} words={words} />,
 		look: () => <LookSection />,
 	};
+	if (isPhone) {
+		const open = SECTIONS.find(({ id }) => id === picked);
+		return (
+			<Frame name="settings" onClose={() => leave()} title="Settings">
+				{open === undefined ? (
+					<SectionRows onPick={setSection} unsaved={unsaved} />
+				) : (
+					<div className={styles.panel} data-kurowire-panel={open.id}>
+						<SheetStep onBack={() => setSection(undefined)} title={open.name} />
+						{SAYS_ITSELF.has(open.id) ? null : (
+							<p className={shared.muted} data-kurowire-applies="">
+								{open.to}
+							</p>
+						)}
+						{panels[open.id]()}
+					</div>
+				)}
+				{question}
+			</Frame>
+		);
+	}
 	return (
 		<Frame className={styles.window} name="settings" onClose={() => leave()} title="Kurowire settings">
 			<div className={styles.sides}>
@@ -126,6 +180,33 @@ export function SettingsWindow({
 		</Frame>
 	);
 }
+
+/** What is in these says on a phone itself what it is, in a sentence or in what it lists. */
+const SAYS_ITSELF: ReadonlySet<SettingsSection> = new Set(["protocols", "roles"]);
+
+/** The sections as a list. What is written and not saved in one is still there as one comes back to it. */
+const SectionRows = ({
+	unsaved,
+	onPick,
+}: {
+	readonly unsaved: ReadonlySet<SettingsSection>;
+	readonly onPick: (section: SettingsSection) => void;
+}) => (
+	<Rows>
+		{SECTIONS.map(({ id, name, about, Icon }) => (
+			<Row
+				end={unsaved.has(id) ? "Not saved" : undefined}
+				handle={{ "data-kurowire-section": id }}
+				icon={<Icon />}
+				key={id}
+				leads={true}
+				line={about}
+				name={name}
+				onPress={() => onPick(id)}
+			/>
+		))}
+	</Rows>
+);
 
 function Sections({
 	panel,

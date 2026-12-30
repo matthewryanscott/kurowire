@@ -9,13 +9,14 @@ import shared from "../kurowire.module.css";
 import { doing, useKurowire } from "../kurowire.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import styles from "./dialogs.module.css";
-import { Frame } from "./frame.tsx";
+import { Frame, useCaretFirst } from "./frame.tsx";
 import { PickRow } from "./pick-row.tsx";
 
 /** How far down the list a key goes. */
 const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
 export function FindDialog({ onClose }: { readonly onClose: () => void }) {
+	const hasCaret = useCaretFirst();
 	const kurowire = useKurowire();
 	useStatuses(kurowire.statuses);
 	const { data, acts } = kurowire;
@@ -33,7 +34,7 @@ export function FindDialog({ onClose }: { readonly onClose: () => void }) {
 		<Frame name="find" onClose={onClose} title="Find an agent">
 			<Input
 				aria-label="Agent"
-				autoFocus={true}
+				autoFocus={hasCaret}
 				onKeyDown={(event) => {
 					const step = STEPS[event.key];
 					if (step !== undefined) {

@@ -7,6 +7,8 @@ import { agentKind, defineFacet } from "@earendil-works/pi-roam/v1";
 import { againWhen, thingHarness, thingTools } from "@earendil-works/pi-roam/v1/worker/harness";
 import { PIECES } from "./briefing.ts";
 import { GridKind } from "./contract.ts";
+import { serveAtWork } from "./ends/at-work.ts";
+import { telling } from "./ends/telling.ts";
 import { goingOn } from "./going-on.ts";
 import { NOTE_LOCK } from "./lock.ts";
 import { serveQueue } from "./queue.ts";
@@ -39,8 +41,9 @@ export default defineFacet((host, self) => {
 			await (on === undefined ? undefined : gridAt(on)?.lookAtRuns({}, ctx));
 		},
 	});
-	const hooks = [goingOn(host, () => on), marks];
+	const hooks = [goingOn(host, () => on), telling(host, () => on), marks];
 	serveQueue(host);
+	serveAtWork(host);
 	tellWoke(host);
 	thingTools(self, GridKind, {
 		description:

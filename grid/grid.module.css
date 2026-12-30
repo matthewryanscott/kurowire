@@ -72,7 +72,7 @@
 .marquee {
 	position: absolute;
 	border: calc(1px * var(--wide)) solid var(--accent);
-	border-radius: 3px;
+	border-radius: min(var(--kurowire-round-part, 3px), 3px);
 	background: color-mix(in srgb, var(--accent) 9%, transparent);
 	pointer-events: none;
 }
@@ -121,6 +121,15 @@
 	transform-origin: 0 0;
 	translate: 14px 14px;
 	white-space: nowrap;
+}
+/* Above a finger, in its middle. */
+.joins[data-finger] {
+	overflow: hidden;
+	box-sizing: border-box;
+	max-inline-size: 260px;
+	text-overflow: ellipsis;
+	transform-origin: 50% 100%;
+	translate: -50% -100%;
 }
 .world[data-joining] [data-kurowire-card][data-selected] {
 	opacity: 0.72;
@@ -196,7 +205,7 @@
 	pointer-events: none;
 }
 .toast button:enabled:hover {
-	background: rgb(127 127 127 / 30%);
+	background: color-mix(in srgb, currentcolor 14%, transparent);
 }
 @keyframes rise {
 	from {

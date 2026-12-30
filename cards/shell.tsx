@@ -1,83 +1,133 @@
-// What every card is made of: a head to drag it by, what it holds, and what it says instead while that can't be read.
+// What every card is made of. The card itself is one element, always there: where it stands, how large it is, what it is
+// called and how it does. What is on it comes with nearness (`stores/sight.ts`): near, a head to drag it by and what it
+// holds; from afar what it says in large; as a mark, or out of sight, nothing.
 
 import { IconButton } from "@earendil-works/elanor-react";
-import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+	type FocusEvent,
+	type MouseEvent,
+	type PointerEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import type { Kind } from "../collapsed.ts";
 import { Hint } from "../controls/hint.tsx";
 import glances from "../glance/glance.module.css";
 import { CollapseIcon, ExpandIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
-import { useInView } from "../parts/in-view.ts";
+import { flag } from "../parts/flag.ts";
 import { onPress, twiceIn } from "../press.ts";
 import type { Tint } from "../shapes.ts";
 import { type Size, useStands } from "../stores/boxes.ts";
 import type { Live } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
+import type { Look } from "../stores/sight.ts";
 import { useUnzoom } from "../stores/unzoom.ts";
 import styles from "./cards.module.css";
 import { Rim } from "./rim.tsx";
 
-interface Drags {
+/** Whether nothing is on a card: it is there itself to be pressed and carried. */
+export const isPlainAt = ({ level, isBare }: Look): boolean => isBare || level === "mark";
+
+/** What takes a card along, and opens it large. */
+export interface Drags {
 	readonly onDoubleClick: (event: MouseEvent<HTMLElement>) => void;
 	readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
 }
 
-/** How a card is seen: collapsed by the person, or too far away to read. */
-interface Seen {
-	readonly isFar: boolean;
-	readonly collapsed: boolean;
-	/** How what it holds stands, and what covers it until it is shown. */
-	readonly shows: Live;
-	readonly cover: ReactNode;
-}
+/** What is on a card; `drags`: for what one takes it by. */
+type Holds = (drags: Drags) => ReactNode;
 
 export function Shell({
 	id,
 	size,
 	name,
+	says,
 	tone,
 	kind,
+	collapsed,
+	look: { level, isBare },
+	keeps,
 	leads = false,
 	tint,
-	head,
-	menu,
-	far,
-	feed,
-	children,
+	near,
+	afar,
 	after,
-	...seen
-}: Seen & {
+}: {
 	readonly id: string;
 	readonly size: Size;
 	readonly name: string;
+	/** How it does, in a word or two. */
+	readonly says: string;
 	readonly tone: string;
 	readonly kind: Kind;
+	readonly collapsed: boolean;
+	readonly look: Look;
+	/** Whether it keeps what it holds while it is out of sight: one gone back to has it at once. */
+	readonly keeps: boolean;
 	/** An operator's: it stands out among those it leads. */
 	readonly leads?: boolean;
 	/** What a note is tinted with. */
 	readonly tint?: Tint | undefined;
-	readonly head: ReactNode;
-	readonly menu: ReactNode;
-	/** What it says in large, zoomed out. */
-	readonly far: ReactNode;
-	/** What reads what the card says in a glance: there while it says that. */
-	readonly feed?: ReactNode;
-	readonly children: ReactNode;
+	readonly near: Holds;
+	readonly afar: Holds;
 	/** What stands below the card. */
 	readonly after?: ReactNode;
 }) {
-	const { acts, boxes, camera, mayEdit, now } = useStill();
-	const { isFar, collapsed, shows } = seen;
+	const { boxes, camera, now } = useStill();
 	const kept = useNow(now, (value) => value.kept === id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
+	const [isPointed, setPointed] = useState(false);
 	const card = useRef<HTMLElement>(null);
 	useStands(boxes, id, card);
-	useUnzoom(camera.unzoom, card);
-	const top = useRef<HTMLElement>(null);
-	useUnzoom(camera.resting, top);
-	const inView = useInView(card);
-	useReading(id, collapsed, kept || (inView && !isFar));
+	useUnzoom(isBare ? camera.resting : camera.unzoom, card);
+	const isNear = level === "near";
+	useReading(id, collapsed, kept || (isNear && !isBare));
+	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && keeps) });
+	const reached = useReached(id, isPlain || !isNear);
+	const { drags, onDown } = useHands({ id, isRead: kind === "agent" && !collapsed && isNear });
+	return (
+		<section
+			aria-label={isPlain ? `${name}: ${says}` : name}
+			className={styles.card}
+			data-bare={flag(isPlain)}
+			data-collapsed={flag(collapsed)}
+			data-far={isNear ? undefined : level}
+			data-hint={flag(hinted)}
+			data-kind={kind}
+			data-kurowire-card={id}
+			data-kurowire-name={name}
+			data-operator={flag(leads)}
+			data-selected={flag(selected)}
+			data-tint={tint}
+			data-tone={tone}
+			// Nothing may come under a finger: Safari would take its tap for pointing, and press nothing.
+			onPointerEnter={({ pointerType }) => setPointed(pointerType !== "touch")}
+			onPointerLeave={() => setPointed(false)}
+			{...onPress(onDown)}
+			{...(isPlain ? drags : {})}
+			{...reached}
+			ref={card}
+			style={{ width: size.w, height: size.h }}
+			title={level === "mark" ? `${name}: ${says}` : undefined}
+		>
+			{isPlain ? null : (
+				<>
+					{isNear ? near(drags) : afar(drags)}
+					<Edge collapsed={collapsed} id={id} isThere={isNear || isPointed || selected} name={name} />
+					{after}
+				</>
+			)}
+		</section>
+	);
+}
+
+/** What a press on card `id` does, and what takes it along; `isRead`: a conversation is or comes there. */
+function useHands({ id, isRead }: { readonly id: string; readonly isRead: boolean }) {
+	const { acts, now } = useStill();
 	/** A press anywhere in it selects it, without taking the press from what is under it. Not one on what stands below it. */
 	const onDown = (event: MouseEvent<HTMLElement>) => {
 		const at = event.target as Element;
@@ -89,7 +139,7 @@ export function Shell({
 		if (!now.value.selected.has(id)) {
 			acts.select([id]);
 		}
-		if (kind === "agent" && !collapsed && !isFar) {
+		if (isRead) {
 			acts.pressUndrawn(id, event);
 		}
 	};
@@ -101,50 +151,45 @@ export function Shell({
 		},
 		onPointerDown: (event) => acts.grab({ kind: "move", id }, event),
 	};
-	return (
-		<section
-			aria-label={name}
-			className={styles.card}
-			data-collapsed={collapsed ? "" : undefined}
-			data-far={isFar ? "" : undefined}
-			data-hint={hinted ? "" : undefined}
-			data-kind={kind}
-			data-kurowire-card={id}
-			data-kurowire-name={name}
-			data-operator={leads ? "" : undefined}
-			data-selected={selected ? "" : undefined}
-			data-tint={tint}
-			data-tone={tone}
-			{...onPress(onDown)}
-			ref={card}
-			style={{ width: size.w, height: size.h }}
-		>
-			{inView && (isFar || collapsed || shows !== "shown") ? feed : null}
-			{/* The drag has keys of its own: the arrows. */}
-			<header className={styles.head} data-kurowire-head="" {...drags} ref={top}>
-				{head}
-				<HeadActs collapsed={collapsed} id={id} name={name}>
-					{menu}
-				</HeadActs>
-			</header>
-			<Inside drags={drags} kind={kind} {...seen}>
-				{children}
-			</Inside>
-			{isFar ? (
-				<div className={glances.far} {...drags}>
-					{far}
-				</div>
-			) : null}
-			{mayEdit ? (
-				<Rim id={id} name={name}>
-					{collapsed ? null : (
-						<div className={styles.corner} onPointerDown={(event) => acts.grab({ kind: "size", id }, event)} />
-					)}
-				</Rim>
-			) : null}
-			{after}
-		</section>
-	);
+	return { drags, onDown };
+}
+
+/** Has Tab come to card `id` itself where nothing is on it that it could come to. */
+export function useReached(id: string, isReached: boolean) {
+	const { acts } = useStill();
+	return isReached
+		? {
+				onFocus: ({ currentTarget, target }: FocusEvent<HTMLElement>): void => {
+					// A press focuses it too, and does what a press does.
+					if (target === currentTarget && currentTarget.matches(":focus-visible")) {
+						acts.reach(id);
+					}
+				},
+				tabIndex: 0,
+			}
+		: {};
+}
+
+/** The dots and the corner a card is linked and sized by. From afar they come only to the one that is pointed at or selected. */
+function Edge({
+	id,
+	name,
+	collapsed,
+	isThere,
+}: {
+	readonly id: string;
+	readonly name: string;
+	readonly collapsed: boolean;
+	readonly isThere: boolean;
+}) {
+	const { acts, mayEdit } = useStill();
+	return mayEdit && isThere ? (
+		<Rim id={id} name={name}>
+			{collapsed ? null : (
+				<div className={styles.corner} onPointerDown={(event) => acts.grab({ kind: "size", id }, event)} />
+			)}
+		</Rim>
+	) : null;
 }
 
 /** A conversation is loaded where it can be read: not in a card collapsed, too far away or out of sight. */
@@ -158,6 +203,53 @@ function useReading(id: string, collapsed: boolean, near: boolean): void {
 		}
 	}, [live, id, near, collapsed]);
 	useEffect(() => () => live.drop(id), [live, id]);
+}
+
+/** What a card says from afar, in letters as large on the screen from anywhere. */
+export const Afar = ({ drags, children }: { readonly drags: Drags; readonly children: ReactNode }) => (
+	<div className={glances.far} {...drags}>
+		{children}
+	</div>
+);
+
+interface Held {
+	readonly kind: Kind;
+	readonly collapsed: boolean;
+	readonly drags: Drags;
+	/** How what it holds stands, and what covers it until it is shown. */
+	readonly shows: Live;
+	readonly cover: ReactNode;
+	readonly children: ReactNode;
+}
+
+/** A card near enough to be read: its head, and what it holds. */
+export function Near({
+	id,
+	name,
+	head,
+	menu,
+	...held
+}: Held & {
+	readonly id: string;
+	readonly name: string;
+	readonly head: ReactNode;
+	readonly menu: ReactNode;
+}) {
+	const { camera } = useStill();
+	const top = useRef<HTMLElement>(null);
+	useUnzoom(camera.resting, top);
+	return (
+		<>
+			{/* The drag has keys of its own: the arrows. */}
+			<header className={styles.head} data-kurowire-head="" {...held.drags} ref={top}>
+				{head}
+				<HeadActs collapsed={held.collapsed} id={id} name={name}>
+					{menu}
+				</HeadActs>
+			</header>
+			<Inside {...held} />
+		</>
+	);
 }
 
 /** What the head does: collapse the card or open it, and its menu. */
@@ -196,15 +288,7 @@ function HeadActs({
 }
 
 /** What a card holds, under its cover until that is shown. Collapsed, an agent's says a little; a note's is its head alone. */
-function Inside({
-	kind,
-	isFar,
-	collapsed,
-	shows,
-	cover,
-	drags,
-	children,
-}: Seen & { readonly kind: Kind; readonly drags: Drags; readonly children: ReactNode }) {
+function Inside({ kind, collapsed, shows, cover, drags, children }: Held) {
 	if (collapsed) {
 		return kind === "agent" ? (
 			<div className={styles.small} {...drags}>
@@ -214,7 +298,7 @@ function Inside({
 	}
 	return (
 		<>
-			{shows === "shown" || isFar ? null : (
+			{shows === "shown" ? null : (
 				<div className={styles.small} data-cover="" {...drags}>
 					{cover}
 				</div>

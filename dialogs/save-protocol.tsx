@@ -9,7 +9,7 @@ import { useKurowire } from "../kurowire.ts";
 import { DESCRIPTION_MAX } from "../settings/rename.tsx";
 import { NAME_MAX, type Protocol } from "../shapes.ts";
 import { Ask } from "./ask.tsx";
-import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Form, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 
 /** Saves the cards that are selected, or all of the sector's. */
 export function SaveProtocolDialog({
@@ -19,6 +19,7 @@ export function SaveProtocolDialog({
 	readonly protocols: readonly Protocol[];
 	readonly onClose: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { data, sector, selected } = useKurowire();
 	const here = [...data.agents, ...data.pins].filter((each) => each.sector === sector).map(({ id }): string => id);
 	const { pending, error, run } = useCalls(onClose);
@@ -41,7 +42,7 @@ export function SaveProtocolDialog({
 		void run((edit, ctx) => edit.saveProtocol(of, ctx), { say: `${name} saved for every grid` });
 	};
 	return (
-		<Frame name="save-protocol" onClose={onClose} title="Save as protocol">
+		<Frame low={true} name="save-protocol" onClose={onClose} title="Save as protocol">
 			<Form onSend={() => (twin === undefined ? save() : setAsking(true))} ready={name !== ""}>
 				<p className={shared.muted}>
 					{picked.length > 1 ? `The ${picked.length} cards you selected` : "Everything in this sector"}: roles,
@@ -49,7 +50,7 @@ export function SaveProtocolDialog({
 				</p>
 				<Field.Root>
 					<Field.Label>Name</Field.Label>
-					<Input autoFocus={true} maxLength={NAME_MAX} onValueChange={setName} value={written} />
+					<Input autoFocus={hasCaret} maxLength={NAME_MAX} onValueChange={setName} value={written} />
 				</Field.Root>
 				<Field.Root>
 					<Field.Label>What it is for (optional)</Field.Label>

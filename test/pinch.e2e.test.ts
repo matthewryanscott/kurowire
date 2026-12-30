@@ -9,7 +9,7 @@ import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, composer, dialog, head, NOTE, SELECTED, sectorRow, text } from "./elements.ts";
+import { CELL, card, composer, dialog, fileChip, head, NOTE, SELECTED, sectorRow, talk } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
@@ -17,7 +17,7 @@ import { named } from "./lists.ts";
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
 /** Longer than a finger is held before it lifts something. */
 const HELD = 480;
-const SCROLLER = `document.querySelector('${card("Ann")} [data-transcript-scroller]')`;
+const SCROLLER = `document.querySelector(${JSON.stringify(talk("Ann"))})`;
 
 describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
@@ -101,7 +101,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		isAt(await under(to[1]), other, "the second");
 	});
 	it("do so over a card's text, a cell and a note, which scroll and select nothing", async () => {
-		const spots = [`${card("Ann")} [data-transcript-scroller]`, CELL, NOTE];
+		const spots = [talk("Ann"), CELL, NOTE];
 		for (const what of spots) {
 			await h.calm();
 			const { left, top, width, height } = await h.box(what);
@@ -133,7 +133,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		await h.gridKey("@", { shift: true });
 		await nap(450);
 		const [view, was] = [await h.view(), await h.js<number>(`${SCROLLER}.scrollTop`)];
-		const { left, top, width, height } = await h.box(`${card("Ann")} [data-transcript-scroller]`);
+		const { left, top, width, height } = await h.box(talk("Ann"));
 		const at = { x: left + width / 2, y: top + height / 2 };
 		await h.fingers("touchStart", at);
 		for (let step = 1; step <= 10; step++) {
@@ -199,6 +199,16 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		await h.fingers("touchEnd");
 		await h.there(`${SELECTED}${card("Ann")}`);
 	});
+	it("leave what lies beside the grid to one finger after that", async () => {
+		const at = await h.bare();
+		await pinch(around(at, 30), around(at, 50));
+		const { zoom } = await under(at);
+		await h.tap(
+			await h.at('js:[...document.querySelectorAll("button")].find((each) => each.ariaLabel === "Zoom in")'),
+		);
+		await nap(400);
+		assert.ok((await under(at)).zoom > zoom * 1.1, "the button was pressed in vain");
+	});
 	it("drop a frame that selects, and what was selected is again", async () => {
 		await h.select("Long");
 		const at = await h.bare();
@@ -223,7 +233,7 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		await h.thereAre(0, SELECTED);
 	});
 	it("do nothing to it from a file that is open over it", async () => {
-		const chip = text(`${card("Ann")} [data-mention-open]`, "plan.md");
+		const chip = fileChip("plan.md", card("Ann"));
 		await h.reach(chip);
 		await h.click(chip);
 		await h.there(`${dialog("shown")} [data-files-pane-file]`);

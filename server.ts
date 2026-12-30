@@ -4,15 +4,19 @@
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { PageHeadScripts, serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
+import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { serveDefaultStore } from "./default-store.ts";
 import { serveDeletedNotes } from "./deleted-notes.ts";
 import { serveDismissed } from "./dismissed.ts";
+import { serveEnds } from "./ends/serve.ts";
+import { serveEndStore } from "./ends/store.ts";
 import { serveEngine } from "./engine.ts";
 import { serveFirstRoles } from "./first-roles.ts";
 import { serveFormer } from "./former.ts";
 import { serveGuests } from "./guests.ts";
 import { LOOK_HEAD_SCRIPT } from "./look-head.ts";
 import { serveOwnWords } from "./own-words.ts";
+import { SeenHints } from "./phone/seen-hints.ts";
 import { serveAsking } from "./questions/asking.ts";
 import { QuestionsRequest } from "./questions/kept.ts";
 import { serveAsked } from "./questions/store.ts";
@@ -29,6 +33,7 @@ import { serveStore } from "./store.ts";
 
 export default defineFacet((host, self) => {
 	self.contribute(PageHeadScripts, { source: LOOK_HEAD_SCRIPT, when: "always" });
+	self.contribute(Preferences, [SeenHints]);
 	serveRequestTypes(self, [QuestionsRequest]);
 	serveStore(host);
 	serveAsked(host);
@@ -37,6 +42,8 @@ export default defineFacet((host, self) => {
 	serveDeletedNotes(host);
 	serveGuests(host);
 	serveOwnWords(host);
+	serveEndStore(host);
+	serveEnds(host);
 	serveEngine(host);
 	serveRuns(host);
 	serveFormer(host);

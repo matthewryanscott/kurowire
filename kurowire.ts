@@ -27,19 +27,20 @@ import type {
 	Role,
 	Sector,
 	Settings,
-	Task,
+	TaskLine,
 	Tint,
 	Traffic,
 } from "./shapes.ts";
+import type { AwakeStore } from "./stores/awake.ts";
 import type { BodyStore } from "./stores/bodies.ts";
 import type { BoxStore } from "./stores/boxes.ts";
-import { type CameraStore, useCamera } from "./stores/camera.ts";
+import type { CameraStore } from "./stores/camera.ts";
 import type { GlimpseStore } from "./stores/glimpses.ts";
 import type { LiveStore } from "./stores/live.ts";
 import { type NowStore, useNow } from "./stores/now.ts";
+import { type Look, NEAR, type SightStore, useLookOf } from "./stores/sight.ts";
 import { listenTo } from "./stores/signal.ts";
 import type { StatusStore } from "./stores/statuses.ts";
-import type { Turns } from "./stores/turns.ts";
 import { OPERATOR, plainWords } from "./words.ts";
 
 export type Edit = Access<typeof GridKind.contract, "edit">;
@@ -54,7 +55,8 @@ export interface Data {
 	readonly links: readonly Link[];
 	readonly daemons: readonly Daemon[];
 	readonly settings: Settings;
-	readonly tasks: readonly Task[];
+	readonly tasks: readonly TaskLine[];
+	/** What went between the agents last. */
 	readonly traffic: readonly Traffic[];
 	/** What agents here left running, and what of that ended lately. */
 	readonly runs: readonly Run[];
@@ -111,7 +113,7 @@ export type Dialog =
 	| { readonly kind: "sector" }
 	| { readonly kind: "merge"; readonly sector: string }
 	| { readonly kind: "close"; readonly sector: string }
-	| { readonly kind: "takeBack"; readonly task: Task }
+	| { readonly kind: "takeBack"; readonly task: TaskLine }
 	| { readonly kind: "stop"; readonly ids: readonly SessionId[] }
 	/** What runs without its agent: of `of`, or all of it. */
 	| { readonly kind: "runs"; readonly of?: readonly SessionId[] }
@@ -122,6 +124,7 @@ export type Dialog =
 	/** What notes are to be on one card with. */
 	| { readonly kind: "groupWith"; readonly ids: readonly string[] }
 	| { readonly kind: "renameGroup"; readonly id: string }
+	| { readonly kind: "renameSector"; readonly id: string }
 	/** Notes and groups, as files. */
 	| { readonly kind: "export"; readonly ids: readonly string[] }
 	| { readonly kind: "saveProtocol" }
@@ -135,7 +138,30 @@ export type Dialog =
 	| (Opened & { readonly kind: "part"; readonly part: string })
 	| (Opened & { readonly kind: "thing"; readonly thing: ThingId })
 	/** A cell to make, at `at`, or one there is. */
-	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point };
+	| { readonly kind: "cell"; readonly id?: string; readonly at?: Point }
+	| OnPhone;
+
+/** What only a phone has: there everything but the map and a card comes up from below. */
+type OnPhone =
+	/** Whatever can be made, side by side; `at`: where on the grid it goes. */
+	| { readonly kind: "new"; readonly part?: NewPart; readonly at?: Point }
+	/** Who is here, to go to, or the sectors. */
+	| { readonly kind: "where"; readonly part?: "here" | "sectors" }
+	/** All else one does with the grid. */
+	| { readonly kind: "more" }
+	/** What one can do with an agent, a note, a group or a cell. */
+	| { readonly kind: "card"; readonly id: string }
+	/** All steps of an agent's plan. */
+	| { readonly kind: "plan"; readonly id: SessionId }
+	/** With whom somebody or something is linked. */
+	| { readonly kind: "uplinks"; readonly id: string }
+	/** Where agents, notes and groups are to go. */
+	| { readonly kind: "toSector"; readonly ids: readonly string[] }
+	/** Who is at work, and the ways to hold or to end that. */
+	| { readonly kind: "running" }
+	| { readonly kind: "activity" };
+/** What can be made there. */
+export type NewPart = "agent" | "note" | "cell" | "other";
 
 export type Tool = "select" | "hand";
 
@@ -160,6 +186,8 @@ export interface Coming {
 export interface Acts {
 	readonly grab: (grab: Grab, event: PointerEvent) => void;
 	readonly select: (ids: readonly string[], add?: boolean) => void;
+	/** On a phone: from now on a tap picks a card, or lets go of it; `id`: with that one picked. */
+	readonly pick: (id?: string) => void;
 	readonly open: (dialog: Dialog) => void;
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */
@@ -217,16 +245,24 @@ export interface Acts {
 	readonly foldCrew: (operator: string, folded: boolean) => void;
 	/** Lights up whom operator `id`'s card would fold away; `undefined`: nobody. */
 	readonly hint: (id: string | undefined) => void;
+	/** The keys came to card `id`: it is selected, and the view goes along. */
+	readonly reach: (id: string) => void;
 	/** Shows an agent's conversation in its cell, or none there. */
 	readonly read: (cell: string, agent: string | undefined) => void;
 	/** Puts the caret in agent `id`'s composer. */
 	readonly write: (id: string) => void;
+	/** Sends the person's own words to agents, as each one's composer would. */
+	readonly tell: (ids: readonly SessionId[], text: string) => Promise<void>;
 	/** A press in agent `id`'s card where its conversation isn't drawn yet: one on what comes there. */
 	readonly pressUndrawn: (id: string, event: MouseEvent<HTMLElement>) => void;
 	/** Reads the sectors' git state again. */
 	readonly look: () => Promise<boolean>;
 	/** Shows all of the sector, once what was just made is on it. */
 	readonly fit: () => void;
+	/** Shows all of the sector as it is. */
+	readonly showAll: () => void;
+	/** Puts the cards of the sector in order. */
+	readonly tidy: () => void;
 }
 
 export interface Kurowire {
@@ -268,8 +304,9 @@ export type Still = Pick<
 > & {
 	readonly now: NowStore<Now>;
 	readonly bodies: BodyStore;
+	readonly awake: AwakeStore;
+	readonly sight: SightStore;
 	readonly glimpses: GlimpseStore;
-	readonly turns: Turns;
 	/** The models offered here, for their names and how much they hold. */
 	readonly models: readonly ProviderRows[] | undefined;
 };
@@ -283,11 +320,12 @@ export function useStill(): Still {
 	return still;
 }
 
-/** Whether card `id` is too far away to be read. The one the person writes in never is: its field would lose the caret. */
-export function useFar(id: string): boolean {
-	const { camera, now } = useStill();
+/** What card `id` has on it. The one the person writes in is always whole, or its field would lose the caret. */
+export function useLook(id: string): Look {
+	const { now, sight } = useStill();
 	const kept = useNow(now, (value) => value.kept === id);
-	return useCamera(camera, ({ far }) => far) && !kept;
+	const look = useLookOf(sight, id);
+	return kept ? NEAR : look;
 }
 
 export const KurowireContext = createContext<Kurowire | undefined>(undefined);
@@ -308,7 +346,7 @@ export interface Doing {
 /** What agent `id` does now, for its card: rendered again only when that changes. */
 export function useDoing(id: string): Doing {
 	const { now, statuses } = useStill();
-	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const subscribe = useMemo(() => listenTo([now, statuses.one(id)]), [now, statuses, id]);
 	const said = useSyncExternalStore(subscribe, () => {
 		const { tone, words } = doing({ data: now.value.data, statuses }, id);
 		return `${tone} ${words}`;
@@ -340,7 +378,7 @@ const READ_MS = 15_000;
  * The task agent `id` is at, or the next one of an agent that rests. A task given to one at work waits until that is
  * done, and one that waits for a helper may be asked other things: `undefined` where it can't be known which it is at.
  */
-export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Task | undefined {
+export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): TaskLine | undefined {
 	const { activity, answeredAt, begunAt, touchedAt } = statuses.of(id);
 	const open = data.tasks.filter(({ state, to }) => state === "open" && to === id);
 	// Whom it asked before it last answered, and still waited for then: a task it was at by then is open with that.
@@ -348,7 +386,7 @@ export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, 
 		({ from, at, endedAt }) => from === id && at <= answeredAt && (endedAt === null || endedAt >= answeredAt),
 	);
 	const isBack = helpers.every(({ endedAt }) => endedAt !== null && endedAt <= touchedAt);
-	const isAt = ({ at }: Task) => {
+	const isAt = ({ at }: TaskLine) => {
 		if (activity !== "working" && activity !== "needs-you") {
 			// What it answered while the grid is frozen is open still, and not to come.
 			return at > answeredAt || helpers.some(({ endedAt }) => endedAt === null);
@@ -358,13 +396,16 @@ export function taskOf({ data, statuses }: Pick<Kurowire, "data" | "statuses">, 
 	};
 	return open
 		.filter(isAt)
-		.reduce<Task | undefined>((first, task) => (first === undefined || task.at < first.at ? task : first), undefined);
+		.reduce<TaskLine | undefined>(
+			(first, task) => (first === undefined || task.at < first.at ? task : first),
+			undefined,
+		);
 }
 
 /** The title of that task, on its card; `""`: none. */
 export function useTask(id: string): string {
 	const { now, statuses } = useStill();
-	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const subscribe = useMemo(() => listenTo([now, statuses.one(id)]), [now, statuses, id]);
 	return useSyncExternalStore(subscribe, () => taskOf({ data: now.value.data, statuses }, id)?.title ?? "");
 }
 

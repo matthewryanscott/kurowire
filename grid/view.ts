@@ -5,6 +5,7 @@ import { groupWith, membersOf } from "../board.ts";
 import { foldCrews, foldedCrews, isCollapsed, readCell, readIn } from "../collapsed.ts";
 import { type Placed, toShow } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
+import { beginOn, showAllOn, showOn } from "../phone/looks.ts";
 import { framed, framedOne, INSETS, isClear, NEAR } from "../stores/framing.ts";
 import { putCaret } from "./caret.ts";
 import { NO_INTENT } from "./focus.ts";
@@ -15,6 +16,49 @@ export const PATIENCE = 300;
 
 export type View = ReturnType<typeof viewOf>;
 
+/** Shows all of the sector, or the cards `ids`. */
+function fitAll(scene: Scene, ids?: readonly string[], glides = true): void {
+	const { boxes, camera, now } = scene;
+	if (now().isPhone) {
+		showAllOn(scene, ids, glides);
+		return;
+	}
+	const all = boxes.all().filter((box) => ids === undefined || ids.includes(box.id));
+	if (all.length === 0) {
+		return;
+	}
+	const to = framed(all, camera.size);
+	if (glides) {
+		camera.glide(to);
+	} else {
+		camera.jump(to);
+	}
+}
+
+/** Shows a sector one has never seen, or that is another one by now: with all of its cards. */
+function begin(scene: Scene): void {
+	const { boxes, camera, now } = scene;
+	if (now().isPhone) {
+		beginOn(scene);
+		return;
+	}
+	if (boxes.all().length === 0) {
+		// The first card goes to the grid's origin: in the middle of the view.
+		camera.jump({ x: (CARD.w - camera.size.width) / 2, y: (CARD.h - camera.size.height) / 2, zoom: 1 });
+	}
+	fitAll(scene, undefined, false);
+}
+
+/** Has `box` be in sight, near enough to be read: the view stays where it is as long as that will do. */
+function bringBox(scene: Scene, box: Placed): void {
+	const { camera, now } = scene;
+	if (now().isPhone) {
+		showOn(scene, box.id);
+	} else if (camera.value.zoom < NEAR || !isClear(box, camera.value, camera.size)) {
+		camera.glide(framedOne(box, camera.size, camera.value.zoom));
+	}
+}
+
 export function viewOf(scene: Scene) {
 	const { boxes, camera, intent, now, setDialog, setFocused, setSector, setSelected } = scene;
 	const agentAt = (id: string) => now().data.agents.find((agent) => agent.id === id);
@@ -22,30 +66,13 @@ export function viewOf(scene: Scene) {
 	/** The cell or the group that `id` is a row of. */
 	const holderOf = (id: string): string | undefined => agentAt(id)?.cell ?? groupWith(now().data, id)?.id;
 
-	/** Shows all of the sector, or the cards `ids`. */
-	const showAll = (ids?: readonly string[], glide = true): void => {
-		const all = boxes.all().filter((box) => ids === undefined || ids.includes(box.id));
-		if (all.length === 0) {
-			return;
-		}
-		const to = framed(all, camera.size);
-		if (glide) {
-			camera.glide(to);
-		} else {
-			camera.jump(to);
-		}
-	};
+	const showAll = (ids?: readonly string[]): void => fitAll(scene, ids);
 
-	/** Opens the sector whose view is kept as `key`: as it was left while that shows its cards, else with all of them. */
+	/** Opens the sector whose view is kept as `key`: as it was left while that shows its cards. */
 	const open = (key: string): void => {
-		if (camera.open(key)) {
-			return;
+		if (!camera.open(key)) {
+			begin(scene);
 		}
-		if (boxes.all().length === 0) {
-			// The first card goes to the grid's origin: in the middle of the view.
-			camera.jump({ x: (CARD.w - camera.size.width) / 2, y: (CARD.h - camera.size.height) / 2, zoom: 1 });
-		}
-		showAll(undefined, false);
 	};
 
 	/** Where `at` is on sector `sector`, in its cell or its group if it is in one; `undefined`: not there yet. */
@@ -67,9 +94,7 @@ export function viewOf(scene: Scene) {
 			}
 			return;
 		}
-		if (camera.value.zoom < NEAR || !isClear(box, camera.value, camera.size)) {
-			camera.glide(framedOne(box, camera.size, camera.value.zoom));
-		}
+		bringBox(scene, box);
 	};
 
 	/** Unfolds the crews that any of `ids` went out of sight with, and answers whose they are. */
@@ -131,6 +156,25 @@ export function viewOf(scene: Scene) {
 		show(sector, id);
 	};
 
+	/** Moves the view as far as it must to have card `id` whole in it, and no nearer. */
+	const goAlong = (id: string): void => {
+		const box = boxes.of(id);
+		if (box === undefined) {
+			return;
+		}
+		const { x, y, zoom } = camera.value;
+		const by = toShow(box, camera.view(), zoom, INSETS);
+		if (by.x !== 0 || by.y !== 0) {
+			camera.glide({ x: x + by.x, y: y + by.y, zoom });
+		}
+	};
+
+	/** The keys came to card `id`, by Tab: it is the one selected, and the view goes along. */
+	const reach = (id: string): void => {
+		setSelected(new Set([id]));
+		goAlong(id);
+	};
+
 	/** Shows an agent's conversation in its cell, or none there. */
 	const read = (cell: string, agent: string | undefined): void => {
 		readCell(cell, agent);
@@ -140,17 +184,7 @@ export function viewOf(scene: Scene) {
 			return;
 		}
 		// The conversation opens beside the rows: at the edge of the window the view goes along, as far as it must.
-		requestAnimationFrame(() => {
-			const box = boxes.of(cell);
-			if (box === undefined) {
-				return;
-			}
-			const { x, y, zoom } = camera.value;
-			const by = toShow(box, camera.view(), zoom, INSETS);
-			if (by.x !== 0 || by.y !== 0) {
-				camera.glide({ x: x + by.x, y: y + by.y, zoom });
-			}
-		});
+		requestAnimationFrame(() => goAlong(cell));
 	};
 
 	/** Has the person write to agent or cell `id`. */
@@ -163,6 +197,11 @@ export function viewOf(scene: Scene) {
 			}
 			return;
 		}
+		if (now().isPhone) {
+			setFocused(id);
+			putCaret(scene, id);
+			return;
+		}
 		const inCell = (agentAt(id)?.cell ?? null) !== null;
 		// A collapsed card has nothing to write in: its session opens large.
 		if (!inCell && isCollapsed({ id, kind: "agent" })) {
@@ -173,5 +212,5 @@ export function viewOf(scene: Scene) {
 		putCaret(scene, id);
 	};
 
-	return { showAll, showThese, open, unfold, show, showCell, read, write };
+	return { showAll, showThese, open, unfold, show, showCell, reach, read, write };
 }

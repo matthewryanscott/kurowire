@@ -7,14 +7,26 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, composer, dialog, head, LARGE, member, READER, SELECTED, text } from "./elements.ts";
+import {
+	CELL,
+	card,
+	composer,
+	dialog,
+	fileChip,
+	head,
+	LARGE,
+	member,
+	opens,
+	READER,
+	SELECTED,
+	stepsOf,
+	text,
+} from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, script, type World } from "./kit.ts";
 
 const SHOWN = dialog("shown");
 const FILE = (path: string) => `${SHOWN} [data-files-pane-file$="${path}"]`;
-/** The chip of what an answer names as `path`, on what `within` finds. */
-const chip = (path: string, within: string) => text(`${within} [data-mention-open]`, path);
 const LINES = Array.from({ length: 300 }, (_, n) => `Line ${n + 1}`).join("\n");
 const NAMED = "I **wrote** `docs/plan.md`, then `long.txt`. See `shot.png`, all of `docs/`, and `gone/none.md`.";
 
@@ -63,7 +75,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await h.says(`${card("Ann")} p strong`, "wrote");
 		const was = await grid();
 		assert.deepEqual([was.selected, was.draft], [["Ann"], "Half a word"]);
-		await h.click(chip("docs/plan.md", card("Ann")));
+		await h.click(fileChip("docs/plan.md", card("Ann")));
 		await h.there(FILE("docs/plan.md"));
 		await h.says(`${SHOWN} h1`, "The plan");
 		await h.says(`${SHOWN} li strong`, "Two");
@@ -85,11 +97,11 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	});
 	it("closes by its cross, and by a press beside it", async () => {
 		const was = await grid();
-		await h.click(chip("long.txt", card("Ann")));
+		await h.click(fileChip("long.txt", card("Ann")));
 		await h.there(FILE("long.txt"));
 		await h.click(`${SHOWN} [aria-label="Close"]`);
 		await h.gone(SHOWN);
-		await h.click(chip("long.txt", card("Ann")));
+		await h.click(fileChip("long.txt", card("Ann")));
 		await h.there(FILE("long.txt"));
 		const { left, top, height } = await h.box(SHOWN);
 		await h.point({ x: left - 60, y: top + height / 2 });
@@ -97,14 +109,14 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		assert.deepEqual(await grid(), was);
 	});
 	it("opens a folder, and a file from it in its place", async () => {
-		await h.click(chip("docs/", card("Ann")));
+		await h.click(fileChip("docs/", card("Ann")));
 		await h.click(`${SHOWN} [data-files-entry="plan.md"]`);
 		await h.there(FILE("docs/plan.md"));
 		assert.equal(await h.count(SHOWN), 1);
 		await h.key("Escape");
 	});
 	it("shows a picture large", async () => {
-		await h.click(chip("shot.png", card("Ann")));
+		await h.click(fileChip("shot.png", card("Ann")));
 		const picture = "[...document.images].find((each) => each.checkVisibility())";
 		await h.see(`${picture}?.getBoundingClientRect().width > 1000`);
 		// Once it has faded in.
@@ -114,7 +126,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await h.see(`!${picture}`);
 	});
 	it("says at the chip where there is no such file", async () => {
-		await h.click(chip("gone/none.md", card("Ann")));
+		await h.click(fileChip("gone/none.md", card("Ann")));
 		await h.says("[data-path-none]", "gone/none.md");
 		assert.equal(await h.count(SHOWN), 0);
 		await h.key("Escape");
@@ -122,7 +134,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	});
 	it("opens from an agent that is large beside its conversation, as in its session", async () => {
 		await h.twice(head("Ann"));
-		await h.click(chip("long.txt", LARGE));
+		await h.click(fileChip("long.txt", LARGE));
 		await h.there(`${LARGE} [data-files-pane-file$="long.txt"]`);
 		assert.equal(await h.count(SHOWN), 0);
 		await h.gridKey("Escape");
@@ -136,7 +148,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await answered("Bob", ["It is in `long.txt`."], { cell: cell?.id }, /long/u);
 		await h.fit();
 		await h.click(`${CELL} ${member("Bob")} button`);
-		await h.click(chip("long.txt", READER));
+		await h.click(fileChip("long.txt", READER));
 		await h.there(FILE("long.txt"));
 		await h.key("Escape");
 		await h.gone(SHOWN);
@@ -165,7 +177,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			/Changed/u,
 		);
 		await h.fit();
-		await h.click(`${card("Dee")} [data-transcript-activity]`);
+		await h.click(stepsOf(card("Dee")));
 		const step = `${SHOWN} [data-transcript-step="edit"]`;
 		await h.click(`${step} button`);
 		await h.says(step, "Line two hundred");
@@ -182,12 +194,12 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 	it("opens a document an agent made, once one presses its card and not by itself", async () => {
 		const makes = `const { document } = await tools.pi__markdown_documents__document__make({ name: "Report", markdown: "# All of it" });
 			await tools.pi__things__workspace__open({ thing: document });`;
-		await answered("Fay", [script(makes), "Read it."], { x: 1100, y: 0 }, /Read it/u);
+		await answered("Fay", [script(makes), "Read it."], { x: 1580, y: 700 }, /Read it/u);
 		await h.fit();
-		await h.there(`${card("Fay")} [data-things-shown]`);
+		await h.there(opens(card("Fay")));
 		await nap(500);
 		assert.equal(await h.count(SHOWN), 0, "it came over what one looks at");
-		await h.click(`${card("Fay")} [data-things-shown-open]`);
+		await h.click(opens(card("Fay")));
 		await h.says(`${SHOWN} h1`, "All of it");
 		await h.says(`${SHOWN} > h2`, "Report");
 		await h.key("Escape");
@@ -199,7 +211,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			await tools.pi__things__workspace__open({ thing: widget });`;
 		await answered("Gus", [script(makes), "Made it."], { x: 1580, y: 0 }, /Made it/u);
 		await h.fit();
-		await h.click(`${card("Gus")} [data-things-shown-open]`);
+		await h.click(opens(card("Gus")));
 		await h.there(`${SHOWN} [data-html-widgets-view="2"]`);
 		await h.click(`${SHOWN} [data-html-widgets-older]`);
 		await h.there(`${SHOWN} [data-html-widgets-view="1"]`);
@@ -215,7 +227,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 			/runs/u,
 		);
 		await h.fit();
-		await h.click(`${card("Eve")} [data-terminals-open]`);
+		await h.click(opens(card("Eve")));
 		await h.click(`${SHOWN} [data-terminals-pane]`);
 		await h.see(`document.activeElement?.matches(${JSON.stringify(`${SHOWN} textarea`)})`);
 		const got = () => readFile(join(w.folder, "keys.txt"), "utf8");
@@ -231,7 +243,7 @@ describe("what an agent names", { skip: BROWSER_SKIP }, () => {
 		await h.click(`${SHOWN} [aria-label="Close"]`);
 	});
 	it("opens another terminal beside the first, in the same window", async () => {
-		await h.click(`${card("Eve")} [data-terminals-open]`);
+		await h.click(opens(card("Eve")));
 		const shown = () =>
 			h.js<string | null>(
 				`document.querySelector('${SHOWN} [data-terminals-footer]')?.dataset.terminalsFooter ?? null`,

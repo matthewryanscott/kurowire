@@ -130,13 +130,13 @@ export class Hands {
 		);
 	shot = (name: string) => this.page.browser.screenshot(join(SHOTS, `hands-${name}.png`));
 
-	/** The middle of `what`, once it stands still and is on top there. */
+	/** The middle of `what`, once it stands still and is on top there, and no sheet of a phone comes up any more: that takes no press. */
 	async at(what: What): Promise<Point> {
 		await this.there(what);
 		this.trace.push(`goes to ${what}`);
 		const find = `(() => {
 			const element = ${found(what)};
-			if (!element) return null;
+			if (!element || document.querySelector("[data-kurowire-comes]")) return null;
 			const box = element.getBoundingClientRect();
 			const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 			const top = document.elementFromPoint(at.x, at.y);
@@ -385,6 +385,14 @@ export class Hands {
 	async fit(): Promise<void> {
 		await this.gridKey("!", { shift: true });
 		await nap(420);
+	}
+	/** Zooms out until card `what` has only so much on it as there is room for from there. */
+	async away(what: What, level: "glance" | "name" | "mark"): Promise<void> {
+		for (let step = 0; !(await this.has(`${what}[data-far="${level}"]`)); step++) {
+			assert.ok(step < 12, `${what} is never seen as a ${level}`);
+			await this.gridKey("-");
+			await nap(420);
+		}
 	}
 	/** Lets go of what is open and selected, and shows the whole sector. */
 	async calm(): Promise<void> {

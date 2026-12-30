@@ -1,15 +1,13 @@
 // Top right: who needs the person, everything stopped or held, the settings, the activity.
 
 import { Button, IconButton, Popover } from "@earendil-works/elanor-react";
-import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { DockToRightIcon, SearchIcon, SettingsIcon } from "@earendil-works/pi-roam/v1/web";
-import { useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { StopEnds } from "../dialogs/ends.tsx";
 import shared from "../kurowire.module.css";
 import { type Doing, doing, useKurowire } from "../kurowire.ts";
 import { isRunning } from "../runs/book.ts";
-import { RunEnds, useEndRuns } from "../runs/ends.tsx";
+import { RunEnds, useAllRuns } from "../runs/ends.tsx";
 import { RunSign } from "../runs/line.tsx";
 import { useStatuses } from "../stores/statuses.ts";
 import styles from "./controls.module.css";
@@ -29,7 +27,7 @@ export function TopControls({
 	const { data, acts, mayEdit } = kurowire;
 	const tones = data.agents.map(({ id }) => ({ id, tone: doing(kurowire, id).tone }));
 	const needs = tones.filter(({ tone }) => ASKS.has(tone)).length;
-	const working = tones.filter(({ tone }) => tone === "working").map(({ id }) => id);
+	const isWorking = tones.some(({ tone }) => tone === "working");
 	const behind = data.runs.filter(isRunning).length;
 	const runs = data.runs.filter(({ state }) => state === "running").length;
 	return (
@@ -51,7 +49,7 @@ export function TopControls({
 					</Button>
 				</Hint>
 			) : null}
-			{(working.length > 0 || behind > 0) && mayEdit ? <Running working={working} /> : null}
+			{(isWorking || behind > 0) && mayEdit ? <Running /> : null}
 			{runs === 0 ? null : (
 				<Hint label="What runs without its agent">
 					<Button
@@ -105,12 +103,9 @@ export function TopControls({
 const ASKS: ReadonlySet<Doing["tone"]> = new Set(["needs", "failed", "answered"]);
 
 /** How many run, and the way to hold or to end all of it. */
-function Running({ working }: { readonly working: readonly SessionId[] }) {
+function Running() {
 	const { acts, data } = useKurowire();
-	// It is there to end everything: what goes on behind them too.
-	const [also, setAlso] = useState(true);
-	const everybody = data.runs.map(({ session }) => session);
-	const endRuns = useEndRuns(everybody);
+	const { working, everybody, also, setAlso, isNothing, end } = useAllRuns();
 	const isBehindOnly = working.length === 0;
 	return (
 		<Popover.Root>
@@ -136,7 +131,7 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 						<p>
 							The <b>kill switch</b> ends every run on the grid:
 						</p>
-						{isBehindOnly ? null : <StopEnds agents={data.agents.filter(({ id }) => working.includes(id))} />}
+						{isBehindOnly ? null : <StopEnds agents={working} />}
 						<RunEnds also={also} ids={everybody} onAlso={setAlso} />
 						{data.settings.frozen ? null : (
 							<p>Freeze first, and nobody is told or set to work again until you unfreeze.</p>
@@ -159,15 +154,10 @@ function Running({ working }: { readonly working: readonly SessionId[] }) {
 							<Popover.Close
 								render={
 									<Button
-										disabled={isBehindOnly && !also}
+										disabled={isNothing}
 										hierarchy="secondary"
 										iconStart={<Does.Stop />}
-										onClick={() =>
-											void acts.run(async (edit, ctx) => {
-												await (isBehindOnly ? undefined : edit.stop({ ids: [...working] }, ctx));
-												await (also ? endRuns(edit, ctx) : undefined);
-											}, "Every run ended")
-										}
+										onClick={end}
 										semantic="negative"
 									>
 										Kill switch

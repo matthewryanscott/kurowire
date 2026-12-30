@@ -29,6 +29,21 @@ export function writes(): boolean {
 	return at instanceof HTMLTextAreaElement || (at instanceof HTMLElement && at.isContentEditable);
 }
 
+/** Whether one points with a finger, and so writes on keys the browser shows while a field has the caret. */
+const hasKeysOnScreen = (): boolean => matchMedia("(pointer: coarse)").matches;
+
+/** Whether somebody writes in `box` on keys on the screen: they would go down as the caret is taken to another field. */
+export const writesOnScreen = (box: Element | null): boolean =>
+	hasKeysOnScreen() && writes() && box?.contains(document.activeElement) === true;
+
+/** Takes the keys off the screen. */
+export function keysDown(): void {
+	const at = focused();
+	if (hasKeysOnScreen() && at instanceof HTMLElement) {
+		at.blur();
+	}
+}
+
 /** Whether there is something in the field one writes in: it was begun, and isn't sent. */
 export function hasDraft(): boolean {
 	const at = focused();
@@ -59,11 +74,15 @@ export function writeIn(box: Element, text = ""): boolean {
 	return true;
 }
 
-export function useWriting(): boolean {
-	const [writing, setWriting] = useState(writes);
+/** Whether one has the caret in the box of the conversation one is in, not in another field there. */
+export const writesInBox = (): boolean => writes() && focused()?.closest("[data-main-foot]") !== null;
+
+/** `is`: what counts for writing. It is asked again each time the caret moves. */
+export function useWriting(is = writes): boolean {
+	const [writing, setWriting] = useState(is);
 	useEffect(() => {
 		// A focus that moves tells both ends; the element has it only once the event is over.
-		const look = () => queueMicrotask(() => setWriting(writes()));
+		const look = () => queueMicrotask(() => setWriting(is()));
 		look();
 		globalThis.addEventListener("focusin", look, true);
 		globalThis.addEventListener("focusout", look, true);
@@ -71,6 +90,6 @@ export function useWriting(): boolean {
 			globalThis.removeEventListener("focusin", look, true);
 			globalThis.removeEventListener("focusout", look, true);
 		};
-	}, []);
+	}, [is]);
 	return writing;
 }

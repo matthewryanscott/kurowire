@@ -12,12 +12,20 @@ export function Toasts({
 	store,
 	history,
 	onUndo,
+	isOne = false,
 }: {
 	readonly store: ToastStore;
 	readonly history: UndoStack;
 	readonly onUndo: (step: Step) => void;
+	/** Where there is room for one: the last of them shows, and the one before it once that is over. */
+	readonly isOne?: boolean;
 }) {
-	const toasts = useSyncExternalStore(store.subscribe, () => store.toasts);
+	const all = useSyncExternalStore(store.subscribe, () => store.toasts);
+	const last = all.reduce<Toast | undefined>(
+		(one, toast) => (toast.gone === true || (one !== undefined && one.id > toast.id) ? one : toast),
+		undefined,
+	);
+	const toasts = isOne ? all.filter((toast) => toast === last) : all;
 	return (
 		<div aria-live="polite" className={styles.toasts}>
 			{toasts.map((toast) => (

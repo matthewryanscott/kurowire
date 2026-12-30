@@ -1,17 +1,9 @@
 // Where on the grid the view is, and how close.
 
 import { useSyncExternalStore } from "react";
-import {
-	type Box,
-	type Camera,
-	clampZoom,
-	type Placed,
-	type Point,
-	type ViewSize,
-	viewOf,
-	zoomedTo,
-} from "../geometry.ts";
+import { type Box, type Camera, type Placed, type Point, type ViewSize, viewOf, zoomedTo } from "../geometry.ts";
 import { keyOf } from "../kept-key.ts";
+import { Bell } from "./bell.ts";
 import { foundAgain, type Left, leftAt } from "./framing.ts";
 import { Signal } from "./signal.ts";
 import { Unzoom } from "./unzoom.ts";
@@ -26,6 +18,8 @@ export const ZOOM_STEP = 1.25;
 
 /** How long the view stands still before it rests. */
 const REST = 130;
+/** So long where a rest lays the cards out anew. */
+const REST_LAID = 110;
 
 /** How long a glide takes, and how softly it ends. */
 const GLIDE = 320;
@@ -42,6 +36,15 @@ interface Moved {
 	readonly boxes: readonly Placed[];
 }
 
+/** Where the view is in the next picture, and where it is going; left out: no further. */
+interface Way {
+	readonly at: Camera;
+	readonly to?: Camera;
+}
+
+/** Slower than this, in pixels of the screen in a millisecond, the eye takes in what comes while the view moves. */
+const SLOW = 0.45;
+
 /** The camera of the sector shown, kept per grid and sector on this device. */
 export class CameraStore extends Signal {
 	value: Camera = { x: 0, y: 0, zoom: 1 };
@@ -49,6 +52,16 @@ export class CameraStore extends Signal {
 	/** Whether it is too far away for a card's text: decided once the view rests, so a zoom swaps nothing under way. */
 	far = false;
 	moving = false;
+	/** Whether it moves so slowly that what comes into sight can be filled under way. A zoom never does. */
+	isSlow = false;
+	/** Whether it goes on by itself: on its way somewhere, or thrown. */
+	isGoing = false;
+	/** How close it was as it last rested. */
+	rested = 1;
+	#isLaid = false;
+	/** Told as it has come to rest. */
+	readonly rests = new Bell();
+	#at = 0;
 	/** How far away one is, as one moves; and where the view last rested. */
 	readonly unzoom = new Unzoom();
 	readonly resting = new Unzoom();
@@ -100,11 +113,37 @@ export class CameraStore extends Signal {
 		this.set(zoomedTo(this.value, this.value.zoom * factor, at));
 	}
 
-	/** Moves there smoothly: a jump the eye can follow. */
-	glide(to: Camera, ms = GLIDE): void {
+	/**
+	 * Whether the cards are laid out as large as they are shown, as on a phone, and not at the grid's size and made smaller:
+	 * then nothing on them has to be drawn larger for being far away.
+	 */
+	layOut(isLaid: boolean): void {
+		this.#isLaid = isLaid;
+		for (const each of [this.unzoom, this.resting]) {
+			each.follow(isLaid ? 1 : this.value.zoom);
+		}
+	}
+
+	/** Goes on by itself, picture by picture, to where `next` says, until that says nowhere or something else moves it. */
+	go(next: (now: number) => Way | undefined): void {
 		this.halt();
+		this.isGoing = true;
+		const step = (now: number) => {
+			const way = next(now);
+			if (way === undefined) {
+				this.halt();
+				return;
+			}
+			this.#put(way.at, way.to);
+			this.#frame = requestAnimationFrame(step);
+		};
+		this.#frame = requestAnimationFrame(step);
+	}
+
+	/** Moves there smoothly, the softer the end the larger `ease`: a jump the eye can follow. */
+	glide(to: Camera, ms = GLIDE, ease = EASE): void {
 		if (still()) {
-			this.#put(to);
+			this.set(to);
 			return;
 		}
 		const from = this.value;
@@ -116,21 +155,21 @@ export class CameraStore extends Signal {
 		});
 		const [start, end] = [middle(from), middle(to)];
 		const began = performance.now();
-		const step = (now: number) => {
-			const part = Math.min(1, (now - began) / ms);
-			const eased = 1 - (1 - part) ** EASE;
-			const zoom = clampZoom(from.zoom * (to.zoom / from.zoom) ** eased);
+		let part = 0;
+		this.go((now) => {
+			if (part === 1) {
+				return;
+			}
+			part = Math.min(1, Math.max(0, now - began) / ms);
+			const eased = 1 - (1 - part) ** ease;
+			const zoom = from.zoom * (to.zoom / from.zoom) ** eased;
 			const at = {
 				x: start.x + (end.x - start.x) * eased - width / 2 / zoom,
 				y: start.y + (end.y - start.y) * eased - height / 2 / zoom,
 				zoom,
 			};
-			this.#put(at, to);
-			if (part < 1) {
-				this.#frame = requestAnimationFrame(step);
-			}
-		};
-		this.#frame = requestAnimationFrame(step);
+			return { at, to };
+		});
 	}
 
 	/** Goes on by itself as it was thrown, `x` and `y` pixels in a millisecond, until it is slow or something else moves it. */
@@ -139,22 +178,19 @@ export class CameraStore extends Signal {
 		if (still() || Math.hypot(x, y) < THROW.from) {
 			return;
 		}
-		this.#coasts = true;
 		let last = performance.now();
 		let part = 1;
-		const step = (now: number) => {
+		this.go((now) => {
 			const ms = Math.max(0, now - last);
 			last = now;
 			part *= THROW.slows ** ms;
 			if (Math.hypot(x, y) * part < THROW.until) {
-				this.halt();
 				return;
 			}
 			const { x: left, y: top, zoom } = this.value;
-			this.#put({ x: left - (x * part * ms) / zoom, y: top - (y * part * ms) / zoom, zoom });
-			this.#frame = requestAnimationFrame(step);
-		};
-		this.#frame = requestAnimationFrame(step);
+			return { at: { x: left - (x * part * ms) / zoom, y: top - (y * part * ms) / zoom, zoom } };
+		});
+		this.#coasts = true;
 	}
 
 	/** Stands still; whether it was going on by itself from a throw. */
@@ -162,6 +198,7 @@ export class CameraStore extends Signal {
 		cancelAnimationFrame(this.#frame);
 		const was = this.#coasts;
 		this.#coasts = false;
+		this.isGoing = false;
 		return was;
 	}
 
@@ -186,22 +223,42 @@ export class CameraStore extends Signal {
 
 	#settle(): void {
 		this.moving = false;
-		this.resting.follow(this.value.zoom);
-		const far = this.value.zoom < FAR;
-		if (far === this.far) {
-			return;
+		this.isSlow = false;
+		this.rested = this.value.zoom;
+		if (!this.#isLaid) {
+			for (const each of [this.unzoom, this.resting]) {
+				each.follow(this.value.zoom);
+			}
 		}
-		this.far = far;
-		this.tell();
+		const far = this.value.zoom < FAR;
+		if (far !== this.far) {
+			this.far = far;
+			this.tell();
+		}
+		this.rests.ring();
+	}
+
+	/** How fast it goes there from where it is. */
+	#paceTo({ x, y, zoom }: Camera): number {
+		const now = performance.now();
+		const ms = now - this.#at;
+		this.#at = now;
+		const { value } = this;
+		return zoom === value.zoom
+			? (Math.hypot(x - value.x, y - value.y) * zoom) / Math.max(1, ms)
+			: Number.POSITIVE_INFINITY;
 	}
 
 	/** Is at `next` now, on its way to `to`. */
 	#put(next: Camera, to = next): void {
+		this.isSlow = this.#paceTo(next) < SLOW;
 		this.value = next;
 		this.moving = true;
-		this.unzoom.follow(next.zoom);
+		if (!this.#isLaid) {
+			this.unzoom.follow(next.zoom, true);
+		}
 		clearTimeout(this.#rest);
-		this.#rest = setTimeout(() => this.#settle(), REST);
+		this.#rest = setTimeout(() => this.#settle(), this.#isLaid ? REST_LAID : REST);
 		this.tell();
 		clearTimeout(this.#saving);
 		this.#moved = { to, size: this.size, boxes: this.#boxes() };

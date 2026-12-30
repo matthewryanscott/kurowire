@@ -1,0 +1,160 @@
+/* What the grid says in Pi's bar on a phone: the sector's name over the map; inside a card the way back, whom one is with, and
+   what one can do with them. */
+
+.slot {
+	--accent: var(--semantic-color-text-information);
+	--good: var(--semantic-color-text-positive);
+	--warn: var(--semantic-color-text-warning);
+	--bad: var(--semantic-color-text-negative);
+	--quiet: var(--semantic-color-text-secondary);
+
+	/* Whatever Pi leaves free, also as it shows one more sign beside it. */
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	align-self: stretch;
+	gap: 2px;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-primary);
+	letter-spacing: var(--kurowire-tracking, normal);
+	-webkit-tap-highlight-color: transparent;
+	-webkit-touch-callout: none;
+}
+.slot > :is(.sector, .title, .button) {
+	animation: shows 150ms ease-out;
+}
+@keyframes shows {
+	from {
+		opacity: 0;
+	}
+}
+.button {
+	flex: none;
+	inline-size: 36px;
+	block-size: 48px;
+}
+.sector {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-inline-size: 0;
+	block-size: 48px;
+	padding: 0 10px 0 6px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-heading-app-6);
+	touch-action: manipulation;
+}
+.sector > svg {
+	flex: none;
+	color: var(--hue);
+}
+.sectorWords {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	text-align: start;
+}
+.sectorWords > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* The grid is frozen: said where one looks first. */
+.sectorWords > small {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 1rem;
+}
+.sectorWords > small > svg {
+	inline-size: 14px;
+	block-size: 14px;
+}
+/* That it opens: a small corner, as a phone draws it. */
+.sector > i,
+.title strong::after {
+	flex: none;
+	inline-size: 6px;
+	block-size: 6px;
+	border: solid var(--quiet);
+	border-width: 0 1.6px 1.6px 0;
+	content: "";
+	rotate: 45deg;
+	translate: 0 -2px;
+}
+
+/* The names lie beside each other and go along with the finger (`pager.tsx`). */
+.title {
+	position: relative;
+	display: block;
+	flex: 1;
+	align-self: stretch;
+	min-inline-size: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	background: none;
+	color: inherit;
+	container: name / size;
+	font: var(--semantic-typography-ui-secondary);
+	mask-image: linear-gradient(90deg, transparent, #000 5px, #000 calc(100% - 14px), transparent);
+	text-align: start;
+	touch-action: none;
+}
+.title > span {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding-inline: 5px 12px;
+	will-change: transform;
+}
+.title > [data-place="-1"] {
+	transform: translateX(-100%);
+}
+.title > [data-place="1"] {
+	transform: translateX(100%);
+}
+.title strong {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-inline-size: 0;
+	font: var(--semantic-typography-heading-app-6);
+	font-size: 1.0625rem;
+	line-height: 1.25rem;
+}
+.title strong > span,
+.title small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.title small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 1rem;
+}
+.title small:is([data-tone="working"], [data-tone="waiting"]) {
+	color: var(--accent);
+}
+.title small[data-tone="needs"] {
+	color: var(--warn);
+}
+.title small[data-tone="failed"] {
+	color: var(--bad);
+}
+.title small[data-tone="answered"] {
+	color: var(--good);
+}
+/* Larger letters have room for the name alone. */
+@container name (block-size < 2.25rem) {
+	.title small {
+		display: none;
+	}
+}

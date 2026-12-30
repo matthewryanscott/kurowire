@@ -5,6 +5,7 @@ import { Does } from "../action-icons.tsx";
 import type { Point } from "../geometry.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { usePast } from "../past.ts";
 import type { Link, Traffic } from "../shapes.ts";
 import { plainWords } from "../words.ts";
 import styles from "./links.module.css";
@@ -56,14 +57,16 @@ const LISTED = 6;
 /** What went over `link` last. */
 function Between({ link }: { readonly link: Link }) {
 	const { data } = useKurowire();
+	const past = usePast();
+	if (past === undefined) {
+		return null;
+	}
 	const ends = (id: string) => {
 		const members = data.agents.filter((agent) => agent.cell === id).map((agent) => agent.id as string);
 		return new Set([id, ...members]);
 	};
 	const [a, b] = [ends(link.a), ends(link.b)];
-	const said = data.traffic
-		.filter(({ from, to }) => (a.has(from) && b.has(to)) || (b.has(from) && a.has(to)))
-		.slice(-LISTED);
+	const said = past.filter(({ from, to }) => (a.has(from) && b.has(to)) || (b.has(from) && a.has(to))).slice(-LISTED);
 	const nameOf = (id: string) => data.agents.find((agent) => agent.id === id)?.name ?? "?";
 	if (said.length === 0) {
 		return <p className={shared.muted}>Nothing went over it yet.</p>;

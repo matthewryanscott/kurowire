@@ -38,7 +38,7 @@
 	margin-inline-start: 8px;
 	padding: 1px 7px;
 	border: 1px solid var(--line);
-	border-radius: 99px;
+	border-radius: var(--kurowire-round-part, 99px);
 	color: var(--quiet);
 	font: var(--semantic-typography-ui-tertiary);
 }
@@ -86,4 +86,29 @@
 .foot small {
 	margin-inline-start: auto;
 	white-space: nowrap;
+}
+
+/* In a sheet: no card in a card. */
+[data-kurowire-sheet] {
+	.parts {
+		gap: 20px;
+	}
+	.parts > li {
+		padding: 0 0 0 26px;
+		border: 0;
+		background: none;
+	}
+	.parts > li::before {
+		inset-block-start: 0;
+		inset-inline-start: 0;
+	}
+	.parts p {
+		font: var(--semantic-typography-ui-secondary);
+	}
+	.text {
+		max-block-size: none;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
 }

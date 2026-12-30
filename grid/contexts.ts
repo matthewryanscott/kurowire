@@ -5,7 +5,6 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import type { Kurowire, Still } from "../kurowire.ts";
 import { GlimpseStore } from "../stores/glimpses.ts";
 import { NowStore } from "../stores/now.ts";
-import { Turns } from "../stores/turns.ts";
 import type { Scene } from "./scene.ts";
 
 export function useContexts(
@@ -18,7 +17,7 @@ export function useContexts(
 		away,
 		kept,
 	}: Pick<Kurowire, "sector" | "selected" | "hinted"> & Pick<Still["now"]["value"], "crews" | "away" | "kept">,
-	{ bodies, boxes, camera, statuses, live }: Scene,
+	{ awake, bodies, boxes, camera, sight, statuses, live }: Scene,
 	{ acts, git, book }: Pick<Kurowire, "acts" | "git" | "book">,
 ): { readonly kurowire: Kurowire; readonly still: Still } {
 	const [now] = useState(() => new NowStore<Still["now"]["value"]>({ data, selected, crews, hinted, away, kept }));
@@ -27,7 +26,6 @@ export function useContexts(
 		[now, data, selected, crews, hinted, away, kept],
 	);
 	const [glimpses] = useState(() => new GlimpseStore());
-	const [turns] = useState(() => new Turns());
 	const offered = useSessionModels(workspace, "new");
 	const models = offered.kind === "ready" ? offered.rows : undefined;
 	const kurowire = useMemo(
@@ -54,18 +52,19 @@ export function useContexts(
 			workspace,
 			mayEdit,
 			acts,
+			awake,
 			bodies,
 			boxes,
 			camera,
+			sight,
 			statuses,
 			live,
 			book,
 			now,
 			glimpses,
-			turns,
 			models,
 		}),
-		[workspace, mayEdit, acts, bodies, boxes, camera, statuses, live, book, now, glimpses, turns, models],
+		[workspace, mayEdit, acts, awake, bodies, boxes, camera, sight, statuses, live, book, now, glimpses, models],
 	);
 	return { kurowire, still };
 }

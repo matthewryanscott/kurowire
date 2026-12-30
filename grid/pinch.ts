@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { type Camera, type Point, shiftedBy, zoomedTo } from "../geometry.ts";
+import { byFinger } from "../press.ts";
 import type { Pointer } from "./pointer.ts";
 import type { Now, Scene } from "./scene.ts";
 
@@ -142,7 +143,9 @@ class Fingers {
 	 * this for a no: that the pointer was heard of doesn't count.
 	 */
 	readonly onTouch = (event: TouchEvent): void => {
-		if (event.cancelable && (this.#wereTwo || this.#isStop || this.#pointer.hasFinger)) {
+		// What lies beside the grid scrolls as it likes.
+		const isOurs = event.target instanceof Node && this.#stage.contains(event.target);
+		if (isOurs && event.cancelable && (this.#wereTwo || this.#isStop || this.#pointer.hasFinger)) {
 			event.preventDefault();
 		}
 	};
@@ -188,9 +191,15 @@ export function useFingers(scene: Scene, pointer: Pointer): void {
 		addEventListener("pointermove", onMove, first);
 		addEventListener("pointerup", onUp, first);
 		addEventListener("pointercancel", onUp, first);
+		// Around the grid, not on it: on a page that came up as wide as a tablet, Chromium doesn't ask the grid's own element,
+		// and scrolls a note's text from under the finger that lifted it.
+		const around = element.parentElement ?? element;
 		for (const kind of ["touchstart", "touchmove", "touchend"] as const) {
-			element.addEventListener(kind, onTouch, { ...first, passive: false });
+			around.addEventListener(kind, onTouch, { ...first, passive: false });
 		}
+		// A link or a picture under a finger that is held: the browser would carry that instead, and take the finger for it.
+		const onCarried = (event: DragEvent) => (byFinger() ? event.preventDefault() : undefined);
+		element.addEventListener("dragstart", onCarried, first);
 		return () => {
 			heard.abort();
 			pinching.current = false;

@@ -5,7 +5,7 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useEffect, useState } from "react";
 import { waitsOn } from "../board/answers.ts";
 import { type Data, type Edit, useKurowire } from "../kurowire.ts";
-import type { Agent, Task } from "../shapes.ts";
+import type { Agent, TaskLine } from "../shapes.ts";
 import { stakeOf } from "../stake.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import { firstOf, listed, plainWords } from "../words.ts";
@@ -32,7 +32,7 @@ export const wordsFor = (agents: readonly Agent[]) => (agents.length === 1 ? ONE
 export const namesOf = (agents: readonly Agent[]): string => listed(agents.map(({ name }) => name));
 
 /** When whoever gave `task` hears of its end, where that isn't at once. */
-export function whenTold({ settings, tasks }: Data, { id, batch }: Pick<Task, "id" | "batch">): string {
+export function whenTold({ settings, tasks }: Data, { id, batch }: Pick<TaskLine, "id" | "batch">): string {
 	if (settings.frozen) {
 		return " once you unfreeze the grid";
 	}
@@ -44,7 +44,7 @@ export function whenTold({ settings, tasks }: Data, { id, batch }: Pick<Task, "i
 const NAMED = 4;
 
 /** What becomes of the tasks `had` by agents that won't answer them, and of those such agents `gave`. */
-function Tasks({ had, gave }: { readonly had: readonly Task[]; readonly gave: readonly Task[] }) {
+function Tasks({ had, gave }: { readonly had: readonly TaskLine[]; readonly gave: readonly TaskLine[] }) {
 	const { data } = useKurowire();
 	const nameOf = (id: string) => data.agents.find((agent) => agent.id === id)?.name ?? "an agent no longer here";
 	const lines = [

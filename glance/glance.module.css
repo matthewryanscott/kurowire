@@ -76,7 +76,7 @@
 	color: var(--semantic-color-text-primary);
 	font-size: 1.08em;
 	font-weight: 600;
-	letter-spacing: -0.005em;
+	letter-spacing: var(--kurowire-tracking, -0.005em);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -103,7 +103,7 @@
 	overflow: hidden;
 	max-inline-size: min(12.5em, 70%);
 	padding: 0 0.5em;
-	border-radius: 0.38em;
+	border-radius: min(var(--kurowire-round-part, 0.38em), 0.38em);
 	background: color-mix(in srgb, var(--quiet) 16%, transparent);
 	color: var(--quiet);
 	font-size: 0.88em;
@@ -141,7 +141,7 @@
 	justify-self: start;
 	gap: 0.36em;
 	padding: 0.2em 0.6em 0.2em 0.46em;
-	border-radius: 0.46em;
+	border-radius: min(var(--kurowire-round-part, 0.46em), 0.46em);
 	background: color-mix(in srgb, var(--tone) 13%, transparent);
 	color: var(--tone);
 	font-size: 0.93em;
@@ -229,6 +229,10 @@
 	animation: turn 0.9s linear infinite;
 	will-change: transform;
 }
+[data-far="name"] .spinner {
+	animation: none;
+	will-change: auto;
+}
 @keyframes turn {
 	to {
 		transform: rotate(1turn);
@@ -297,7 +301,7 @@ button.asks {
 	block-size: 1.42em;
 	box-sizing: border-box;
 	border: max(1px, 0.06em) solid var(--line);
-	border-radius: 0.42em;
+	border-radius: min(var(--kurowire-round-part, 0.42em), 0.42em);
 	background: var(--ground);
 	color: var(--quiet);
 	place-items: center;
@@ -398,7 +402,7 @@ button.asks {
 	margin-inline: var(--crew-gap, auto) -0.36em;
 	padding: 0.1em 0.3em 0.1em 0.5em;
 	border: 0;
-	border-radius: 0.46em;
+	border-radius: min(var(--kurowire-round-part, 0.46em), 0.46em);
 	background: none;
 	color: var(--quiet);
 	cursor: pointer;
@@ -461,15 +465,66 @@ button.asks {
 	cursor: grab;
 	touch-action: none;
 	user-select: none;
-	animation: fade 140ms;
 }
 .far:active {
 	cursor: grabbing;
 }
-@keyframes fade {
-	from {
-		opacity: 0;
-	}
+/* Where there is room for no more: its face, a sign as high as that, and below them its name, all as large on the screen
+   from anywhere. They are at the upper edge, so the names of a row stand on one line however high each card is. On one too
+   low for both its name is there: its face goes to a second column, which isn't shown. */
+.named {
+	display: flex;
+	flex-flow: column-reverse wrap;
+	align-content: flex-start;
+	justify-content: flex-end;
+	box-sizing: border-box;
+	block-size: 100%;
+	gap: 0.25em 1em;
+	padding: 0.42em 0.5em 0;
+	font-size: calc(11px * var(--kurowire-unzoom, 1));
+	line-height: 1.2;
+}
+.named > :is(span, strong) {
+	inline-size: 100%;
+}
+.named > strong {
+	position: relative;
+	order: -1;
+	overflow: hidden;
+	font-weight: 650;
+	white-space: nowrap;
+}
+/* A long name ends softly: dots would take the place of two letters. Laid over it, as a mask is a picture of its own. */
+.named > strong::after {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	inline-size: 0.45em;
+	background: linear-gradient(to right, transparent, var(--paper));
+	content: "";
+}
+.named > span {
+	font-size: 1.18em;
+}
+/* Its face: this wide, it is as high as the letters around it. */
+.named > span > :first-child {
+	inline-size: 1.17em;
+}
+/* In the corner, whether its face stands beside it or its name, which it cuts. */
+.named .pill {
+	position: absolute;
+	inset-block-start: 0.33em;
+	inset-inline-end: 0.36em;
+	padding: 0 0 0 0.45em;
+	border-radius: 0;
+	background: linear-gradient(to right, transparent, var(--paper) 0.4em);
+	font-size: 1em;
+}
+/* As high as its face: an icon has air around it, which the ring of who runs hasn't. */
+.named .pill > svg {
+	inline-size: 1.4em;
+	block-size: 1.4em;
+	margin: -0.2em;
 }
 /* Never smaller on the screen than can be read, as long as the card holds it. */
 .farIn {
@@ -563,7 +618,7 @@ button.asks {
 	.spinner {
 		animation-duration: 6s;
 	}
-	:is(.far, .toolMark, .cost > span) {
+	:is(.toolMark, .cost > span) {
 		animation: none;
 	}
 }

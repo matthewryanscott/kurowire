@@ -1,0 +1,62 @@
+/* Nobody is here yet: what one can begin with has all of the screen, and the box is where it is everywhere. */
+.nobody {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	padding-block-end: max(10px, env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+	container-type: inline-size;
+	background: var(--ground);
+}
+[data-keyboard] .nobody {
+	padding-block-end: var(--air, 0px);
+}
+.nobody > section {
+	--kuro: 48px;
+	min-block-size: max-content;
+	block-size: 100%;
+	margin: 0;
+	padding: 16px 12px 0;
+	overflow: visible;
+}
+.nobody form {
+	order: 2;
+	position: sticky;
+	inset-block-end: 0;
+}
+/* What is over it goes up as far as it can, and leaves room for Kuro, who stands on it. */
+.nobody > section::after {
+	order: 1;
+	flex: 1 0 var(--kuro);
+	content: "";
+}
+/* The protocols lie side by side, and go to the side. */
+.nobody [data-kurowire-starters] {
+	display: flex;
+	flex: none;
+	/* What scrolls cuts off what stands out of it: an edge at the top, a shadow at the foot. */
+	margin: -2px -12px -8px;
+	padding: 2px 12px 8px;
+	inline-size: 100%;
+	overflow-x: auto;
+	scroll-padding-inline: 12px;
+	scroll-snap-type: x proximity;
+	scrollbar-width: none;
+}
+.nobody [data-kurowire-starters] > button {
+	flex: 0 0 210px;
+	scroll-snap-align: start;
+}
+.nobody [data-kurowire-starters] svg {
+	block-size: 56px;
+}
+.nobody [data-kurowire-starters] > button > span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+/* While one writes, only the box counts. */
+[data-keyboard] .nobody > section > :not(form, h2) {
+	display: none;
+}

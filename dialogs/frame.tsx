@@ -1,18 +1,26 @@
-// What every dialog is made of: its frame, its form with the way out, its calls to the grid, and the switches in it.
+// What every dialog is made of: its frame, its form with the way out, its calls to the grid, and the switches in it. On a
+// phone the frame is a sheet's (`sheets/frame.tsx`), and all that is in it is the same.
 
 import { Button, Modal, SegmentedControl, Switch } from "@earendil-works/elanor-react";
 import { ErrorLine } from "@earendil-works/pi-roam/v1/web";
 import {
+	Children,
+	createContext,
 	type KeyboardEvent,
 	type MouseEvent,
 	type ReactNode,
 	type RefObject,
+	useContext,
 	useEffect,
+	useId,
 	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { type Edit, useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
+import { type FrameProps, Sheet, useFoot, useIsPart, Within } from "../sheets/frame.tsx";
 import { problemOf, worded } from "../words.ts";
 import styles from "./dialogs.module.css";
 
@@ -98,28 +106,25 @@ function useFocusIn(): RefObject<HTMLDivElement | null> {
 	return popup;
 }
 
-export function Frame({
-	title,
-	wide = false,
-	className = "",
-	onClose,
-	children,
-	name,
-	back,
-	bare = false,
-}: {
-	readonly title: string;
+/** How large a window is. A sheet is as wide as the screen. */
+interface Sized {
 	readonly wide?: boolean;
 	/** What makes it another size. */
 	readonly className?: string | undefined;
-	readonly onClose: () => void;
-	readonly children: ReactNode;
-	readonly name: string;
-	/** What has the focus again once it is closed. */
-	readonly back?: (() => HTMLElement | undefined) | undefined;
-	/** Whether what is in it is Pi's, and looks as it does there. */
-	readonly bare?: boolean;
-}) {
+}
+
+export function Frame({ wide, className, ...props }: FrameProps & Sized) {
+	const isPhone = usePhone();
+	if (useIsPart()) {
+		return <Within name={props.name}>{props.children}</Within>;
+	}
+	return isPhone ? <Sheet {...props} /> : <Window {...props} className={className} wide={wide === true} />;
+}
+
+/** Whether the first field of a dialog has the caret as it opens. No sheet brings the keyboard by itself: it would cover half of it. */
+export const useCaretFirst = (): boolean => !usePhone();
+
+function Window({ title, wide, className = "", onClose, children, name, back, bare = false }: FrameProps & Sized) {
 	const popup = useFocusIn();
 	const onOpenChange = (open: boolean, { event, reason }: { readonly event: Event; readonly reason: string }) => {
 		// A terminal in it takes Escape for its program.
@@ -160,20 +165,26 @@ export function Form({
 	readonly onSend: () => void;
 	readonly children: ReactNode;
 }) {
+	const id = useId();
 	return (
-		<form
-			className={styles.form}
-			onSubmit={(event) => {
-				event.preventDefault();
-				if (ready) {
-					onSend();
-				}
-			}}
-		>
-			{children}
-		</form>
+		<FormContext.Provider value={id}>
+			<form
+				className={styles.form}
+				id={id}
+				onSubmit={(event) => {
+					event.preventDefault();
+					if (ready) {
+						onSend();
+					}
+				}}
+			>
+				{children}
+			</form>
+		</FormContext.Provider>
 	);
 }
+/** The form its button sends, from wherever that stands. */
+const FormContext = createContext<string | undefined>(undefined);
 
 /** Sends the form a field is in, where Enter alone begins a new line. */
 export function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -209,24 +220,60 @@ export function Actions({
 	children,
 	error,
 	holds = false,
+	asks = false,
 }: {
 	readonly onClose: () => void;
 	readonly children?: ReactNode;
 	readonly error?: string | undefined;
 	/** Whether it stays where it is though what stands above it changes by itself. */
 	readonly holds?: boolean;
+	/** Whether it answers a question: a sheet too has the way out beside it then. */
+	readonly asks?: boolean;
 }) {
+	const isInSheet = useFoot() !== undefined;
+	const held = useHeld(holds && !isInSheet);
+	const cancel = (
+		<Button hierarchy={isInSheet ? "secondary" : "tertiary"} onClick={onClose}>
+			Cancel
+		</Button>
+	);
+	if (isInSheet) {
+		return (
+			<AtFoot error={error}>
+				{asks ? cancel : null}
+				{children}
+			</AtFoot>
+		);
+	}
 	return (
-		<div className={styles.foot} ref={useHeld(holds)}>
+		<div className={styles.foot} ref={held}>
 			<Refusal error={error} />
 			<Modal.Actions>
-				<Button hierarchy="tertiary" onClick={onClose}>
-					Cancel
-				</Button>
+				{cancel}
 				{children}
 			</Modal.Actions>
 		</div>
 	);
+}
+
+/** The buttons of a sheet, side by side at its foot, from wherever in it they are said. Without any there is no foot. */
+function AtFoot({ children, error }: { readonly children: ReactNode; readonly error?: string | undefined }) {
+	const foot = useFoot();
+	const isEmpty = error === undefined && Children.toArray(children).length === 0;
+	return foot && !isEmpty
+		? createPortal(
+				<>
+					<Refusal error={error} />
+					<div className={styles.ways}>{children}</div>
+				</>,
+				foot,
+			)
+		: null;
+}
+
+/** The buttons of a dialog that has no way back from what it says. */
+export function Ways({ children }: { readonly children: ReactNode }) {
+	return useFoot() === undefined ? <Modal.Actions>{children}</Modal.Actions> : <AtFoot>{children}</AtFoot>;
 }
 
 /** The button a dialog is there for: it sends its form, or does `onClick`. */
@@ -243,13 +290,16 @@ export function Submit({
 	readonly semantic?: "negative";
 	readonly onClick?: (event: MouseEvent) => void;
 }) {
+	const form = useContext(FormContext);
+	const isInSheet = useFoot() !== undefined;
 	return (
 		<Button
 			data-kurowire-submit=""
 			hierarchy="primary"
-			iconStart={icon}
+			// Alone and as wide as the screen, it needs no sign.
+			iconStart={isInSheet ? undefined : icon}
 			{...more}
-			{...(onClick === undefined ? { type: "submit" } : { onClick })}
+			{...(onClick === undefined ? { form, type: "submit" } : { onClick })}
 		>
 			{children}
 		</Button>
@@ -302,6 +352,7 @@ export function Choice<T extends string>({
 	return (
 		<SegmentedControl.Root
 			aria-label={label}
+			className={styles.choice}
 			onValueChange={([next]) => {
 				const picked = of.find(([each]) => each === next);
 				if (picked !== undefined) {

@@ -93,7 +93,7 @@ function methods(): readonly string[] {
 const isPage = (file: string) => file.endsWith(".tsx") || file.startsWith("grid/") || file === "roles/held.ts";
 /** What has methods of the same names and isn't the server: the page's own hands and stores, and Pi's names of places. */
 /* `roles` calls the server in `roles/held.ts` alone. */
-const OWN = new Set(["acts", "steps", "names", "camera", "live", "caret", "roles"]);
+const OWN = new Set(["acts", "steps", "names", "camera", "live", "sight", "caret", "roles"]);
 /** Methods taken out of `edit` by their names. */
 const TAKEN = /\{[^{}]*\}\s*=\s*(?:sure\()?edit\b/u;
 
@@ -141,6 +141,13 @@ function wrongActions(there: Tests): readonly string[] {
 	];
 }
 
+/** What notes how each test did (`test/proof.ts`), by itself or with a page's hands: without it `prove` takes none for run. */
+const NOTES = /from "\.\/(?:desk|hands)\.ts"|import "\.\/proof\.ts"/u;
+const unnoted = (): readonly string[] =>
+	globSync(join(REPO, "test/*.test.ts"))
+		.filter((file) => !NOTES.test(read(file)))
+		.map((file) => `tests: ${basename(file)} notes nothing down: import "./proof.ts"`);
+
 /** What is wrong with the map; empty when all there is is on it. */
 export function gaps(): readonly string[] {
 	const there = tests();
@@ -159,6 +166,7 @@ export function gaps(): readonly string[] {
 		...unsaid("command", commands),
 		...unsaid("agents' tool", toolNames()),
 		...wrongActions(there),
+		...unnoted(),
 		...undocumented(),
 	];
 }

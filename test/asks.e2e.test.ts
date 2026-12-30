@@ -103,9 +103,11 @@ describe("what asks first", { skip: BROWSER_SKIP }, () => {
 		// It is still the step an undo takes back.
 		await h.gridKey("z", { meta: true });
 		await h.click(submit("move"));
-		await w.settled("agents", (all) => named(all, "Ann").sector === "core");
-		const { x, y } = await w.agent("Ann");
-		assert.deepEqual([x, y], [520, 0], "it isn't where it was");
+		// Back in its sector first, and then where it was.
+		await w.settled("agents", (all) => {
+			const { sector: at, x, y } = named(all, "Ann");
+			return at === "core" && x === 520 && y === 0;
+		});
 		await h.gridKey("z", { meta: true, shift: true });
 		await h.says(dialog("move"), "Move Ann to Side?");
 		await h.key("Escape");
@@ -488,6 +490,8 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 		];
 		await w.tell(await w.add("Lead", [assign(tasks), "Asked.", "ok", "ok"], { operator: true, x: 1560, y: 0 }), "Go");
 		await w.settled("tasks", (all) => all.filter(({ state }) => state === "open").length === 3);
+		// One who hasn't begun can't be stopped, and would begin after that.
+		await h.says(card("Lou"), "sleep 90");
 		await h.calm();
 		await h.gridKey("i");
 		const takeBack = async (title: string) => {
@@ -573,16 +577,28 @@ describe("what changes while it asks, and what is undone", { skip: BROWSER_SKIP 
 				deviceScaleFactor: 1,
 				mobile: false,
 			});
-		for (const width of [390, 760, 1024]) {
+		const wide = [
+			"[data-kurowire-merge]",
+			"[data-kurowire-find]",
+			'[data-kurowire-tool="select"]',
+			"[data-kurowire-add-agent]",
+			"[data-kurowire-more]",
+			"[data-kurowire-fit]",
+		];
+		/** Narrower than Pi's own pages go, a window has a phone's form, with a mouse too. */
+		const slim = [
+			"[data-kurowire-sector-name]",
+			'[data-kurowire-thumb] [aria-label="Everything else"]',
+			"[data-kurowire-thumb] [data-new]",
+		];
+		for (const [width, controls] of [
+			[390, slim],
+			[760, slim],
+			[768, wide],
+			[1024, wide],
+		] as const) {
 			await size(width, 844);
-			for (const control of [
-				"[data-kurowire-merge]",
-				"[data-kurowire-find]",
-				'[data-kurowire-tool="select"]',
-				"[data-kurowire-add-agent]",
-				"[data-kurowire-more]",
-				"[data-kurowire-fit]",
-			]) {
+			for (const control of controls) {
 				// Under something else it can't be pressed, and fails.
 				const { x } = await h.at(control);
 				assert.ok(x > 0 && x < width, `${control} is off the page at ${width}`);

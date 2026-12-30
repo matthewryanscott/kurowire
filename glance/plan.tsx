@@ -4,7 +4,7 @@ import { CheckIcon, ExpandLessIcon, ExpandMoreIcon } from "@earendil-works/pi-ro
 import { memo, useEffect, useState, useSyncExternalStore } from "react";
 import { Since } from "../clock.tsx";
 import { isPlanOpen, onCollapse, openPlan } from "../collapsed.ts";
-import { useDoing, useStill } from "../kurowire.ts";
+import { type Data, type Doing, useDoing, useStill } from "../kurowire.ts";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import type { Agent } from "../shapes.ts";
 import { useNow } from "../stores/now.ts";
@@ -13,21 +13,28 @@ import { HOUR, lasted, MINUTE } from "../time.ts";
 import styles from "./plan.module.css";
 import { type Standing, standingOf } from "./plans.ts";
 
+/** How the plan of an agent stands, over or not; `undefined`: it has none. */
+export const standsOf = (
+	{ id, plan }: { readonly id: Agent["id"]; readonly plan?: Agent["plan"] | undefined },
+	does: { readonly tone: Doing["tone"]; readonly answeredAt: number },
+	tasks: Data["tasks"],
+): Standing | undefined =>
+	plan === undefined
+		? undefined
+		: standingOf(
+				plan,
+				does,
+				tasks.filter(({ to }) => to === id),
+			);
+
 /** How the plan of `agent` stands; `undefined`: it has none, or that work is over. */
 export function usePlan({ id, plan }: Agent): Standing | undefined {
 	const { now, statuses } = useStill();
 	const { tone } = useDoing(id);
 	const { answeredAt } = useStatus(statuses, id);
-	const all = useNow(now, ({ data }) => data.tasks);
+	const tasks = useNow(now, ({ data }) => data.tasks);
 	const [time, setTime] = useState(Date.now);
-	const stands =
-		plan === undefined || !statuses.knows(id)
-			? undefined
-			: standingOf(
-					plan,
-					{ tone, answeredAt },
-					all.filter(({ to }) => to === id),
-				);
+	const stands = statuses.knows(id) ? standsOf({ id, plan }, { tone, answeredAt }, tasks) : undefined;
 	const until = stands?.until ?? 0;
 	useEffect(() => {
 		if (until === Number.POSITIVE_INFINITY) {
@@ -39,7 +46,8 @@ export function usePlan({ id, plan }: Agent): Standing | undefined {
 	return until > time ? stands : undefined;
 }
 
-const stepAt = (at: number, { done }: Standing) => {
+/** Whether step `at` is done, the next or a later one. */
+export const stepAt = (at: number, { done }: Standing) => {
 	if (at < done) {
 		return "done";
 	}
@@ -61,7 +69,7 @@ const Steps = ({ plan }: { readonly plan: Standing }) => (
 );
 
 /** The step it is at. That it is at work its card says already: nothing moves here. */
-const stepOf = ({ steps, done, look }: Standing): string => (look === "done" ? "All done" : (steps[done] ?? ""));
+export const stepOf = ({ steps, done, look }: Standing): string => (look === "done" ? "All done" : (steps[done] ?? ""));
 
 /** When it last said so. */
 const ago = (ms: number) => `${ms < HOUR ? `${Math.floor(ms / MINUTE)}m` : lasted(ms)} ago`;

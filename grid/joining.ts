@@ -48,7 +48,7 @@ export class JoinTarget {
 			return;
 		}
 		const before = groups.some((group) => group.id === id) ? slotIn(id, event) : undefined;
-		this.#show(before === undefined ? { into: id } : { into: id, before }, at);
+		this.#show(before === undefined ? { into: id } : { into: id, before }, at, event.pointerType === "touch");
 	};
 
 	/** The note or the group that is meant: what the pointer is on, else what the held note covers most of. */
@@ -74,7 +74,7 @@ export class JoinTarget {
 		return covered.toSorted((one, other) => other.share - one.share)[0]?.id;
 	}
 
-	#show(joining: Joining, at: Point): void {
+	#show(joining: Joining, at: Point, byFinger: boolean): void {
 		this.#now = joining;
 		const { data } = this.#scene.now();
 		const { into, before } = joining;
@@ -85,7 +85,7 @@ export class JoinTarget {
 		const words = group === undefined ? `Group with ${name}` : `Put into ${name}`;
 		this.#scene.mark({
 			guides: [],
-			joins: { id: into, before, words: isIn ? "" : words, at, isNote: group === undefined },
+			joins: { id: into, before, words: isIn ? "" : words, at, isNote: group === undefined, byFinger },
 		});
 	}
 

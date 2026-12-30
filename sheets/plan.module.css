@@ -1,0 +1,55 @@
+/* The steps of a plan, each a line for the eye of somebody who walks. */
+
+.plan {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+.steps {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.steps > li {
+	display: flex;
+	gap: 14px;
+	min-block-size: 44px;
+	padding-block: 8px;
+	box-sizing: border-box;
+}
+.steps i {
+	display: grid;
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 24px;
+	block-size: 24px;
+	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	border-radius: 50%;
+	place-items: center;
+}
+.steps i > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.steps > [data-step="done"] {
+	color: var(--quiet);
+}
+.steps > [data-step="done"] > i {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--good) 20%, transparent);
+	color: var(--good);
+}
+.steps > [data-step="next"] {
+	font-weight: 600;
+}
+.steps > [data-step="next"] > i {
+	border-color: var(--accent);
+	background: radial-gradient(var(--accent) 38%, transparent 42%);
+}
+.steps small {
+	display: block;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-secondary);
+}

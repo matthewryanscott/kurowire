@@ -1,16 +1,16 @@
-// One finger on the grid, on a phone. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
+// One finger on the grid as a desk has it: on a tablet. A phone has its own form (`phone.e2e.test.ts`). Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { type Desk, desk } from "./desk.ts";
-import { CELL, card, dialog, head, item, member, SELECTED, sectorRow } from "./elements.ts";
+import { CELL, card, dialog, head, item, member, SELECTED, sectorRow, talk } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { World } from "./kit.ts";
 import { named } from "./lists.ts";
 
 const LONG = Array.from({ length: 60 }, (_, n) => `Line ${n}.`).join("\n\n");
-const TALK = `${card("Ann")} [data-transcript-scroller]`;
+const TALK = talk("Ann");
 /** Longer than a finger is held before it lifts something. */
 const HELD = 480;
 const MENU = "[data-kurowire-context-menu]";
@@ -26,7 +26,9 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 			const { e, f } = new DOMMatrix(getComputedStyle(document.querySelector("[data-kurowire-stage] > div")).transform);
 			return { x: e, y: f };
 		})()`);
+	/** Where it is once it stands still. A large page takes a while until the first move of a finger is seen. */
 	const rests = async () => {
+		await nap(200);
 		for (let was = await view(), tries = 0; tries < 60; tries++) {
 			await nap(120);
 			const now = await view();
@@ -43,13 +45,13 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	};
 	const selected = () =>
 		h.js<string>(`[...document.querySelectorAll('${SELECTED}')].map((each) => each.dataset.kurowireName).join()`);
-	/** Shows `what` so near that it can be read, clear of the controls. */
-	const near = async (what: string) => {
+	/** Shows `what` so near that it can be read, clear of the controls; `right`: that much of its right side more. */
+	const near = async (what: string, right = 0) => {
 		// Told to the stage itself: under the pointer a text could scroll instead.
 		await h.js(`(() => {
 			const stage = document.querySelector("[data-kurowire-stage]");
 			const [all, box] = [stage.getBoundingClientRect(), document.querySelector(${JSON.stringify(what)}).getBoundingClientRect()];
-			const deltaX = box.left + box.width / 2 - all.left - all.width / 2;
+			const deltaX = box.left + box.width / 2 - all.left - all.width / 2 + ${right};
 			stage.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY: box.top - all.top - 130, cancelable: true }));
 		})()`);
 		await nap(450);
@@ -68,7 +70,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	};
 
 	before(async () => {
-		d = await desk({ phone: true });
+		d = await desk({ tablet: true });
 		({ h, w } = d);
 		const ann = await w.add("Ann", [LONG], { x: 0, y: 0, w: 380, h: 420 });
 		await w.tell(ann, "Go");
@@ -82,6 +84,9 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 			await edit.groupNotes({ notes: [one.id, two.id], name: "Work" }, ctx);
 			await edit.openSector({ name: "Side", kind: "shared" }, ctx);
 		});
+		await h.there(CELL);
+		await h.there(GROUP);
+		await h.page.browser.reload();
 		await h.there(CELL);
 		await h.there(GROUP);
 	});
@@ -100,7 +105,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const at = { x: Math.max(left + 40, 100), y: bottom + 60 };
 		const was = await view();
 		const end = await h.swipe(at, { x: 60, y: -180 });
-		const now = await view();
+		const now = await rests();
 		// But for the little it went before it was a swipe.
 		assert.ok(Math.abs(now.x - was.x - 60) < 14 && Math.abs(now.y - was.y + 180) < 34, JSON.stringify([was, now]));
 		// It rested before it was lifted, however short that seemed: nothing is thrown.
@@ -129,10 +134,10 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		});
 		try {
 			await near(card("Ann"));
+			const was = await view();
 			await h.swipe(await middle(head("Ann")), { y: 150 }, 6, true);
-			const now = await view();
-			await nap(200);
-			assert.deepEqual(await view(), now);
+			const now = await rests();
+			assert.ok(now.y - was.y > 116 && now.y - was.y <= 150, JSON.stringify([was, now]));
 		} finally {
 			await h.page.browser.call("Emulation.setEmulatedMedia", { features: [] });
 		}
@@ -227,14 +232,14 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const [at, was] = [await middle(card("Ann")), await view()];
 		await h.swipe(at, { y: 100 }, 6);
 		await lifts();
-		assert.ok((await view()).y > was.y + 70, "from afar the grid stood still");
+		assert.ok((await rests()).y > was.y + 70, "from afar the grid stood still");
 	});
 	it("moves the grid from a card where all there is to read is seen", async () => {
 		await near(card("Bob"));
 		const was = await view();
 		await h.swipe(await middle(card("Bob")), { y: 100 }, 6);
 		await lifts();
-		assert.ok((await view()).y > was.y + 70);
+		assert.ok((await rests()).y > was.y + 70);
 	});
 	it("has no tools to pick, and no hand that would keep a text from scrolling", async () => {
 		assert.equal(
@@ -406,6 +411,24 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await nap(100);
 		assert.ok((await view()).y > was.y + 100, "the browser took them for itself");
 		assert.equal(await h.js(`document.querySelector('${TALK}').scrollTop`), top);
+	});
+	it("keeps the field one writes in to one who sleeps until it is sent, and then has its own conversation", async () => {
+		const [bob, field] = [await w.agent("Bob"), `${card("Bob")} [data-composer-field]`];
+		const front = () => h.js<string>(`document.activeElement.closest("[data-way]")?.dataset.way ?? "none"`);
+		// Between the lists of a tablet there is less room than a card is wide: its field and Send are to be seen.
+		await near(card("Bob"), 80);
+		await h.tap(await h.at(field));
+		await h.write("Are you ");
+		await h.there(`${card("Bob")} [data-way="alive"][data-behind] [data-composer-field]`);
+		// Longer than it is waited for otherwise.
+		await nap(1400);
+		await h.write("there?");
+		assert.equal(await front(), "still", "the keys went down while one wrote");
+		await h.tap(await h.at(`${card("Bob")} [data-way="still"] [data-composer-send]`));
+		await h.there(`${card("Bob")} [data-way="alive"]:not([data-behind])`);
+		await h.says(`${card("Bob")} [data-way="alive"]`, "Are you there?");
+		assert.equal(await front(), "none", "the keys stayed");
+		await w.heard(bob.id, /^ok$/mu);
 	});
 	it("finds what floats over the grid, and a card's dots and menu, as large as it is", async () => {
 		await h.calm();

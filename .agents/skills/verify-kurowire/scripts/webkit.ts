@@ -24,6 +24,7 @@ import {
 	STAGE,
 	sectorRow,
 	submit,
+	talk,
 } from "../../../../test/elements.ts";
 import { assign, call } from "../../../../test/kit.ts";
 import { slug } from "../../../../test/proof.ts";
@@ -221,7 +222,8 @@ await step("answers what an agent asks, at the end of what scrolls", async () =>
 	await press(".");
 	const form = page.locator(`${card("Gil")} [data-kurowire-questions]`);
 	await form.locator("input:focus").waitFor();
-	const scroller = page.locator(`${card("Gil")} [data-transcript-scroller]`);
+	// Its last words as still text, or its own conversation: whichever of the two is in front.
+	const scroller = page.locator(talk("Gil"));
 	const topOf = async (what: ReturnType<typeof page.locator>) =>
 		sure(await what.boundingBox()).y - sure(await scroller.boundingBox()).y;
 	const dock = page.locator(`${card("Gil")} [data-kurowire-dock]`);
@@ -232,7 +234,7 @@ await step("answers what an agent asks, at the end of what scrolls", async () =>
 	await page.keyboard.press("2");
 	await calm();
 	// On a zoomed card too, its buttons are at the lower edge of what scrolls.
-	for (const zoom of ["-", "-", "0"]) {
+	for (const zoom of ["0", "-", "-", "0"]) {
 		await press(zoom);
 		await calm();
 		const [foot, all] = [sure(await form.locator("footer").boundingBox()), sure(await scroller.boundingBox())];
@@ -458,7 +460,9 @@ await step("shows an agent's plan in its cell, all its steps in line, and a file
 	await plan.getByRole("button").click();
 	const [line, first] = [sure(await plan.boundingBox()), sure(await plan.locator("li").first().boundingBox())];
 	assert.ok(first.x - line.x > line.width * 0.02, `its steps are at the edge: ${first.x - line.x}`);
-	await page.locator(`${READER} [data-mention-open]`).click();
+	await page
+		.locator(`${READER} [data-way]:not([data-behind]) :is([data-mention-open], [data-kurowire-onward="file"])`)
+		.click();
 	await page.locator(`${dialog("shown")} [data-files-pane-file]`).waitFor();
 	picturing = true;
 	await page.screenshot({ path: join(proof, "file-from-a-cell.png") });

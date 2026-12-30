@@ -11,6 +11,7 @@ The grid looks as Pi does, light or dark, or wears a theme. Every agent has a fa
 - `themes` chosen from small pieces of grid, on, off, kept.
 - `themes-all` in all of Pi: its sidebar, inbox, settings and sessions.
 - `themes-sound` each has every colour, and letters one can read.
+- `themes-worn` every part has its colours, corners, shadows and letters from the theme or from Pi, on a phone too.
 - `theme-roles` operators told apart by a tag and a tint.
 - `viewer` sees, moves about, collapses for itself.
 - `grids` two grids at once.
@@ -40,7 +41,8 @@ Preconditions:
 - **In all of Pi.** Run `verify prove "are there from a page's first frame, on one without a grid too, a session on softer ground"`. Run `verify prove "leave nothing on the page once they are off, and Pi's own light or dark as Pi has it"`. The page's root has the colours, and none of it once it is off.
 - **What was chosen before there were themes.** Run `verify prove "take over what was chosen while there was one switch, from the first frame on"`. Neon is on where it was.
 - **Each theme.** Run `verify prove "fill every colour, corner and shadow Pi has"`. Run `verify prove "give what the parts read and nothing else, and no part names one"`. Run `verify prove "say all of it under the root's mark, so that nothing is left without it"`. Run `verify prove "have an id, a name and a line of their own"`. `test/themes.test.ts` also says of each theme which letters can't be read on which ground.
-- **Drawn.** `verify themes` draws the same grid in every theme, those in the making too; `verify themes <id>` in one.
+- **Each part.** Run `verify prove "is the theme's or Pi's: no part has a colour, a corner, a shadow or letters of its own"`. What may have one is named in `test/worn.test.ts`, with why. `test/phone-colours.test.ts` says of each look what can't be read where a phone's parts mix the ground themselves.
+- **Drawn.** `verify themes` draws the same grid in Pi's own look and in every theme, those in the making too, on a desk and on a phone, and lays each one's pictures side by side; `verify themes [desk | phone] <id>` in one. `verify themes loud` puts on a made-up one, and lists what no theme reaches.
 - **What this browser kept.** Run `verify prove "keeps what this browser remembered under the plugin's former name"`. The theme is as it was before 0.11.
 - **Roles.** Run `verify prove "says its role in a tag beside its name, open and collapsed"`. Run `verify prove "tints the field one writes in as its card, and its icon in the sidebar too"`. The same tint in each place.
 - **Viewer.** Run `verify prove "sees the grid, and is offered nothing that would change it"`. Run `verify prove "collapses a card for itself alone"`. Run `verify prove "moves about, and opens an agent large"`. Run `verify prove "folds the same"`. No control that would be refused.

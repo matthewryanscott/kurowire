@@ -1,17 +1,19 @@
 // A new sector: what it is for, where its agents work, and who starts there.
 
 import { Field, Input } from "@earendil-works/elanor-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Does } from "../action-icons.tsx";
 import { branchName } from "../board/names.ts";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
 import { OPENS_SECTORS, ownFirst } from "../library.ts";
+import { usePhone } from "../phone/form.ts";
 import { CORE, NAME_MAX, type Protocol } from "../shapes.ts";
+import { useForget, useKept } from "../sheets/kept.tsx";
 import { Sketch } from "../sketch.tsx";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Choice, Form, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
+import { Actions, Choice, Form, Frame, Submit, Toggle, useCalls, useCaretFirst } from "./frame.tsx";
 
 type Where = "worktree" | "shared";
 /** What one says of the branch, where the sector has one of its own. */
@@ -32,12 +34,14 @@ export function SectorDialog({
 	readonly protocols: readonly Protocol[];
 	readonly onClose: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
-	const [written, setName] = useState("");
-	const [kind, setKind] = useState<Where>(git.get(CORE)?.repo === false ? "shared" : "worktree");
-	const [branch, setBranch] = useState<Branch>({ name: "", base: "", carry: false, seed: false });
-	const [plan, setPlan] = useState("");
+	const [written, setName] = useKept("name", () => "");
+	const [kind, setKind] = useKept<Where>("kind", () => (git.get(CORE)?.repo === false ? "shared" : "worktree"));
+	const [branch, setBranch] = useKept<Branch>("branch", () => ({ name: "", base: "", carry: false, seed: false }));
+	const [plan, setPlan] = useKept("plan", () => "");
+	const forget = useForget();
 	const name = written.trim();
 	const open = async () => {
 		const [called, base] = [branch.name.trim(), branch.base.trim()];
@@ -61,6 +65,7 @@ export function SectorDialog({
 		if (!done || made === undefined) {
 			return;
 		}
+		forget();
 		acts.show(made);
 		if (plan !== "") {
 			acts.fit();
@@ -72,7 +77,7 @@ export function SectorDialog({
 				<Field.Root>
 					<Field.Label>What is it for?</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						data-kurowire-field="sector"
 						maxLength={NAME_MAX}
 						onValueChange={setName}
@@ -183,26 +188,44 @@ function BranchFields({
 
 /** What a sector is to who knows git: a worktree, what that gives, and when to want one. */
 function WorktreeWords() {
+	const isPhone = usePhone();
+	if (isPhone) {
+		return (
+			<div className={styles.explained} data-kurowire-worktree="">
+				<p>A folder and a branch of its own. Nothing of yours changes until you merge it.</p>
+				<details className={styles.details}>
+					<summary>More</summary>
+					<WorktreeGives />
+				</details>
+			</div>
+		);
+	}
 	return (
 		<div className={styles.explained} data-kurowire-worktree="">
 			<p>
 				This sector gets a <b>git worktree</b>: a second checkout of this repository, in a folder of its own, on a
 				branch of its own.
 			</p>
-			<ul>
-				<li>What agents change there touches neither your files nor another sector's.</li>
-				<li>
-					It is ready to run: dependencies and local settings such as <code>.env</code> are copied along.
-				</li>
-				<li>You see its diff, and merge it into your branch when it is good. Or close it, and nothing happened.</li>
-			</ul>
-			<p className={shared.muted}>
-				For example for features built at the same time, a risky refactor, a fix while something else is under way,
-				two attempts at one problem, or a look at a pull request.
-			</p>
+			<WorktreeGives />
 		</div>
 	);
 }
+
+const WorktreeGives = () => (
+	<>
+		<ul>
+			<li>What agents change there touches neither your files nor another sector's.</li>
+			<li>
+				It is ready to run: dependencies and local settings such as <code>.env</code> are copied along.
+			</li>
+			<li>You see its diff, and merge it into your branch when it is good. Or close it, and nothing happened.</li>
+		</ul>
+		<p className={shared.muted}>
+			For example for features built at the same time, a risky refactor, a fix while something else is under way, two
+			attempts at one problem, or a look at a pull request.
+		</p>
+	</>
+);
 
 const NOBODY = "Open it empty, and add whom you like.";
 const wordsOf = ({ agents, description }: Protocol) => description || `${agents.length} agents, saved by you.`;

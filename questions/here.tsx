@@ -4,24 +4,37 @@
 import { Popover } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ReactNode, SyntheticEvent } from "react";
-import { useStill } from "../kurowire.ts";
+import { type Data, useStill } from "../kurowire.ts";
 import { useNow } from "../stores/now.ts";
 import { plainWords } from "../words.ts";
 import { Matters } from "./dock.tsx";
 import { useAsked } from "./held.ts";
 import styles from "./questions.module.css";
 
-/** What agent `id` asks, in a line; `waits`: it can't go on without. `undefined`: nothing. */
-export function useAsking(id: SessionId): { readonly words: string; readonly waits: boolean } | undefined {
+interface Asking {
+	/** What it does, and what about, in a line. */
+	readonly words: string;
+	readonly about: string;
+	/** Whether it can't go on without. */
+	readonly waits: boolean;
+}
+/** What agent `id` asks; `undefined`: nothing. */
+export function useAsking(id: SessionId): Asking | undefined {
 	const { now } = useStill();
-	const own = (value: typeof now.value) => value.data.questions.filter(({ session }) => session === id);
-	const words = useNow(now, (value) => {
-		const all = own(value);
-		const first = all.find((one) => one.waits) ?? all.find((one) => !one.closed) ?? all[0];
-		return first === undefined ? "" : `${first.closed ? "Took back" : "Asks you"}: ${plainWords(first.about)}`;
-	});
-	const waits = useNow(now, (value) => own(value).some((one) => one.waits));
-	return words === "" ? undefined : { words, waits };
+	const words = useNow(now, ({ data }) => askingOf(data, id)?.words ?? "");
+	const waits = useNow(now, ({ data }) => askingOf(data, id)?.waits === true);
+	return words === "" ? undefined : { words, about: words.slice(words.indexOf(": ") + 2), waits };
+}
+
+/** The same out of what the grid has. */
+export function askingOf({ questions }: Pick<Data, "questions">, id: SessionId): Asking | undefined {
+	const all = questions.filter(({ session }) => session === id);
+	const first = all.find((one) => one.waits) ?? all.find((one) => !one.closed) ?? all[0];
+	if (first === undefined) {
+		return undefined;
+	}
+	const about = plainWords(first.about);
+	return { words: `${first.closed ? "Took back" : "Asks you"}: ${about}`, about, waits: all.some((one) => one.waits) };
 }
 
 const NOBODY: readonly string[] = [];

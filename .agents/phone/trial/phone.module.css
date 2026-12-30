@@ -1,0 +1,2436 @@
+/* Kurowire on the phone. Elanor's tokens and Kurowire's own variables, so every theme fits; sizes are said where they matter
+   to the hand. */
+
+.app {
+	--accent: var(--semantic-color-text-information);
+	--good: var(--semantic-color-text-positive);
+	--warn: var(--semantic-color-text-warning);
+	--bad: var(--semantic-color-text-negative);
+	--quiet: var(--semantic-color-text-secondary);
+	--line: var(--kurowire-line, var(--semantic-color-border-secondary));
+	--paper: var(--semantic-color-background-surface);
+	--ground: var(--semantic-color-background-canvas);
+	--operator: var(--kurowire-operator, var(--semantic-color-text-message-sender-5));
+	--note: var(--semantic-color-text-message-sender-6);
+	--lift: var(--kurowire-lift, 0 1px 2px rgb(0 0 0 / 8%), 0 6px 20px rgb(0 0 0 / 9%));
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--round: var(--kurowire-round-card, 14px);
+	--part: var(--kurowire-round-part, 10px);
+	/* What a thumb hits without looking. */
+	--thumb: 48px;
+	--bottom: env(safe-area-inset-bottom, 0px);
+	--left: env(safe-area-inset-left, 0px);
+
+	position: fixed;
+	inset: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	block-size: var(--room, 100dvh);
+	overflow: clip;
+	background: var(--ground);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	-webkit-tap-highlight-color: transparent;
+	-webkit-touch-callout: none;
+}
+/* The phone finds a field that is to be seen where it is, not where a fixed one is taken to be. */
+.app[data-framed] {
+	position: absolute;
+}
+.app button {
+	touch-action: manipulation;
+}
+/* Turned: Pi's desktop form stands around it (`Turned`). Its sidebar is at the notch, not we. */
+.app[data-turned] {
+	padding-inline-start: calc(304px + env(safe-area-inset-left, 0px));
+
+	--left: 0px;
+}
+.sidebar {
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	inline-size: calc(304px + env(safe-area-inset-left, 0px));
+	padding: 6px 8px 6px calc(8px + env(safe-area-inset-left, 0px));
+	border-inline-end: 1px solid var(--semantic-color-border-secondary);
+	background: var(--ground);
+	color: var(--quiet);
+}
+.sidebar > span {
+	padding: 4px 16px;
+	font-weight: 500;
+}
+.sidebar > [data-in] {
+	padding-inline-start: 44px;
+	background: var(--semantic-color-background-fill-ghost-hover, color-mix(in srgb, var(--quiet) 16%, transparent));
+	color: var(--semantic-color-text-primary);
+}
+.rowBar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: flex-end;
+	block-size: 40px;
+	padding-inline: 20px max(20px, env(safe-area-inset-right, 0px));
+	color: var(--accent);
+	font-weight: 500;
+}
+[data-hue="blue"] {
+	--hue: var(--semantic-color-text-message-sender-1);
+}
+[data-hue="red"] {
+	--hue: var(--semantic-color-text-message-sender-2);
+}
+[data-hue="green"] {
+	--hue: var(--semantic-color-text-message-sender-3);
+}
+[data-hue="violet"] {
+	--hue: var(--semantic-color-text-message-sender-4);
+}
+[data-hue="teal"] {
+	--hue: var(--semantic-color-text-message-sender-5);
+}
+[data-hue="amber"] {
+	--hue: var(--semantic-color-text-message-sender-6);
+}
+[data-tint="yellow"] {
+	--tinted: var(--kurowire-tint-yellow, var(--semantic-color-background-fill-data-viz-600));
+}
+[data-tint="teal"] {
+	--tinted: var(--kurowire-tint-teal, var(--semantic-color-background-fill-data-viz-400));
+}
+[data-tint="violet"] {
+	--tinted: var(--kurowire-tint-violet, var(--semantic-color-text-message-sender-4));
+}
+[data-tint="pink"] {
+	--tinted: var(--kurowire-tint-pink, var(--semantic-color-background-fill-data-viz-700));
+}
+[data-tint="blue"] {
+	--tinted: var(--kurowire-tint-blue, var(--semantic-color-background-fill-data-viz-100));
+}
+[data-tint] {
+	--note: color-mix(
+		in srgb,
+		var(--tinted, var(--semantic-color-text-message-sender-6)) 84%,
+		var(--semantic-color-text-primary)
+	);
+}
+.unseen {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.quiet {
+	margin: 0;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* ---- Pi's bar, with what is ours in it ---- */
+
+.bar {
+	z-index: 3;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	box-sizing: content-box;
+	/* Pi's own height, which grows with the letters. */
+	block-size: max(52px, 3.25rem);
+	padding: env(safe-area-inset-top, 0px) max(4px, env(safe-area-inset-right, 0px)) 0
+		max(4px, var(--left));
+	border-block-end: 1px solid var(--semantic-color-border-secondary);
+	background: var(--ground);
+	touch-action: none;
+}
+/* What is ours in it changes softly, as one steps in and out. */
+:is(.bar, .free) > :is(.sectorName, .title, .back) {
+	animation: shows 150ms ease-out;
+}
+@keyframes shows {
+	from {
+		opacity: 0;
+	}
+}
+.bar > button:not(.title, .sectorName) {
+	flex: none;
+	inline-size: 40px;
+	block-size: 48px;
+}
+/* As wide as Pi has them. */
+.bar:not([data-ours]) > button:first-child {
+	inline-size: clamp(48px, 50vw - 3rem, 3rem);
+}
+.bar > .me {
+	inline-size: 44px;
+	margin-inline-start: auto;
+}
+.pis > svg {
+	color: var(--quiet);
+}
+.pis[data-end] {
+	margin-inline-start: auto;
+}
+.me {
+	display: grid;
+	padding: 0;
+	border: 0;
+	background: none;
+	place-items: center;
+}
+.me > span {
+	display: grid;
+	inline-size: 28px;
+	block-size: 28px;
+	border-radius: 50%;
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-on-secondary-fill);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	line-height: 1;
+	place-items: center;
+}
+.sectorName {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-inline-size: 0;
+	block-size: 48px;
+	padding: 0 10px 0 6px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-heading-app-6);
+}
+.sectorName > svg {
+	flex: none;
+	color: var(--hue);
+}
+.sectorName > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* That it opens: a small corner, as the phone draws it. */
+.sectorName > i,
+.title strong::after {
+	flex: none;
+	inline-size: 6px;
+	block-size: 6px;
+	border: solid var(--quiet);
+	border-width: 0 1.6px 1.6px 0;
+	content: "";
+	rotate: 45deg;
+	translate: 0 -2px;
+}
+.title {
+	position: relative;
+	display: block;
+	flex: 1;
+	align-self: stretch;
+	min-inline-size: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	touch-action: none;
+}
+/* The names lie beside each other and go along with the finger (`follow` in `inside.tsx`). */
+.title {
+	mask-image: linear-gradient(90deg, transparent, #000 5px, #000 calc(100% - 14px), transparent);
+}
+.title > span {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding-inline: 5px 12px;
+	will-change: transform;
+}
+.title > [data-place="-1"] {
+	transform: translateX(-100%);
+}
+.title > [data-place="1"] {
+	transform: translateX(100%);
+}
+.title strong {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-inline-size: 0;
+	font: var(--semantic-typography-heading-app-6);
+	font-size: 1.0625rem;
+	line-height: 1.25rem;
+}
+.title strong > span,
+.title small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.title small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 1rem;
+}
+.title small[data-tone="working"],
+.title small[data-tone="waiting"] {
+	color: var(--accent);
+}
+.title small[data-tone="needs"] {
+	color: var(--warn);
+}
+.title small[data-tone="failed"] {
+	color: var(--bad);
+}
+.title small[data-tone="answered"] {
+	color: var(--good);
+}
+
+/* Inside Radius's page the bar is as high as its own controls, and what is free between them is ours: 194 pixels at 390. */
+.bar[data-shared] {
+	gap: 0;
+	block-size: 48px;
+	padding-inline: 8px;
+}
+.bar[data-shared] > button:is(.pis, .radius) {
+	inline-size: 32px;
+	block-size: 32px;
+}
+.bar[data-shared] > .machine {
+	inline-size: auto;
+	block-size: 32px;
+}
+.free {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	align-self: stretch;
+	gap: 2px;
+	min-inline-size: 0;
+}
+.free > button:not(.title, .sectorName) {
+	flex: none;
+	inline-size: 36px;
+	block-size: 48px;
+}
+/* Larger letters have room for the name alone there. */
+.free > .title {
+	container: name / size;
+}
+@container name (block-size < 2.25rem) {
+	.title small {
+		display: none;
+	}
+}
+.machine {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-inline: 8px;
+	padding: 0 4px;
+	border: 0;
+	background: none;
+	color: inherit;
+}
+.machine > * {
+	flex: none;
+}
+.machine > b {
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: 50%;
+	background: var(--good);
+}
+.machine > :nth-child(2) {
+	inline-size: 20px;
+	block-size: 20px;
+}
+.machine > :last-child {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.radius {
+	display: flex;
+	align-items: flex-end;
+	margin-inline-start: 8px;
+	padding: 6px;
+	border: 0;
+	background: none;
+}
+.radius > i {
+	inline-size: 5px;
+	background: currentcolor;
+	color: var(--semantic-color-text-primary);
+}
+.radius > :nth-child(1) {
+	block-size: 25%;
+}
+.radius > :nth-child(2) {
+	block-size: 50%;
+}
+.radius > :nth-child(3) {
+	block-size: 75%;
+}
+.radius > :nth-child(4) {
+	block-size: 100%;
+}
+/* Where the bar has no place for a name, that has a line of its own, which is the page's: it grows out of the card with it. On
+   the map the sector's name lies on the ground, and takes no line. */
+.bar[data-ours] {
+	block-size: max(44px, 2.75rem);
+	padding-block-start: 0;
+	background: var(--semantic-color-background-canvas);
+}
+.bar[data-ours] > button:not(.title) {
+	block-size: 44px;
+}
+/* Turned and writing, there is room for the box and a few lines: whom one writes to stands in the box. */
+@media (height < 30rem) {
+	[data-keyboard] .bar[data-ours] {
+		display: none;
+	}
+}
+.behind > .sectorName {
+	position: absolute;
+	inset-block-start: 8px;
+	inset-inline-start: 12px;
+	z-index: 2;
+	max-inline-size: calc(100% - 24px);
+	block-size: 40px;
+	padding-inline: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: var(--round);
+	background: var(--paper);
+	box-shadow: var(--lift);
+}
+
+/* ---- The map ---- */
+
+.main {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+	overflow: clip;
+}
+.behind {
+	position: absolute;
+	inset: 0;
+	isolation: isolate;
+}
+.stage {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	contain: strict;
+	outline: none;
+	touch-action: none;
+}
+/* More than twice as large as the screen, as it may be made half as large: moved by less than a square, never painted for a
+   move. */
+.ground {
+	position: absolute;
+	inset: 0 -120% -120% 0;
+	transform-origin: 0 0;
+	background-image: var(
+		--kurowire-grid,
+		radial-gradient(color-mix(in srgb, var(--quiet) 30%, transparent) 1px, transparent 1px)
+	);
+}
+.world {
+	--z: 0.26;
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	inline-size: 0;
+	block-size: 0;
+	transform-origin: 0 0;
+}
+:is(.world, .ground) {
+	will-change: transform;
+}
+.links {
+	position: absolute;
+	overflow: visible;
+	inline-size: 1px;
+	block-size: 1px;
+	fill: none;
+	pointer-events: none;
+	stroke: var(--kurowire-wire, var(--semantic-color-border-primary));
+	stroke-width: calc(1.5px / var(--z));
+	transform: scale(var(--z));
+	transform-origin: 0 0;
+}
+.links > [data-busy] {
+	stroke: var(--accent);
+	stroke-width: calc(2px / var(--z));
+}
+
+.card {
+	position: absolute;
+	contain: strict;
+	box-sizing: border-box;
+	inline-size: calc(var(--w) * var(--z) * 1px);
+	block-size: calc(var(--h) * var(--z) * 1px);
+	translate: calc(var(--x) * var(--z) * 1px) calc(var(--y) * var(--z) * 1px);
+	border: 1px solid var(--line);
+	border-radius: var(--round);
+	background: var(--paper);
+	transition:
+		scale 160ms var(--ease),
+		opacity 160ms;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.card:focus-visible {
+	outline: 2px solid var(--accent);
+}
+.card[data-tone="working"] {
+	border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+.card[data-tone="needs"] {
+	border-color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 7%, var(--paper));
+}
+.card[data-tone="failed"] {
+	border-color: var(--bad);
+}
+.card[data-tone="answered"] {
+	border-color: color-mix(in srgb, var(--good) 70%, var(--line));
+}
+.card[data-operator] {
+	--paper: color-mix(
+		in srgb,
+		var(--operator) var(--kurowire-operator-tint, 11%),
+		var(--semantic-color-background-surface)
+	);
+}
+.card[data-kind="note"],
+.card[data-kind="group"] {
+	--paper: color-mix(
+		in srgb,
+		var(--tinted, var(--note)) var(--kurowire-note-tint, 10%),
+		var(--semantic-color-background-surface)
+	);
+	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
+}
+.card[data-kind="cell"] {
+	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
+	border-color: color-mix(in srgb, var(--hue) var(--kurowire-cell-edge, 52%), var(--line));
+}
+/* It gives way under a finger that means it. */
+.card[data-pressed] {
+	scale: 0.965;
+}
+.card[data-picked] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 2px var(--accent);
+}
+/* Held: it comes off the ground, under the finger. */
+.card[data-lifted] {
+	z-index: 5;
+	scale: 1.06;
+	box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+	opacity: 0.94;
+}
+.card[data-lifted]::after {
+	position: absolute;
+	inset: 0;
+	border: 2px solid var(--accent);
+	border-radius: inherit;
+	content: "";
+}
+
+/* Let go now, and the two are one: the lower one comes up around the card in the hand, which gets small on it, as if it went in.
+   A finger hides both, so the words stand over them. */
+.card[data-joins] {
+	z-index: 4;
+	border-color: var(--accent);
+	scale: 1.1;
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+.card[data-lifted][data-joining] {
+	scale: 0.6;
+}
+.joins {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	max-inline-size: calc(100% - 16px);
+	padding: 9px 15px;
+	overflow: hidden;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-fill-inverse);
+	box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 140ms;
+}
+.joins[data-on] {
+	opacity: 1;
+}
+/* While one holds a card, all of the map is for that. */
+.stage ~ :is(.thumb, .sectorName) {
+	transition:
+		opacity 160ms,
+		translate 160ms var(--ease);
+}
+.stage[data-lifting] ~ :is(.thumb, .sectorName) {
+	opacity: 0;
+	pointer-events: none;
+}
+.stage[data-lifting] ~ .thumb {
+	translate: 0 12px;
+}
+.stage[data-lifting] ~ .thumb > * {
+	pointer-events: none;
+}
+
+/* From afar: in letters that have the same size however far one is. */
+.far {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 0.62em;
+	overflow: hidden;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.6875rem;
+	line-height: 1.25;
+}
+.farTop {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: 0.5em;
+	font-size: 0.95em;
+}
+.farName {
+	flex: none;
+	overflow: hidden;
+	color: var(--semantic-color-text-primary);
+	font-size: 1.2em;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.farRole {
+	flex: none;
+	overflow: hidden;
+	color: var(--quiet);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.farRole[data-operator] {
+	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
+}
+.farNow {
+	display: -webkit-box;
+	margin-block-start: 0.35em;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: color-mix(in srgb, var(--semantic-color-text-primary) 80%, var(--quiet));
+}
+.farNow[data-tone="needs"] {
+	color: var(--warn);
+}
+.farNow[data-tone="failed"] {
+	color: var(--bad);
+}
+.farNow[data-tone="idle"] {
+	color: var(--quiet);
+}
+.farPlan {
+	--bar: 0.32em;
+	display: flex;
+	flex: none;
+	margin-block-start: auto;
+	padding-block-start: 0.4em;
+}
+/* A card says as much as there is room for (`sizeOf`). From afar it is its colour alone, and who needs one is the only one that
+   is all of it: that is seen without telling colours apart, too. */
+.card[data-far="mark"] {
+	border-radius: min(var(--round), 4px);
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+/* In the colour its face's eyes have (`kuro.module.css`), by day too: what warns in letters is brown there, and calls nobody. */
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--kurowire-calls, #ffb62e);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--kurowire-hurt, #ff6680);
+}
+.line {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 3px;
+	block-size: 100%;
+	padding-inline: 5px;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.6875rem;
+	line-height: 1.25;
+}
+.line > .farName {
+	flex: 1;
+}
+.line > .sign {
+	inline-size: 12px;
+	block-size: 12px;
+}
+.card[data-far="name"] > .far {
+	padding: 6px;
+}
+/* As high as its sign, 13 pixels: the name is what one reads. */
+.card[data-far="name"] .farTop > [data-kurowire-mood] {
+	font-size: 6.5px;
+}
+.card[data-far="name"] .farTop > .sign {
+	inline-size: 13px;
+	block-size: 13px;
+}
+/* Dots would take the place of two letters. */
+.card[data-far^="name"] .farName {
+	font-size: 1.05em;
+	mask-image: linear-gradient(90deg, #000 calc(100% - 4px), transparent);
+	text-overflow: clip;
+}
+.card:is([data-far="glance low"], [data-far="glance flat"]) .farRole {
+	display: none;
+}
+.card[data-far="glance low"] .farNow {
+	-webkit-line-clamp: 1;
+}
+.card[data-far="glance flat"] .farNow {
+	display: none;
+}
+/* What moves there: the ring of who works, and the face of who calls. In between only so much that one sees it. */
+.card[data-far] [data-kurowire-mood]:not([data-kurowire-mood="calls"]),
+.card[data-far] [data-kurowire-mood] > svg,
+.card[data-far^="name"] :is([data-kurowire-mood], .sign > i) {
+	animation: none;
+	/* Else each of them is a layer of its own, moving or not. */
+	will-change: auto;
+}
+
+/* From near: the end of its conversation, laid out as wide as it is shown. */
+.near,
+.card:not([data-far]) > :is(.note, .many) {
+	zoom: var(--z);
+}
+.near {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: inherit;
+}
+.nearHead {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 11px;
+	min-block-size: 52px;
+	padding: 8px 12px 8px 14px;
+	border-block-end: 1px solid var(--line);
+	font: var(--semantic-typography-ui-secondary);
+}
+.nearWho {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: flex-start;
+	min-inline-size: 0;
+}
+.nearWho > strong {
+	font-size: 1.08em;
+	font-weight: 600;
+	line-height: 1.3;
+}
+.role {
+	padding: 0 0.5em;
+	border-radius: 0.38em;
+	background: color-mix(in srgb, var(--quiet) 16%, transparent);
+	color: var(--quiet);
+	font-size: 0.86em;
+	line-height: 1.5;
+}
+.role[data-operator] {
+	background: color-mix(in srgb, var(--operator) 20%, transparent);
+	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
+}
+.pill {
+	--tone: var(--quiet);
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px 3px 6px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--tone) 13%, transparent);
+	color: var(--tone);
+	font-weight: 500;
+	white-space: nowrap;
+}
+:is(.pill, .sign):is([data-tone="working"], [data-tone="waiting"]) {
+	--tone: var(--accent);
+}
+:is(.pill, .sign)[data-tone="needs"] {
+	--tone: var(--warn);
+}
+:is(.pill, .sign)[data-tone="failed"] {
+	--tone: var(--bad);
+}
+:is(.pill, .sign)[data-tone="answered"] {
+	--tone: var(--good);
+}
+.sign {
+	--tone: var(--quiet);
+	display: grid;
+	flex: none;
+	inline-size: 1.4em;
+	block-size: 1.4em;
+	color: var(--tone);
+	place-items: center;
+}
+.sign > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+.sign > i {
+	box-sizing: border-box;
+	inline-size: 1.05em;
+	block-size: 1.05em;
+	border: 0.15em solid color-mix(in srgb, var(--tone) 24%, transparent);
+	border-block-start-color: var(--tone);
+	border-inline-end-color: color-mix(in srgb, var(--tone) 70%, transparent);
+	border-radius: 50%;
+	/* In eight steps, on one beat with all others (`onBeat`): so many that turn cost as much as one. */
+	animation: turn 1s steps(8) infinite;
+}
+.sign > b {
+	inline-size: 0.55em;
+	block-size: 0.55em;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--quiet) 50%, transparent);
+}
+@keyframes turn {
+	to {
+		transform: rotate(1turn);
+	}
+}
+.planLine {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 10px;
+	padding: 5px 14px;
+	border: 0;
+	border-block-end: 1px solid var(--line);
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	white-space: nowrap;
+}
+.planLine > span:first-child {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.planLine > small {
+	flex: none;
+	color: var(--quiet);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+}
+.planLine > span[aria-hidden] {
+	flex: 0 0 76px;
+}
+.nearTalk {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+	overflow: hidden;
+	mask-image: linear-gradient(transparent, #000 28px);
+}
+.nearTalk > div {
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px;
+	pointer-events: none;
+}
+.nearAsks {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+	border-radius: var(--part);
+	color: var(--semantic-color-text-primary);
+}
+.nearAsks > svg {
+	flex: none;
+	color: var(--warn);
+}
+
+.note,
+.many {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: inherit;
+}
+.note > header,
+.many > header {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 9px;
+	min-block-size: 42px;
+	padding: 6px 14px;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 650;
+}
+.note > header > svg {
+	flex: none;
+	color: var(--note);
+}
+.many > header > svg {
+	flex: none;
+	color: var(--hue, var(--note));
+}
+.many > header > strong {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.many > header > small {
+	color: var(--quiet);
+	font: inherit;
+	font-weight: 400;
+}
+.noteText {
+	flex: 1;
+	min-block-size: 0;
+	padding: 0 16px;
+	overflow: hidden;
+	border-block-start: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+	pointer-events: none;
+}
+.many > ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.many li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-block-size: 44px;
+	padding: 0 14px;
+	font: var(--semantic-typography-ui-secondary);
+}
+.many li > span:nth-child(2) {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.many li > svg {
+	flex: none;
+	color: var(--note);
+}
+.card[data-far] > :is(.note, .many) > header {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4em;
+	padding: 0.62em;
+	font-size: 0.75rem;
+	line-height: 1.2;
+}
+.card[data-far] > :is(.note, .many) > header > strong {
+	display: -webkit-box;
+	flex: none;
+	inline-size: 100%;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	white-space: normal;
+}
+.card[data-far^="name"] > :is(.note, .many) > header {
+	padding: 0.5em;
+	font-size: 0.625rem;
+}
+.card[data-far="name low"] > :is(.note, .many) > header {
+	flex-direction: row;
+	min-block-size: 0;
+}
+.card[data-far="name low"] > :is(.note, .many) > header > strong {
+	display: block;
+	flex: 1;
+	mask-image: linear-gradient(90deg, #000 calc(100% - 4px), transparent);
+	white-space: nowrap;
+}
+.card[data-far] > :is(.note, .many) > header > svg {
+	inline-size: 1.5em;
+	block-size: 1.5em;
+}
+.card[data-far] > .many > header > small {
+	display: none;
+}
+.card[data-far] > .many > ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35em;
+	padding: 0 0.62em;
+	font-size: 0.625rem;
+}
+.card[data-far] > .many li {
+	min-block-size: 0;
+	padding: 0;
+	font-size: inherit;
+}
+.card[data-far] > .many li > :not(:first-child) {
+	display: none;
+}
+.card[data-far][data-kind="group"] > .many > ul {
+	display: none;
+}
+.card:is([data-far="glance low"], [data-far="glance flat"], [data-far^="name"]) > .many > ul {
+	display: none;
+}
+
+/* ---- For the thumb: all that floats over the map, in one line at its foot ---- */
+
+.thumb {
+	position: absolute;
+	inset-block-end: calc(12px + var(--bottom));
+	inset-inline: max(12px, var(--left)) max(12px, env(safe-area-inset-right, 0px));
+	z-index: 2;
+	display: flex;
+	align-items: flex-end;
+	justify-content: flex-end;
+	pointer-events: none;
+}
+.thumb > * {
+	pointer-events: auto;
+}
+.forYou {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-block-size: var(--thumb);
+	margin-inline-end: auto;
+	padding: 0 18px 0 13px;
+	border: 1px solid var(--warn);
+	border-radius: var(--round);
+	background: color-mix(in srgb, var(--warn) 18%, var(--paper));
+	box-shadow: var(--lift);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.forYou > [data-kurowire-mood] {
+	font-size: 12px;
+}
+.tools2 {
+	display: flex;
+	overflow: clip;
+	border: 1px solid var(--kurowire-bar-line, var(--line));
+	border-radius: var(--round);
+	background: var(--paper);
+	box-shadow: var(--lift);
+}
+.tools2 > button {
+	display: grid;
+	inline-size: 52px;
+	block-size: var(--thumb);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	place-items: center;
+}
+.tools2 > button > svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+.tools2 > [data-new] {
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+.picked {
+	position: absolute;
+	inset-block-end: calc(12px + var(--bottom));
+	inset-inline: 12px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	overflow: clip;
+	border: 1px solid var(--accent);
+	border-radius: var(--round);
+	background: var(--paper);
+	box-shadow: var(--lift);
+}
+.picked > strong {
+	flex: 1;
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.picked > button {
+	display: grid;
+	flex: none;
+	inline-size: 50px;
+	block-size: var(--thumb);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	place-items: center;
+}
+:is(.forYou, .tools2 > button, .row, .choice, .nextOne):active {
+	filter: brightness(1.12);
+}
+
+/* ---- Inside ---- */
+
+.layer {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	transform-origin: 50% 100%;
+}
+.content {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--semantic-color-background-canvas);
+	transform-origin: 0 0;
+}
+.pager {
+	flex: 1;
+	min-block-size: 0;
+	container-type: size;
+	overflow: auto hidden;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+.pager::-webkit-scrollbar {
+	display: none;
+}
+.pages {
+	position: relative;
+	block-size: 100%;
+}
+.page {
+	position: absolute;
+	inset-block: 0;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100cqi;
+	contain: strict;
+	scroll-snap-align: start;
+	scroll-snap-stop: always;
+	background: var(--semantic-color-background-canvas);
+}
+.page[data-tint] {
+	background: color-mix(
+		in srgb,
+		var(--tinted) calc(var(--kurowire-note-tint, 10%) * 0.7),
+		var(--semantic-color-background-canvas)
+	);
+}
+.planLine[data-inside] {
+	position: relative;
+	z-index: 1;
+	min-block-size: 36px;
+	padding-inline: 14px;
+	border-block-end-color: transparent;
+	background: var(--semantic-color-background-canvas);
+}
+.planLine[data-inside] > span[aria-hidden] {
+	--bar: 3px;
+	position: absolute;
+	inset: auto 0 0;
+	display: flex;
+}
+/* While one writes, it gives its room to the conversation. */
+[data-keyboard] .planLine[data-inside] {
+	display: none;
+}
+.rides {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+	padding-block-end: var(--covered, 0px);
+}
+/* It stands on its end: what comes above, or a keyboard below, moves nothing one reads. */
+.talk {
+	display: flex;
+	flex: 1;
+	flex-direction: column-reverse;
+	min-block-size: 0;
+	overflow: hidden auto;
+	overscroll-behavior-y: contain;
+	-webkit-overflow-scrolling: touch;
+}
+/* In a frame the phone may have moved the whole page up for its keyboard: at its end, what is above can be pulled down. */
+[data-framed] .talk {
+	overscroll-behavior-y: auto;
+}
+.rows {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 14px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	margin-inline: auto;
+	/* A pixel more than there is room for: it always scrolls, so a finger that pulls at a short one never pulls at the page. */
+	min-block-size: calc(100% + 1px);
+	padding: 16px max(14px, env(safe-area-inset-right, 0px)) 14px max(14px, var(--left));
+	-webkit-user-select: text;
+	user-select: text;
+}
+.rows > :first-child {
+	margin-block-start: auto;
+}
+.answer {
+	--semantic-typography-code-primary: var(--semantic-typography-code-secondary);
+	overflow-wrap: anywhere;
+	tab-size: 2;
+}
+/* As Pi's conversations have it: the page's own letters, with the sizes of prose. */
+.prose {
+	--semantic-font-family-prose: var(--semantic-font-family-ui);
+	--semantic-typography-prose-primary-font-family: var(--semantic-font-family-ui);
+	font:
+		var(--semantic-typography-prose-primary-font-size) / var(--semantic-typography-prose-primary-line-height)
+		var(--semantic-font-family-ui);
+}
+.prose :is(p, h1, h2, h3) {
+	font-family: var(--semantic-font-family-ui);
+	text-wrap: wrap;
+}
+.prose > :first-child {
+	margin-block-start: 0;
+	padding-block-start: 0;
+}
+.code {
+	padding: 0.1em 0.3em;
+	border-radius: 0.3em;
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-code);
+	font: var(--semantic-typography-code-secondary);
+}
+.pre {
+	margin: 0;
+	padding: 12px 14px;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: var(--part);
+	background: color-mix(in srgb, var(--semantic-color-background-fill-secondary) 55%, transparent);
+	color: var(--semantic-color-text-code);
+	font: var(--semantic-typography-code-secondary);
+	white-space: pre;
+}
+.ticks {
+	list-style: none;
+}
+.prose .ticks {
+	padding-inline-start: 0;
+}
+.tick {
+	display: flex;
+	gap: 12px;
+	padding-block: 5px;
+}
+.tick > input {
+	flex: none;
+	inline-size: 22px;
+	block-size: 22px;
+	margin: 1px 0 0;
+	accent-color: var(--accent);
+}
+.tick:has(:checked) > span {
+	color: var(--quiet);
+	text-decoration: line-through;
+}
+.said {
+	white-space: pre-line;
+}
+.did {
+	display: flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 4px;
+	max-inline-size: 100%;
+	padding: 4px 0;
+	border: 0;
+	background: none;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+.did > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.did > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+}
+.going {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The foot of the screen: the box one writes in, or the way to answer. One of them, never both. */
+.dock {
+	position: relative;
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	margin-inline: auto;
+	padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(10px, var(--bottom))
+		max(10px, var(--left));
+	background: inherit;
+	touch-action: pan-x;
+}
+/* What stands on the keyboard keeps clear of it by a line of the phone's small letters and a little air (`--air`, `room.ts`):
+   Brave has a line of its own there, over the page. */
+[data-keyboard] .dock {
+	padding-block-end: var(--air, 24px);
+}
+.boxRow {
+	display: flex;
+	align-items: flex-end;
+}
+.boxRow > button {
+	flex: none;
+}
+.words {
+	flex: 1;
+	min-inline-size: 0;
+}
+.prompt {
+	padding-inline: 6px;
+}
+.toEnd {
+	position: absolute;
+	inset-block-end: calc(100% + 8px);
+	inset-inline-end: 12px;
+	z-index: 1;
+	inline-size: 40px;
+	block-size: 40px;
+	box-shadow: var(--lift);
+}
+.nextOne {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	inline-size: 100%;
+	min-block-size: var(--thumb);
+	margin-block-end: 8px;
+	padding: 6px 12px;
+	border: 1px solid var(--warn);
+	border-radius: var(--part);
+	background: color-mix(in srgb, var(--warn) 14%, var(--semantic-color-background-canvas));
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	animation: comes 240ms var(--ease);
+}
+.nextOne > span:nth-child(2) {
+	flex: 1;
+}
+.nextOne > [data-kurowire-mood] {
+	font-size: 12px;
+}
+@keyframes comes {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+	}
+}
+.answerFoot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	min-block-size: var(--thumb);
+}
+.answerFoot > button {
+	min-block-size: 44px;
+}
+.answerFoot > :last-child {
+	min-inline-size: 112px;
+}
+
+/* ---- What an agent asks ---- */
+
+.asks {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.asks > header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-block-start: 14px;
+	border-block-start: 1px solid var(--line);
+	font: var(--semantic-typography-ui-secondary);
+}
+.asks > header > svg {
+	color: var(--warn);
+}
+.asks > header > strong {
+	font-weight: 600;
+}
+.asks > header > span {
+	margin-inline-start: auto;
+	color: var(--quiet);
+}
+.asks fieldset {
+	scroll-margin-block-start: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+/* What is asked stays in sight while one is at its answers, and while one writes one's own. */
+.asks h4 {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	margin: 0;
+	padding-block: 6px;
+	background: var(--semantic-color-background-canvas);
+	font: var(--semantic-typography-heading-app-5);
+}
+.asks h4 + p {
+	margin-block-start: -10px;
+}
+.choice {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 52px;
+	padding: 8px 14px;
+	border: 1px solid color-mix(in srgb, var(--quiet) 40%, transparent);
+	border-radius: var(--part);
+	background: var(--semantic-color-background-surface);
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+}
+.choice > input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+}
+.choice > span {
+	flex: 1;
+}
+.choice > em {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	color: var(--warn);
+	font: var(--semantic-typography-ui-tertiary);
+}
+.choice > em > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.choice > i {
+	display: grid;
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 24px;
+	block-size: 24px;
+	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	border-radius: 50%;
+	color: transparent;
+	place-items: center;
+}
+.choice > i > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.choice:has(:checked) {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 13%, var(--semantic-color-background-surface));
+	box-shadow: inset 0 0 0 1px var(--accent);
+}
+.choice:has(:checked) > i {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+.choice:has(:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.choice[data-own] {
+	border-style: dashed;
+	background: none;
+	color: var(--quiet);
+}
+.own {
+	/* Under the question, which stays at the top. */
+	scroll-margin-block: 80px 12px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 52px;
+	padding: 13px 14px;
+	border: 1px solid var(--accent);
+	border-radius: var(--part);
+	outline: none;
+	background: color-mix(in srgb, var(--accent) 7%, transparent);
+	color: inherit;
+	field-sizing: content;
+	font: var(--semantic-typography-ui-primary);
+	resize: none;
+}
+
+/* ---- A cell, a group, a note ---- */
+
+.plain {
+	flex: 1;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	min-block-size: 0;
+	margin-inline: auto;
+	padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(24px + var(--bottom))
+		max(16px, var(--left));
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
+}
+.plain[data-note] {
+	padding-block-end: 90px;
+	-webkit-user-select: text;
+	user-select: text;
+}
+.plain .list {
+	margin-inline: -16px;
+}
+.plain > .quiet {
+	margin-block-start: 18px;
+}
+.goal {
+	margin: 0 0 12px;
+	font: var(--semantic-typography-ui-lead);
+}
+.pencil {
+	position: absolute;
+	inset-block-end: calc(12px + var(--bottom));
+	inset-inline-end: 12px;
+	min-block-size: var(--thumb);
+	padding-inline: 18px;
+	box-shadow: var(--lift);
+}
+.writing {
+	flex: 1;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 720px;
+	min-block-size: 0;
+	margin-inline: auto;
+	padding: 16px;
+	border: 0;
+	outline: none;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-code-primary);
+	overscroll-behavior-y: contain;
+	resize: none;
+}
+.tools {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding: 4px 8px calc(4px + var(--bottom));
+	border-block-start: 1px solid var(--line);
+	background: var(--semantic-color-background-surface);
+}
+[data-keyboard] .tools {
+	padding-block-end: var(--air, 24px);
+}
+.tools > button:not(:last-child) {
+	display: grid;
+	inline-size: 48px;
+	block-size: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	place-items: center;
+}
+.tools > :last-child {
+	margin-inline-start: auto;
+}
+.opened {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+.trail {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	padding: 0 12px;
+	border: 0;
+	border-block-end: 1px solid color-mix(in srgb, var(--note) 20%, var(--line));
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+
+/* ---- Rows ---- */
+
+.list {
+	display: flex;
+	flex-direction: column;
+}
+.list h3 {
+	margin: 0;
+	padding: 14px 16px 4px;
+	color: var(--kurowire-heading-colour, var(--quiet));
+	font: var(--kurowire-heading, var(--semantic-typography-ui-label));
+	letter-spacing: var(--kurowire-heading-spacing, normal);
+	text-transform: var(--kurowire-heading-case, none);
+}
+.list h3 > small {
+	color: var(--quiet);
+	font: inherit;
+}
+.row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 56px;
+	padding: 8px 16px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+}
+.row > svg {
+	flex: none;
+	inline-size: 22px;
+	block-size: 22px;
+	color: var(--quiet);
+}
+.row > svg:last-child:not(:first-child) {
+	inline-size: 20px;
+	block-size: 20px;
+	opacity: 0.7;
+}
+.row > [data-kurowire-mood] {
+	font-size: 11px;
+}
+.rowWords {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+.rowWords > strong {
+	overflow: hidden;
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rowWords > small {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+}
+.rowWords b[data-tone="needs"] {
+	color: var(--warn);
+	font-weight: 600;
+}
+.rowWords b[data-tone="failed"] {
+	color: var(--bad);
+	font-weight: 600;
+}
+.row[aria-current] {
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.row[data-ends] :is(strong, svg) {
+	color: var(--bad);
+}
+.row[data-add] {
+	color: var(--quiet);
+}
+.few {
+	flex: none;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+}
+.tag {
+	flex: none;
+	min-block-size: 40px;
+	margin-inline-end: 16px;
+	padding: 5px 14px;
+	border: 0;
+	border-radius: var(--part);
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+}
+.entry {
+	display: flex;
+	align-items: center;
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 58px;
+}
+.entry[data-in] > .row {
+	padding-inline-start: 40px;
+}
+.entry[data-hue] > .row > svg:first-child {
+	color: var(--hue);
+}
+.entry[data-tint] > .row > svg:first-child {
+	color: var(--note);
+}
+.entry[data-merged] {
+	opacity: 0.6;
+}
+.entry code {
+	font: var(--semantic-typography-code-secondary);
+	font-size: 0.92em;
+}
+
+/* ---- Sheets ---- */
+
+.sheetView {
+	--accent: var(--semantic-color-text-information);
+	--good: var(--semantic-color-text-positive);
+	--warn: var(--semantic-color-text-warning);
+	--bad: var(--semantic-color-text-negative);
+	--quiet: var(--semantic-color-text-secondary);
+	--line: var(--kurowire-line, var(--semantic-color-border-secondary));
+	--paper: var(--semantic-color-background-surface);
+	--operator: var(--kurowire-operator, var(--semantic-color-text-message-sender-5));
+	--note: var(--semantic-color-text-message-sender-6);
+	--round: var(--kurowire-round-card, 14px);
+	--part: var(--kurowire-round-part, 10px);
+	--ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* As Pi's: a short one stands on the keyboard, one over the whole screen reaches behind it and gives its room up inside. */
+.sheetView:not([data-tall]) {
+	inset-block-end: var(--drawer-keyboard-inset, 0px);
+}
+.sheet {
+	display: flex;
+	flex-direction: column;
+	inline-size: 100%;
+	max-inline-size: 640px;
+	max-block-size: min(100% - env(safe-area-inset-top, 0px), 85dvh);
+	padding: 0;
+	border: 0;
+	border-start-start-radius: var(--semantic-dimension-radius-large);
+	border-start-end-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-canvas);
+	overflow: hidden;
+	-webkit-tap-highlight-color: transparent;
+}
+/* It has the keys as it opens, and is nothing one presses. */
+.sheet:focus-visible {
+	outline: none;
+}
+.sheet:not([data-tall]) {
+	border-block-start: 1px solid var(--semantic-color-border-edge);
+}
+.sheet[data-tall] {
+	block-size: 100%;
+	max-block-size: none;
+	padding-block: env(safe-area-inset-top, 0px) max(var(--drawer-keyboard-inset, 0px), var(--covered, 0px));
+	border-radius: 0;
+}
+.handle {
+	flex: none;
+	align-self: center;
+	inline-size: 40px;
+	block-size: 4px;
+	margin-block: 6px 4px;
+	border-radius: 2px;
+	background: var(--semantic-color-border-primary);
+}
+.sheetHead {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-block-size: 52px;
+	padding: 0 16px;
+}
+.sheet[data-tall] > .sheetHead {
+	padding-inline-end: 6px;
+}
+.sheetHead > button:last-child {
+	min-block-size: 44px;
+}
+.parts {
+	padding: 0 16px 12px;
+}
+.parts > [role="group"] {
+	display: flex;
+	inline-size: 100%;
+}
+.parts > [role="group"] > button {
+	flex: 1;
+	min-block-size: 40px;
+	padding-inline: 4px;
+}
+.sheetTitle {
+	font: var(--semantic-typography-heading-app-5);
+}
+.sheetBack {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-block-size: 40px;
+	margin-inline-start: -8px;
+	padding: 0 8px 0 4px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-heading-app-5);
+}
+.sheetBody {
+	flex: 1;
+	min-block-size: 0;
+	padding-block-end: calc(16px + var(--bottom, env(safe-area-inset-bottom, 0px)));
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.sheetFoot {
+	flex: none;
+	padding: 10px 16px max(12px, env(safe-area-inset-bottom, 0px));
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+}
+[data-keyboard] .sheetFoot {
+	padding-block-end: var(--air, 24px);
+}
+.go {
+	inline-size: 100%;
+	min-block-size: 48px;
+}
+.sheetBody > .quiet {
+	padding: 12px 16px 0;
+}
+.list > .quiet {
+	padding: 4px 16px 8px;
+}
+.search {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-inline: 16px;
+	padding-inline: 12px;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--part);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--quiet);
+}
+.search > svg {
+	flex: none;
+}
+.search > input {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: 44px;
+	padding: 0;
+	border: 0;
+	outline: none;
+	appearance: none;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+.search > input::placeholder {
+	color: var(--quiet);
+}
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 4px 16px 0;
+}
+.form > .row {
+	inline-size: auto;
+	margin-inline: -16px;
+}
+.form > .row + .row {
+	margin-block-start: -16px;
+}
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font: var(--semantic-typography-ui-label);
+}
+.field > [role="group"] {
+	display: flex;
+	inline-size: 100%;
+}
+.field > [role="group"] > button {
+	flex: 1;
+	min-block-size: 40px;
+}
+.field input {
+	min-block-size: 44px;
+}
+/* What it asks for stays in sight over it. */
+.field :is(input, textarea) {
+	scroll-margin-block: 40px 14px;
+}
+/* Two lines of them; more go off to the side, where one sees that there are. */
+.chips {
+	display: grid;
+	grid-auto-columns: max-content;
+	grid-auto-flow: column;
+	grid-template-rows: auto auto;
+	gap: 8px;
+	margin-inline: -16px;
+	padding-inline: 16px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.chips > button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	min-block-size: 44px;
+	padding: 0 16px;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--part);
+	background: var(--semantic-color-background-surface);
+	color: inherit;
+	font: var(--semantic-typography-ui-primary);
+}
+.chips > button > svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+.chips > [aria-checked="true"] {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 15%, transparent);
+	color: var(--accent);
+	font-weight: 600;
+}
+.two {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+	padding: 10px 16px 4px;
+}
+.two > button {
+	min-block-size: 44px;
+}
+.half {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.half > button {
+	min-block-size: 48px;
+}
+.facts {
+	display: flex;
+	gap: 6px;
+	margin: 0;
+	font: var(--semantic-typography-ui-lead);
+}
+.facts [data-more] {
+	margin-inline-start: 8px;
+	color: var(--good);
+}
+.facts [data-less] {
+	margin-inline-end: 8px;
+	color: var(--bad);
+}
+.map {
+	display: block;
+	inline-size: calc(100% - 32px);
+	margin-inline: 16px;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--part);
+	background: var(--semantic-color-background-surface);
+}
+.map > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 168px;
+}
+.map rect {
+	fill: color-mix(in srgb, var(--quiet) 45%, transparent);
+}
+.map rect:is([data-kind="note"], [data-kind="group"]) {
+	fill: color-mix(in srgb, var(--quiet) 22%, transparent);
+}
+.map rect:is([data-tone="working"], [data-tone="waiting"]) {
+	fill: var(--accent);
+}
+.map rect[data-tone="needs"] {
+	fill: var(--warn);
+}
+.map rect[data-tone="failed"] {
+	fill: var(--bad);
+}
+.map rect[data-tone="answered"] {
+	fill: var(--good);
+}
+.map .mapView {
+	fill: color-mix(in srgb, var(--accent) 10%, transparent);
+	stroke: var(--accent);
+	stroke-width: 1.5px;
+	vector-effect: non-scaling-stroke;
+}
+.who {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding-block: 4px;
+}
+.who > [data-kurowire-mood] {
+	font-size: 14px;
+}
+.who > svg {
+	inline-size: 26px;
+	block-size: 26px;
+	color: var(--note);
+}
+.who > span:last-child {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+.who strong {
+	font: var(--semantic-typography-heading-app-5);
+}
+.who small {
+	overflow: hidden;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.steps {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.steps > li {
+	display: flex;
+	gap: 14px;
+	min-block-size: 44px;
+	padding-block: 8px;
+}
+.steps > li > i {
+	display: grid;
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 24px;
+	block-size: 24px;
+	border: 1.5px solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	border-radius: 50%;
+	place-items: center;
+}
+.steps > li > i > svg {
+	inline-size: 16px;
+	block-size: 16px;
+}
+.steps > [data-step="done"] {
+	color: var(--quiet);
+}
+.steps > [data-step="done"] > i {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--good) 20%, transparent);
+	color: var(--good);
+}
+.steps > [data-step="next"] > i {
+	border-color: var(--accent);
+	background: radial-gradient(var(--accent) 38%, transparent 42%);
+}
+.steps > [data-step="next"] > span {
+	font-weight: 600;
+}
+.steps small {
+	display: block;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-secondary);
+}
+.file {
+	margin: 0;
+	padding: 4px 16px;
+	overflow-x: auto;
+	color: var(--semantic-color-text-code);
+	font: var(--semantic-typography-code-secondary);
+	tab-size: 2;
+}
+.themes {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+.themes > button {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--part);
+	background: none;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	text-align: start;
+}
+.themes > [aria-checked="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+.themes i {
+	display: flex;
+	gap: 8px;
+	padding: 12px 10px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: var(--part);
+	background: var(--semantic-color-background-canvas);
+}
+.themes b {
+	flex: 1;
+	block-size: 34px;
+	border: 1px solid var(--semantic-color-border-primary);
+	border-radius: 3px;
+	background: var(--semantic-color-background-surface);
+}
+.letters > button {
+	display: grid;
+	place-items: center;
+	line-height: 1;
+}
+
+/* ---- What is said for a moment, over the thumb's line ---- */
+
+.toast {
+	position: absolute;
+	inset-block-end: calc(72px + var(--bottom));
+	inset-inline: 12px;
+	z-index: 20;
+	inline-size: fit-content;
+	margin-inline: auto;
+	padding: 11px 18px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-secondary);
+	pointer-events: none;
+	animation: comes 220ms var(--ease);
+}
+.toast:has(> button) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding-block: 0;
+	padding-inline-end: 4px;
+}
+.toast > button {
+	flex: none;
+	min-block-size: 44px;
+	padding-inline: 14px;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 700;
+	pointer-events: auto;
+}
+
+/* ---- One question, for one minute (`check.tsx`) ---- */
+
+.check {
+	position: absolute;
+	inset-block-start: 10px;
+	inset-inline: 12px;
+	z-index: 16;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-inline-size: 460px;
+	margin-inline: auto;
+	padding: 14px 16px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-surface);
+	box-shadow:
+		0 0 0 1px var(--accent),
+		0 10px 34px rgb(0 0 0 / 40%);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+.check > p {
+	margin: 0;
+}
+.check > div {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+	gap: 10px;
+}
+.check button {
+	min-block-size: 46px;
+}
+
+/* ---- What the fingers can do, shown once (`hints.tsx`) ---- */
+
+/* Nothing of it can be touched: a finger goes through it to what is there. */
+.hints {
+	position: absolute;
+	inset: 0;
+	z-index: 15;
+	overflow: clip;
+	pointer-events: none;
+}
+.finger {
+	position: absolute;
+	inset: 0 auto auto 0;
+	box-sizing: border-box;
+	inline-size: 46px;
+	block-size: 46px;
+	margin: -23px 0 0 -23px;
+	border: 2px solid var(--accent);
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--accent) 26%, transparent);
+	box-shadow: 0 2px 14px rgb(0 0 0 / 35%);
+	opacity: 0;
+	will-change: transform, opacity;
+}
+.finger[hidden] {
+	display: none;
+}
+/* It fills as long as it holds. */
+.finger > b {
+	position: absolute;
+	inset: 3px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--accent) 60%, transparent);
+	transform: scale(0);
+}
+.hintWords {
+	position: absolute;
+	inset-block-end: calc(72px + var(--bottom));
+	inset-inline: 12px;
+	inline-size: fit-content;
+	margin-inline: auto;
+	padding: 10px 18px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-fill-inverse);
+	color: var(--semantic-color-text-on-inverse-fill);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+	text-align: center;
+	animation: comes 240ms var(--ease);
+}
+
+/* ---- Nobody here yet ---- */
+
+.welcome {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--ground);
+}
+.welcome > div:first-child {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: flex-end;
+	gap: 10px;
+	min-block-size: 0;
+	padding: 20px 20px 24px;
+	overflow: hidden;
+}
+.welcome h1 {
+	margin: 6px 0 0;
+	font: var(--semantic-typography-heading-app-3);
+	text-wrap: balance;
+}
+.welcome p {
+	max-inline-size: 44ch;
+	margin: 0;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-primary);
+}
+.starts {
+	display: flex;
+	flex: none;
+	gap: 8px;
+	padding: 0 12px 6px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+.starts > button {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	justify-content: center;
+	min-block-size: 56px;
+	padding: 6px 16px;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--part);
+	background: var(--paper);
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+.starts b {
+	font-weight: 600;
+}
+.starts small {
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-tertiary);
+}
+[data-keyboard] .welcome p {
+	display: none;
+}
+
+/* ---- A keyboard, drawn for pictures ---- */
+
+.keys {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 50;
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	box-sizing: border-box;
+	padding: 52px 3px 0;
+	background: light-dark(#d1d4db, #26282d);
+	color: light-dark(#000, #fff);
+	font-family: -apple-system, "Helvetica Neue", sans-serif;
+}
+.keys > p {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+	margin: 0;
+}
+.keys > p:nth-child(2) {
+	padding-inline: 18px;
+}
+.keys > p:nth-child(3) {
+	padding-inline: 52px;
+}
+.keys b {
+	display: grid;
+	flex: 1;
+	block-size: 43px;
+	border-radius: 6px;
+	background: light-dark(#fff, #5a5d64);
+	font-size: 22px;
+	font-weight: 400;
+	place-items: center;
+}
+.keys b:is([data-wide], [data-space]) {
+	font-size: 15px;
+}
+.keys b[data-wide] {
+	flex: 0 0 88px;
+	background: light-dark(#aeb3bd, #3d4046);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app *,
+	.sheet * {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+	}
+}

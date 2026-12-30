@@ -67,7 +67,7 @@ function Close({
 		return <Over name="close" onClose={onClose} title={`Close ${name}?`} words="Somebody closed it meanwhile." />;
 	}
 	return (
-		<Frame name="close" onClose={onClose} title={`Close ${name}?`}>
+		<Frame low={true} name="close" onClose={onClose} title={`Close ${name}?`}>
 			<div className={styles.form}>
 				<ul className={styles.list}>
 					<li>{own ? "Its folder and its branch are deleted." : "The project's files stay as they are."}</li>
@@ -88,7 +88,7 @@ function Close({
 					</p>
 				) : null}
 				<p>There is no undo.</p>
-				<Actions error={error} holds={true} onClose={onClose}>
+				<Actions asks={true} error={error} holds={true} onClose={onClose}>
 					<Submit
 						icon={<Does.TakeOff />}
 						disabled={looking}

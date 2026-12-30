@@ -12,24 +12,26 @@ import { ASKED_MAX, AskedStore } from "../questions/store.ts";
 import { counting } from "../roles/here.ts";
 import { RUNS_SHOWN, RunStore } from "../runs/store.ts";
 import type { DeletedNote } from "../seen.ts";
-import { type Desk, OPEN_SETTINGS, type Task, type Traffic } from "../shapes.ts";
-import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_SHOWN } from "../store.ts";
-import type { Members, Served } from "./calls.ts";
+import { type Desk, OPEN_SETTINGS, type Task, type TaskLine, type Traffic } from "../shapes.ts";
+import { GLOBALS_MAX, KurowireStore, TASKS_SHOWN, TRAFFIC_GOING, TRAFFIC_SHOWN, taskOn } from "../store.ts";
+import type { Calls, Members, Served } from "./calls.ts";
 import { Eyes } from "./eyes.ts";
 import { rolesLive } from "./roles.ts";
-
-/** The most letters of a task and of its answer that the page gets: the whole of both is in the transcripts. */
-const TASK = { details: 600, result: 1200 };
 
 /** The most agents whose former folder the page is told. */
 const HOMES_MAX = 1000;
 
-/** A task as a list shows it. */
-export const shortTask = (task: Task): Task => ({
-	...task,
-	details: task.details.slice(0, TASK.details),
-	result: task.result.slice(0, TASK.result),
-});
+const lines = new WeakMap<Task, TaskLine>();
+/** `task` without its words: the same object each time, so that what didn't change isn't compared. */
+function lineOf(task: Task): TaskLine {
+	const known = lines.get(task);
+	if (known !== undefined) {
+		return known;
+	}
+	const { details: _details, result: _result, ...line } = task;
+	lines.set(task, line);
+	return line;
+}
 
 /** What of what an agent asked is open, as it is told. */
 const openOf = (asked: readonly Asked[]): Desk["asks"] =>
@@ -45,6 +47,11 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 	const things = (rows: readonly { readonly thing: ThingId }[]) => rows.map(({ thing }) => thing);
 	const of = <T extends JsonValue>(pick: (board: Board) => T, none: T): Watchable<T> =>
 		self.derive([row], ([{ rows }]) => (rows[0] === undefined ? none : pick(rows[0].board)));
+	/** The last `first` that went between the agents, the oldest of them first. */
+	const went = (first: number): Watchable<Traffic[]> => {
+		const rows = self.liveQuery(store.traffic.of, { grid }, { first });
+		return self.derive([rows], ([{ rows: found }]) => found.toReversed());
+	};
 	return {
 		agents: () => of((board) => board.agents, []),
 		pins: () =>
@@ -63,12 +70,10 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		settings: () => of((board) => board.settings, OPEN_SETTINGS),
 		tasks: () => {
 			const rows = self.liveQuery(store.tasks.of, { grid }, { first: TASKS_SHOWN });
-			return self.derive([rows], ([{ rows: found }]) => found.map(({ task }) => shortTask(task)));
+			return self.derive([rows], ([{ rows: found }]) => found.map(({ task }) => lineOf(task)));
 		},
-		traffic: () => {
-			const rows = self.liveQuery(store.traffic.of, { grid }, { first: TRAFFIC_SHOWN });
-			return self.derive([rows], ([{ rows: found }]): Traffic[] => found.toReversed());
-		},
+		traffic: () => went(TRAFFIC_GOING),
+		past: () => went(TRAFFIC_SHOWN),
 		runs: () => {
 			const rows = self.liveQuery(self.get(RunStore, {}).runs.of, { grid }, { first: RUNS_SHOWN });
 			return self.derive([rows], ([{ rows: found }]) => found.map(({ kept }) => kept.run));
@@ -130,3 +135,13 @@ export function gridState({ thing: grid, workspace, caller, self }: Served) {
 		},
 	} satisfies Partial<Members>;
 }
+
+/** What of it is read only as somebody looks at that. */
+export const readCalls = ({ grid, onGrid }: Calls) =>
+	({
+		readTask: ({ id }, ctx) =>
+			onGrid(ctx, async ({ root }) => {
+				const { details, result } = await taskOn(grid, id, root);
+				return { details, result };
+			}),
+	}) satisfies Partial<Members>;
