@@ -9,8 +9,8 @@ Inside there is one conversation, and one writes.
 27.3.1) 440 × 735 are left there of a screen of 440 × 956; on a smaller one it is about 390 × 662. A page of its own is the other
 case. Where the two differ, it says so.
 
-Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." Since then new: the keyboard, as his phone has
-shown it, and three hints for the first time.
+Ghost has held the trial in his hand on 30 December 2026: "Yes, build it like this." On the same day he has tried the real one, as
+Suri has built it, on his iPhone: "All good", the box, the swipe and the gesture back.
 
 ## Principles
 
@@ -34,10 +34,10 @@ shown it, and three hints for the first time.
    Who is ───┘            │   ◀─ back ──  │
    here                   │               ├── name ──▶ Who is here, with a search
                           │               ├── plan ──▶ All its steps
-      3 for you ──────────┼── straight ──▶├── ⋮ ─────▶ Files, background, role, uplinks, move, stop
+      3 for you ──────────┼── straight ──▶├── ⋮ ─────▶ Role, uplinks, move, its session, stop
       + ──▶ New: agent, note, cell, other │
       ⋯ ──▶ Map · All of it · Tidy up · What runs · Activity · Pick several · Daemons · Settings
-   hold a card ──▶ lift it and move it, or let go for what one can do with it
+   hold a card ──▶ lift it and move it, lay it on another one, or let go for what one can do with it
 ```
 
 Everything with a ──▶ to words is a sheet. Nothing is further than two taps from the map, and what one needs every time is one.
@@ -91,8 +91,27 @@ pressed. What doesn't work, so that nobody tries it again:
 | Two fingers | zoom about what is between them, and move it at once. Lift one, and the other goes on moving |
 | Two taps on bare ground | from three abreast to reading and back, 300 ms. Tapped and slid: one thumb zooms, 130 px for twice the size |
 | A tap on a card | under 8 px and 420 ms. It opens at once: no waiting for a second one. The card gives way after 60 ms (0.965). **Under 46 wide no finger hits one: there a tap goes near**, three abreast around it, and the next one opens |
-| Holding | 420 ms: the card lifts (1.06, its shadow 12/40, set once). Moved, it is moved. Let go, its menu comes. On bare ground: something new, there |
+| Holding | 420 ms: the card lifts (1.06, its shadow 12/40, set once). Moved, it is moved (more below). Let go, its menu comes. On bare ground: something new, there |
 | At reading size | it comes to rest with a card in the middle, if one is within 90 px of it |
+
+### A card in the hand
+
+Held for 420 ms a card is in the hand. Laid on another one it can become one with that, by the same rules and in the same words as on
+the desk (`grid/joining.ts`, 0.17.1). What a finger changes about it:
+
+| | |
+| --- | --- |
+| **What counts** | is **how the cards lie, not where the finger is**. The finger hides what is under it, so one aims with the card: it is laid on whatever its middle is on, else on what it covers most of, from **40 %** of the smaller one on. On the desk the pointer counts in place of the middle. So hand it a point that is off by as much as the card's middle is off the finger, from the press on, and all the rest stays as it is |
+| **When** | **at once**, without resting anywhere, and no longer once it is moved on. Letting go is what counts |
+| **What one sees** | the other one comes up to 1.1 with a ring of 2 in the accent colour and a halo of 12 of it at 26 %. The one in the hand gets small, 0.6. 140 ms. So it looks as it is: this goes in there |
+| **What it says** | "Group with Roadmap", "Put into Research", "Join Harbour watch"; for an operator "Lead …", for a note over a cell "Give to …". In a pill as a message has, 24 **over** the other card, where no finger is; 8 from the screen's edges at the least. A screen reader hears it, too (`output`) |
+| **Let go** | it goes into the other one, 170 ms, and that settles, 260 ms. What only gets an uplink by it (an operator, a note on a cell) glides back to where it stood. Then a message says it, **with Undo**, 44 high, for some seven seconds: a finger slips |
+| **Near the edge** | within **44 px** the map goes along under it, the faster the nearer, up to 0.6 px in a millisecond, and gently at first (400 ms). Only as far as there are cards, and a third of a screen more. What it is meant for is out of sight more often than not |
+| **The thumb's line** | goes while something is in the hand, and so does the sector's name where it lies on the map: all of the map can be let go on |
+| Another finger | puts it back where it was |
+
+**The way without dragging:** *Add to a group…* in a note's menu, *Take out of the group* in that of one in a group, *Ungroup* in a
+group's ("Each note on a card of its own"); or pick several in the ⋯, and *Group them*.
 
 ### What a card shows
 
@@ -113,7 +132,8 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 - **No card is collapsed on the phone.** What it shows goes by its width, so there is nothing to collapse, and the switch isn't
   offered. `collapsed.ts` keeps that for each device; what a phone has kept from before isn't asked.
 - What is on a card is decided from places alone, in `stores/sight.ts` (Kei, for the desktop's grid). The phone takes the same.
-- The map in the ⋯ is one drawing, not an element for each card.
+- The map in the ⋯ is one drawing, not an element for each card. What one sees now is framed on it, and the frame is always whole:
+  what stands out over the drawing is cut to it, or two coloured lines are left.
 
 **While it moves**
 
@@ -147,7 +167,7 @@ the sector "Fast with hundreds", parts 2 and 7: the iPhone's engine, 300 agents 
 | --- | --- |
 | Opening | the page itself begins as small as fits into its card, in the middle of it, and grows to the whole screen: 300 ms, `cubic-bezier(0.25, 1, 0.5, 1)` (`movement.navigation`). It comes in over the card in the first 50 ms. One transform and nothing that is cut |
 | What grows | is the end, still, with its box. **The box is real from the first picture on**: Pi's bare `Composer` with the conversation's own draft, which doesn't start the agent (Kei). Only what one sends does, and then Pi's whole view takes the place of both, at the same words. No spinner |
-| The caret then | goes over from one box to the other while the keyboard is up. Whether an iPhone keeps it up for that, `handover.html` of the trial asks the phone |
+| **After Send** | the keyboard goes down, and the answer has the screen. That is Pi's own way, with every Send (`transcript/composer.tsx`), and Ghost has found it good on his iPhone. So nothing has to hand the caret from the still box to Pi's. The box of a cell and that of an empty sector are ours: they do the same |
 | The keyboard | comes with the first tap on the box, never with the one that opens |
 | Going back | the same the other way in 280 ms. In the last 100 the card shows through. The map was moved there before, if one had swiped on, and the bar is the map's from the start |
 | Pulled down by the name | the page follows at 0.7 and gets a little smaller. Past 90 px, or thrown, it goes |
@@ -162,10 +182,11 @@ What Ghost's iPhone did on 30 December 2026, inside Radius's page:
 
 | | |
 | --- | --- |
-| It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing** |
+| It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing**, and moves the whole page up instead, until the field stands over its own little address pill: seen on a simulated iPhone, the box is all in sight there, the bar with the name isn't |
 | It doesn't tell | that Brave, with its address bar at the bottom, folds that to a thin line and floats it over the page, right above the keyboard. It is one line of the phone's small letters high, about 15, and counted nowhere. It covered the box, which stood 6 over the keyboard |
 
-So this is how it goes, there and in a page of its own:
+With the air below Ghost has said at 13:31 that he sees all of the box, and that he sees Brave's line, too: 22 px on his phone. So this is
+how it goes, there and in a page of its own:
 
 | | |
 | --- | --- |
@@ -207,15 +228,24 @@ away from the question, the box is there again.
 
 ### Sheets
 
+Drawn once, in the trial; built by Nilo with one frame of our own from Elanor's drawer and Pi's `useSheet`, so that all of them are
+alike. Where Pi's own parts and this differ, this counts.
+
 | | |
 | --- | --- |
-| A form, a list, settings | Pi's `SheetFrame`: over the whole screen, title left, Close right. What it is for is one button at the foot, 48 high and as wide as the screen, over the keyboard |
-| What one can do with something | Pi's `RowSheet`: as high as its rows, a handle, who it is about |
-| Rows | Pi's `RowList`: 56 high, 16 at each side, an icon of 22, two lines |
+| A form, a list, settings | over the whole screen, title left, Close right. What it is for is one button at the foot, 48 high and as wide as the screen, over the keyboard. **Inside Radius's page it begins under the bar**: Radius's own buttons lie over the frame, and would lie on "Close" |
+| What one can do with something | as high as its rows, a handle, who it is about |
+| Rows | one kind for all: 56 high, 16 at each side, an icon of 22, two lines, no lines between them. **One press on each**, and at most one thing at its right, a switch or a mark: no thumb hits three small signs beside each other |
+| Order | what one does most is first. What ends or removes is last, in red. What there is nothing of has no row |
+| Over each other | they go one by one: the phone's back closes the upper one alone |
+| Fields | keep their label over them, in sight (`scroll-margin-block: 40px 14px`), never only as grey words in them. None gets the keyboard by itself |
+| Role | a quiet line with a pencil. A press opens it in its place, five lines high |
+| Uplinks | a list with round ticks of 24 at the right, linked ones first. The order stays while it is open |
+| Remove | asks once. "Keep the session" is a switch in that question |
+| Frozen | the snowflake and "Frozen" as second line under the sector's name. *Unfreeze* is first in the ⋯ |
+| A message, a hint | stands 8 over what is at the foot, however high that is: a box grows to five lines, and with large letters |
 | Settings | a list of the five parts, then one of them with a way back. Never tabs that run off the side |
-
-`dialogs/frame.tsx` draws all of ours: that one draws a `SheetFrame` where `useNarrowViewport()` says so, and most of the dialogs
-need nothing else.
+| New | keeps what one wrote, and the role, until it is sent |
 
 ### The first time: three hints
 
@@ -232,8 +262,10 @@ A finger of light does it, and the map or the page goes along. Three and no more
 - **The words**: one line in a pill, 72 over the foot, where a message stands, too.
 - **It is in nobody's way.** Nothing of it can be touched. Any touch ends it and is the map's or the page's at once: a tap on a card opens
   that card. It never comes while a sheet is open, while one writes or picks.
-- **It never comes back.** Who has done it, or has seen it to its end, is done with it. Who does it by himself before never sees it.
-  Broken off by another touch, it comes once more at the next occasion. Kept on the device, all three together.
+- **It never comes back.** Who has done it, or has seen it once from its beginning to its end, is done with it. Who does it by himself
+  before never sees it. Kept on the device, all three together.
+- **Broken off by a touch, it leaves one alone** until one is back there another time. (The first trial had it come again after every
+  touch: Ghost got one three times in three seconds, while he was moving the map.)
 - **Less motion**: the finger and the words stand still for five seconds.
 - **A screen reader** hears the words, and the other way there is: each card is a button; the name at the top has all of them; holding
   also says what one can do with a card.
@@ -294,6 +326,9 @@ The keyboard of Ghost's iPhone, as a test can make it: `setViewportSize` to what
 594, 567, 545, 528, 515, 505, 498, 493, 489, 486, 484, 483, 481, 481, 480, 479, from 100 ms after the tap on. `flows.ts` of the trial
 does it.
 
+**A simulated iPhone** is on this Mac, too: see [iphone/README.md](iphone/README.md). It has the real Safari, its keyboard and a real
+finger. Brave isn't in it.
+
 ## The trial
 
 Elanor's own parts, Kurowire's own faces, icons and themes, invented words, 212 KB. It has three forms: inside Radius's page (a page
@@ -305,7 +340,6 @@ page of its own. All commands from the repository's root.
 | `node .agents/phone/trial/build.ts` | makes it, in `~/.cache/kurowire-phone/site` |
 | `node .agents/phone/trial/serve.ts` | gives it out on `localhost:4390`. A phone reaches it by a port forward of Pi's. `/` is where one starts |
 | `node .agents/phone/trial/measured.ts` | **what a phone said of itself**: how much of the page was seen before, while and after the keyboard came, where the box stood and whether it was covered, when it was told, and how many pictures came late. Sizes and times, nothing one writes |
-| `handover.html`, beside the trial | asks a phone whether its keyboard stays while one box hands its caret to another: tap, Send, and both once more |
 | `node .agents/phone/trial/flows.ts [chromium\|webkit] [radius\|alone\|told]` | goes the ways a person goes, and says which don't lead where they should |
 | `node .agents/phone/trial/speed.ts 6` | how many pictures come late on a processor six times slower |
 | `node .agents/phone/trial/pictures.ts`, then `gallery.ts` | the pictures, and the page one starts from with today's beside them |
@@ -328,5 +362,5 @@ opening and swiping. With three hundred 1 or 2 of 107 in moving, 2 of 65 in zoom
 **What it can't show**
 
 - Pi's real conversations: what an agent runs, files, pictures, dictation, words as they come. So not how fast those are either.
-- The iPhone's own keyboard, before somebody holds one. It is written for it, in the frame and out of it, and measures it.
+- A keyboard in Safari, inside Radius's page. Ghost's phone has Brave. What Safari does there comes from the simulated iPhone.
 - Pi's sidebar and menus. They are drawn, and stay as they are.

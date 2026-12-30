@@ -342,10 +342,10 @@ await flow("one finger moves the map, two zoom it, two taps go near", async ({ p
 	between((await at()).z, 0.8, 0.95, "reading size");
 });
 await flow("held, a card comes along; let go, it is there", async ({ page, swipe }) => {
-	const box = await card(page, "okoro").boundingBox();
+	const box = await card(page, "tomas").boundingBox();
 	const from = { x: (box?.x ?? 0) + 40, y: (box?.y ?? 0) + 60 };
 	await swipe(from, { x: from.x - 40, y: from.y + 120 }, 520);
-	const after = await card(page, "okoro").boundingBox();
+	const after = await card(page, "tomas").boundingBox();
 	is((after?.y ?? 0) - (box?.y ?? 0) > 90, true, "moved down");
 	is(await page.locator("[data-sheet]").count(), 0, "no menu");
 });
@@ -359,6 +359,129 @@ await flow("held and let go where it was, it says what one can do", async ({ pag
 	await back();
 	is(await page.locator("[data-sheet]").count(), 0, "closed by the phone's back");
 	is(await name(), "Core", "still the map");
+});
+/** The notes in sight, as from afar. */
+const toNotes = async ({ page, wait }: Hand) => {
+	await page.evaluate(() => {
+		const { stage } = globalThis as unknown as {
+			stage: { glide: (to: unknown, ms: number) => void; at: (id: string, z: number) => unknown };
+		};
+		stage.glide(stage.at("decisions", 0.26), 1);
+	});
+	await wait(400);
+};
+const middleOf = async (page: Page, id: string): Promise<Point> => {
+	const box = await card(page, id).boundingBox();
+	return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
+};
+/** Lifts card `id` with a finger that is off its middle, and goes with it until its middle is on that of card `over`. */
+const liftOnto = async ({ page, touch, wait }: Hand, id: string, over: string): Promise<Point> => {
+	const [middle, to] = [await middleOf(page, id), await middleOf(page, over)];
+	const from = { x: middle.x + 22, y: middle.y + 26 };
+	await touch("touchStart", from);
+	await wait(560);
+	const by = { x: to.x - middle.x, y: to.y - middle.y };
+	for (let n = 1; n <= 8; n += 1) {
+		await touch("touchMove", { x: from.x + (by.x * n) / 8, y: from.y + (by.y * n) / 8 });
+		await wait(16);
+	}
+	return { x: from.x + by.x, y: from.y + by.y };
+};
+const JOINS = "output[data-on]";
+const groups = (page: Page) => page.locator('[data-card][data-kind="group"]').count();
+await flow("a note laid on another makes one card of both, and Undo takes it back", async (hand) => {
+	const { page, touch, wait, tap } = hand;
+	await toNotes(hand);
+	const before = await middleOf(page, "decisions");
+	const finger = await liftOnto(hand, "decisions", "roadmap");
+	is(await page.locator(JOINS).textContent(), "Group with Roadmap", "it says what comes of it");
+	const words = await page.locator(JOINS).boundingBox();
+	is((words?.y ?? 0) + (words?.height ?? 0) < finger.y - 40, true, "the words are clear of the finger");
+	is(await card(page, "roadmap").getAttribute("data-joins"), "", "the lower one shows it");
+	await touch("touchEnd");
+	await wait(700);
+	is(await groups(page), 2, "one more group");
+	is(await card(page, "decisions").count(), 0, "no card of its own any more");
+	is(await page.getByRole("button", { name: "Roadmap and more, a group of 2 notes" }).count(), 1, "both are in it");
+	is(await page.locator("[data-joins], [data-lifted], [data-lifting], output[data-on]").count(), 0, "nothing is left of it");
+	is(await page.locator("[data-sheet]").count(), 0, "no menu");
+	await tap("Undo");
+	await wait(300);
+	is(await groups(page), 1, "taken back");
+	const after = await middleOf(page, "decisions");
+	between(Math.hypot(after.x - before.x, after.y - before.y), 0, 1, "where it was");
+});
+await flow("a note taken on from another stays by itself, and so does one beside another", async (hand) => {
+	const { page, touch, wait } = hand;
+	await toNotes(hand);
+	const [one, other] = [await card(page, "decisions").boundingBox(), await card(page, "roadmap").boundingBox()];
+	const at = await liftOnto(hand, "decisions", "roadmap");
+	is(await page.locator(JOINS).count(), 1, "it says so at once");
+	// To the left, until a little more and then a little less than 40 % of it lie on the other one.
+	const [wide, high] = [one?.width ?? 0, one?.height ?? 0];
+	const covers = (part: number) => (wide + (other?.width ?? 0)) / 2 - (part * wide * high) / Math.min(high, other?.height ?? 0);
+	await touch("touchMove", { x: at.x - covers(0.46), y: at.y });
+	await wait(60);
+	is(await page.locator(JOINS).count(), 1, "46 %: still");
+	await touch("touchMove", { x: at.x - covers(0.34), y: at.y });
+	await wait(60);
+	is(await page.locator(JOINS).count(), 0, "34 %: not any more");
+	is(await page.locator("[data-joins], [data-joining]").count(), 0, "no ring either");
+	await touch("touchEnd");
+	await wait(400);
+	is(await groups(page), 1, "no new group");
+	is(await card(page, "decisions").count(), 1, "it is a card still");
+});
+await flow("a group takes a note, and a cell an agent", async (hand) => {
+	const { page, touch, wait } = hand;
+	await toNotes(hand);
+	await liftOnto(hand, "decisions", "research");
+	is(await page.locator(JOINS).textContent(), "Put into Research", "it says so");
+	await touch("touchEnd");
+	await wait(700);
+	is(await page.getByRole("button", { name: "Research, a group of 4 notes" }).count(), 1, "it is in it");
+	await page.evaluate(() => {
+		const { stage } = globalThis as unknown as {
+			stage: { glide: (to: unknown, ms: number) => void; at: (id: string, z: number) => unknown };
+		};
+		stage.glide(stage.at("watch", 0.26), 1);
+	});
+	await wait(400);
+	const many = async () => (await card(page, "watch").getAttribute("aria-label")) ?? "";
+	const before = await many();
+	await liftOnto(hand, "rafa", "watch");
+	is(await page.locator(JOINS).textContent(), "Join Harbour watch", "it says so");
+	await touch("touchEnd");
+	await wait(700);
+	is((await many()) === before, false, "one more in it");
+	is(await card(page, "rafa").count(), 0, "seen as that cell");
+});
+await flow("near the edge the map goes along with what one holds", async (hand) => {
+	const { page, touch, wait } = hand;
+	const x = () => page.evaluate(() => (globalThis as unknown as { stage: { camera: { x: number } } }).stage.camera.x);
+	const from = await middleOf(page, "okoro");
+	const before = await x();
+	await touch("touchStart", from);
+	await wait(560);
+	await touch("touchMove", { x: from.x + 12, y: from.y + 10 });
+	await wait(200);
+	is(await x(), before, "in the middle it stays");
+	for (const to of [360, 372, 384]) {
+		await touch("touchMove", { x: to, y: from.y + 10 });
+		await wait(30);
+	}
+	await wait(700);
+	is((await x()) - before > 300, true, "it goes to the right");
+	const held = await middleOf(page, "okoro");
+	between(held.x, 380, 388, "the card is under the finger");
+	await touch("touchMove", { x: 200, y: from.y + 10 });
+	await wait(60);
+	const there = await x();
+	await wait(300);
+	is(await x(), there, "away from the edge it stops");
+	await touch("touchEnd");
+	await wait(400);
+	is(await card(page, "okoro").count(), 1, "and there it is");
 });
 await flow(
 	"a sheet goes down by a swipe",
@@ -657,6 +780,27 @@ await flow(
 	{ query: "keyboard=0", forms: ["radius", "told"] },
 );
 await flow(
+	"after Send the keyboard goes down, and the answer has the screen",
+	async ({ page, wait, foot }) => {
+		await card(page, "tomas").tap();
+		await wait();
+		for (const words of ["And in March?", "And in October?"]) {
+			await page.locator(`${FIELD} [contenteditable]`).tap();
+			await keyboardComes(page);
+			await page.keyboard.type(words);
+			await page.locator(`${FIELD} button[type="submit"]`).tap();
+			await wait(100);
+			is(await page.evaluate(() => document.activeElement?.closest("[data-composer-field]") ?? null), null, "nobody writes");
+			await page.setViewportSize({ width: 390, height: HIGH });
+			await wait(600);
+			is(await page.locator("[data-keyboard]").count(), 0, "it is down");
+			between(await foot(), HIGH - 12, HIGH - 8, "the box ends at");
+			is(await page.locator(HERE).getByText(words, { exact: true }).count(), 1, "said");
+		}
+	},
+	{ query: "keyboard=0", forms: ["radius", "told"] },
+);
+await flow(
 	"a page that gets lower while nobody writes has no keyboard",
 	async ({ page, wait, foot }) => {
 		// As a tab that was loaded behind another one, and is shown now.
@@ -757,7 +901,7 @@ await flow(
 		const before = await camera(page);
 		await wait(900);
 		is(await shown(page), "move", "after a moment");
-		is((await page.locator("output").first().innerText()).includes("One finger moves, two zoom"), true, "it is said, too");
+		is((await page.locator("[data-hint] output").innerText()).includes("One finger moves, two zoom"), true, "it is said, too");
 		await wait(700);
 		const moved = await camera(page);
 		is(moved[0] !== before[0] && moved[1] !== before[1], true, "the map goes along");
@@ -786,7 +930,7 @@ await flow(
 		await card(page, "tomas").tap();
 		await wait(2100);
 		is(await shown(page), "swipe", "inside");
-		is((await page.locator("output").first().innerText()).includes("Swipe: Okoro is next"), true, "it says who");
+		is((await page.locator("[data-hint] output").innerText()).includes("Swipe: Okoro is next"), true, "it says who");
 		await wait(350);
 		const at = await page
 			.locator('section[aria-label="Tomas"]')
@@ -816,13 +960,30 @@ await flow(
 	{ query: "keyboard=0&first" },
 );
 await flow(
+	"a hint one interrupts doesn't come again before one is back",
+	async ({ page, wait, name, back }) => {
+		await wait(1300);
+		is(await shown(page), "move", "it comes");
+		await page.touchscreen.tap(30, HIGH - 120);
+		await wait(2200);
+		is(await shown(page), "none", "it leaves one alone");
+		await card(page, "tomas").tap();
+		await wait(900);
+		is(await name(), "Tomas", "inside");
+		await back();
+		await wait(1500);
+		is(await shown(page), "move", "back again, it is there");
+	},
+	{ query: "keyboard=0&first" },
+);
+await flow(
 	"with less motion a hint stands still, and is read out",
 	async ({ page, wait }) => {
 		const before = await camera(page);
 		await wait(1500);
 		is(await shown(page), "move", "it comes");
 		is(await camera(page), before, "nothing moves");
-		is((await page.locator("output").first().textContent())?.includes("Each card is a button, too"), true, "more for a screen reader");
+		is((await page.locator("[data-hint] output").textContent())?.includes("Each card is a button, too"), true, "more for a screen reader");
 		await wait(5200);
 		is(await shown(page), "none", "it goes");
 	},
