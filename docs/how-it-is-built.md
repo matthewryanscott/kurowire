@@ -16,7 +16,7 @@ A file is about one thing, and says in its first lines which.
   notes.
 - **The grid on the page**: `grid-view.tsx` and `grid/`, a mouse in `pointer.ts`, fingers in `finger.ts` and `pinch.ts`. On it stand `cards/`, `cells/` and `groups/`, the notes on one card, each in short in `glance/`, with
   Kuro's face from `kuro.ts`. `links/` are the uplinks. `routing/` and `geometry.ts` find their way around the cards.
-- **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/`, and `sidebar/` for the folders in Pi's sidebar. `stores/`
+- **Around it**: `rail/` for the sectors, `controls/`, `dialogs/`, `settings/` and `roles/` (on a phone in the frame of `sheets/`, which has what is only there), and `sidebar/` for the folders in Pi's sidebar. `stores/`
   has what moves without rendering. What a note shows is drawn once and goes from card to card (`stores/bodies.ts`), so whoever
   writes in it keeps the caret. The stage and what holds the cards never get a style or a variable
   that is handed down and changes while one moves: every open conversation would be styled anew. What has to know how far away

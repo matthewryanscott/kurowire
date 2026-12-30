@@ -44,6 +44,8 @@ export const AnswerFoot = createContext<FootPlace | undefined>(undefined);
 export function QuestionDock({ id }: { readonly id: SessionId }) {
 	const { now, camera } = useStill();
 	const zoom = useCamera(camera, ({ value }) => value.zoom);
+	// Inside a card on a phone nothing is drawn smaller, however far out the map is.
+	const isInside = useContext(AnswerFoot) !== undefined;
 	const asks = useNow(now, ({ data }) => data.questions.some(({ session }) => session === id));
 	/** Who waits for a task of its, by name. */
 	const waiting = useNow(now, ({ data }) =>
@@ -53,7 +55,7 @@ export function QuestionDock({ id }: { readonly id: SessionId }) {
 			.join("\n"),
 	);
 	const others = useMemo(() => [...new Set(waiting.split("\n").filter((name) => name !== ""))], [waiting]);
-	return asks ? <Asks id={id} others={others} zoom={zoom} /> : null;
+	return asks ? <Asks id={id} others={others} zoom={isInside ? 1 : zoom} /> : null;
 }
 
 /** The same wherever else a conversation is shown: a part of its composer, which it stands with. */

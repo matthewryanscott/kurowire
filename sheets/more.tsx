@@ -6,8 +6,8 @@ import { AutoAwesomeIcon, HistoryIcon, LayersIcon, MonitoringIcon, SettingsIcon 
 import { Does } from "../action-icons.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useKurowire } from "../kurowire.ts";
-import { useAllRuns } from "../runs/all.ts";
 import { isRunning } from "../runs/book.ts";
+import { useAllRuns } from "../runs/ends.tsx";
 import type { Daemon } from "../shapes.ts";
 import { SectorMap } from "./map.tsx";
 import styles from "./more.module.css";

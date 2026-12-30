@@ -46,7 +46,7 @@ const articles = readdirSync(`${PAGES}/articles`)
 /** The pages, as one reads them. */
 const sidebar = [
 	{ label: "Start", items: ["/", "/install", "/first-grid", "/words"] },
-	{ label: "On the grid", items: ["/grid", "/cards", "/keys", "/sidebar", "/themes", "/settings"] },
+	{ label: "On the grid", items: ["/grid", "/cards", "/keys", "/phone", "/sidebar", "/themes", "/settings"] },
 	{ label: "Agents", items: ["/agents", "/roles", "/operators", "/tasks", "/cells", "/protocols", "/daemons"] },
 	{ label: "Work together", items: ["/questions", "/notes", "/sectors", "/background", "/guardrails"] },
 	{ label: "Reference", items: ["/tools", "/limits", "/how-it-is-built", "/changelog"] },

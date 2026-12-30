@@ -1,9 +1,10 @@
 // What becomes of what runs in the background as its agents are stopped, removed, merged or closed: it goes on, unless it
-// is ended along.
+// is ended along. And the way to end all of it at once.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Toggle } from "../dialogs/frame.tsx";
-import type { Edit } from "../kurowire.ts";
+import { doing, type Edit, useKurowire } from "../kurowire.ts";
+import { useStatuses } from "../stores/statuses.ts";
 import { firstOf } from "../words.ts";
 import { useRunning } from "./book.ts";
 
@@ -46,5 +47,32 @@ export function useEndRuns(ids: readonly string[]) {
 		if (running.length > 0) {
 			await edit.stopRuns({ ids: running.map(({ run }) => run.id) }, ctx);
 		}
+	};
+}
+
+/** All that goes on on the grid: who is at work, whose runs there are behind them, and the way to end every one. */
+export function useAllRuns() {
+	const kurowire = useKurowire();
+	const { acts, data, statuses } = kurowire;
+	useStatuses(statuses);
+	const working = data.agents.filter(({ id }) => doing(kurowire, id).tone === "working");
+	const everybody = data.runs.map(({ session }) => session);
+	// It is there to end everything: what goes on behind them too.
+	const [also, setAlso] = useState(true);
+	const endRuns = useEndRuns(everybody);
+	return {
+		working,
+		/** Whose runs in the background there are. */
+		everybody,
+		/** Whether those end too. */
+		also,
+		setAlso,
+		/** Whether there is nothing to end, as it is set. */
+		isNothing: working.length === 0 && !also,
+		end: () =>
+			void acts.run(async (edit, ctx) => {
+				await (working.length === 0 ? undefined : edit.stop({ ids: working.map(({ id }) => id) }, ctx));
+				await (also ? endRuns(edit, ctx) : undefined);
+			}, "Every run ended"),
 	};
 }
