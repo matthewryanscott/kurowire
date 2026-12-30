@@ -8,6 +8,7 @@ import { PinIcon } from "../cards/pin-card.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useGlimpse } from "../glance/ended.ts";
 import { FaceOf } from "../glance/face.tsx";
+import { GlanceFeed } from "../glance/feed.tsx";
 import { usePlan } from "../glance/plan.tsx";
 import { useRuns } from "../glance/runs.tsx";
 import { AgentIcon, CellIcon, NotesIcon, SectorIcon } from "../icons.tsx";
@@ -178,6 +179,7 @@ function OfAgent({ agent, isInside, onClose }: Its & { readonly agent: Agent }) 
 			onClose={onClose}
 			title={name}
 		>
+			<GlanceFeed id={id} />
 			<Rows>
 				{isInside ? null : <OpenRow icon={<AgentIcon />} id={id} onClose={onClose} />}
 				<PlanRow agent={agent} />

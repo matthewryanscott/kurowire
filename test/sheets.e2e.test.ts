@@ -277,7 +277,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await w.tell(dot, "Mend the clock");
 		await enters("Dot");
 		await tap(`${HERE} [data-kurowire-plan="goes"]`);
-		await h.says(`${sheet("plan")} li[aria-current]`, "Write it");
+		await h.there(`${sheet("plan")} li[aria-current]`);
+		assert.match(await h.words(`${sheet("plan")} li[aria-current]`), /^Write it/u);
 		assert.equal(await h.count(`${sheet("plan")} li`), steps.length);
 		await h.says(sheet("plan"), "Mend the clock");
 		await goesBack();

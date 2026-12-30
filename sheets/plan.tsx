@@ -5,6 +5,7 @@ import { CheckIcon } from "@earendil-works/pi-roam/v1/web";
 import { Since } from "../clock.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useGlimpse } from "../glance/ended.ts";
+import { GlanceFeed } from "../glance/feed.tsx";
 import { useJob } from "../glance/job.tsx";
 import { stepAt, usePlan } from "../glance/plan.tsx";
 import shared from "../kurowire.module.css";
@@ -32,6 +33,8 @@ function Plan({ agent }: { readonly agent: Agent }) {
 	const behind = data.runs.filter((run) => run.session === agent.id && isRunning(run));
 	return (
 		<div className={styles.plan}>
+			{/* Its card, which follows what it does, may be out of sight. */}
+			<GlanceFeed id={agent.id} />
 			{job === "" ? null : <p className={shared.muted}>{job}</p>}
 			{plan === undefined ? (
 				<p className={shared.muted}>It has no plan now: that work is over.</p>
