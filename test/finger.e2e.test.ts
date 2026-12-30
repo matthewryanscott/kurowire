@@ -43,13 +43,13 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	};
 	const selected = () =>
 		h.js<string>(`[...document.querySelectorAll('${SELECTED}')].map((each) => each.dataset.kurowireName).join()`);
-	/** Shows `what` so near that it can be read, clear of the controls. */
-	const near = async (what: string) => {
+	/** Shows `what` so near that it can be read, clear of the controls; `right`: that much of its right side more. */
+	const near = async (what: string, right = 0) => {
 		// Told to the stage itself: under the pointer a text could scroll instead.
 		await h.js(`(() => {
 			const stage = document.querySelector("[data-kurowire-stage]");
 			const [all, box] = [stage.getBoundingClientRect(), document.querySelector(${JSON.stringify(what)}).getBoundingClientRect()];
-			const deltaX = box.left + box.width / 2 - all.left - all.width / 2;
+			const deltaX = box.left + box.width / 2 - all.left - all.width / 2 + ${right};
 			stage.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY: box.top - all.top - 130, cancelable: true }));
 		})()`);
 		await nap(450);
@@ -410,7 +410,8 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 	it("keeps the field one writes in to one who sleeps until it is sent, and then has its own conversation", async () => {
 		const [bob, field] = [await w.agent("Bob"), `${card("Bob")} [data-composer-field]`];
 		const front = () => h.js<string>(`document.activeElement.closest("[data-way]")?.dataset.way ?? "none"`);
-		await near(card("Bob"));
+		// Between the lists of a tablet there is less room than a card is wide: its field and Send are to be seen.
+		await near(card("Bob"), 80);
 		await h.tap(await h.at(field));
 		await h.write("Are you ");
 		await h.there(`${card("Bob")} [data-way="alive"][data-behind] [data-composer-field]`);
