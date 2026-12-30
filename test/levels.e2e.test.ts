@@ -1,0 +1,292 @@
+// What is on a card as one comes nearer and goes away again, in small steps through the whole range: how large its letters are on
+// the screen, its corner, how near what is in it comes to that, and its rows. For each kind of card, with square corners and very
+// round ones. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
+import assert from "node:assert/strict";
+import { after, before, describe, it } from "node:test";
+import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
+import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
+import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
+import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { inTurn } from "../lists.ts";
+import { KEPT } from "../site/studio/inpage.ts";
+import { sure } from "../sure.ts";
+import { flightPlan } from "../themes/flight-plan.ts";
+import type { Theme } from "../themes/theme.ts";
+import { type Desk, desk } from "./desk.ts";
+import { STAGE } from "./elements.ts";
+import { type Hands, noErrors } from "./hands.ts";
+import { wears } from "./wearing.ts";
+
+/** Four cards around one point each: near it all four are in sight, however near. */
+const CROWDS = {
+	first: { at: { x: 0, y: 0 }, names: ["Ann", "Boss", "Plan", "Reference"], talks: "Ann" },
+	second: { at: { x: 4000, y: 0 }, names: ["Crew", "Sketch", "Dice", "Bob"], talks: "Bob" },
+} as const;
+const NOTES = ["Found while using it", "For Pi: small things to pass on", "Defrag: the plan", "Plugin or app?"];
+const CREW = ["Sol", "Wren", "Ida", "Kit", "Mo"];
+const LONG = "The window was held open by a timer that nobody cleared. It is closed now, and a test says so.";
+/** All that can be zoomed to on a phone and on a desk, each step so much nearer than the one before. */
+const [FURTHEST, NEAREST, NEARER] = [0.07, 1.5, 1.05];
+const ZOOMS = Array.from(
+	{ length: Math.ceil(Math.log(NEAREST / FURTHEST) / Math.log(NEARER)) },
+	(_, n) => FURTHEST * NEARER ** n,
+);
+const round = (corners: Theme["corners"]): Theme => ({ ...flightPlan, corners });
+const SQUARE = round({ ...flightPlan.corners, cell: "0px", card: "0px" });
+const ROUND = round({ ...flightPlan.corners, cell: "32px", card: "28px" });
+
+const WAY = [...ZOOMS, ...ZOOMS.toReversed()];
+/** What isn't built yet: it is run, and is no failure until then. */
+const TODO: Readonly<Record<string, string>> = {
+	phone: "the phone's steps come next",
+	tablet: "the desk's steps from afar come after that",
+	desk: "the desk's steps from afar come after that",
+};
+
+/** What stands on one card, in pixels of the screen. */
+interface Seen {
+	readonly zoom: number;
+	readonly step: "near" | "glance" | "name" | "mark";
+	readonly wide: number;
+	readonly high: number;
+	readonly corner: number;
+	/** How large its name is, and the longest of what else it says; 0: there is none. */
+	readonly name: number;
+	readonly words: number;
+	/** How far what is nearest to its upper left corner is from both edges; `undefined`: nothing is on it. */
+	readonly sign: { readonly x: number; readonly y: number } | null;
+	/** The rows one sees all of, how many are cut, and how many it says there are besides. */
+	readonly rows: number;
+	readonly cut: number;
+	readonly more: number;
+}
+
+/** `lookAt(names, at, zooms)`: goes to `at` in each of `zooms`, one after the other, and says what is on each of the cards. */
+const LOOKS = `(() => {
+	${KEPT}
+	const stage = document.querySelector("${STAGE}");
+	const cardOf = (name) => [...stage.querySelectorAll("[data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]")]
+		.find((each) => [each.dataset.kurowireName, each.dataset.kurowireCellName, each.dataset.kurowireGroupName].includes(name) || each.getAttribute("aria-label")?.startsWith(name + ","));
+	/** What only hosts another thing's page, and what one links a card by. */
+	const NOT_OURS = "[data-canvas-surface] *, [data-kurowire-port], [data-kurowire-port] *, [data-kurowire-stubs] *, [data-kurowire-row-acts] *";
+	const isShown = (element, card) => {
+		for (let each = element; each && each !== card; each = each.parentElement) {
+			const { display, visibility, opacity } = getComputedStyle(each);
+			if (display === "none" || visibility === "hidden" || Number(opacity) === 0) return false;
+		}
+		return true;
+	};
+	const measured = (name, zoom) => {
+		const card = cardOf(name);
+		const box = card.getBoundingClientRect();
+		const isIn = ({ width, height, left, right, top, bottom }) => width > 1 && height > 1 && left < box.right && right > box.left && top < box.bottom && bottom > box.top;
+		/** How much larger than it is styled something is drawn. */
+		const by = (element) => { let one = element; while (one && !one.offsetWidth) one = one.parentElement; return one.getBoundingClientRect().width / one.offsetWidth; };
+		const texts = [], signs = [];
+		const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+		for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+			const parent = node.parentElement;
+			if (node.data.trim() === "" || parent.matches(NOT_OURS) || !isShown(parent, card)) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			const rect = [...range.getClientRects()].find(isIn);
+			if (rect) { texts.push({ says: node.data.trim(), px: parseFloat(getComputedStyle(parent).fontSize) * by(parent) }); signs.push(rect); }
+		}
+		for (const svg of card.querySelectorAll("svg")) {
+			const rect = svg.getBoundingClientRect();
+			if (!svg.matches(NOT_OURS) && isIn(rect) && isShown(svg, card)) signs.push(rect);
+		}
+		const nearest = signs.map(({ left, top }) => ({ x: left - box.left, y: top - box.top })).sort((a, b) => a.x + a.y - b.x - b.y)[0];
+		const others = texts.filter(({ says }) => says !== name).sort((a, b) => b.says.length - a.says.length);
+		const rows = [...card.querySelectorAll("li")].filter((each) => isShown(each, card) && isIn(each.getBoundingClientRect()) && !each.matches("[data-more]"));
+		const cut = rows.filter((each) => each.getBoundingClientRect().bottom > box.bottom + 1);
+		const more = /^and (\\d+) more$/.exec([...card.querySelectorAll("[data-more]")].find((each) => isShown(each, card))?.textContent.trim() ?? "");
+		return {
+			zoom, step: card.dataset.far ?? "near", wide: box.width, high: box.height,
+			corner: parseFloat(getComputedStyle(card).borderTopLeftRadius) * by(card),
+			name: texts.find(({ says }) => says === name)?.px ?? 0, words: others[0]?.px ?? 0,
+			sign: nearest ?? null, rows: rows.length - cut.length, cut: cut.length, more: Number(more?.[1] ?? 0),
+		};
+	};
+	const pictures = async (many) => { for (let n = 0; n < many; n++) await new Promise((done) => requestAnimationFrame(done)); };
+	window.lookAt = async (names, at, zooms) => {
+		const camera = studioKept((one) => typeof one.zoomBy === "function");
+		const seen = names.map(() => []);
+		for (const zoom of zooms) {
+			camera.jump({ x: at.x - camera.size.width / 2 / zoom, y: at.y - camera.size.height / 2 / zoom, zoom });
+			await pictures(5);
+			for (const [n, name] of names.entries()) seen[n].push(measured(name, zoom));
+		}
+		return seen;
+	};
+})()`;
+
+/** As the letters from afar are told how far away one is only by steps of 5%. */
+const ABOUT = 1.06;
+/** As one comes nearer by one step. */
+type Pair = readonly [was: Seen, now: Seen];
+const where = ({ zoom, wide, step }: Seen): string => `at ${wide.toFixed(0)} wide (${step}, zoom ${zoom.toFixed(3)})`;
+const px = (value: number): string => value.toFixed(1);
+
+/** Its letters never shrink, and grow no faster than the card. */
+function letterFault([was, now]: Pair, what: "name" | "words"): string | undefined {
+	const [from, to] = [was[what], now[what]];
+	if (from === 0 || to === 0) {
+		return undefined;
+	}
+	const how = (to < from / ABOUT && "shrinks") || (to > from * NEARER * ABOUT && "jumps");
+	return how ? `its ${what} ${how} from ${px(from)} to ${px(to)} ${where(now)}` : undefined;
+}
+/** Its corner gets larger with it, evenly. */
+const cornerFault = ([was, now]: Pair): string | undefined =>
+	now.corner > was.corner * NEARER + 0.4 || now.corner < was.corner - 0.4
+		? `its corner goes from ${px(was.corner)} to ${px(now.corner)} ${where(now)}`
+		: undefined;
+/** What is on it keeps clear of its corner; a pixel less, as a line of letters is a little higher than they are. */
+const edgeFault = (one: Seen): string | undefined =>
+	one.sign !== null && Math.min(one.sign.x, one.sign.y) < 0.6 * one.corner + 5
+		? `its sign is ${px(one.sign.x)} and ${px(one.sign.y)} from the edges, with a corner of ${px(one.corner)}, ${where(one)}`
+		: undefined;
+const rowFault = (one: Seen): string | undefined => (one.cut > 0 ? `rows cut: ${one.cut}, ${where(one)}` : undefined);
+
+/** The first two of `all`, and how many more there are. */
+function few(name: string, all: readonly (string | undefined)[]): readonly string[] {
+	const faults = all.filter((each) => each !== undefined);
+	const more = faults.length > 2 ? [`${name}: … and ${faults.length - 2} more like that`] : [];
+	return [...faults.slice(0, 2).map((each) => `${name}: ${each}`), ...more];
+}
+/** What isn't as it should be on card `name` as one comes nearer, through `seen`. */
+function faultsOf(name: string, seen: readonly Seen[]): readonly string[] {
+	const pairs = seen.slice(1).map((now, n): Pair => [sure(seen[n]), now]);
+	return [
+		...few(
+			name,
+			pairs.map((pair) => letterFault(pair, "name")),
+		),
+		...few(
+			name,
+			pairs.map((pair) => letterFault(pair, "words")),
+		),
+		...few(name, pairs.map(cornerFault)),
+		...few(name, seen.map(edgeFault)),
+		...few(name, seen.map(rowFault)),
+	];
+}
+
+for (const form of ["phone", "tablet", "desk"] as const) {
+	describe(`a card as one zooms, on a ${form}`, { skip: BROWSER_SKIP }, () => {
+		const todo = TODO[form] ?? false;
+		let d: Desk;
+		let h: Hands;
+		const looks = async ({ at, names }: (typeof CROWDS)[keyof typeof CROWDS], zooms: readonly number[]) => {
+			const seen = await h.js<readonly (readonly Seen[])[]>(
+				`lookAt(${JSON.stringify(names)}, ${JSON.stringify(at)}, ${JSON.stringify(zooms)})`,
+			);
+			return new Map(names.map((name, n) => [name as string, seen[n] as readonly Seen[]]));
+		};
+		/** As far as `form` shows from afar what this is about: on a desk a card is read at the grid's own size, from half of it on. */
+		const isAsked = ({ zoom }: Seen) => form === "phone" || zoom < 0.49;
+		const faultsIn = async (zooms: readonly number[]) => {
+			const all: string[] = [];
+			await inTurn(Object.values(CROWDS), async (crowd) => {
+				for (const [name, seen] of await looks(crowd, zooms)) {
+					all.push(...faultsOf(name, seen.filter(isAsked)));
+				}
+			});
+			return all;
+		};
+
+		before(async () => {
+			d = await desk({ [form]: true });
+			({ h } = d);
+			const { w } = d;
+			const ann = await w.add("Ann", [LONG], { x: -430, y: -530, role: "Engineer" });
+			await w.add("Boss", ["ok"], { x: 10, y: -350, h: 340, operator: true, role: "Operator" });
+			const bob = await w.add("Bob", [LONG], { x: 4010, y: 10, h: 340, role: "Tester" });
+			await w.as(async ({ edit }, ctx) => {
+				await edit.addNote({ name: "Plan", text: `# Plan\n\n${LONG}`, x: -350, y: 10, w: 340, h: 300 }, ctx);
+				const notes: string[] = [];
+				await inTurn(NOTES, async (name) => {
+					notes.push((await edit.addNote({ name, text: "-", x: 10, y: 10, w: 340, h: 300 }, ctx)).id);
+				});
+				const { id: group } = await edit.groupNotes({ notes, name: "Reference" }, ctx);
+				const { id: cell } = await edit.makeCell({ name: "Crew", members: [], x: 3650, y: -310 }, ctx);
+				await inTurn(CREW, (name) => edit.addAgent({ name, cell }, ctx));
+				const boxes = [
+					{ id: group, x: 10, y: 10, w: 620, h: 716 },
+					{ id: cell, x: 3570, y: -430, w: 420, h: 420 },
+				];
+				await edit.place({ boxes }, ctx);
+			});
+			const by = { kind: "person", person: w.owner.person } as const;
+			const made = await w.asServer(async (ctx) => {
+				const things = await ctx.get(Things, {});
+				const board = await makeThing(things, BoardKind, { workspace: w.home, name: "Sketch", input: {}, by }, ctx);
+				const input = { html: "<button>Roll</button>" };
+				const widget = await makeThing(things, WidgetKind, { workspace: w.home, name: "Dice", input, by }, ctx);
+				return { board: board.thing, widget: widget.thing };
+			});
+			await w.as(async ({ edit }, ctx) => {
+				const at = { sector: "core", w: 420, h: 420 };
+				await edit.pin({ ...at, thing: made.board, kind: BoardKind.name, name: "Sketch", x: 4010, y: -430 }, ctx);
+				await edit.pin({ ...at, thing: made.widget, kind: WidgetKind.name, name: "Dice", x: 3570, y: 10 }, ctx);
+			});
+			await w.tell(ann, "Close the window");
+			await w.tell(bob, "Close the window");
+			await w.heard(ann, /a test says so/u);
+			await w.heard(bob, /a test says so/u);
+			await h.there(`${STAGE} [data-kurowire-card]`);
+			await h.js(LOOKS);
+			// Once near each: what is read of a card near is there then.
+			await inTurn([CROWDS.second, CROWDS.first], async (crowd) => {
+				await looks(crowd, [1]);
+				await h.says(`${STAGE} [data-kurowire-name="${crowd.talks}"]`, "a test says so");
+			});
+		});
+		after(() => d?.close());
+
+		/** Each card on its way near and away again, by its zooms from the furthest on. Gone through once. */
+		let both: Promise<(readonly [string, Record<"near" | "away", readonly Seen[]>])[]> | undefined;
+		const there = () => {
+			both ??= (async () => {
+				const all = [...(await looks(CROWDS.first, WAY)), ...(await looks(CROWDS.second, WAY))];
+				const half = ZOOMS.length;
+				return all.map(([name, seen]) => [
+					name,
+					{ near: seen.slice(0, half), away: seen.slice(half).toReversed() },
+				]);
+			})();
+			return both;
+		};
+		const isSound = (faults: readonly string[]) => assert.equal(faults.length, 0, `\n${faults.join("\n")}\n`);
+		it("has letters that never shrink as it comes nearer, a corner that goes along, and nothing in that", {
+			todo,
+		}, async () => {
+			isSound((await there()).flatMap(([name, { near }]) => faultsOf(name, near.filter(isAsked))));
+			await noErrors(h);
+		});
+		it("is as even on its way away, and says as much for a little longer", { todo }, async () => {
+			isSound(
+				(await there()).flatMap(([name, { near, away }]) => {
+					const later = near.filter(({ step }, n) => step !== away[n]?.step).length;
+					const isLater = later > 0 && later <= 6;
+					const same = isLater ? [] : [`${name}: at ${later} zooms it is another one on its way away`];
+					return [...same, ...faultsOf(name, away.filter(isAsked))];
+				}),
+			);
+		});
+		it("keeps what is on it out of its corner, be that square or very round", { todo }, async () => {
+			const some = ZOOMS.filter((_, n) => n % 3 === 0);
+			/** In larger steps letters and corners go further: here it is about what is on it. */
+			const isAbout = (fault: string) => fault.includes("sign") || fault.includes("rows");
+			try {
+				await inTurn([SQUARE, ROUND], async (theme) => {
+					await h.js(wears(theme));
+					isSound((await faultsIn(some)).filter(isAbout));
+				});
+			} finally {
+				await h.js(wears(undefined));
+			}
+		});
+	});
+}
