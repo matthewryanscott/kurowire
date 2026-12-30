@@ -4,7 +4,7 @@
 import { memo, useMemo } from "react";
 import { RowView } from "../cards/rows.tsx";
 import { useKept } from "../cards/still.tsx";
-import type { Row } from "../ends/shape.ts";
+import { endOfRows, type Row } from "../ends/shape.ts";
 import { Face } from "../glance/face.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
@@ -16,8 +16,9 @@ import type { Agent } from "../shapes.ts";
 import { useStatus } from "../stores/statuses.ts";
 import styles from "./map.module.css";
 
-/** How many of the last things said there is room for. */
-const LAST = 5;
+/** How many letters of what was said last there is room for: with a long answer all of it is a thousand elements. */
+const FITS = 900;
+const NO_ROWS: readonly Row[] = [];
 /** Without its foot: what one can do with an answer is inside. */
 const plainly = (row: Row): Row => (row.kind === "said" ? { ...row, final: false } : row);
 
@@ -26,7 +27,8 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 	const { statuses } = useStill();
 	const status = useStatus(statuses, id);
 	const { runs, main = "" } = status;
-	const rows = useKept(id, status).kept?.rows.slice(-LAST).map(plainly) ?? [];
+	const all = useKept(id, status).kept?.rows ?? NO_ROWS;
+	const rows = useMemo(() => endOfRows(all, FITS).rows.map(plainly), [all]);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const plan = usePlan(agent);
 	const asking = useAsking(id);

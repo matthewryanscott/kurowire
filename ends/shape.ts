@@ -110,6 +110,34 @@ export function endOfText(text: string, most: number): { readonly text: string; 
 	return { text: from.open + text.slice(from.at), more: true };
 }
 
+/** What was done stands in a line: it takes the room of so many letters. */
+const LINE = 60;
+
+/**
+ * The last of `rows`: about `most` letters, and never twice as many. A long text is cut only at each `most` letters of it, so
+ * that one which grows begins at the same place for a while, and isn't drawn anew with each word. `isCut`: there are more.
+ */
+export function endOfRows(
+	rows: readonly Row[],
+	most: number,
+): { readonly rows: readonly Row[]; readonly isCut: boolean } {
+	let left = most;
+	const end: Row[] = [];
+	for (const row of rows.toReversed()) {
+		if (left <= 0) {
+			return { rows: end, isCut: true };
+		}
+		const long = "text" in row ? row.text.length : 0;
+		const cut = row.kind === "said" ? Math.floor((long - left) / most) * most : 0;
+		if (row.kind === "said" && cut > 0) {
+			return { rows: [{ ...row, ...endOfText(row.text, long - cut) }, ...end], isCut: true };
+		}
+		end.unshift(row);
+		left -= Math.max(long, LINE);
+	}
+	return { rows: end, isCut: false };
+}
+
 /** Who said what entry `entry` says to the agent; `undefined`: it says nothing to it. */
 function byOf(entry: EntryRecord): By | undefined {
 	const by = inputAuthor(entry as never);

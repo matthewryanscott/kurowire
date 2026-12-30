@@ -4,6 +4,7 @@
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { carryCaret } from "../grid/caret-place.ts";
 import { useStill } from "../kurowire.ts";
 import { isPressed } from "../press.ts";
@@ -128,6 +129,9 @@ export function Either({
 	/** Its end can't be had: then it is alive, whatever that takes. */
 	const [isLost, setLost] = useState(false);
 	const onLost = useCallback(() => setLost(true), []);
+	/** Whether all there is of the still text is drawn, and not what fills the card alone. */
+	const [isAll, setAll] = useState(false);
+	const onAll = useCallback(() => setAll(true), []);
 	const [ran, setRan] = useState(runs);
 	// Its process says what it does now, or what it came to: that is there again.
 	if (ran !== runs) {
@@ -146,6 +150,7 @@ export function Either({
 	// Nobody sees the change then.
 	if (isComing && !isSeen) {
 		setFront(wanted);
+		setAll(false);
 	}
 	useOnce(isComing && isSeen, {
 		isReady: () => isReady(next.current, now.current),
@@ -161,6 +166,10 @@ export function Either({
 			isPressed(now.current) ||
 			writesOnScreen(now.current),
 		onReady: () => {
+			if (front === "alive" && upIn(now.current) > NEAR) {
+				// One who reads further up reads on there: there has to be something so far up.
+				flushSync(onAll);
+			}
 			standAs(now.current, next.current);
 			// It is the one in front from here on: only that may have the caret (`grid/focus.ts`).
 			next.current?.removeAttribute("data-behind");
@@ -170,6 +179,9 @@ export function Either({
 				now.current.closest<HTMLElement>("[data-kurowire-stage]")?.focus({ preventScroll: true });
 			}
 			setFront(wanted);
+			if (wanted === "alive") {
+				setAll(false);
+			}
 		},
 	});
 	useLayoutEffect(() => {
@@ -215,7 +227,7 @@ export function Either({
 		>
 			{body(
 				"still",
-				<StillConversation id={id} onLost={onLost}>
+				<StillConversation id={id} isAll={isAll} onAll={onAll} onLost={onLost}>
 					{children}
 				</StillConversation>,
 			)}

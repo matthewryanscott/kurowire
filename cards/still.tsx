@@ -21,7 +21,7 @@ import {
 	useState,
 } from "react";
 import { useEnd, useSoFar } from "../ends/held.ts";
-import type { Row, SoFar } from "../ends/shape.ts";
+import { endOfRows, type Row, type SoFar } from "../ends/shape.ts";
 import { useGlimpse } from "../glance/ended.ts";
 import { Step } from "../glance/step.tsx";
 import { useStill } from "../kurowire.ts";
@@ -66,10 +66,15 @@ export function useKept(id: SessionId, status: Status) {
 /** The end of agent `id`'s conversation; `children`: what stands there while that isn't known. */
 export const StillConversation = memo(function StillConversationView({
 	id,
+	isAll,
+	onAll,
 	onLost,
 	children,
 }: {
 	readonly id: SessionId;
+	/** Whether all of it is drawn: else what fills the card, until `onAll` is called. */
+	readonly isAll: boolean;
+	readonly onAll: () => void;
 	/** Called where it can't be had: only the conversation itself is left then. */
 	readonly onLost: () => void;
 	readonly children: ReactNode;
@@ -131,9 +136,11 @@ export const StillConversation = memo(function StillConversationView({
 				<Rows
 					answeredAt={status.answeredAt}
 					id={id}
+					isAll={isAll}
 					isOlder={isOlder}
 					kept={kept}
 					main={status.main ?? ""}
+					onAll={onAll}
 					runs={runs}
 					sent={sent}
 				/>
@@ -181,6 +188,8 @@ function usePointed(within: RefObject<HTMLElement | null>): boolean {
 	return isPointed;
 }
 
+const NO_ROWS: readonly Row[] = [];
+
 /** When what row `row` says began; 0: how it ended has no time. */
 const sinceOf = (row: Row): number => {
 	if ("at" in row) {
@@ -199,11 +208,41 @@ function keysOf(rows: readonly Row[]): readonly string[] {
 	});
 }
 
+/** So many letters fill a card of the usual size, and leave some to scroll to. */
+const FILLS = 1000;
+/** There is at least so much more than one sees. */
+const ROOM = 1.4;
+
+/** The end of `rows` that fills `scroller`: with a long answer all of them are a thousand elements a card. */
+function useFilling(scroller: RefObject<HTMLElement | null>, rows: readonly Row[], isAll: boolean) {
+	const [letters, setLetters] = useState(FILLS);
+	const end = useMemo(() => endOfRows(rows, isAll ? Number.POSITIVE_INFINITY : letters), [rows, letters, isAll]);
+	useLayoutEffect(() => {
+		const box = scroller.current;
+		if (box === null || !end.isCut) {
+			return;
+		}
+		const fill = () => {
+			if (box.scrollHeight < box.clientHeight * ROOM) {
+				setLetters((now) => now * 2);
+			}
+		};
+		fill();
+		// Somebody may make the card larger.
+		const sized = new ResizeObserver(fill);
+		sized.observe(box);
+		return () => sized.disconnect();
+	}, [scroller, end]);
+	return end;
+}
+
 /** What was said; `sent`: by the person here, just now. `isOlder`: the agent was told something since, which isn't in it. */
 function Rows({
 	id,
 	main,
 	kept,
+	isAll,
+	onAll,
 	isOlder,
 	sent,
 	runs,
@@ -212,6 +251,8 @@ function Rows({
 	readonly id: SessionId;
 	readonly main: string;
 	readonly kept: Kept | undefined;
+	readonly isAll: boolean;
+	readonly onAll: () => void;
 	readonly isOlder: boolean;
 	readonly sent: readonly string[];
 	/** Whether the agent works: what it does just now stands at the end. */
@@ -228,27 +269,31 @@ function Rows({
 			last.current?.scrollIntoView({ block: "end", behavior: "instant" });
 		}
 	}, [many]);
-	const { rows = [], before = false, waits = [] } = kept ?? {};
-	const keys = keysOf(rows);
+	const { rows: all = NO_ROWS, before = false, waits = [] } = kept ?? {};
+	const { rows, isCut } = useFilling(scroller, all, isAll);
+	const first = all.length - rows.length;
+	const keys = keysOf(all);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
-	const known = new Set([...waits, ...rows].map((one) => ("text" in one ? one.text : "")));
+	const known = new Set([...waits, ...all].map((one) => ("text" in one ? one.text : "")));
 	return (
 		<div className={styles.list}>
 			<div
 				className={styles.scroller}
-				data-before={flag(before)}
+				data-before={flag(before || isCut)}
 				data-kurowire-still=""
 				data-older={flag(isOlder)}
+				// It stands on its end: what comes above moves nothing.
+				onScroll={isCut ? onAll : undefined}
 				ref={scroller}
 			>
 				<TranscriptColumn>
 					<div className={styles.rows} data-kurowire-rows="">
 						<div className={styles.row}>
-							<Edge before={before} onMore={() => void awake.ask(id)} />
+							<Edge before={before || isCut} onMore={isCut ? onAll : () => void awake.ask(id)} />
 						</div>
-						{rows.map((row, at) => (
-							<div className={styles.row} data-alone={flag(isAlone(rows, at))} key={keys[at]}>
-								<RowView at={where} grows={runs && at === rows.length - 1} row={row} />
+						{rows.map((row, n) => (
+							<div className={styles.row} data-alone={flag(isAlone(all, first + n))} key={keys[first + n]}>
+								<RowView at={where} grows={runs && n === rows.length - 1} row={row} />
 							</div>
 						))}
 						{runs ? (

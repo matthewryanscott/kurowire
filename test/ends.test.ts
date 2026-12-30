@@ -4,6 +4,7 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
+	epochOf,
 	type SessionId,
 	until,
 	Workspace,
@@ -13,7 +14,7 @@ import {
 import { ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { person } from "@earendil-works/pi-roam/v1/testing";
 import { Ends } from "../ends/contract.ts";
-import { type End, endOf, endOfText, type Row } from "../ends/shape.ts";
+import { type End, endOf, endOfRows, endOfText, type Row } from "../ends/shape.ts";
 import { EndStore, forgetGone } from "../ends/store.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
@@ -155,6 +156,25 @@ describe("the end of a conversation", () => {
 		assert.ok(last.text.length <= 8000 && last.text.length > 7900, `${last.text.length} letters`);
 		assert.match(last.text, /^Paragraph \d+ says/u);
 		assert.match(last.text, /Paragraph 399 says a little\.$/u);
+	});
+	it("has no more drawn than what fills a card, from the same place while that grows", () => {
+		const row = (words: string): Row => ({ kind: "said", at: epochOf(1), final: false, text: words, more: false });
+		const lines = (many: number) =>
+			Array.from({ length: many }, (_, n) => `Line ${n} of what was said.`).join("\n\n");
+		const wordsOf = (rows: readonly Row[]) => rows.map((each) => ("text" in each ? each.text : each.kind));
+		const all = [row("First."), row(lines(300)), row("Then."), row("Last.")];
+		const end = endOfRows(all, 1000);
+		const [cut = "", ...rest] = wordsOf(end.rows);
+		assert.deepEqual([rest, end.isCut], [["Then.", "Last."], true]);
+		assert.ok(cut.length > 800 && cut.length < 2000 && lines(300).endsWith(cut), `${cut.length} letters`);
+		assert.match(cut, /^Line \d+ of/u);
+		// What fits is all there, as it is.
+		assert.deepEqual(endOfRows(all.slice(2), 1000), { rows: all.slice(2), isCut: false });
+		assert.deepEqual(endOfRows(all, Number.POSITIVE_INFINITY), { rows: all, isCut: false });
+		const starts = Array.from({ length: 40 }, (_, n) =>
+			wordsOf(endOfRows([row(lines(100 + n))], 1000).rows)[0]?.slice(0, 12),
+		);
+		assert.ok(new Set(starts).size <= 3, `it begins somewhere else each time: ${[...new Set(starts)].join(", ")}`);
 	});
 	it("cuts a text where a block of it begins, and opens code anew that is cut in the middle", () => {
 		const list = "First.\n\n- one\n- two\n\nLast words.";
