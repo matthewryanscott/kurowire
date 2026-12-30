@@ -31,6 +31,7 @@ Preconditions:
 - **A sector's own.** Run `verify prove "starts a sector's work from its own goal, its operator named apart from the others"`. The new operator has a name nobody has.
 - **Promise.** Change the guardrails. Run `verify prove "says what holds, as it is set, and leads to the guardrails"`. The sentence under the field says the new ones.
 - **A small window.** Run `verify prove "keeps what an empty grid says in reach where the window is small"`. The field is there, and the wheel brings the last line.
+- **A long name.** Run `verify prove "says how the branch stands in signs, and the whole of a name that is cut where it is pointed at"`. The title has dots, and its tooltip all of it.
 - **Never in a session.** Run `verify prove "is offered to a person, made and moved where sessions are, never in a session"`. Run `verify prove "isn't offered a grid of its own there, and an old one says why nobody can be on it"`. Run `verify prove "opens, and can be deleted, where an earlier version made it in a session"`. Pi's New has none in a session; an old one says so, and goes.
 
 ## Gotchas

@@ -17,7 +17,7 @@ const hidden = (names: readonly string[]) => `${JSON.stringify(names)}.filter((n
 	if (!card) return true;
 	const stage = document.querySelector("[data-kurowire-stage]").getBoundingClientRect();
 	const over = (box) => card.left < box.right && card.right > box.left && card.top < box.bottom && card.bottom > box.top;
-	const bars = [...document.querySelectorAll(":is([data-kurowire-stage] ~ [data-kurowire-solid])")];
+	const bars = [...document.querySelectorAll(":is([data-kurowire-stage] ~ [data-kurowire-solid], [data-kurowire-over] [data-kurowire-solid])")];
 	return card.left < stage.left || card.right > stage.right || card.top < stage.top || card.bottom > stage.bottom ||
 		bars.some((bar) => over(bar.getBoundingClientRect()));
 })`;

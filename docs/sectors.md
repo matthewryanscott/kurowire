@@ -66,6 +66,8 @@ A folded list has each sector's icon with one mark for how it does. A sector fol
 
 ![The dialog to merge a sector: the branch, its commits and lines, a message, and whether the sector is closed after.](media/merge.webp)
 
+- **Its bar**, at the top left in the sector, has **Merge…**, its branch, the signs of its card, and the lines added and
+  removed. Where there is less room, what is last goes first, and the button always stays.
 - A merge is refused, changing nothing, while either side has uncommitted work or it would conflict.
 - **Merge…** shows what would be merged, and merges nothing until you say so there. It looks at git anew first, and its
   button is off until it has. It also closes the sector unless you
