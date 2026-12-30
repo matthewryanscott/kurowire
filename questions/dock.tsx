@@ -17,6 +17,7 @@ import { createPortal } from "react-dom";
 import { QuestionIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { usePhone } from "../phone/form.ts";
+import { calmsDown } from "../sheets/calm.ts";
 import { useCamera } from "../stores/camera.ts";
 import { useNow } from "../stores/now.ts";
 import { counted, plainLines, plainWords } from "../words.ts";
@@ -97,17 +98,24 @@ function Asks({
 	const left = open.reduce((all, one) => all + one.left.length, 0);
 	const count = counted(left, "question");
 	const isPhone = usePhone();
+	const { element: place } = useContext(AnswerFoot) ?? {};
 	const foot = useFootPlace(end !== undefined && !isAway && left > 0);
-	/** What scrolls the form that was just sent. */
+	/** What scrolls the form that was just sent, until that is gone; and how many are left now. */
 	const sent = useRef<HTMLElement>(undefined);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once what was sent is gone from the form, and the page is as long as it is then.
-	useEffect(() => {
-		const scroller = sent.current;
-		sent.current = undefined;
+	const leftNow = useRef(left);
+	/** Once what was sent is gone from the form, and the page is as long as it is then. */
+	const follow = (scroller: HTMLElement | undefined) => {
 		if (scroller !== undefined) {
 			setTimeout(() => followEnd(scroller), GONE_MS);
 		}
-	}, [left]);
+	};
+	useEffect(() => {
+		if (leftNow.current !== left) {
+			leftNow.current = left;
+			follow(sent.current);
+			sent.current = undefined;
+		}
+	});
 	const form = (
 		<TranscriptColumn>
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: it only keeps from the composer what isn't its own. */}
@@ -129,7 +137,16 @@ function Asks({
 					asked={asked}
 					foot={foot}
 					onSent={() => {
-						sent.current = end?.scroller;
+						// That it was sent is often heard only after it is gone.
+						if (leftNow.current === left) {
+							sent.current = end?.scroller;
+						} else {
+							follow(end?.scroller);
+						}
+						// The box comes where Send was: a second tap would send what one had begun to write in it.
+						if (place?.parentElement) {
+							calmsDown(place.parentElement);
+						}
 					}}
 					others={others}
 					session={id}

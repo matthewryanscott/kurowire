@@ -223,7 +223,10 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		const writes = (words: string) => h.page.browser.call("Input.insertText", { text: words });
 		// Its conversation comes alive for this and rests again: whichever of the two is there last, the answers are.
 		for (const [n, name] of ["Dee", "Dot", "Dag"].entries()) {
-			const id = await w.add(name, ["Ready.", ASKS, "I have asked."], { x: n * 520, y: 1200 });
+			const id = await w.add(name, ["Ready.", ASKS, "I have asked.", "Then so.", "Half of what?"], {
+				x: n * 520,
+				y: 1200,
+			});
 			await w.tell(id, "Hello");
 			await w.heard(id, /Ready/u);
 			await enters(name);
@@ -239,6 +242,15 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 			await h.there(answers);
 			await nap(100);
 			assert.ok(await isSeen(answers), `${name}'s answers are in the place of the box`);
+			await tap(answers);
+			// The box comes where Send was, with half a message in it: that isn't sent by a second tap.
+			const { right, top, bottom } = await h.box(`${HERE} [data-kurowire-send]`);
+			const send = { x: right - 14, y: (top + bottom) / 2 };
+			await h.tap(send);
+			await nap(120);
+			await h.tap(send);
+			await w.heard(id, /Then so/u);
+			await h.says(box, "Half a message");
 			await goesBack();
 			await h.gone("[data-kurowire-page]");
 		}
