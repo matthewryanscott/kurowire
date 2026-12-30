@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { text, type What } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
@@ -45,10 +46,19 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 			await tap(`[data-kurowire-new-part="${part}"]`);
 		}
 	};
+	/** Goes inside by the list of who is here: that is there wherever the map is. */
 	const enters = async (name: string) => {
-		await tap(onMap(name));
+		await tap("[data-kurowire-sector-name]");
+		await tap('[data-kurowire-where="here"]');
+		const its = `${sheet("where")} [data-kurowire-here="${name}"]`;
+		await h.reach(its);
+		await tap(its);
 		await h.says(NAME, name);
 		await nap(420);
+	};
+	const edges = async (name: string) => {
+		const { left, top, right, bottom } = await h.box(sheet(name));
+		return [left, top, right, bottom].map(Math.round);
 	};
 	const about = async () => {
 		await tap("[data-kurowire-about]");
@@ -90,15 +100,15 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 	it("come up from below as wide as the screen, and go by Close, by a pull and by the phone's own way back", async () => {
 		await anew();
 		await h.at("[data-kurowire-close]");
-		const { left, top, right, bottom } = await h.box(sheet("new"));
-		assert.deepEqual([left, top, right, bottom], [0, 0, WIDE, HIGH]);
+		assert.deepEqual(await edges("new"), [0, 0, WIDE, HIGH]);
 		assert.equal(await h.js("document.activeElement?.matches('input, textarea')"), false, "it brings no keyboard");
 		await tap("[data-kurowire-close]");
 		await h.gone(SHEET);
 		await more();
 		const low = await h.at(`${sheet("more")} header`);
-		assert.deepEqual([(await h.box(sheet("more"))).right, (await h.box(sheet("more"))).bottom], [WIDE, HIGH]);
-		assert.ok((await h.box(sheet("more"))).top > 60, "it is as high as what is in it");
+		const [left, top = 0, ...ends] = await edges("more");
+		assert.deepEqual([left, ...ends], [0, WIDE, HIGH]);
+		assert.ok(top > 60, "it is as high as what is in it");
 		await h.swipe(low, { y: 420 }, 8, true);
 		await h.gone(SHEET);
 		await more();
@@ -127,9 +137,8 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await tap(`${sheet("new")} [data-kurowire-role="Tester"]`);
 		await tap(`${sheet("new")} [data-kurowire-submit]`);
 		await h.gone(SHEET);
-		const made = await w.agent("Tester");
-		assert.equal(made.role, "Tester");
-		await w.heard(made.id, /Look after the piers/u);
+		const made = (await w.settled("agents", (all) => all.some(({ role }) => role === "Tester"))).at(-1);
+		await w.heard(sure(made).id, /Look after the piers/u);
 		await noErrors(h);
 	});
 	it("keeps what was begun in New, from part to part and until it is sent", async () => {
@@ -197,15 +206,16 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await noErrors(h);
 	});
 	it("asks before somebody goes, and whether the session stays", async () => {
-		await enters("Tester");
+		await w.add("Eve", [], { x: 1040, y: 600 });
+		await enters("Eve");
 		await about();
-		await tap(row("card", "Remove Tester…"));
+		await tap(row("card", "Remove Eve…"));
 		await h.there(sheet("remove"));
 		await tap('[data-kurowire-toggle="keep-session"]');
-		await h.says(sheet("remove"), "Take Tester off the grid?");
+		await h.says(sheet("remove"), "Take Eve off the grid?");
 		await tap(`${sheet("remove")} [data-kurowire-foot] button:last-child`);
 		await h.gone(SHEET);
-		await w.settled("agents", (all) => all.every(({ name }) => name !== "Tester"));
+		await w.settled("agents", (all) => all.every(({ name }) => name !== "Eve"));
 		await h.gone("[data-kurowire-page]");
 		await noErrors(h);
 	});
@@ -225,8 +235,10 @@ describe("the sheets of a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says(`${sheet("settings")} [data-kurowire-role="Builder"]`, "Not saved");
 		await tap("[data-kurowire-close]");
 		await h.there(sheet("leave"));
-		await tap(text(`${sheet("leave")} button`, "Cancel"));
+		// Back leads to the one below, not out of both.
+		await goesBack();
 		await h.gone(sheet("leave"));
+		await nap(500);
 		await tap(`${sheet("settings")} [data-kurowire-role="Builder"]`);
 		await tap("[data-kurowire-role-discard]");
 		await tap(`${sheet("settings")} header button[aria-label^="Back"]`);

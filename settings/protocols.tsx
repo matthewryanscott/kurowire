@@ -6,9 +6,16 @@ import { Does } from "../action-icons.tsx";
 import { Refusal, useCalls } from "../dialogs/frame.tsx";
 import shared from "../kurowire.module.css";
 import { useKurowire } from "../kurowire.ts";
+import { usePhone } from "../phone/form.ts";
 import type { Protocol } from "../shapes.ts";
 import { Gallery, type LibraryHeld } from "./gallery.tsx";
 import styles from "./settings.module.css";
+
+/** What a press does, and what comes of it. */
+const HOW = {
+	desk: "Press one to put it in this sector. Its agents wait until you write to one of them.",
+	phone: "Crews to put in this sector. Their agents wait until you write to one of them.",
+};
 
 export function ProtocolsSection({
 	library,
@@ -21,6 +28,7 @@ export function ProtocolsSection({
 	readonly onClose: () => void;
 }) {
 	const { acts, data, sector, mayEdit } = useKurowire();
+	const isPhone = usePhone();
 	const { pending, error, run } = useCalls(onClose);
 	const [applying, setApplying] = useState<string>();
 	/** Nothing is in the sector yet, so there is nothing to save either. */
@@ -42,7 +50,7 @@ export function ProtocolsSection({
 		<>
 			<p className={shared.muted}>
 				{mayEdit
-					? "Press one to put it in this sector. Its agents wait until you write to one of them."
+					? HOW[isPhone ? "phone" : "desk"]
 					: "Crews to start from. Who may change this grid can put one on it."}
 			</p>
 			{mayEdit ? (

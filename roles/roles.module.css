@@ -423,13 +423,24 @@
 		font: var(--semantic-typography-ui-primary);
 		font-weight: 500;
 	}
+	/* Two fields as all others, not one in a box. */
 	.box {
+		gap: 12px;
 		border: 0;
 		border-radius: 0;
 		background: none;
 	}
 	.box:focus-within {
 		box-shadow: none;
+	}
+	.box :is(input, textarea) {
+		border: 1px solid var(--semantic-color-border-edge);
+		border-radius: var(--semantic-dimension-radius-small);
+		background: var(--semantic-color-background-fill-secondary);
+	}
+	.box :is(input, textarea):focus {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
 	}
 	.boxFoot {
 		padding-inline: 0;

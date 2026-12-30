@@ -281,7 +281,7 @@ function WhenFields({ when, onChange }: { readonly when: When; readonly onChange
 			) : null}
 			{kind === "weekly" ? (
 				<div className={styles.inline}>
-					<span className={styles.chips}>
+					<span className={`${styles.chips} ${styles.days}`}>
 						{DAYS.map(({ day, name }) => (
 							<button
 								aria-pressed={days.includes(day)}

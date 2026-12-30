@@ -79,7 +79,7 @@ export function Sheet({ title, name, onClose, children, back, bare = false, low 
 	const popup = useRef<HTMLDivElement>(null);
 	const [foot, setFoot] = useState<HTMLElement | null>(null);
 	const isOpen = useLeaves(popup);
-	useWayBack(() => {
+	useWayBack(popup, () => {
 		if (step === undefined) {
 			return onClose();
 		}
