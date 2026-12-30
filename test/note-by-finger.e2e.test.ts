@@ -1,4 +1,4 @@
-// A note carried by a finger, on a phone. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
+// A note carried by a finger on the grid as a desk has it: a tablet. A phone has its own (`phone.e2e.test.ts`). Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
@@ -75,7 +75,7 @@ describe("a note and a finger", { skip: BROWSER_SKIP }, () => {
 	};
 
 	before(async () => {
-		d = await desk({ phone: true });
+		d = await desk({ tablet: true });
 		({ h, w } = d);
 	});
 	beforeEach(async () => {
