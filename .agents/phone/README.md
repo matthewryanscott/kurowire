@@ -107,7 +107,7 @@ the desk (`grid/joining.ts`, 0.17.1). What a finger changes about it:
 | **What it says** | "Group with Roadmap", "Put into Research", "Join Harbour watch"; for an operator "Lead …", for a note over a cell "Give to …". In a pill as a message has, 24 **over** the other card, where no finger is; 8 from the screen's edges at the least. A screen reader hears it, too (`output`) |
 | **Let go** | it goes into the other one, 170 ms, and that settles, 260 ms. What only gets an uplink by it (an operator, a note on a cell) glides back to where it stood. Then a message says it, **with Undo**, 44 high, for some seven seconds: a finger slips |
 | **Near the edge** | within **44 px** the map goes along under it, the faster the nearer, up to 0.6 px in a millisecond, and gently at first (400 ms). Only as far as there are cards, and a third of a screen more. What it is meant for is out of sight more often than not |
-| **The thumb's line** | goes while something is in the hand, and so does the sector's name where it lies on the map: all of the map can be let go on |
+| **The thumb's line** | fades while something is in the hand, and so does the sector's name where it lies on the map: all of the map can be let go on. It stays in its place: a message that comes right after stands over it |
 | Another finger | puts it back where it was |
 
 **The way without dragging:** *Add to a group…* in a note's menu, *Take out of the group* in that of one in a group, *Ungroup* in a
@@ -279,6 +279,24 @@ A note is read over the whole screen, on paper of its tint. Its boxes can't be t
 they can, on the desk as well (0.18.1). **Write** stands where the thumb
 is. Then the text has the screen, and over the keyboard lie four signs (heading, bold, list, box to tick) and Done. A group is a
 page with its notes in a list. A cell is one too: what it is for, who is in it, and a box to give all of them something to do.
+
+### In every theme
+
+Ghost, 30 December 2026: every new part can be themed, and wears each theme as if it had been drawn for it. Looked at in all seven (Pi
+dark and light, Neon, Deep Field by night and by day, Flight Plan) and in a loud made-up one in which all that a theme can set is
+something else: **what keeps its old look there has a fixed value.**
+
+- **Nothing stands by itself:** no colour, no corner, no shadow, no letters. Corners are `--kurowire-round-card` or `-part`, shadows
+  `--kurowire-lift` or `-lift-high` (a soft black one is dirt on Flight Plan's paper), small headings the theme's own, and how close letters
+  stand is `--kurowire-tracking`, in Pi's bar and in the sheets, too.
+- **A note's page is of the same paper as its card**, with the note's tint. Mixed `in oklab`: amber over Neon's navy is a dead grey in
+  `srgb`.
+- **Who calls and who failed** are bright in every theme, but in its own amber and its own red: Neon's pink beside Flight Plan's magenta
+  is a stranger.
+- **What a theme has a quiet colour for** (picked, done) needs no mixture of ours where letters stand on it: those two are tested
+  against each other.
+- **Not on the phone, on purpose:** what glows or breathes on the desk. From afar a card has no drawn-over corners; as wide as the screen
+  it may have them.
 
 ### Nobody here yet
 
