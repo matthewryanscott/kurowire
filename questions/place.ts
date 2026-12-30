@@ -13,10 +13,15 @@ const SCROLLER = `[data-transcript-scroller], ${STILL}`;
 
 /** The part of the page around `from` with one conversation in it, and what scrolls there. */
 function scrollerBy(from: HTMLElement): HTMLElement | undefined {
+	// On a card one that comes is made ready behind the one that goes (`cards/either.tsx`), and what scrolls in that isn't its.
+	const own = from.closest("[data-way]");
 	for (let around = from.parentElement; around !== null; around = around.parentElement) {
 		const found = around.querySelector<HTMLElement>(SCROLLER);
 		if (found !== null || around.querySelectorAll("[data-composer]").length > 1) {
 			return around.querySelectorAll(SCROLLER).length === 1 ? (found ?? undefined) : undefined;
+		}
+		if (around === own) {
+			return undefined;
 		}
 	}
 	return undefined;
@@ -91,7 +96,7 @@ function placeIn(scroller: HTMLElement, element: HTMLElement) {
  * Moves `scroller` at once, for good. Pi's list takes a move that nobody made for the browser's slip where its rows have just
  * changed, and goes back to its end (from 1.12 on): so it is told that this one is meant, as Pi's own page tells it.
  */
-function moveBy(scroller: HTMLElement, top: number): void {
+export function moveBy(scroller: HTMLElement, top: number): void {
 	if (!scroller.matches(STILL)) {
 		scroller.dataset.restoring = "";
 		requestAnimationFrame(() => {
@@ -100,6 +105,9 @@ function moveBy(scroller: HTMLElement, top: number): void {
 	}
 	scroller.scrollBy({ top, behavior: "instant" });
 }
+
+/** Told to what scrolls once it was put where it is for good, as by a person: a question that settles moves it no more. */
+export const STANDS = "kurowire-stands";
 
 /** Shows the form from its beginning, or all of it where there is room. `isSmooth`: as one asked for it, not by itself. */
 export function showForm({ scroller, last }: Pick<End, "scroller" | "last">, isSmooth = false): void {

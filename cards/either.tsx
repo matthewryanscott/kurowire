@@ -8,6 +8,7 @@ import { flushSync } from "react-dom";
 import { carryCaret } from "../grid/caret-place.ts";
 import { useStill } from "../kurowire.ts";
 import { isPressed } from "../press.ts";
+import { followEnd, moveBy, STANDS } from "../questions/place.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
 import { useStatus } from "../stores/statuses.ts";
 import { writesOnScreen } from "../writing.ts";
@@ -36,12 +37,37 @@ function upIn(body: Body): number {
 /** This close to its end it stands at it, and stays there as more is said: moved by us, Pi's wouldn't. */
 const NEAR = 40;
 
-/** Puts the conversation in `body` as far up as the one in `other` is. */
+/** What an agent asks, at the end of its conversation; and each question of it, or why it is over. */
+const DOCK = "[data-kurowire-dock]";
+const ASKED = "[data-question], [data-kurowire-ended]";
+const askedIn = (body: Body): number => body?.querySelectorAll(ASKED).length ?? 0;
+/** Whether `body` has all that is asked in `other`: that is put into it a moment after the rest. */
+const asksAs = (body: Body, other: Body): boolean => askedIn(body) >= askedIn(other);
+
+/** How much further down what is asked stands in `body` than in `other`, in pixels of the card's own. */
+function lowerIn(body: Body, other: Body): number {
+	const [here, there] = [body, other].map((one) => one?.querySelector(DOCK)?.getBoundingClientRect().top);
+	const scale = body ? body.getBoundingClientRect().width / body.offsetWidth || 1 : 1;
+	return here === undefined || there === undefined ? 0 : (here - there) / scale;
+}
+
+/** Puts the conversation in `body` as far up as the one in `other` is, and what is asked there where that stood. */
 function standAs(other: Body, body: Body): void {
-	const up = upIn(other);
-	const scroller = body?.querySelector(SCROLLER);
-	if (scroller && up > NEAR) {
-		scroller.scrollTop = isOnHead(scroller) ? -up : scroller.scrollHeight - scroller.clientHeight - up;
+	const scroller = body?.querySelector<HTMLElement>(SCROLLER);
+	// Without its question it stays at its end: from there that comes into sight by itself (`questions/dock.tsx`).
+	if (scroller && asksAs(body, other)) {
+		const up = upIn(other);
+		const isUp = up > NEAR;
+		const by = upIn(body) - (isUp ? up : 0);
+		if (Math.abs(by) >= 1) {
+			moveBy(scroller, by);
+		}
+		if (isUp) {
+			moveBy(scroller, lowerIn(body, other));
+		} else if (by >= 1) {
+			followEnd(scroller);
+		}
+		scroller.dispatchEvent(new Event(STANDS));
 	}
 	alignTo(other, body);
 }
@@ -154,7 +180,9 @@ export function Either({
 	}
 	useOnce(isComing && isSeen, {
 		isReady: () => isReady(next.current, now.current),
-		isWhole: () => front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current),
+		isWhole: () =>
+			asksAs(next.current, now.current) &&
+			(front === "alive" || !(end.current && alive.current) || hasAll(end.current, alive.current)),
 		// One that is alive stays until its end is there.
 		patience: front === "alive" ? Number.POSITIVE_INFINITY : PATIENCE,
 		// A menu of the field would close, words one selects would be gone, and a button one presses would do nothing. On a
