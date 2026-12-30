@@ -487,10 +487,12 @@ describe("the sidebar", { skip: BROWSER_SKIP }, () => {
 			await shows(["Kurowire library", "Shop", "Kurowire", "Core3", "Ann", "Builders2", "Cid", "Dee"]);
 			await h.shot("sidebar-phone");
 			await h.click(row("Cid"));
-			// The drawer goes, and one is inside of Cid.
+			// The drawer goes, and one is inside of Cid, who was asked nothing yet. The link of the row is through by then, too.
 			await h.see(`document.querySelector("[data-coding-drawer]") === null`);
 			await h.says('[data-kurowire-bar] [data-place="0"] strong', "Cid");
-			await h.says("[data-kurowire-page]:not([inert])", "Done.");
+			await nap(700);
+			await h.says('[data-kurowire-bar] [data-place="0"] strong', "Cid");
+			await h.says("[data-kurowire-page]:not([inert])", "Start of conversation");
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

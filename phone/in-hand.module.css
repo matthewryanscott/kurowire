@@ -11,7 +11,7 @@
 	overflow: hidden;
 	border-radius: var(--kurowire-round-card, 14px);
 	background: var(--semantic-color-background-fill-inverse);
-	box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+	box-shadow: var(--lift);
 	color: var(--semantic-color-text-on-inverse-fill);
 	font: var(--semantic-typography-ui-primary);
 	font-weight: 600;
