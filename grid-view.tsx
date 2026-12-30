@@ -4,7 +4,7 @@
 import { Tooltip } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Activity } from "./activity.tsx";
 import type { GridKind } from "./contract.ts";
 import controls from "./controls/controls.module.css";
@@ -31,7 +31,7 @@ import { useEdges, useFollowing, useSectorView } from "./grid/stage.ts";
 import { Stage } from "./grid/stage.tsx";
 import { useAsked, useChosen, useGridState } from "./grid/state.ts";
 import { Toasts } from "./grid/toasts.tsx";
-import { Watch } from "./grid/watch.tsx";
+import { Watches } from "./grid/watch.tsx";
 import { useFollowed, useLostField, useWritten } from "./grid/written.ts";
 import styles from "./kurowire.module.css";
 import { type Data, KurowireContext } from "./kurowire.ts";
@@ -91,6 +91,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 	const library = useLibrary(roles);
 	const [send] = useState(() => (ids: readonly SessionId[], text: string) => write(scene, ids, text));
 
+	const agentIds = useMemo(() => data.agents.map(({ id }) => id), [data.agents]);
 	const [activity, setActivity] = useState(false);
 	const onActivity = () => setActivity(!activity);
 	const any = drawn.length > 0;
@@ -121,9 +122,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					ref={root}
 					{...intentHandlers(scene)}
 				>
-					{data.agents.map(({ id }) => (
-						<Watch id={id} key={id} scene={scene} />
-					))}
+					<Watches ids={agentIds} scene={scene} workspace={workspace} />
 					<CodeColors />
 					<Rail marks={marks} />
 					<div className={styles.middle}>

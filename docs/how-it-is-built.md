@@ -25,6 +25,8 @@ A file is about one thing, and says in its first lines which.
   glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
   so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
   places Kurowire knows. A part that asks the page for something on a card has to reckon with a bare one.
+- **How every agent does** comes from the project's list of its sessions, the one Pi's sidebar shows (`grid/watch.tsx`), and
+  goes to each card from there (`stores/statuses.ts`). So the page asks once, however many there are.
 - **An agent's conversation on a card** is Pi's own while the agent works, and while somebody is with it (`stores/awake.ts`,
   `grid/awake.ts`): Pi runs a process for each agent whose conversation is shown. Any other card has the end of it as still
   text, from the same parts (`cards/still.tsx`), so a look starts nobody. The agent's own process says that end as a run of

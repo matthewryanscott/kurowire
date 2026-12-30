@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
+import { Workspace, withTicks } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { sure } from "../sure.ts";
 import { type Desk, desk } from "./desk.ts";
 import { CARD, CELL, card, countOf, LARGE, SELECTED } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
@@ -20,6 +22,16 @@ const BREAKS = call("bash", {}).slice(0, -1);
 const SAYS: Readonly<Record<string, string[]>> = { A2: [ASKS, "Asked."], A3: [BREAKS] };
 /** How many things on the cards move just now. */
 const MOVING = `document.getAnimations().filter(({ effect }) => effect.target.closest(${JSON.stringify(CARD)}) !== null).length`;
+/** Notes what a page asks its Pi for, from its start. */
+const NOTES = `(() => {
+	const { send } = WebSocket.prototype;
+	globalThis.asked = [];
+	WebSocket.prototype.send = function (data) {
+		globalThis.asked.push(typeof data === "string" ? data : new TextDecoder().decode(data));
+		return send.call(this, data);
+	};
+})()`;
+
 describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
 	let h: Hands;
@@ -129,6 +141,31 @@ describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 		// And the grid's own keys go on from there.
 		await h.key("Enter");
 		await h.see(`document.activeElement?.closest("[data-kurowire-card]")?.dataset.kurowireName === "A12"`);
+	});
+	it("asks one question for how all of them do, and one more for who isn't in the project any longer", async () => {
+		await h.page.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: NOTES });
+		await h.page.browser.reload();
+		await h.there(`${card("A2")}[data-tone="needs"]`);
+		const ids = (await w.agents()).map(({ id, name }) => [id, name]);
+		const asked = () =>
+			h.js<string[]>(
+				`${JSON.stringify(ids)}.filter(([id]) => asked.some((each) => each.includes("pi.things.workspace") && each.includes(id))).map(([, name]) => name)`,
+			);
+		assert.deepEqual(await asked(), []);
+		const { id: moved } = await w.agent("A12");
+		await w.asServer(async (root) =>
+			sure(withTicks(await root.get(Workspace, { workspace: w.home }), "move")).moveWorkspace(
+				{ workspace: moved, to: w.pi },
+				root,
+			),
+		);
+		await h.see(
+			`asked.some((each) => each.includes("pi.things.workspace") && each.includes(${JSON.stringify(moved)}))`,
+		);
+		// Its model stayed in the project: it fails, and its card says so.
+		await w.tell(moved, "Go");
+		await h.there(`${card("A12")}[data-tone="failed"]`);
+		assert.deepEqual(await asked(), ["A12"]);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });
