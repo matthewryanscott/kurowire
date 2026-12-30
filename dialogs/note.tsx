@@ -13,7 +13,7 @@ import { SCOPE_ORDER, SCOPES, writersOf } from "../scope.tsx";
 import { type GlobalNote, NAME_MAX, type NoteScope } from "../shapes.ts";
 import { Ask } from "./ask.tsx";
 import styles from "./dialogs.module.css";
-import { Actions, Choice, type Context, Form, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Choice, type Context, Form, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 
 const GLOBALS = ["globals"] as const;
 /** The most letters of a note's title. */
@@ -22,6 +22,7 @@ const TITLE = 200;
 type Asked = Extract<Dialog, { kind: "note" }>;
 
 export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readonly onClose: () => void }) {
+	const hasCaret = useCaretFirst();
 	const { acts, data, sector } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const [written, setName] = useState(() =>
@@ -60,7 +61,7 @@ export function NoteDialog({ dialog, onClose }: { readonly dialog: Asked; readon
 				<Field.Root>
 					<Field.Label>Name</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						maxLength={NAME_MAX}
 						onFocus={(event) => event.target.select()}
 						onValueChange={setName}

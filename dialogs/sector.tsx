@@ -11,7 +11,7 @@ import { CORE, NAME_MAX, type Protocol } from "../shapes.ts";
 import { Sketch } from "../sketch.tsx";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Choice, Form, Frame, Submit, Toggle, useCalls } from "./frame.tsx";
+import { Actions, Choice, Form, Frame, Submit, Toggle, useCalls, useCaretFirst } from "./frame.tsx";
 
 type Where = "worktree" | "shared";
 /** What one says of the branch, where the sector has one of its own. */
@@ -32,6 +32,7 @@ export function SectorDialog({
 	readonly protocols: readonly Protocol[];
 	readonly onClose: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { acts, data, git } = useKurowire();
 	const { pending, error, run } = useCalls(onClose);
 	const [written, setName] = useState("");
@@ -72,7 +73,7 @@ export function SectorDialog({
 				<Field.Root>
 					<Field.Label>What is it for?</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						data-kurowire-field="sector"
 						maxLength={NAME_MAX}
 						onValueChange={setName}

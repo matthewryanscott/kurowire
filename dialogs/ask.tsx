@@ -3,10 +3,10 @@
 // opens with the keys on Cancel. What it asks may be settled meanwhile, by somebody else or by itself: then it says so, and
 // there is only the way out.
 
-import { Button, Modal } from "@earendil-works/elanor-react";
+import { Button } from "@earendil-works/elanor-react";
 import type { ReactNode } from "react";
 import styles from "./dialogs.module.css";
-import { Actions, Frame, Submit } from "./frame.tsx";
+import { Actions, Frame, Submit, Ways } from "./frame.tsx";
 
 export function Ask({
 	name,
@@ -45,10 +45,10 @@ export function Ask({
 		return <Over name={name} onClose={onClose} title={title} words={over} />;
 	}
 	return (
-		<Frame name={name} onClose={onClose} title={title}>
+		<Frame low={true} name={name} onClose={onClose} title={title}>
 			<div className={styles.form}>
 				<div className={styles.explained}>{children}</div>
-				<Actions error={error} holds={true} onClose={onClose}>
+				<Actions asks={true} error={error} holds={true} onClose={onClose}>
 					<Submit
 						disabled={looking}
 						icon={icon}
@@ -77,14 +77,14 @@ export const Over = ({
 	readonly words: string;
 	readonly onClose: () => void;
 }) => (
-	<Frame name={name} onClose={onClose} title={title}>
+	<Frame low={true} name={name} onClose={onClose} title={title}>
 		<div className={styles.form}>
 			<p data-kurowire-over="">{words}</p>
-			<Modal.Actions>
+			<Ways>
 				<Button hierarchy="primary" onClick={onClose}>
 					Close
 				</Button>
-			</Modal.Actions>
+			</Ways>
 		</div>
 	</Frame>
 );

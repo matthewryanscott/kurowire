@@ -5,7 +5,7 @@ import { useAction } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { Does } from "../action-icons.tsx";
 import { folded } from "../board/names.ts";
-import { Actions, type Context, Form, Frame, Submit } from "../dialogs/frame.tsx";
+import { Actions, type Context, Form, Frame, Submit, useCaretFirst } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
 import { NAME_MAX, type Protocol } from "../shapes.ts";
 import { worded } from "../words.ts";
@@ -24,6 +24,7 @@ export function RenameProtocol({
 	readonly onSave: (plan: Protocol, ctx: Context) => Promise<unknown>;
 	readonly onClose: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { pending, error, run } = useAction();
 	const [written, setName] = useState(plan.name);
 	const [description, setDescription] = useState(plan.description);
@@ -49,7 +50,7 @@ export function RenameProtocol({
 				<Field.Root>
 					<Field.Label>Name</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						data-kurowire-field="protocol-name"
 						maxLength={NAME_MAX}
 						onValueChange={setName}

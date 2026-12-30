@@ -18,7 +18,7 @@ import { type Cell, GOAL_MAX, NAME_MAX, type Role } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { capital } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Form, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Form, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 import { useHaving } from "./having.ts";
 
 const HUES = ["blue", "violet", "green", "amber", "teal", "red"] as const;
@@ -198,6 +198,7 @@ function Fields({
 	readonly onChange: (draft: Draft) => void;
 	readonly children?: ReactNode;
 }) {
+	const hasCaret = useCaretFirst();
 	const { data } = useKurowire();
 	const { name, goal, hue, lead, notes } = draft;
 	const pins = data.pins.filter((pin) => pin.sector === sector);
@@ -207,7 +208,7 @@ function Fields({
 				<Field.Root>
 					<Field.Label>Name</Field.Label>
 					<Input
-						autoFocus={true}
+						autoFocus={hasCaret}
 						data-kurowire-field="cell"
 						maxLength={NAME_MAX}
 						onFocus={(event) => event.target.select()}

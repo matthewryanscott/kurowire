@@ -21,7 +21,7 @@ import { STEPS } from "../roles/list.tsx";
 import { SHOWN_KINDS } from "../shapes.ts";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
-import { Actions, Frame, Submit, useCalls } from "./frame.tsx";
+import { Actions, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
 import { useOnGrid } from "./on-grid.ts";
 import { PickRow } from "./pick-row.tsx";
 import { PutOn } from "./put-on.tsx";
@@ -39,6 +39,7 @@ export function ExistingDialog({
 	readonly dialog: Extract<Dialog, { kind: "existing" }>;
 	readonly onClose: () => void;
 }) {
+	const hasCaret = useCaretFirst();
 	const { grid, sector, workspace } = useKurowire();
 	const { error, run } = useCalls(onClose);
 	const [picked, setPicked] = useState<SessionId>();
@@ -105,7 +106,7 @@ export function ExistingDialog({
 		<Frame name="existing" onClose={onClose} title="Add something already here">
 			<Input
 				aria-label="Search"
-				autoFocus={true}
+				autoFocus={hasCaret}
 				onKeyDown={stepInList}
 				onValueChange={setQuery}
 				placeholder={isInSession ? "Search" : "Search this project, and sessions in others"}
