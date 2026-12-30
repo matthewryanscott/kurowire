@@ -49,6 +49,7 @@ What is done when Pi itself refuses or fails in the middle of something. Each on
 
 ## Not here
 
+- `press.ts byFinger`: tells a finger's press from a mouse's while the hand is picked, on a machine that has both. None can be made here: with a mouse alone a sheet lies over the grid then, and with a finger alone there is no hand.
 - `grid/stage.ts onPinch`: a trackpad's pinch as WebKit alone tells it. `verify webkit` proves it there; this counts in Chromium.
 - `grid/stage.ts pinchOf`: the same.
 - `questions/place.ts place`: WebKit alone needs the buttons of a form held at the edge of a zoomed card. `verify webkit` proves that they are in reach there; this counts in Chromium.
