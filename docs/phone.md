@@ -21,6 +21,9 @@ where it stands there, whichever way you hold the phone. A tablet has the grid a
 What letting go would do stands over the other card before you let go, and **Undo** takes it back. A second finger puts the
 card back where it was.
 
+The first time, a finger of light shows you what yours can do. Each of these hints comes once and never again, on whatever
+device you are. Any touch ends it.
+
 At the foot, in reach of a thumb, is one line. **3 for you** goes to those who need you, one after the other: who asks
 something, who failed, and whose answer you haven't seen. **⋯** has everything else, and **+** makes something new.
 A frozen grid says so under the sector's name, and **⋯** has **Unfreeze** first.
@@ -77,6 +80,6 @@ again.
 ## How it uses Pi
 
 - **From Pi:** the bar at the top, the conversation and its box, the sheets' way of coming and going, and the width from
-  which a phone is one.
+  which a phone is one. Pi also keeps which hints you have had, with your own preferences.
 - **Kurowire adds:** the map, going inside and to the next card, and what is in the sheets.
 - **Without Kurowire:** each agent is a session in Pi's sidebar.

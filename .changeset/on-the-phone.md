@@ -8,6 +8,7 @@
 - **3 for you** at the foot goes to those who need you, one after the other.
 - **Hold a card** to move it, or let go for what you can do with it. Laid on another card it goes into that: two notes become one card, an agent joins a cell. **Undo** takes it back.
 - **What a card says goes by how large it is** on your screen: a colour, a name, what it does, the end of its conversation. The letters keep their size.
+- **The first time, a finger of light shows what yours can do.** Each hint comes once and never again, on whatever device you are.
 
 Everything else comes up from below, as wide as the screen: new agents, notes and cells, who is here, the sectors, settings, merging, and each question before something ends.
 
