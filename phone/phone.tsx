@@ -2,6 +2,7 @@
 // there is one conversation, and the names of both stand in Pi's bar.
 
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Does } from "../action-icons.tsx";
 import { AboveBoxProvider } from "../cards/above-box.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import type { Hands } from "../grid/acts.ts";
@@ -151,7 +152,7 @@ function useRound(at: Place, onOpen: (id: string) => void) {
 	return { forYou, next, go };
 }
 
-/** Which sector the map shows, and the way to the others. */
+/** Which sector the map shows, and the way to the others; and that the grid is frozen, for as long as it is. */
 function SectorName() {
 	const { acts, data, sector } = useKurowire();
 	const here = data.sectors.find(({ id }) => id === sector);
@@ -165,7 +166,15 @@ function SectorName() {
 			type="button"
 		>
 			<SectorIcon />
-			<span>{here?.name}</span>
+			<span className={bar.sectorWords}>
+				<span>{here?.name}</span>
+				{data.settings.frozen ? (
+					<small data-kurowire-frozen="">
+						<Does.Freeze />
+						Frozen
+					</small>
+				) : null}
+			</span>
 			<i />
 		</button>
 	);

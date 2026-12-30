@@ -49,10 +49,29 @@
 	flex: none;
 	color: var(--hue);
 }
-.sector > span {
+.sectorWords {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	text-align: start;
+}
+.sectorWords > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+/* The grid is frozen: said where one looks first. */
+.sectorWords > small {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--accent);
+	font: var(--semantic-typography-ui-tertiary);
+	line-height: 1rem;
+}
+.sectorWords > small > svg {
+	inline-size: 14px;
+	block-size: 14px;
 }
 /* That it opens: a small corner, as a phone draws it. */
 .sector > i,
