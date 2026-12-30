@@ -35,6 +35,9 @@ export const talk = (name: string) =>
 /** The name of file `path` in what was said, on what `within` finds, awake or asleep. */
 export const fileChip = (path: string, within: string) =>
 	text(`${within} :is([data-mention-open], [data-kurowire-onward="file"])`, path);
+/** What shows a thing or a terminal that was opened in a conversation, on what `within` finds, awake or asleep. */
+export const opens = (within: string) =>
+	`${within} :is([data-things-shown-open], [data-terminals-open], [data-kurowire-onward="made"])`;
 /** What an agent or a note is shown in when it is opened large. */
 export const LARGE = "[data-kurowire-large]";
 /** A card that is a note or another thing of the project. */

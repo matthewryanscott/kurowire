@@ -82,6 +82,8 @@ const SPOT = /^(?<x>\d+),(?<y>\d+)$/u;
 type Steps = Readonly<Record<string, (...args: string[]) => Promise<unknown>>>;
 /** What can be done with the hands `h`, on their page. */
 function stepsOf(h: Hands): Steps {
+	/** Where the pointer went last with the button. */
+	let carried: Point | undefined;
 	/** Waits until what one says is there, or gone. Looked for from here, not on the page: a step that gave up does nothing later. */
 	async function wait(on: string | undefined, there = true): Promise<What> {
 		const target = what(sure(on));
@@ -114,6 +116,19 @@ function stepsOf(h: Hands): Steps {
 				through.push(await at(each));
 			}
 			return h.drag(await at(from), through, { hold: 120 });
+		},
+		// The button by itself, to look at what is held: `down`, `move` or `up`, and where.
+		mouse: async (does, on) => {
+			const to = await at(on);
+			if (does === "down") {
+				await h.hover(to);
+				await h.grab(to);
+			} else if (does === "move") {
+				await h.carry(carried ?? to, to);
+			} else {
+				await h.drop(to);
+			}
+			carried = to;
 		},
 		hover: async (on) => h.hover(await at(on)),
 		// As a swipe comes: one turn of the wheel after the other, at one place.
