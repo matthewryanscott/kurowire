@@ -10,9 +10,12 @@ import styles from "./long.module.css";
 const LONG = 40;
 /** A screen of them: how many there are before anything is known of their height. */
 const SCREEN = 12;
-/** So many rows are there over and under those in sight, and so many come and go at once. */
-const AROUND = 6;
-const STEP = 2;
+/**
+ * So many rows are there over and under those in sight, and so many come and go at once: with each that comes the browser
+ * looks at all that are there again, and a finger's throw doesn't wait for it.
+ */
+const AROUND = 10;
+const STEP = 8;
 
 interface Given<T> {
 	readonly rows: readonly T[];
@@ -68,7 +71,7 @@ function useWindow(
 	list: RefObject<HTMLElement | null>,
 	{ after, here }: { readonly after: number; readonly here: number },
 ): Window {
-	const [shown, setShown] = useState<Window>({ from: 0, to: Math.max(STEP, SCREEN - after), height: 0 });
+	const [shown, setShown] = useState<Window>({ from: 0, to: Math.max(1, SCREEN - after), height: 0 });
 	const [began] = useState(here);
 	useLayoutEffect(() => {
 		const element = list.current;
