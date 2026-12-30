@@ -1,19 +1,16 @@
 // What one sees inside of a card on a phone, as wide as that: a conversation with its box, who is in a cell, a note, the notes
 // of a group.
 
-import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AddIcon, ChevronRightIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
-import { FaceOf } from "../glance/face.tsx";
 import glances from "../glance/glance.module.css";
 import { Job } from "../glance/job.tsx";
-import { StatusPill } from "../glance/pill.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
@@ -22,11 +19,12 @@ import { NotePlace } from "../parts/note-place.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
+import { AgentRow } from "../sheets/agent-row.tsx";
+import { Row, Rows } from "../sheets/row.tsx";
 import { counted, plainWords } from "../words.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
-import { useSays } from "./says.ts";
 
 /** Its plan, in a line that opens all of it. While one writes it gives its room up. */
 const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent }) {
@@ -83,47 +81,6 @@ const AgentPage = memo(function AgentPageView({ agent, stands }: { readonly agen
 	);
 });
 
-/** A row for what is in something: a press steps into it. */
-const Row = ({
-	icon,
-	name,
-	says,
-	end,
-	onOpen,
-}: {
-	readonly icon: ReactNode;
-	readonly name: string;
-	readonly says?: string;
-	readonly end: ReactNode;
-	readonly onOpen: () => void;
-}) => (
-	<li>
-		<button className={styles.row} onClick={onOpen} type="button">
-			{icon}
-			<span className={styles.rowWords}>
-				<strong>{name}</strong>
-				{says === undefined ? null : <small>{says}</small>}
-			</span>
-			{end}
-		</button>
-	</li>
-);
-
-const Member = memo(function MemberView({ agent }: { readonly agent: Agent }) {
-	const { acts } = useStill();
-	const id: SessionId = agent.id;
-	const does = useDoing(id);
-	return (
-		<Row
-			end={<StatusPill brief={true} does={does} id={id} now="" />}
-			icon={<FaceOf id={id} tone={does.tone} />}
-			name={agent.name}
-			onOpen={() => acts.focus(id)}
-			says={useSays(agent, does)}
-		/>
-	);
-});
-
 /** What it is for, who is in it, and a box to give all of them something to do. */
 function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 	const { acts, mayEdit, statuses, workspace } = useStill();
@@ -136,22 +93,18 @@ function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 		<div className={styles.rides} data-kurowire-rides="">
 			<div className={styles.plain}>
 				{cell.goal === "" ? null : <p className={styles.goal}>{plainWords(cell.goal)}</p>}
-				<ul>
+				<Rows>
 					{members.map((agent) => (
-						<Member agent={agent} key={agent.id} />
+						<AgentRow agent={agent} key={agent.id} onPick={({ id }) => acts.focus(id)} />
 					))}
-				</ul>
-				{mayEdit ? (
-					<button
-						className={styles.row}
-						data-add=""
-						onClick={() => acts.open({ kind: "agent", cell: cell.id })}
-						type="button"
-					>
-						<AddIcon />
-						<span className={styles.rowWords}>Spawn one in it</span>
-					</button>
-				) : null}
+					{mayEdit ? (
+						<Row
+							icon={<AddIcon />}
+							name="Spawn one in it"
+							onPress={() => acts.open({ kind: "agent", cell: cell.id })}
+						/>
+					) : null}
+				</Rows>
 			</div>
 			{mayEdit && members.length > 0 ? (
 				<TranscriptDock>
@@ -182,17 +135,11 @@ const GroupPage = ({ view: { notes }, open }: { readonly view: GroupView; readon
 	const note = notes.find(({ id }) => id === open);
 	return note === undefined ? (
 		<div className={styles.plain}>
-			<ul>
+			<Rows>
 				{notes.map(({ id, name }) => (
-					<Row
-						end={<ChevronRightIcon />}
-						icon={<DescriptionIcon />}
-						key={id}
-						name={name}
-						onOpen={() => acts.focus(id)}
-					/>
+					<Row icon={<DescriptionIcon />} key={id} leads={true} name={name} onPress={() => acts.focus(id)} />
 				))}
-			</ul>
+			</Rows>
 		</div>
 	) : (
 		<NotePage pin={note} />

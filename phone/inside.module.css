@@ -126,64 +126,17 @@
 /* ---- Who is in a cell, and the notes of a group ---- */
 
 .plain {
+	--edge: 16px;
 	flex: 1;
 	min-block-size: 0;
-	padding-block: 16px calc(24px + env(safe-area-inset-bottom, 0px));
+	padding: 16px var(--edge) calc(24px + env(safe-area-inset-bottom, 0px));
 	overflow-y: auto;
-}
-.plain ul {
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 .goal {
 	margin: 0;
-	padding: 0 16px 12px;
+	padding: 0 0 12px;
 	font: var(--semantic-typography-ui-lead);
 }
-.row {
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	box-sizing: border-box;
-	inline-size: 100%;
-	min-block-size: 56px;
-	padding: 8px 16px;
-	border: 0;
-	background: none;
-	color: inherit;
-	font: var(--semantic-typography-ui-primary);
-	text-align: start;
-	touch-action: manipulation;
-}
-.row > svg {
-	flex: none;
-	color: var(--quiet);
-}
-.row[data-add] {
-	color: var(--quiet);
-}
-.rowWords {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	min-inline-size: 0;
-}
-.rowWords > strong {
-	overflow: hidden;
-	font-weight: 500;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.rowWords > small {
-	display: -webkit-box;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	color: var(--quiet);
-	font: var(--semantic-typography-ui-secondary);
-}
-
 /* ---- A note, on paper of its tint. What one presses in it is where the thumb is ---- */
 
 .note {
