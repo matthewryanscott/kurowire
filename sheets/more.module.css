@@ -17,8 +17,6 @@
 .map path {
 	--tone: color-mix(in srgb, var(--quiet) 45%, var(--paper));
 	fill: var(--tone);
-	stroke: var(--tone);
-	stroke-linejoin: round;
 }
 .map path[data-tone="note"] {
 	--tone: color-mix(in srgb, var(--quiet) 22%, var(--paper));

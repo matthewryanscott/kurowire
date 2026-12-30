@@ -8,21 +8,24 @@ import styles from "./long.module.css";
 
 /** From how many on it is a long one. */
 const LONG = 40;
-/** How many there are before anything is known of their height: a screen of them. */
-const FIRST = 14;
+/** A screen of them: how many there are before anything is known of their height. */
+const SCREEN = 12;
 /** So many rows are there over and under those in sight, and so many come and go at once. */
-const AROUND = 8;
+const AROUND = 6;
 const STEP = 2;
 
 interface Given<T> {
 	readonly rows: readonly T[];
+	/** Draws one: with the same it was given, it is to be the same. */
 	readonly draw: (row: T) => ReactNode;
+	/** How many rows stand over the list. */
+	readonly after?: number;
 	/** Which of them is to be in sight at first; -1: none. */
 	readonly here?: number;
 }
 
 export function LongList<T>(given: Given<T>) {
-	const { rows, draw, here = -1 } = given;
+	const { rows, draw, after = 0, here = -1 } = given;
 	const list = useRef<HTMLDivElement>(null);
 	const isLong = rows.length > LONG;
 	useLayoutEffect(() => {
@@ -31,13 +34,18 @@ export function LongList<T>(given: Given<T>) {
 			list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
 		}
 	}, [isLong, here]);
-	return isLong ? <Windowed {...given} here={here} /> : <div ref={list}>{rows.map(draw)}</div>;
+	return isLong ? (
+		<Windowed after={after} draw={draw} here={here} rows={rows} />
+	) : (
+		<div ref={list}>{rows.map(draw)}</div>
+	);
 }
 
-function Windowed<T>({ rows, draw, here }: Required<Given<T>>) {
+function Windowed<T>({ rows, draw, after, here }: Required<Given<T>>) {
 	const list = useRef<HTMLDivElement>(null);
-	const { first, many, height } = useWindow(list, here);
-	const last = Math.min(rows.length, first + many);
+	const { from, to, height } = useWindow(list, { after, here });
+	const last = Math.min(rows.length, to);
+	const first = Math.min(from, last);
 	return (
 		<div
 			className={styles.long}
@@ -55,9 +63,19 @@ function Windowed<T>({ rows, draw, here }: Required<Given<T>>) {
 	);
 }
 
-/** Which rows are there now: the first of them, how many, and how high each is. */
-function useWindow(list: RefObject<HTMLElement | null>, here: number) {
-	const [shown, setShown] = useState({ first: 0, many: FIRST, height: 0 });
+interface Window {
+	/** The first row that is there, and the one after the last. */
+	readonly from: number;
+	readonly to: number;
+	/** How high each is; 0: that isn't known yet. */
+	readonly height: number;
+}
+
+function useWindow(
+	list: RefObject<HTMLElement | null>,
+	{ after, here }: { readonly after: number; readonly here: number },
+): Window {
+	const [shown, setShown] = useState<Window>({ from: 0, to: Math.max(STEP, SCREEN - after), height: 0 });
 	const [began] = useState(here);
 	useLayoutEffect(() => {
 		const element = list.current;
@@ -71,8 +89,12 @@ function useWindow(list: RefObject<HTMLElement | null>, here: number) {
 			if (height === 0) {
 				return;
 			}
-			const first = Math.max(0, Math.floor(-topOf() / height / STEP) * STEP - AROUND);
-			setShown((before) => (before.first === first ? before : { ...before, first }));
+			const over = -topOf();
+			const from = Math.max(0, Math.floor(over / height / STEP) * STEP - AROUND);
+			const to = Math.max(0, Math.ceil((over + scroller.clientHeight) / height / STEP) * STEP + AROUND);
+			setShown((before) =>
+				before.from === from && before.to === to && before.height === height ? before : { from, to, height },
+			);
 		};
 		// Told before it is painted, and again with the keyboard: how high a row is at most, and how many there is room for.
 		const sized = new ResizeObserver(() => {
@@ -80,8 +102,7 @@ function useWindow(list: RefObject<HTMLElement | null>, here: number) {
 			if (isFirst) {
 				height = Math.max(1, ...[...element.children].map((row) => row.getBoundingClientRect().height));
 			}
-			const many = Math.ceil(scroller.clientHeight / height) + 2 * AROUND + STEP;
-			flushSync(() => setShown((before) => ({ ...before, many, height })));
+			flushSync(look);
 			const under = topOf() + (began + 1) * height;
 			if (isFirst && began >= 0 && under > scroller.clientHeight) {
 				scroller.scrollBy({ top: under - scroller.clientHeight / 2, behavior: "instant" });

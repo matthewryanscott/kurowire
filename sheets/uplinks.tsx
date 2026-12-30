@@ -117,7 +117,7 @@ export function UplinksSheet({ id: asked, onClose }: { readonly id: string; read
 				{linked.length === 0 ? null : <Heading count={linked.length}>Linked</Heading>}
 				{linked.map(rowOf)}
 				{others.length === 0 || linked.length === 0 ? null : <Heading count={others.length}>Others</Heading>}
-				<LongList draw={rowOf} rows={others} />
+				<LongList after={linked.length} draw={rowOf} rows={others} />
 			</Rows>
 			{all.length === 0 ? <p className={shared.muted}>There is nobody else in this sector.</p> : null}
 		</Frame>
