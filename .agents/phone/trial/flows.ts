@@ -709,6 +709,7 @@ await flow(
 await flow(
 	"a keyboard that is expected and doesn't come isn't expected again",
 	async ({ page, wait, foot }) => {
+		await page.evaluate(() => localStorage.setItem(`phone.keyboard.alone.${innerWidth}`, "336"));
 		await card(page, "tomas").tap();
 		await wait();
 		const field = page.locator(`${FIELD} [contenteditable]`);
@@ -753,6 +754,43 @@ await flow(
 		between(await foot(), end - 2, end + 2, "the second time the box ends at");
 	},
 	{ query: "keyboard=0", forms: ["alone", "told"] },
+);
+await flow(
+	"a phone that moves the page by itself is left to it, and what it moves too far is put back",
+	async ({ page, name, wait, foot }) => {
+		// As Safari does it (27.3): the page is as low as it has to be at once, and a moment later it is scrolled all the same.
+		await page.evaluate(() => {
+			for (const each of [document.documentElement, document.body]) {
+				each.style.cssText += "; overflow: visible; height: auto; position: static";
+			}
+			document.body.append(Object.assign(document.createElement("div"), { style: "height: 3000px" }));
+			Object.assign(globalThis, { moved: 0 });
+			addEventListener("scroll", () => Object.assign(globalThis, { moved: Math.max((globalThis as unknown as { moved: number }).moved, scrollY) }), { capture: true });
+		});
+		await card(page, "tomas").tap();
+		await wait();
+		const field = page.locator(`${FIELD} [contenteditable]`);
+		const end = HIGH - KEYBOARD - (await airOf(page));
+		for (const time of ["first", "second"]) {
+			await field.tap();
+			await wait(140);
+			between(await foot(), HIGH - 12, HIGH - 8, `the ${time} time nothing moves before the phone does: the box ends at`);
+			await page.setViewportSize({ width: 390, height: HIGH - KEYBOARD });
+			await wait(100);
+			await page.evaluate(() => scrollTo(0, 98));
+			await wait(300);
+			is(await page.evaluate(() => scrollY), 0, "it is put back");
+			is(await page.evaluate(() => (globalThis as unknown as { moved: number }).moved > 0), true, "it was moved");
+			between(await foot(), end - 2, end + 2, `the ${time} time the box ends at`);
+			between((await page.locator('header [data-place="0"]').boundingBox())?.y ?? -1, 0, 10, `${await name()} stands at`);
+			await field.evaluate((element) => (element as HTMLElement).blur());
+			await page.setViewportSize({ width: 390, height: HIGH });
+			await wait(900);
+			between(await foot(), HIGH - 12, HIGH - 8, "down again the box ends at");
+		}
+		is(await page.evaluate(() => localStorage.getItem(`phone.keyboard.alone.${innerWidth}`)), "-1", "that is kept");
+	},
+	{ query: "keyboard=0", forms: ["alone"] },
 );
 await flow(
 	"a keyboard told of in twenty steps: the box is clear of it and of the browser's line, and never dips behind it",
