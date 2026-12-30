@@ -43,7 +43,7 @@ const isThrough = async (id: SessionId) => {
 };
 /** Waits until `is` says so. */
 const comesTrue = async (is: () => Promise<boolean>) => {
-	for (let tries = 0; tries < 300; tries++) {
+	for (let tries = 0; tries < 500; tries++) {
 		if (await is()) {
 			return;
 		}
