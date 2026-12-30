@@ -10,9 +10,8 @@ import { standsOf } from "../glance/plan.tsx";
 import { isPartly } from "../glance/plans.ts";
 import type { Glimpse } from "../glimpses.ts";
 import { type Mood, moodOf } from "../kuro.ts";
-import { type Data, type Doing, doing, taskOf, useStill } from "../kurowire.ts";
+import { type Data, type Doing, doing, roleOf, taskOf, useStill } from "../kurowire.ts";
 import { askingOf } from "../questions/here.tsx";
-import { gist } from "../roles/here.ts";
 import type { Agent } from "../shapes.ts";
 import type { StatusStore } from "../stores/statuses.ts";
 import { plainWords } from "../words.ts";
@@ -35,27 +34,31 @@ interface Known {
 
 const FAILED = /^Failed(?:: )?/u;
 
-/** What it wants of the person, or else what it is at; at rest what it was asked last. */
-function lineOf(
-	agent: Agent,
-	{ tone, words }: Doing,
-	{ data, statuses, glimpse }: Known,
-): Pick<Facts, "lead" | "line"> {
-	if (tone === "needs") {
-		return { lead: "Needs you", line: askingOf(data, agent.id)?.about ?? "" };
-	}
-	if (tone === "failed") {
-		return { lead: "Failed", line: words.replace(FAILED, "") };
-	}
+/** The step of its plan it is at, while there is anything left of that. */
+function stepOf(agent: Agent, tone: Doing["tone"], { data, statuses }: Known): string | undefined {
 	const { answeredAt } = statuses.of(agent.id);
 	const plan = statuses.knows(agent.id) ? standsOf(agent, { tone, answeredAt }, data.tasks) : undefined;
-	const step = plan !== undefined && plan.until > Date.now() ? plan.steps[plan.done] : undefined;
-	if (step !== undefined || tone === "working" || tone === "waiting") {
-		return { lead: "", line: step ?? words };
+	return plan !== undefined && plan.until > Date.now() ? plan.steps[plan.done] : undefined;
+}
+
+/** What it wants of the person, or else what it is at; at rest what it was asked last, and before anything was, what it is. */
+function lineOf(agent: Agent, { tone, words }: Doing, known: Known): Pick<Facts, "lead" | "line"> {
+	const { data, statuses, glimpse } = known;
+	switch (tone) {
+		case "needs":
+			return { lead: "Needs you", line: askingOf(data, agent.id)?.about ?? "" };
+		case "failed":
+			return { lead: "Failed", line: words.replace(FAILED, "") };
+		case "waiting":
+			return { lead: "", line: words };
+		case "working":
+			return { lead: "", line: stepOf(agent, tone, known) ?? words };
+		default: {
+			const task = taskOf({ data, statuses }, agent.id);
+			const job = task === undefined ? glimpse.job : plainWords(task.title);
+			return { lead: "", line: stepOf(agent, tone, known) ?? (job || roleOf(agent)) };
+		}
 	}
-	const task = taskOf({ data, statuses }, agent.id);
-	const job = task === undefined ? glimpse.job : plainWords(task.title);
-	return { lead: "", line: job || (agent.brief === "" ? words : gist(agent)) };
 }
 
 function factsOf(agent: Agent, known: Known): Facts {

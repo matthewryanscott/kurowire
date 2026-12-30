@@ -79,7 +79,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 			await edit.addNote({ name: "Plan", text: "# Plan\n\nFirst this.", x: 0, y: 600 }, ctx);
 			await edit.addNote({ name: "Ideas", text: "# Ideas\n\nLater that.", x: 520, y: 600 }, ctx);
 			const cell = await edit.makeCell({ name: "Pair", members: [], x: 1040, y: 0, goal: "Keep it green" }, ctx);
-			await edit.addAgent({ name: "Cy", cell: cell.id }, ctx);
+			await edit.addAgent({ name: "Cy", cell: cell.id, role: "Builder", brief: "Small steps that each work." }, ctx);
 		});
 		await h.there(onMap("Plan"));
 		// As one comes to it: the page was open before anybody was there.
@@ -286,7 +286,10 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 	it("opens a cell with who is in it, and a note with its button where the thumb is", async () => {
 		await enters("Pair");
 		await h.says(HERE, "Keep it green");
-		await tap(`${HERE} [data-kurowire-here="Cy"]`);
+		const row = `${HERE} [data-kurowire-here="Cy"]`;
+		assert.equal((await h.box(row)).left, 0, "its row begins at the edge");
+		assert.equal(await h.words(`${row} small`), "Builder", "what it is, not all it is to do");
+		await tap(row);
 		await h.says(NAME, "Cy");
 		await nap(GROWS);
 		await leaves();

@@ -1,4 +1,10 @@
-/* A long list: each of its rows has two lines, never three, and all are as high. */
+/* On a card as in a sheet: without the room and the marks a browser has for a list. */
+.list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+/* A long one: each of its rows has two lines, never three, and all are as high. */
 .long {
 	--row: 3.75rem;
 }

@@ -80,6 +80,15 @@ const pinches = async (from: number, to: number) => {
 	await h.fingers("touchEnd");
 	await nap(STANDS);
 };
+/** Taps twice below a card, where nothing is: it is as wide as the screen then. */
+const nears = async (name: string) => {
+	const { left, bottom, width } = await h.box(onMap(name));
+	const below = { x: left + width / 2, y: bottom + 12 };
+	await h.tap(below);
+	await nap(120);
+	await h.tap(below);
+	await nap(STANDS);
+};
 const all = async () => {
 	await more();
 	await tap("[data-kurowire-fit]");
@@ -177,9 +186,9 @@ const STATES: readonly State[] = [
 	{
 		name: "near",
 		go: () =>
-			enters("Okoro")
+			enters("Pia")
 				.then(back)
-				.then(() => pinches(60, 210)),
+				.then(() => nears("Pia")),
 		leave: all,
 	},
 	{

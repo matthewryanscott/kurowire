@@ -44,7 +44,9 @@ export function LongList<T>({ rows, draw, after = 0, here = -1 }: Given<T>) {
 			list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: isLong ? "center" : "nearest" });
 		}
 	}, [isLong, here]);
-	const its = isLong ? { className: styles.long, "data-kurowire-long": "" } : {};
+	const its = isLong
+		? { className: `${styles.list} ${styles.long}`, "data-kurowire-long": "" }
+		: { className: styles.list };
 	return (
 		// biome-ignore lint/a11y/noRedundantRoles: to Safari a list without marks is none, and says no numbers.
 		<ul ref={list} role="list" {...its}>
