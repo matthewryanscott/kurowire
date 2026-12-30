@@ -17,7 +17,8 @@ $V coverage                    # all of it, and which functions never ran
 $V upgrade                     # every earlier release updated to this one, in a Pi that runs, then restarted
 $V storm 20                    # tasks by the dozen between agents, 20 rounds: each answer back once, and the right one
 $V webkit                      # the main things in the engine of Pi's Mac app, with pictures
-$V themes deep-field           # pictures of a theme on the grid, in the settings and in all of Pi; without a name: of each
+$V themes deep-field           # pictures of a theme on a desk and on a phone; without a name: of each, and of Pi's own look
+$V themes phone loud           # a made-up one that says all there is to say: what looks as usual in it is listed, no theme reaches it
 $V speed 300 phone             # how a grid of 300 agents opens, moves, answers and what it holds, as a phone has it
 ```
 

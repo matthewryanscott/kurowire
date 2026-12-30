@@ -4,7 +4,7 @@
 
 import { setTimeout as nap } from "node:timers/promises";
 import { desk } from "../../../../test/desk.ts";
-import { card, dialog, head, LARGE, section, text } from "../../../../test/elements.ts";
+import { card, dialog, fileChip, head, LARGE, section } from "../../../../test/elements.ts";
 import { asked } from "./asked.ts";
 import { Camera } from "./contact.ts";
 import { harbour } from "./harbour.ts";
@@ -54,7 +54,16 @@ const STATES: readonly State[] = [
 		leave: all,
 	},
 	{ name: "plan", go: () => near("Tomas") },
-	{ name: "notes", go: () => near("Roadmap"), leave: all },
+	{
+		name: "notes",
+		go: async () => {
+			await all();
+			await h.point(await h.at(`[data-kurowire-stage] [data-kurowire-name="Roadmap"]`));
+			await h.gridKey("@", { shift: true });
+			await nap(900);
+		},
+		leave: all,
+	},
 	{
 		name: "large",
 		go: () => near("Pia").then(() => h.gridKey("f")),
@@ -63,7 +72,8 @@ const STATES: readonly State[] = [
 	{
 		name: "file",
 		go: async () => {
-			await h.click(text(`${card("Pia")} [data-mention-open]`, "today.ts"));
+			await near("Pia");
+			await h.click(fileChip("today.ts", card("Pia")));
 			await h.there(`${dialog("shown")} [data-files-pane-file]`);
 		},
 		leave: () => h.key("Escape").then(() => h.gone(dialog("shown"))),

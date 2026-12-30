@@ -174,7 +174,14 @@ const STATES: readonly State[] = [
 	},
 	{ name: "all", go: all },
 	{ name: "far", go: () => pinches(320, 60).then(() => pinches(320, 60)), leave: all },
-	{ name: "near", go: () => pinches(60, 300), leave: all },
+	{
+		name: "near",
+		go: () =>
+			enters("Okoro")
+				.then(back)
+				.then(() => pinches(60, 210)),
+		leave: all,
+	},
 	{
 		name: "hint",
 		anew: true,
