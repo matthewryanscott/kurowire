@@ -166,7 +166,7 @@ export const SECTORS: Readonly<Record<string, Act>> = {
 		await rail(stage, false);
 		await look(stage, -300, -120, 0.88);
 		await look(stage, -45, -120, 0.88, sector.id);
-		await see(stage, `document.querySelector("[data-kurowire-sector-bar]").textContent.includes("3 commits")`);
+		await see(stage, `document.querySelector('[data-kurowire-sector-bar] [aria-label^="3 commits"]') !== null`);
 		await later(600);
 		await film.record("merge", async () => {
 			await later(700);

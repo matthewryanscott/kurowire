@@ -151,12 +151,20 @@ export function pointAt({ stage, camera }: Scene, { clientX, clientY }: Pointed)
 	return toGrid(camera.value, { x: clientX - view.left, y: clientY - view.top });
 }
 
-/** The sector whose row at the side the pointer is over. */
-export const sectorUnder = ({ clientX, clientY }: Pointed): string | undefined =>
-	document
-		.elementsFromPoint(clientX, clientY)
+/**
+ * The sector whose row at the side the pointer is over. A browser takes long to say what lies under a point, and this is
+ * asked for each picture of a drag: so only where the rows are.
+ */
+export function sectorUnder({ clientX: x, clientY: y }: Pointed): string | undefined {
+	const list = document.querySelector("[data-kurowire-rail]")?.getBoundingClientRect();
+	if (list === undefined || x < list.left || x > list.right || y < list.top || y > list.bottom) {
+		return undefined;
+	}
+	return document
+		.elementsFromPoint(x, y)
 		.map((element) => element.closest<HTMLElement>("[data-kurowire-to-sector]")?.dataset.kurowireToSector)
 		.find((id) => id !== undefined);
+}
 
 /** The cell at `at` that agents and notes, all of what moves, may be dropped on. */
 export function cellUnder({ now, boxes }: Scene, at: Point, moving: ReadonlySet<string>): string | undefined {

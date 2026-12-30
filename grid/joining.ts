@@ -55,7 +55,8 @@ export class JoinTarget {
 	#under(at: Point): string | undefined {
 		const { boxes, now } = this.#scene;
 		const { groups, pins } = now().data;
-		const isOne = ({ id }: Placed) => [...pins, ...groups].some((each) => each.id === id);
+		const all = new Set([...pins, ...groups].map(({ id }) => id));
+		const isOne = ({ id }: Placed) => all.has(id);
 		const others = boxes.all().filter(({ id }) => !this.#which.has(id));
 		const on = others.findLast((box) => inside(box, at));
 		if (on !== undefined) {
@@ -96,7 +97,10 @@ export class JoinTarget {
 	/** The pointer let go of them at `at`: what they join. */
 	end(event: PointerEvent, at: Point): Joining | undefined {
 		this.follow(event, at);
-		return this.#now;
+		const joining = this.#now;
+		// It is done now, and no hint any more.
+		this.#leave();
+		return joining;
 	}
 }
 

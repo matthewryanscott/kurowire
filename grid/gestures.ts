@@ -48,7 +48,9 @@ export function marquee(scene: Scene, event: PointerEvent, before: ReadonlySet<s
 			const box = between(from, pointAt(scene, moved));
 			scene.mark({ marquee: box });
 			const hit = scene.boxes.all().filter((each) => overlapping(each, box));
-			scene.setSelected(new Set([...before, ...hit.map(({ id }) => id)]));
+			const next = new Set([...before, ...hit.map(({ id }) => id)]);
+			// The same ones as in the picture before: nothing is drawn for that.
+			scene.setSelected((now) => (now.size === next.size && [...next].every((id) => now.has(id)) ? now : next));
 		},
 		end: () => undefined,
 	};

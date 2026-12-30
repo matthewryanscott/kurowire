@@ -248,14 +248,17 @@ export async function world(
 		name: project = "Shop",
 		files = {},
 		runsOn = () => "faux-1",
+		base: given,
 	}: {
 		readonly name?: string;
 		readonly files?: Record<string, string>;
 		readonly runsOn?: (name: string) => string;
+		/** Where its folder goes, for one that is kept; left out, a temporary one. */
+		readonly base?: string;
 	} = {},
 ) {
 	const owner: PagePerson = await machineOwner(t, context);
-	const base = await realpath(await mkdtemp(join(tmpdir(), "kurowire-world-")));
+	const base = given ?? (await realpath(await mkdtemp(join(tmpdir(), "kurowire-world-"))));
 	const folder = join(base, project.toLowerCase());
 	await makeRepository(folder, files);
 	const { pi, home, grid } = await makeProject(t, owner, project, folder);

@@ -169,7 +169,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 			] as const) {
 				const by = await zoom();
 				const [mine, other] = [await h.box(card(held)), await h.box(card(onto))];
-				const from = { x: mine.left + mine.width * 0.45, y: mine.top + 18 * by };
+				const from = { x: mine.left + mine.width * 0.65, y: mine.top + 18 * by };
 				// Head on head, a little lower and to the side, as a hand gets it.
 				const to = {
 					x: from.x + other.left - mine.left + 24 * by,
@@ -177,13 +177,11 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 				};
 				await h.hover(from);
 				await h.grab(from);
+				let at = from;
 				for (let step = 1; step <= 15; step++) {
-					const at = (a: number, b: number) => a + ((b - a) * step) / 15;
-					await h.carry(
-						{ x: at(from.x, to.x), y: at(from.y, to.y) },
-						{ x: at(from.x, to.x), y: at(from.y, to.y) },
-						1,
-					);
+					const next = { x: from.x + ((to.x - from.x) * step) / 15, y: from.y + ((to.y - from.y) * step) / 15 };
+					await h.carry(at, next, 1);
+					at = next;
 					await nap(33);
 				}
 				await h.drop(to);

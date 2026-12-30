@@ -11,7 +11,7 @@ import { DotsMenu } from "../parts/dots-menu.tsx";
 import { NotePlace } from "../parts/note-place.tsx";
 import { ScopeMark, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
@@ -28,18 +28,17 @@ export const PinCard = memo(function PinCardView({
 }) {
 	const { boxes, live, mayEdit, now } = useStill();
 	const { id, kind, name } = pin;
-	const box = useBox(boxes, id);
+	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
 	const isFar = useFar(id);
 	const kept = useNow(now, (value) => value.kept === id);
 	// One that is written in is open wherever it comes to stand.
 	const collapsed = useCollapsed({ id, kind: "pin" }) && !kept;
-	if (box === undefined) {
+	if (size === undefined) {
 		return null;
 	}
 	return (
 		<Shell
-			box={box}
 			collapsed={collapsed}
 			cover={null}
 			far={<FarPin pin={pin} />}
@@ -66,6 +65,7 @@ export const PinCard = memo(function PinCardView({
 			}
 			name={name}
 			shows={shows}
+			size={size}
 			tint={pin.tint}
 			tone="idle"
 		>

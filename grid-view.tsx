@@ -7,6 +7,7 @@ import { type ThingViewProps, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Activity } from "./activity.tsx";
 import type { GridKind } from "./contract.ts";
+import controls from "./controls/controls.module.css";
 import { Dock } from "./controls/dock.tsx";
 import { SectorBar } from "./controls/sector-bar.tsx";
 import { TopControls } from "./controls/top.tsx";
@@ -120,7 +121,7 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 					{data.agents.map(({ id }) => (
 						<Watch id={id} key={id} statuses={scene.statuses} />
 					))}
-					<Rail over={marks.overSector} />
+					<Rail marks={marks} />
 					<div className={styles.middle}>
 						<Stage
 							cards={cards}
@@ -134,9 +135,13 @@ export function GridScreen({ workspace, thing: grid, held }: ThingViewProps<type
 							still={still}
 							tool={tool}
 						/>
-						{any ? null : <Welcome onFollow={follow} protocols={library.protocols} write={send} />}
-						<SectorBar />
-						<TopControls activity={activity} onActivity={onActivity} onNext={showNext} />
+						<div className={controls.over} data-kurowire-over="">
+							<div className={controls.bars}>
+								<SectorBar />
+								<TopControls activity={activity} onActivity={onActivity} onNext={showNext} />
+							</div>
+							{any ? null : <Welcome onFollow={follow} protocols={library.protocols} write={send} />}
+						</div>
 						<Dock
 							canLink={selected.size > 1}
 							daemons={data.daemons.filter((daemon) => daemon.on).length}
