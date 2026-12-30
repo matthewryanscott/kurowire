@@ -182,7 +182,7 @@ What Ghost's iPhone did on 30 December 2026, inside Radius's page:
 
 | | |
 | --- | --- |
-| It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing**, and moves the whole page up instead, until the field stands over its own little address pill: seen on a simulated iPhone, the box is all in sight there, the bar with the name isn't |
+| It tells | the page in the frame gets lower, in some twenty steps over half a second: 735 → 479. That is Brave: since its version 1.96 it counts the keyboard to what covers its page. **Safari tells a page in a frame nothing**, and moves the whole page up instead, until the field stands over its own little address pill: seen on a simulated iPhone, the box is all in sight there, the bar with the name isn't. In a page of its own it tells it at once |
 | It doesn't tell | that Brave, with its address bar at the bottom, folds that to a thin line and floats it over the page, right above the keyboard. It is one line of the phone's small letters high, about 15, and counted nowhere. It covered the box, which stood 6 over the keyboard |
 
 With the air below Ghost has said at 13:31 that he sees all of the box, and that he sees Brave's line, too: 22 px on his phone. So this is
@@ -193,8 +193,10 @@ how it goes, there and in a page of its own:
 | **Air** | whatever stands on the keyboard keeps clear of it by **8, and by one line of `font: -apple-system-caption1`**: the box, an answer's buttons, a note's tools, the button of a sheet. So it grows with the letters the person has in his phone. Its height is asked once, of a hidden element. Where nobody knows that font it is a usual line |
 | Rising | box and conversation rise together, 250 ms, `cubic-bezier(0.38, 0.7, 0.125, 1)`, by one transform: as high as the keyboard was last time, kept by the screen's width, and by the air. The page is laid out once, at the end |
 | **What is told on the way** | **is waited out**, until nothing new came for 120 ms. Only where it ends counts, and a difference rides on in another 250 ms. Laid out for each step, the box dips 58 to 79 behind the keyboard and comes up again: the first trial did that |
-| The first time | in a frame nothing is known yet, and the tap is left to the phone. Then the steps are followed as they come, without a movement of ours. In a page of its own 336 are expected |
+| The first time | nothing is known yet, and the tap is left to the phone. Then the steps are followed as they come, without a movement of ours |
 | None comes | within 900 ms, and none is expected any more until one is seen |
+| **Who moves the page himself is left to it** | Safari on an iPhone (27.3), in a page of its own: 150 ms after the tap that is as low as it has to be, at once, and comes up with the keyboard, the box on top. Nothing is moved by us then: no rise, no fixed height, the tap isn't taken. How it is known: it **scrolls the document all the same**, by as much as its own bar over the keyboard is high (98), and `visualViewport` is wrong from then on. That is put back at once, `scrollTo(0, 0)`, where the layout is lower by more than 150, and kept in place of a height (`-1`) |
+| **It may go and leave the caret** | Android's way back closes it, and the field keeps its caret. So what counts is the height, not the caret: once a keyboard was seen and is gone, the box goes to the foot. A tap brings it back without a word of the caret |
 | **Only who writes has one** | A page that gets lower while no field has the caret has no keyboard. Brave tells a tab that it loads behind another one of the whole screen first (956), and of what is left once it is shown (735) |
 | The first tap | is ours otherwise: `preventDefault` in `touchend`, then `focus({ preventScroll: true })`. Else the phone pushes the page up to the field |
 | The plan's line | is gone while one writes. The name stays |
@@ -273,18 +275,23 @@ A finger of light does it, and the map or the page goes along. Three and no more
 
 ### Notes, groups, cells
 
-A note is read over the whole screen, on paper of its tint. Its boxes can be ticked while reading. **Write** stands where the thumb
+A note is read over the whole screen, on paper of its tint. Its boxes can't be ticked while reading: Pi shows the tick and doesn't keep it, and that would be a lie. Once it is kept
+they can, on the desk as well (0.18.1). **Write** stands where the thumb
 is. Then the text has the screen, and over the keyboard lie four signs (heading, bold, list, box to tick) and Done. A group is a
 page with its notes in a list. A cell is one too: what it is for, who is in it, and a box to give all of them something to do.
 
 ### Nobody here yet
 
-Kuro, one question, and the same box in the same place as everywhere. Over it the protocols, to the side.
+Kuro, one question, and the same box in the same place as everywhere. Over it the protocols, to the side. The desk's own page for it,
+in one column, does as well, and that is what is built: the question, the box, and the protocols below it. The box is in sight over a
+keyboard there.
 
 ## Turned, large, one-handed, still, read out
 
-- **Turned.** Pi draws its desktop form from 768 px on, and a phone on its side is wider. Ours goes by height too: the phone's form
-  below 768 wide, or below 480 high with a finger. Beside Pi's sidebar 540 × 350 are left. Of these the grid has 292 today, the rest is the list of sectors.
+- **Turned.** Pi draws its desktop form from 768 px on, and a phone on its side is wider. Ours goes by the screen, too: the phone's
+  form below 768 wide, or on a screen whose **short side is under 480**, with a finger. Not by how low the page is: on a tablet that
+  gets as low once its keyboard is up, and the form would change while one writes. Beside Pi's sidebar 540 × 350 are left; the names
+  have a line of ours there.
 - **Large letters.** All of it is in rem, and Pi's bar grows along. At 200 % nothing is cut but by its own dots.
 - **One hand.** What one needs each time is in the lower third. What is at the top has a second way: for back the phone's own swipe
   from the edge, two fingers, or pulling the page down.
@@ -296,7 +303,7 @@ Kuro, one question, and the same box in the same place as everywhere. Over it th
 ## What the phone allows
 
 - **How much of a page its keyboard leaves** depends on the browser. Brave makes the page lower, in a frame, too. Safari does so from iOS
-  27.3 on where the page asks for it (`interactive-widget=resizes-content`; Pi's page does), and in a frame only if the page around
+  27.3 on (more above) where the page asks for it (`interactive-widget=resizes-content`; Pi's page does), and in a frame only if the page around
   asks, which Radius's doesn't. Before, only `visualViewport` tells how much.
 - **What a browser lays over a page** no page can find out. Brave has its line there. So there is air.
 - **The edges are the phone's.** From the left edge it goes back. Each thing that opens is a step in the page's history (Pi's

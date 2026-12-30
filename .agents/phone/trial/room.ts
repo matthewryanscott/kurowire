@@ -7,6 +7,10 @@
 // Brave on an iPhone tells a page in a frame in some twenty steps, over half a second (30 December 2026). The first time they
 // are followed. From then on it rises by itself, and only where they end counts: laid out for each of them, the box would dip
 // behind the keyboard again on its way.
+//
+// Safari on an iPhone (27.3) does it all by itself, in a page of its own: it makes that as low as it has to be at once, and has
+// it come up with the keyboard. There nothing is moved by us. Only it scrolls the page then, by as much as its own bar over the
+// keyboard is high, and that is put back.
 
 import { useSyncExternalStore } from "react";
 import { asked } from "./asked.ts";
@@ -35,8 +39,8 @@ const BOX = "[data-composer-field]";
 /** A keyboard drawn by the page, for pictures and for a computer: `?keyboard=336`. */
 const drawn = Number(asked.get("keyboard") ?? 0);
 
-/** How high it is taken to be where none was seen yet: an iPhone's, with its line of words. */
-const USUAL = 336;
+/** Kept in place of a height: this phone moves the page by itself. */
+const MOVES = -1;
 /**
  * Pi is in a frame inside Radius's page. Brave tells it of the keyboard there, Safari doesn't. Where nothing is told, what the
  * phone does by itself is right for the box at the foot of a conversation: it moves the whole page up as far as the keyboard
@@ -46,10 +50,10 @@ const USUAL = 336;
 const isFramed = parent !== window;
 
 const keptKey = () => `phone.keyboard.${form}.${innerWidth}`;
-/** How high it was last; nothing where none has to be expected. */
-const known = () => Number(localStorage.getItem(keptKey()) ?? (isFramed ? 0 : USUAL));
-/** Whether there is nothing to go by, and the phone does it its own way. */
-const isLeft = () => isFramed && drawn === 0 && known() === 0;
+/** How high it was last; nothing where none has to be expected, or none was seen yet. */
+const known = () => Number(localStorage.getItem(keptKey()) ?? 0);
+/** Whether it is the phone's: it moves the page by itself, or there is nothing yet to go by. */
+const isLeft = () => drawn === 0 && known() <= 0;
 const isField = (target: EventTarget | null): target is HTMLElement =>
 	target instanceof HTMLElement && target.matches(FIELD);
 /** What sort of field it is, for what is noted. */
@@ -84,6 +88,7 @@ class Room {
 		visualViewport?.addEventListener("resize", measure, { signal });
 		visualViewport?.addEventListener("scroll", measure, { signal });
 		addEventListener("resize", measure, { signal });
+		addEventListener("scroll", this.#onScroll, { signal });
 		document.addEventListener("focusin", this.#onFocus, { signal });
 		document.addEventListener("focusout", this.#onBlur, { signal });
 		root.addEventListener("touchstart", this.#onTouch, { signal, passive: true });
@@ -168,9 +173,16 @@ class Room {
 			this.#lay(height, keyboard, top);
 		}
 	}
+	/** The page itself never scrolls. A phone that has made it lower and moves it all the same does the rest by itself, too. */
+	readonly #onScroll = (): void => {
+		if (scrollY !== 0 && this.#full - document.documentElement.clientHeight > LEAST) {
+			scrollTo(0, 0);
+			localStorage.setItem(keptKey(), String(MOVES));
+		}
+	};
 	/** Nothing new came: there it stands. */
 	#settle(height: number, keyboard: number, top: number): void {
-		if (keyboard === 0) {
+		if (keyboard === 0 || known() === MOVES) {
 			return;
 		}
 		localStorage.setItem(keptKey(), String(keyboard));
@@ -218,7 +230,12 @@ class Room {
 		if (root === undefined) {
 			return;
 		}
-		root.style.setProperty("--room", `${height}px`);
+		// Without a keyboard, and where the phone does it, the page is as high as that has it.
+		if (keyboard === 0 || known() === MOVES) {
+			root.style.removeProperty("--room");
+		} else {
+			root.style.setProperty("--room", `${height}px`);
+		}
 		root.style.translate = top === 0 ? "" : `0 ${top}px`;
 		this.#mark(keyboard > 0);
 		const stands = footOf(keyboard, this.#air);
@@ -245,15 +262,17 @@ class Room {
 		if (!isField(target)) {
 			return;
 		}
-		const expected = drawn || (matchMedia("(pointer: coarse)").matches ? known() : 0);
+		const expected = drawn || (matchMedia("(pointer: coarse)").matches ? Math.max(0, known()) : 0);
 		noteFocus(kindOf(target), target, { expected, up: this.keyboard, line: this.line });
-		if (isLeft() && kindOf(target) !== "box") {
+		if (isFramed && isLeft() && kindOf(target) !== "box") {
 			clearTimeout(this.#untold);
 			this.#untold = setTimeout(() => this.#halve(target), UNTOLD);
 		}
 		if (expected === 0 || this.keyboard > 0 || this.#rise !== undefined || isInSheet(target)) {
 			return;
 		}
+		// It stays as high as it is while it rises by us, whatever the phone makes of the page on the way.
+		this.#root?.style.setProperty("--room", `${this.#full}px`);
 		const rides = this.#ride(0, footOf(0, this.#air) - footOf(expected, this.#air));
 		const rise = { rides, to: expected };
 		this.#rise = rise;
@@ -292,7 +311,9 @@ class Room {
 				clearTimeout(this.#noShow);
 				clearTimeout(this.#settles);
 				this.#falls = performance.now() + 700;
-				this.#lay(this.#full, 0, 0, true);
+				if (known() !== MOVES) {
+					this.#lay(this.#full, 0, 0, true);
+				}
 			}
 		});
 	};
@@ -321,7 +342,7 @@ class Room {
 		if (!(field && isTap) || document.activeElement === field) {
 			return;
 		}
-		if (isLeft() && kindOf(field) === "box") {
+		if (isLeft() && (kindOf(field) === "box" || !isFramed)) {
 			return;
 		}
 		event.preventDefault();
