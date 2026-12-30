@@ -83,7 +83,7 @@ export function Shell({
 	const [isPointed, setPointed] = useState(false);
 	const card = useRef<HTMLElement>(null);
 	useStands(boxes, id, card);
-	useUnzoom(camera.unzoom, card);
+	useUnzoom(isBare ? camera.resting : camera.unzoom, card);
 	const isNear = level === "near";
 	useReading(id, collapsed, kept || (isNear && !isBare));
 	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && keeps) });

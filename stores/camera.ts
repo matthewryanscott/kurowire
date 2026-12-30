@@ -226,7 +226,9 @@ export class CameraStore extends Signal {
 		this.isSlow = false;
 		this.rested = this.value.zoom;
 		if (!this.#isLaid) {
-			this.resting.follow(this.value.zoom);
+			for (const each of [this.unzoom, this.resting]) {
+				each.follow(this.value.zoom);
+			}
 		}
 		const far = this.value.zoom < FAR;
 		if (far !== this.far) {
@@ -253,7 +255,7 @@ export class CameraStore extends Signal {
 		this.value = next;
 		this.moving = true;
 		if (!this.#isLaid) {
-			this.unzoom.follow(next.zoom);
+			this.unzoom.follow(next.zoom, true);
 		}
 		clearTimeout(this.#rest);
 		this.#rest = setTimeout(() => this.#settle(), this.#isLaid ? REST_LAID : REST);
