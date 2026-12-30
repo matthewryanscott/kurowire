@@ -25,7 +25,7 @@ function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tabl
 		return { width: 390, height: 844, phone: true };
 	}
 	if (tablet) {
-		return { width: 820, height: 1180, phone: true };
+		return { width: 1180, height: 820, phone: true };
 	}
 	return { width: low ? 1100 : 1680, height: low ? 620 : 980, phone: false };
 }
