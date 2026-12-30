@@ -118,6 +118,28 @@ describe("each way to notes and groups", { skip: BROWSER_SKIP }, () => {
 		await undo();
 		await w.settled("groups", ([one]) => one?.name === "Work");
 	});
+	it("offers no undo beside a message any more, once its group was named or tinted since", async () => {
+		const undoes = `js:[...document.querySelectorAll("[data-kurowire-toast]")].find((each) => each.textContent.includes("a group now"))?.querySelector("button:not([aria-label]):not([disabled])")`;
+		const again = async () => {
+			await h.select("Plan", "Draft");
+			await h.gridKey("g", { meta: true });
+			await h.there(undoes);
+		};
+		await again();
+		await h.twice(`${HEAD} button`);
+		await h.over("Week 3");
+		await h.key("Enter");
+		await h.gone(undoes);
+		await undo();
+		await undo();
+		await w.settled("groups", ({ length }) => length === 0);
+		await quiet();
+		await h.calm();
+		await again();
+		await h.menuOn(HEAD);
+		await h.click('[data-kurowire-tint="red"]');
+		await h.gone(undoes);
+	});
 	it("moves a group and a note to another sector from their menus, and an undo brings its uplinks back too", async () => {
 		const id = await grouped();
 		await isLinked(id);

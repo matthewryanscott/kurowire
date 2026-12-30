@@ -205,21 +205,22 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.says(pill, "Done");
 	});
 	it("goes once the task it was for is answered, though not all of it was done, and never opens the card by two presses", async () => {
-		await w.add("Gus", [says({ steps: STEPS }), says({ done: 1 }), runs(6), "That is enough."], { x: 2400, y: 0 });
+		await w.add("Kim", [says({ steps: STEPS }), says({ done: 1 }), runs(6), "That is enough."], { x: 2400, y: 0 });
 		const boss = await w.add(
-			"Boss",
-			[assign([{ to: "Gus", title: "Build it", details: "x" }]), "Asked.", "Thanks."],
+			"Lead",
+			[assign([{ to: "Kim", title: "Build it", details: "x" }]), "Asked.", "Thanks."],
 			{ x: 2400, y: 700, operator: true },
 		);
 		await w.tell(boss, "Go");
-		await h.select("Gus");
+		await h.fit();
+		await h.select("Kim");
 		await h.gridKey("@", { shift: true });
-		await h.says(plan("Gus", "goes"), "1 of 3");
-		await h.twice(`${plan("Gus")} button`);
+		await h.says(plan("Kim", "goes"), "1 of 3");
+		await h.twice(`${plan("Kim")} button`);
 		await nap(300);
 		assert.equal(await h.count(LARGE), 0);
-		await h.says(card("Gus"), "That is enough.");
-		await h.gone(plan("Gus"));
+		await h.says(card("Kim"), "That is enough.");
+		await h.gone(plan("Kim"));
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });
