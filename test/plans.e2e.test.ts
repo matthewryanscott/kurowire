@@ -70,6 +70,7 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await nap(6500);
 		await h.there(plan("Cy", "done"));
 		await h.says(card("Cy"), "All of it.");
+		await h.there(`${card("Cy")} [data-kurowire-pill="Done"]`);
 		await h.there(plan("Cy", "done"));
 		const seen = Date.now();
 		await h.gone(plan("Cy"));
@@ -93,6 +94,9 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await w.heard(bob, /Which one/u);
 		await h.fit();
 		await h.there(plan("Bob", "old"));
+		// It answered, and by its own plan there is more to do.
+		await h.there(`${card("Bob")} [data-kurowire-pill="Answered"]`);
+		assert.equal(await h.count(`${card("Bob")} [data-kurowire-pill="Done"]`), 0);
 		assert.equal(await moving("Bob"), "");
 		assert.doesNotMatch(await h.words(plan("Bob")), /ago/u);
 		// Five minutes later.

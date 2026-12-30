@@ -1,7 +1,8 @@
 // The pointer on the grid: which press starts what, and one gesture at a time.
 
-import type { PointerEvent } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import type { Grab } from "../kurowire.ts";
+import { byFinger } from "../press.ts";
 import { sure } from "../sure.ts";
 import type { AllSteps } from "./cell-steps.ts";
 import { Finger, type Fingering } from "./finger.ts";
@@ -223,6 +224,23 @@ export class Pointer {
 		this.#begin(marquee(this.#scene, event, event.shiftKey ? selected : NONE));
 	};
 
+	/** With the hand a press anywhere on the grid moves it, and is one on nothing. A finger does that by itself. */
+	readonly take = (event: PointerEvent): void => {
+		if (this.#isHand(event) && event.pointerType !== "touch" && event.button === 0) {
+			event.stopPropagation();
+			this.down(event);
+		}
+	};
+	readonly takeClick = (event: MouseEvent): void => {
+		if (this.#isHand(event) && !byFinger()) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	};
+	#isHand(event: MouseEvent): boolean {
+		return this.#scene.now().tool === "hand" && event.target !== event.currentTarget && lands(event);
+	}
+
 	readonly move = (event: PointerEvent): void => this.#going?.move(event);
 
 	readonly up = (event: PointerEvent): void => {
@@ -261,7 +279,7 @@ const takesFingers = (one: EventTarget): boolean =>
 function askMenu(on: EventTarget, { clientX, clientY }: PointerEvent): void {
 	const there = on instanceof Element && on.isConnected ? on : document.elementFromPoint(clientX, clientY);
 	there?.dispatchEvent(
-		new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX, clientY }),
+		new globalThis.MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX, clientY }),
 	);
 }
 

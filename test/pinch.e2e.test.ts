@@ -253,11 +253,18 @@ describe("two fingers on the grid's page", { skip: BROWSER_SKIP }, () => {
 		const now = await under(at);
 		assert.ok(Math.abs(now.zoom / was.zoom - Math.exp(0.4)) < 0.03, `${was.zoom} became ${now.zoom}`);
 		isAt(now, was, "under the pointer");
-		// A new swipe moves it.
+		// A swipe of its own right after a pinch does, though nothing was still in between.
+		await Promise.all([
+			...Array.from({ length: 4 }, () => h.wheel(at, { down: -4 }, { ctrl: true })),
+			...[3, 2, 9, 18, 26].map((down) => h.wheel(at, { down })),
+		]);
+		await nap(60);
+		const moved = await under(at);
+		assert.ok(moved.y > now.y + 10, `it swallowed a swipe: ${JSON.stringify([now, moved])}`);
 		await nap(300);
 		await h.wheel(await h.bare(), { down: 30 });
 		await nap(60);
-		assert.ok((await under(at)).y > now.y + 5);
+		assert.ok((await under(at)).y > moved.y + 5);
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

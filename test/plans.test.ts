@@ -4,8 +4,10 @@ import { describe, it } from "node:test";
 import { checkValue, type EpochMs, type SessionId } from "@earendil-works/pi-roam/v1";
 import { saidBy, type Telling } from "../board/plans.ts";
 import { Board, BoardV9, emptyBoard } from "../board.ts";
+import { cellPill } from "../cells/cell-doing.ts";
 import { cardOf } from "../dismissed.ts";
-import { standingOf } from "../glance/plans.ts";
+import { pillOf } from "../glance/pill.tsx";
+import { isPartly, standingOf } from "../glance/plans.ts";
 import type { Doing } from "../kurowire.ts";
 import type { Agent, Plan } from "../shapes.ts";
 import "./proof.ts";
@@ -65,6 +67,19 @@ describe("a grid stored before there were plans", () => {
 	it("is what one who is dismissed is kept as: without a plan", () => {
 		const agent = { ...ann, plan: planAt(1) } as unknown as Agent;
 		assert.ok(!("plan" in cardOf(emptyBoard(at(1)), agent, id).agent));
+	});
+});
+
+describe("the state of one that rests", () => {
+	it("is Done where nothing is left of its plan, or it had none, and else that it answered", () => {
+		const word = (plan?: Plan, tone: Doing["tone"] = "idle") => pillOf(tone, true, isPartly(plan)).word;
+		assert.deepEqual([word(), word(planAt(3)), word(planAt(1))], ["Done", "Done", "Answered"]);
+		assert.equal(word(planAt(1), "answered"), "Answered");
+		assert.equal(pillOf("idle", true, true).look, "answered");
+		// It has gone on to something else since, which had no plan.
+		assert.equal(word(planAt(1, { over: true })), "Done");
+		assert.equal(word(planAt(1), "working"), "Running");
+		assert.equal(cellPill({ tone: "idle", answered: true, partly: true, running: [] }, 2).word, "Answered");
 	});
 });
 

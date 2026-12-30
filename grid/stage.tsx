@@ -76,10 +76,12 @@ export function Stage({
 						data-kurowire-stage=""
 						data-panning={marks.panning ? "" : undefined}
 						data-tool={tool}
+						onClickCapture={pointer.takeClick}
 						onContextMenuCapture={ask}
 						onDoubleClick={onDoubleClick}
 						onPointerCancel={pointer.cancel}
 						onPointerDown={pointer.down}
+						onPointerDownCapture={pointer.take}
 						onPointerMove={pointer.move}
 						onPointerUp={pointer.up}
 						ref={stage}

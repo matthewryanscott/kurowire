@@ -45,13 +45,13 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		h.js<string>(`[...document.querySelectorAll('${SELECTED}')].map((each) => each.dataset.kurowireName).join()`);
 	/** Shows `what` so near that it can be read, clear of the controls. */
 	const near = async (what: string) => {
+		// Told to the stage itself: under the pointer a text could scroll instead.
 		await h.js(`(() => {
-			const stage = document.querySelector("[data-kurowire-stage]").getBoundingClientRect();
-			const box = document.querySelector(${JSON.stringify(what)}).getBoundingClientRect();
-			window.away = { x: box.left + box.width / 2 - stage.left - stage.width / 2, y: box.top - stage.top - 130 };
+			const stage = document.querySelector("[data-kurowire-stage]");
+			const [all, box] = [stage.getBoundingClientRect(), document.querySelector(${JSON.stringify(what)}).getBoundingClientRect()];
+			const deltaX = box.left + box.width / 2 - all.left - all.width / 2;
+			stage.dispatchEvent(new WheelEvent("wheel", { deltaX, deltaY: box.top - all.top - 130, cancelable: true }));
 		})()`);
-		const { x, y } = await h.js<Point>("window.away");
-		await h.wheel(await middle("[data-kurowire-stage]"), { right: x, down: y });
 		await nap(450);
 	};
 	const lifts = () => h.fingers("touchEnd");
@@ -103,16 +103,19 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		const now = await view();
 		// But for the little it went before it was a swipe.
 		assert.ok(Math.abs(now.x - was.x - 60) < 14 && Math.abs(now.y - was.y + 180) < 34, JSON.stringify([was, now]));
+		// It rested before it was lifted, however short that seemed: nothing is thrown.
+		await nap(150);
 		await lifts();
+		assert.deepEqual(await rests(), now);
+		await h.swipe(end, { y: 180 }, 6, true);
+		const from = await view();
 		const thrown = await rests();
-		assert.ok(now.y - thrown.y > 40, `it stopped at once: ${JSON.stringify([now, thrown])}`);
+		assert.ok(thrown.y - now.y > 180 + 40, `it stopped at once: ${JSON.stringify([now, from, thrown])}`);
 		// Thrown again, it stands still once one touches it, and nothing else comes of that.
 		await near(card("Ann"));
 		await h.click(card("Ann"));
 		const names = await selected();
-		await h.swipe(end, { y: 200 });
-		await lifts();
-		await nap(60);
+		await h.swipe(at, { y: -200 }, 6, true);
 		await h.fingers("touchStart", at);
 		const held = await view();
 		await nap(150);
@@ -125,8 +128,8 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
 		});
 		try {
-			await h.swipe(await middle(head("Ann")), { y: 150 });
-			await lifts();
+			await near(card("Ann"));
+			await h.swipe(await middle(head("Ann")), { y: 150 }, 6, true);
 			const now = await view();
 			await nap(200);
 			assert.deepEqual(await view(), now);
@@ -175,6 +178,72 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await lifts();
 		assert.ok((await rests()).x < was.x - 80, "the grid stood still");
 		assert.equal(await scrolled(), now);
+	});
+	/** Selects Ann's card by a tap, or lets go of all. */
+	const selects = async (isSelected: boolean) => {
+		if ((await h.count(`${SELECTED}${card("Ann")}`)) !== Number(isSelected)) {
+			await h.fingers("touchStart", isSelected ? await middle(head("Ann")) : await h.bare());
+			await lifts();
+			await h.thereAre(Number(isSelected), `${SELECTED}${card("Ann")}`);
+		}
+	};
+	/** Swipes in Ann's text at its end, on and back: only the text moves, as far as it can. */
+	const readsOn = async (what: string) => {
+		const scroller = `document.querySelector('${TALK}')`;
+		await h.js(`${scroller}.scrollTop = ${scroller}.scrollHeight`);
+		await nap(150);
+		const [at, was, end] = [await middle(TALK), await view(), await h.js<number>(`${scroller}.scrollTop`)];
+		await h.swipe(at, { y: -90 }, 10);
+		await lifts();
+		await nap(200);
+		assert.deepEqual(await view(), was, `at its end the grid went on, ${what}`);
+		await h.swipe(at, { y: 90 }, 10);
+		await lifts();
+		await nap(300);
+		assert.ok((await h.js<number>(`${scroller}.scrollTop`)) < end - 40, `it didn't scroll, ${what}`);
+		assert.deepEqual(await view(), was, `the grid moved, ${what}`);
+	};
+	it("scrolls the text it is on however near the card is, selected or not, at its end too, and moves the grid from afar", async () => {
+		// 100%, 80%, 64% and 51%: right before a card says it all in larger letters.
+		for (const step of ["0", "-", "-", "-"]) {
+			await h.gridKey(step);
+			await nap(420);
+			for (const isSelected of [false, true]) {
+				await near(card("Ann"));
+				await selects(isSelected);
+				await readsOn(
+					`at ${await h.words("[data-kurowire-stage] ~ * [class*='percent']")}, selected: ${isSelected}`,
+				);
+			}
+		}
+		await h.gridKey("-");
+		await h.there(`${card("Ann")}[data-far]`);
+		await nap(300);
+		await near(card("Ann"));
+		const [at, was] = [await middle(card("Ann")), await view()];
+		await h.swipe(at, { y: 100 }, 6);
+		await lifts();
+		assert.ok((await view()).y > was.y + 70, "from afar the grid stood still");
+	});
+	it("moves the grid from a card where all there is to read is seen", async () => {
+		await near(card("Bob"));
+		const was = await view();
+		await h.swipe(await middle(card("Bob")), { y: 100 }, 6);
+		await lifts();
+		assert.ok((await view()).y > was.y + 70);
+	});
+	it("has no tools to pick, and no hand that would keep a text from scrolling", async () => {
+		assert.equal(
+			await h.js(`[...document.querySelectorAll("[data-kurowire-tool]")].some((each) => each.checkVisibility())`),
+			false,
+		);
+		await h.gridKey("h");
+		await h.there('[data-kurowire-stage][data-tool="select"]');
+		await near(card("Ann"));
+		const top = await h.js<number>(`document.querySelector('${TALK}').scrollTop = 900`);
+		await h.swipe(await middle(TALK), { y: 100 }, 10);
+		await lifts();
+		await h.see(`document.querySelector('${TALK}').scrollTop < ${top - 40}`);
 	});
 	it("selects by a tap, and lets go of it by one beside", async () => {
 		await near(card("Ann"));
@@ -234,7 +303,7 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		await h.gone(MENU);
 	});
 	it("takes a note out of its group by its row, once that is held", async () => {
-		const row = `${GROUP} [data-kurowire-list] [data-kurowire-note-id] button`;
+		const row = `${GROUP} [data-kurowire-list] [data-kurowire-note-id] > button`;
 		await near(row);
 		const at = await middle(row);
 		await holds(at);

@@ -48,6 +48,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Cells](./cells.md) covers making, editing, members, reading, one task for all, and undo.
 - [Sectors (git worktrees)](./sectors.md) covers worktrees, moving, merging, conflicts and recovery.
 - [Moving about the grid](./view.md) covers zoom, pan, find, tidy, who waits, and Pi's command menu.
+- [By touch](./touch.md) covers one finger that moves the grid, holding, tapping, and how large things are for a finger.
 - [Notes and other things](./notes.md) covers documents and other things on the grid.
 - [Roles](./roles.md) covers picking, changing, saving, moving and deleting them, for a project or all, and who may.
 - [Protocols and the library](./protocols.md) covers saved crews and the library.
