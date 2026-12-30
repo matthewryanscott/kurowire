@@ -31,6 +31,13 @@ import { Rim } from "./rim.tsx";
 /** Whether nothing is on a card: it is there itself to be pressed and carried. */
 export const isPlainAt = ({ level, isBare }: Look): boolean => isBare || level === "mark";
 
+/** What is on a card seen as `look`: nothing (`isPlain`), and what it holds (`isHeld`), which from afar is there unseen. */
+function holdsAt({ level, isBare }: Look, keeps: boolean, staysAfar: boolean) {
+	const isNear = level === "near";
+	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && keeps) });
+	return { isNear, isPlain, isHeld: isNear ? !isPlain : staysAfar && keeps };
+}
+
 /** What takes a card along, and opens it large. */
 export interface Drags {
 	readonly onDoubleClick: (event: MouseEvent<HTMLElement>) => void;
@@ -50,6 +57,7 @@ export function Shell({
 	collapsed,
 	look: { level, isBare },
 	keeps,
+	staysAfar = false,
 	leads = false,
 	tint,
 	near,
@@ -67,6 +75,8 @@ export function Shell({
 	readonly look: Look;
 	/** Whether it keeps what it holds while it is out of sight: one gone back to has it at once. */
 	readonly keeps: boolean;
+	/** Whether it keeps that from afar too, unseen: a widget is a page of its own, and what one typed there would be gone. */
+	readonly staysAfar?: boolean;
 	/** An operator's: it stands out among those it leads. */
 	readonly leads?: boolean;
 	/** What a note is tinted with. */
@@ -84,9 +94,8 @@ export function Shell({
 	const card = useRef<HTMLElement>(null);
 	useStands(boxes, id, card);
 	useUnzoom(isBare ? camera.resting : camera.unzoom, card);
-	const isNear = level === "near";
+	const { isNear, isPlain, isHeld } = holdsAt({ level, isBare }, keeps, staysAfar);
 	useReading(id, collapsed, kept || (isNear && !isBare));
-	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && keeps) });
 	const reached = useReached(id, isPlain || !isNear);
 	const { drags, onDown } = useHands({ id, isRead: kind === "agent" && !collapsed && isNear });
 	return (
@@ -114,9 +123,11 @@ export function Shell({
 			style={{ width: size.w, height: size.h }}
 			title={level === "mark" ? `${name}: ${says}` : undefined}
 		>
+			{/* Always the first here, so that it is the very same one near and from afar. */}
+			{isHeld ? near(drags) : null}
 			{isPlain ? null : (
 				<>
-					{isNear ? near(drags) : afar(drags)}
+					{isNear ? null : afar(drags)}
 					<Edge collapsed={collapsed} id={id} isThere={isNear || isPointed || selected} name={name} />
 					{after}
 				</>

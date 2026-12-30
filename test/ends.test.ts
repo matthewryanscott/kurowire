@@ -5,6 +5,7 @@ import { setTimeout as nap } from "node:timers/promises";
 import {
 	BACKGROUND_CONTEXT as context,
 	epochOf,
+	type RequestId,
 	type SessionId,
 	until,
 	Workspace,
@@ -14,7 +15,7 @@ import {
 import { ROOT_MAIN } from "@earendil-works/pi-roam/v1/sessions";
 import { person } from "@earendil-works/pi-roam/v1/testing";
 import { Ends } from "../ends/contract.ts";
-import { type End, endOf, endOfRows, endOfText, type Row } from "../ends/shape.ts";
+import { type End, endFrom, endOf, endOfRows, endOfText, type Row } from "../ends/shape.ts";
 import { EndStore, forgetGone } from "../ends/store.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
@@ -35,7 +36,7 @@ const short = (row: Row): string => {
 		case "said":
 			return `${row.final ? "answers" : "says"}: ${row.text}`;
 		case "request":
-			return `asks Pi: ${row.request}`;
+			return `asks Pi: ${row.request} at ${row.entry}`;
 		default:
 			return `${row.how}: ${row.why}`;
 	}
@@ -117,7 +118,7 @@ describe("the end of a conversation", () => {
 		assert.deepEqual(end.rows.map(short), [
 			"Ghost: Look into the other project.",
 			"pi__things__workspace__ask_elevation 1; 1 steps, 0 failed",
-			"asks Pi: r1",
+			"asks Pi: r1 at 2",
 			"says: I asked for it.",
 			"ask_person 1; 1 steps, 0 failed",
 		]);
@@ -157,6 +158,13 @@ describe("the end of a conversation", () => {
 		assert.ok(last.text.length <= 8000 && last.text.length > 7900, `${last.text.length} letters`);
 		assert.match(last.text, /^Paragraph \d+ says/u);
 		assert.match(last.text, /Paragraph 399 says a little\.$/u);
+	});
+	it("is taken over from how it was kept first, and read anew where something was asked by Pi's own way", () => {
+		const { rows, ...end } = endOf(view([input("Go.", GHOST, 1000), answer([text("Done.")], { at: 2000 })]), whole);
+		const known = rows.flatMap((row) => (row.kind === "request" ? [] : [row]));
+		assert.deepEqual(endFrom({ ...end, rows: known }), { ...end, rows });
+		const asked = { kind: "request", request: "r1" as RequestId } as const;
+		assert.deepEqual(endFrom({ ...end, rows: [asked, ...known] }), { ...end, rows, at: 0 });
 	});
 	it("has no more drawn than what fills a card, from the same place while that grows", () => {
 		const row = (words: string): Row => ({ kind: "said", at: epochOf(1), final: false, text: words, more: false });

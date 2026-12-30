@@ -571,6 +571,10 @@
 	display: grid;
 	font-size: 0.6em;
 }
+/* What a group keeps from afar has its place and nothing else, as on a card (`cards.module.css`). */
+.cell[data-far] > :is(.body, .reader) {
+	visibility: hidden;
+}
 .cell[data-far] {
 	box-shadow: none;
 	border-width: calc(1.5px * var(--kurowire-unzoom, 1));

@@ -30,7 +30,7 @@ function measureNow({ stage, camera }: Pick<Scene, "stage" | "camera">): void {
 const LOOK_MS = 120;
 
 /** Has the cards filled and cleared as the view rests, or goes slowly, and as they come, go or change their size. */
-export function useSight({ boxes, camera, sight }: Scene): void {
+export function useSight({ boxes, camera, sight, stage }: Scene): void {
 	useLayoutEffect(() => {
 		let last = 0;
 		const onMove = () => {
@@ -46,7 +46,14 @@ export function useSight({ boxes, camera, sight }: Scene): void {
 				sight.look();
 			}
 		};
-		const heard = [camera.rests.subscribe(sight.look), camera.subscribe(onMove), boxes.subscribe(onBoxes)];
+		const onRest = () => {
+			// From afar there is no field for a name: what one has written of it is kept, as by a press elsewhere.
+			if (camera.far) {
+				stage.current?.querySelector<HTMLElement>("[data-kurowire-rename]")?.blur();
+			}
+			sight.look();
+		};
+		const heard = [camera.rests.subscribe(onRest), camera.subscribe(onMove), boxes.subscribe(onBoxes)];
 		sight.look();
 		return () => {
 			for (const leave of heard) {
@@ -54,7 +61,7 @@ export function useSight({ boxes, camera, sight }: Scene): void {
 			}
 			sight.stop();
 		};
-	}, [boxes, camera, sight]);
+	}, [boxes, camera, sight, stage]);
 }
 
 /** Has the camera know how large the stage is, for as long as that is on the page. */

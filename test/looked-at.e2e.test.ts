@@ -6,13 +6,13 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { agentTool, BACKGROUND_CONTEXT as context, Workspace } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { EndStore } from "../ends/store.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
 import { card, composer, dialog, SELECTED, STAGE, talk, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
-import { call, type World } from "./kit.ts";
+import { call, script, type World } from "./kit.ts";
 
 /** What each says, one after the other; the first before anybody looks. */
 const SAYS = {
@@ -252,6 +252,22 @@ describe("a look at the grid", { skip: BROWSER_SKIP }, () => {
 		await h.hover(await h.bare());
 		await h.there(way("Eve", "still"));
 		assert.ok(Math.abs((await line("still")) - was) < 4, `from ${was} to ${await line("still")}`);
+	});
+	it("shows what one asked by Pi's own way, to be answered right there, and starts nobody for it", async () => {
+		await leave();
+		const asks = script(`return tools.${agentTool(Workspace.name, "ask")}({ question: "What is it called?" });`);
+		const fay = await w.add("Fay", [asks, "I've asked.", "So be it."], { x: 520, y: 640 });
+		await w.tell(fay, "Go");
+		await w.heard(fay, /I've asked/u);
+		await asleep();
+		await open();
+		await h.says(way("Fay", "still"), "What is it called?");
+		await h.there(`${way("Fay", "still")} form textarea`);
+		assert.deepEqual(await startedNow(), [], "a look at the question started somebody");
+		await h.click(`${way("Fay", "still")} form textarea`);
+		await h.write("Nemo");
+		await h.click(text(`${way("Fay", "still")} form button`, "Submit"));
+		await w.heard(fay, /So be it/u);
 	});
 	it("reads what one said from its session once, where nobody kept it", async () => {
 		await leave();

@@ -282,6 +282,10 @@
 .body:not([data-shows="shown"]) {
 	content-visibility: hidden;
 }
+/* What a card keeps from afar has its place and nothing else: it isn't seen, and no key comes to it. */
+.card[data-far] > :is(.head, .body) {
+	visibility: hidden;
+}
 /* An agent's conversation, alive or its end as still text: the one that comes is made ready behind the other. */
 .either {
 	position: relative;
