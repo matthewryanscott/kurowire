@@ -14,6 +14,7 @@ import {
 	roomOn,
 	softly,
 } from "../phone/sizes.ts";
+import "./proof.ts";
 
 const PHONE = { width: 390, height: 662 };
 const box = (x: number, y: number, w = 420, h = 520) => ({ x, y, w, h });

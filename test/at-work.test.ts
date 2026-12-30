@@ -11,6 +11,7 @@ import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
 import { answer, BOSS, call, GHOST, input, text, view } from "./entries.ts";
 import { call as calls, kurowireServer, modelsNamed, type World, world } from "./kit.ts";
+import "./proof.ts";
 
 /** A row in short. */
 const short = (row: Row): string => {

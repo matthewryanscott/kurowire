@@ -20,6 +20,7 @@ import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
 import { answer, BOSS, call, GHOST, input, text, view } from "./entries.ts";
 import { kurowireServer, type World, world } from "./kit.ts";
+import "./proof.ts";
 
 const whole = { conversation: ROOT_MAIN, isWhole: true };
 const thought = (thinking: string) => ({ type: "thinking", thinking });

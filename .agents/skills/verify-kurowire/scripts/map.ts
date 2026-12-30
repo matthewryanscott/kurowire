@@ -141,6 +141,13 @@ function wrongActions(there: Tests): readonly string[] {
 	];
 }
 
+/** What notes how each test did (`test/proof.ts`), by itself or with a page's hands: without it `prove` takes none for run. */
+const NOTES = /from "\.\/(?:desk|hands)\.ts"|import "\.\/proof\.ts"/u;
+const unnoted = (): readonly string[] =>
+	globSync(join(REPO, "test/*.test.ts"))
+		.filter((file) => !NOTES.test(read(file)))
+		.map((file) => `tests: ${basename(file)} notes nothing down: import "./proof.ts"`);
+
 /** What is wrong with the map; empty when all there is is on it. */
 export function gaps(): readonly string[] {
 	const there = tests();
@@ -159,6 +166,7 @@ export function gaps(): readonly string[] {
 		...unsaid("command", commands),
 		...unsaid("agents' tool", toolNames()),
 		...wrongActions(there),
+		...unnoted(),
 		...undocumented(),
 	];
 }
