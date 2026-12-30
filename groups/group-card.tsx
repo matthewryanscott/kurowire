@@ -2,17 +2,20 @@
 // Too narrow for both, it shows the list, and a note over it with a way back. A note in it has no card of its own: pulled
 // out, it gets that again.
 
-import { memo, type PointerEvent, useRef, useSyncExternalStore } from "react";
+import { type MouseEvent, memo, type PointerEvent, useRef, useSyncExternalStore } from "react";
 import { BOTH } from "../board/groups.ts";
 import cards from "../cards/cards.module.css";
-import { Ports } from "../cards/ports.tsx";
+import { Rim } from "../cards/rim.tsx";
+import { isPlainAt, useReached } from "../cards/shell.tsx";
 import cells from "../cells/cells.module.css";
 import { onCollapse, readIn } from "../collapsed.ts";
-import { type Still, useFar, useStill } from "../kurowire.ts";
-import { useInView } from "../parts/in-view.ts";
+import { type Still, useLook, useStill } from "../kurowire.ts";
+import { onPress } from "../press.ts";
 import type { Group, Pin } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize, useStands } from "../stores/boxes.ts";
+import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import { counted } from "../words.ts";
 import styles from "./groups.module.css";
 import { FarGroup, Head } from "./head.tsx";
@@ -38,61 +41,93 @@ const isSame = (one: Shown, other: Shown) =>
 	one.notes.every((note, at) => note === other.notes[at]);
 
 export const GroupCard = memo(function GroupCardView({ group, notes, target, before }: Shown) {
-	const { acts, boxes, mayEdit, now } = useStill();
+	const { acts, boxes, camera, mayEdit, now } = useStill();
 	const { id, name } = group;
-	const box = useBox(boxes, id);
-	const isFar = useFar(id);
+	const size = useSize(boxes, id);
+	/** The note in it that one writes in. */
+	const kept = useNow(now, (value) => (value.kept === id ? id : group.notes.find((note) => note === value.kept)));
+	const { level } = useLook(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
-	const kept = useNow(now, (value) => value.kept === id);
+	const both = size !== undefined && size.w >= BOTH;
+	const { open, isNear, isSeen, isPlain } = useOpened({ group, notes }, both, kept);
+	const reached = useReached(id, isPlain || !isNear);
 	const element = useRef<HTMLElement>(null);
-	const inView = useInView(element, box !== undefined);
-	if (box === undefined) {
+	useStands(boxes, id, element, size !== undefined);
+	useUnzoom(camera.unzoom, element, size !== undefined);
+	if (size === undefined) {
 		return null;
 	}
-	const both = box.w >= BOTH;
 	const onGrab = (event: PointerEvent) => acts.grab({ kind: "move", id }, event);
 	return (
 		<section
 			aria-label={`${name}, a group of ${counted(notes.length, "note")}`}
 			className={`${cells.cell} ${styles.group}`}
-			data-far={isFar ? "" : undefined}
+			data-far={isNear ? undefined : level}
 			data-kurowire-group={id}
 			data-kurowire-group-name={name}
 			data-narrow={both ? undefined : ""}
 			data-selected={selected ? "" : undefined}
 			data-target={target ? "" : undefined}
 			data-tint={group.tint}
-			onPointerDownCapture={(event) => selectPressed(event, id, { acts, now })}
+			{...onPress((event) => selectPressed(event, id, { acts, now }))}
+			{...(isPlain ? { onPointerDown: onGrab } : {})}
+			{...reached}
 			ref={element}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			style={{ width: size.w, height: size.h }}
 		>
-			<Inside
-				before={before}
-				both={both}
-				group={group}
-				isFar={isFar}
-				near={kept || (inView && !isFar)}
-				notes={notes}
-				onGrab={onGrab}
-				target={target}
-			/>
-			{isFar ? <FarGroup group={group} onGrab={onGrab} size={notes.length} /> : null}
-			{mayEdit ? (
+			{isPlain ? null : (
 				<>
-					<Ports id={id} name={name} />
-					<div
-						className={`${cards.corner} ${styles.corner}`}
-						data-kurowire-group-corner=""
-						onPointerDown={(event) => acts.grab({ kind: "size", id }, event)}
-					/>
+					{isNear ? (
+						<Inside
+							before={before}
+							both={both}
+							group={group}
+							isSeen={isSeen}
+							notes={notes}
+							onGrab={onGrab}
+							open={open}
+							target={target}
+						/>
+					) : (
+						<FarGroup group={group} isBrief={level === "name"} onGrab={onGrab} size={notes.length} />
+					)}
+					{mayEdit ? (
+						<Rim id={id} name={name}>
+							<div
+								className={`${cards.corner} ${styles.corner}`}
+								data-kurowire-group-corner=""
+								onPointerDown={(event) => acts.grab({ kind: "size", id }, event)}
+							/>
+						</Rim>
+					) : null}
 				</>
-			) : null}
+			)}
 		</section>
 	);
 }, isSame);
 
+/**
+ * Which note of a group is open, and what is to be seen of the group. `both`: there is room for the list and a note; `kept`:
+ * the one that somebody writes in, which is open whatever was before.
+ */
+function useOpened({ group: { id }, notes }: GroupView, both: boolean, kept: string | undefined) {
+	const { live } = useStill();
+	const { level, isBare } = useLook(id);
+	const reads = useSyncExternalStore(onCollapse, () => readIn(id));
+	const open =
+		notes.find((note) => note.id === kept) ??
+		notes.find((note) => note.id === reads) ??
+		(both ? notes[0] : undefined);
+	const isNear = level === "near" || kept !== undefined;
+	const isSeen = kept !== undefined || !isBare;
+	// It stays loaded for a while when it is out of sight, as one on a card of its own does.
+	const isKept = useLive(live, open?.id ?? "") !== "none" && isNear;
+	const isPlain = isPlainAt({ level: isNear ? "near" : level, isBare: !(isSeen || isKept) });
+	return { open, isNear, isSeen, isPlain };
+}
+
 /** A press anywhere in a group selects it, or the note whose row or text it is in. */
-function selectPressed(event: PointerEvent, group: string, { acts, now }: Pick<Still, "acts" | "now">): void {
+function selectPressed(event: MouseEvent, group: string, { acts, now }: Pick<Still, "acts" | "now">): void {
 	const at = event.target as Element;
 	if (!event.currentTarget.contains(at) || event.button !== 0 || event.shiftKey) {
 		return;
@@ -108,26 +143,24 @@ function Inside({
 	group,
 	notes,
 	both,
-	near,
-	isFar,
+	open,
+	isSeen,
 	target,
 	before,
 	onGrab,
 }: Shown & {
+	readonly open: Pin | undefined;
 	readonly both: boolean;
-	/** Whether a note in it can be read from here. */
-	readonly near: boolean;
-	readonly isFar: boolean;
+	/** Whether what is open can be read now. */
+	readonly isSeen: boolean;
 	readonly onGrab: (event: PointerEvent) => void;
 }) {
 	const { acts } = useStill();
 	const { id } = group;
-	const reads = useSyncExternalStore(onCollapse, () => readIn(id));
-	const open = notes.find((note) => note.id === reads) ?? (both ? notes[0] : undefined);
 	return (
 		<>
 			{both || open === undefined ? (
-				<div className={`${cells.body} ${styles.list}`} inert={isFar}>
+				<div className={`${cells.body} ${styles.list}`}>
 					<Head group={group} onGrab={onGrab} size={notes.length} />
 					<Rows before={before} group={id} notes={notes} open={open?.id} target={target} />
 				</div>
@@ -135,11 +168,10 @@ function Inside({
 			{open === undefined ? null : (
 				<OpenNote
 					back={both ? undefined : () => acts.read(id, undefined)}
-					isFar={isFar}
 					key={open.id}
 					note={open}
 					onGrab={onGrab}
-					reads={near}
+					reads={isSeen}
 				/>
 			)}
 		</>

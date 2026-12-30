@@ -16,6 +16,10 @@ A card is one agent: its name and role, the mark of who makes its model, its sta
 One that needs you hops until you come. Point at the card of one that sleeps, and it opens its eyes. Beside an agent's name
 is the mark of who makes its model, such as Anthropic, OpenAI or Google.
 
+An agent that does nothing takes nothing: Pi ends its process a few minutes after it is through, and looking at its card
+starts none, however many are on the grid. The card has the end of what was said, with the files and steps in it to open. It
+wakes as you go to its field, or press **Show what was said before** above its last words, and is there within a second or so.
+
 What a card runs on and what it cost show in its composer's last row while you point at the card or write in it. Point at
 the number on an operator's card to see whom a press would fold away: their cards and uplinks light up.
 
@@ -30,6 +34,7 @@ all of them; press again for the line. Each card stays as you left it, on your d
 - **It says what the agent said, and no more.** The step it is at is marked, and nothing in it moves: that the agent works,
   the card says at its head. If it stops before the end, or begins something else, the plan turns grey, and after a minute
   says how long ago it was.
+- **"Answered"** instead of "Done" stands on a card whose agent answered while its plan isn't through.
 - **Done, it goes** a few seconds after the agent is through. For small things there is no plan, and nothing in its place.
 - **Elsewhere it is shorter:** a bar on a collapsed card and on one seen from afar, in an agent's row in a [cell](cells.md), and
   on the card of its [sector](sectors.md). Point at the row or at the bar for the steps.
@@ -45,7 +50,7 @@ press on the number folds them away behind it, and shows them again. The button 
 card selected. **⇧C**, the button by the zoom, or **Settings → Look → Collapse every agent**
 make it how all agents start, those here now and every new one; any card still opens by itself. A double click opens the
 conversation large without opening the card. It is yours alone, kept on your device. Zoomed out, every card shows the same
-in letters that can still be read.
+in letters that can still be read, as long as there is room for it.
 
 ## Open what an agent names
 
@@ -65,6 +70,19 @@ what you had begun to write. In a terminal, Escape goes to the program that runs
 wherever you read an agent on the grid, also in a [cell](cells.md). In an agent you opened large, the file opens beside its conversation.
 
 A line named with a path, such as `docs/plan.md:12`, isn't gone to: the file opens at its top, as it does in Pi.
+
+## What is kept of a conversation
+
+To show what an agent said last without starting it, Kurowire keeps a copy of the end of its conversation:
+
+- **What:** the last things that were asked and said, at most 8,000 letters in 40 rows for each agent, and which tools it used
+  how often. What it read, what a command printed and what it thought aren't in it.
+- **Where:** in your own Pi, with the rest of the grid. It is sent nowhere. Only who may read the session in Pi gets it.
+- **How long:** until the agent's next answer, whose end takes its place. It goes with the session as that is deleted, and
+  within ten minutes after the agent was taken off the grid.
+
+Your browser also remembers what each agent was last asked for, in one line, with its tools, its time and what it cost. A card
+seen from afar has that at once. It stays in that browser until you clear its data.
 
 ## How it uses Pi
 

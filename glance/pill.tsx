@@ -1,12 +1,14 @@
 // How an agent does, in one word and its colour.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { CheckIcon, MoreHorizIcon, WarningIcon } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon, ForumIcon, MoreHorizIcon, WarningIcon } from "@earendil-works/pi-roam/v1/web";
 import { type ComponentType, memo } from "react";
 import { CircleIcon, ClockIcon, StopIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
+import { useNow } from "../stores/now.ts";
 import { useStatus } from "../stores/statuses.ts";
 import styles from "./glance.module.css";
+import { isPartly } from "./plans.ts";
 
 export interface Pill {
 	readonly word: string;
@@ -14,8 +16,13 @@ export interface Pill {
 	readonly Icon: ComponentType | undefined;
 }
 
-/** How an agent does, in one word. */
-export const pillOf = (tone: Doing["tone"], answered: boolean): Pill => {
+const DONE: Pill = { word: "Done", look: "done", Icon: CheckIcon };
+/** It said something, and its own plan says that there is more to do. */
+const ANSWERED: Pill = { word: "Answered", look: "answered", Icon: ForumIcon };
+
+/** How an agent does, in one word; `partly`: it is through with a part of its plan only (`isPartly`). */
+export const pillOf = (tone: Doing["tone"], answered: boolean, partly = false): Pill => {
+	const said = partly ? ANSWERED : DONE;
 	switch (tone) {
 		case "working":
 			return { word: "Running", look: "running", Icon: undefined };
@@ -28,15 +35,13 @@ export const pillOf = (tone: Doing["tone"], answered: boolean): Pill => {
 		case "stopped":
 			return { word: "Stopped", look: "stopped", Icon: StopIcon };
 		case "answered":
-			return { word: "Done", look: "done", Icon: CheckIcon };
+			return said;
 		case "idle":
-			return answered
-				? { word: "Done", look: "done", Icon: CheckIcon }
-				: { word: "Ready", look: "ready", Icon: CircleIcon };
+			return answered ? said : { word: "Ready", look: "ready", Icon: CircleIcon };
 	}
 };
 
-const PLAIN = new Set(["Running", "Done", "Ready", "New answer", "Needs you", "Stopped"]);
+const PLAIN = new Set(["Running", "Done", "Answered", "Ready", "New answer", "Needs you", "Stopped"]);
 
 /** What an agent does beyond what its pill says: whom it waits on, why it failed. */
 export const detailOf = ({ words }: Doing): string => (PLAIN.has(words) ? "" : words);
@@ -79,16 +84,17 @@ export const StatusPill = memo(function StatusPillView({
 	readonly now: string;
 	readonly brief?: boolean;
 }) {
-	const { statuses } = useStill();
+	const { now: store, statuses } = useStill();
 	const { answeredAt } = useStatus(statuses, id);
-	const pill = pillOf(does.tone, answeredAt > 0);
+	const partly = useNow(store, ({ data }) => isPartly(data.agents.find((agent) => agent.id === id)?.plan));
+	const pill = pillOf(does.tone, answeredAt > 0, partly);
 	const fresh = does.tone === "answered";
 	return (
 		<PillView
 			brief={brief}
 			fresh={fresh}
 			pill={pill}
-			title={now || detailOf(does) || (fresh ? "Done: an answer you haven't seen" : pill.word)}
+			title={now || detailOf(does) || (fresh ? "An answer you haven't seen" : pill.word)}
 		/>
 	);
 });

@@ -10,7 +10,7 @@ import { type Collapses, foldedCrews, isCollapsed, onCollapse, SMALL, useCollaps
 import type { Placed } from "../geometry.ts";
 import type { GroupView } from "../groups/group-card.tsx";
 import type { Data } from "../kurowire.ts";
-import { EDGE } from "../shapes.ts";
+import { EDGE, type Pin } from "../shapes.ts";
 import { NONE } from "./scene.ts";
 
 /** What the conversation of an agent opened in its cell takes beside the rows. */
@@ -42,16 +42,25 @@ const ASIDE = { x: -2 * EDGE, y: 0 };
 export function useShown(
 	{ agents, pins, groups, cells, links }: Data,
 	sector: string,
-	{ away, kept }: { readonly away: ReadonlySet<string>; readonly kept: string | undefined },
+	{
+		away,
+		kept,
+		off,
+	}: {
+		readonly away: ReadonlySet<string>;
+		readonly kept: string | undefined;
+		readonly off: Pin | undefined;
+	},
 ) {
 	const collapses = useCollapses();
 	/** What has a card of its own: an agent in a cell is a row of the cell's, a note in a group one of that. */
 	const cards = useMemo(
 		() =>
-			[...agents.filter((agent) => agent.cell === null), ...loosePins({ pins, groups })].filter(
-				(each) => (each.sector === sector && !away.has(each.id)) || each.id === kept,
-			),
-		[agents, pins, groups, sector, away, kept],
+			[
+				...agents.filter((agent) => agent.cell === null),
+				...inOrder([...loosePins({ pins, groups }), ...(off === undefined ? [] : [off])]),
+			].filter((each) => (each.sector === sector && !away.has(each.id)) || each.id === kept),
+		[agents, pins, groups, sector, away, kept, off],
 	);
 	const cellViews = useMemo(() => {
 		const board = { agents, pins, groups, cells, links };
@@ -62,7 +71,7 @@ export function useShown(
 	const groupViews = useMemo(
 		() =>
 			groups
-				.filter((group) => group.sector === sector || group.id === kept)
+				.filter((group) => group.sector === sector || group.id === kept || group.notes.includes(kept ?? ""))
 				.map(
 					(group): GroupView => ({
 						group,
@@ -77,15 +86,22 @@ export function useShown(
 		const other = all.find((each) => !here(each));
 		const isHere = ({ id }: Placed) => id !== other?.id;
 		const boxes = [
-			...cards.map((card) => cardBox(card, collapses)),
+			...cards.map((card) => (card.id === kept ? card : cardBox(card, collapses))),
 			...cellViews.map((view) => cellViewBox(view, collapses)),
 			...groupViews.map(({ group }) => group),
 		];
 		const box = boxes.find((each) => !isHere(each));
 		return { drawn: boxes.filter(isHere), aside: box === undefined ? undefined : { ...box, ...ASIDE } };
-	}, [cards, cellViews, groupViews, collapses, sector]);
+	}, [cards, cellViews, groupViews, collapses, sector, kept]);
 	return { cards, cellViews, groupViews, drawn, aside };
 }
+
+/**
+ * Notes in an order that none leaves, whatever becomes of the others: an element that is moved among its neighbours loses
+ * the caret.
+ */
+const inOrder = (pins: readonly Pin[]): readonly Pin[] =>
+	pins.toSorted((one, other) => Number(one.id > other.id) - Number(one.id < other.id));
 
 export type Card = Data["agents"][number] | Data["pins"][number];
 

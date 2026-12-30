@@ -3,6 +3,7 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useMemo, useSyncExternalStore } from "react";
 import { type Pill, pillOf } from "../glance/pill.tsx";
+import { isPartly } from "../glance/plans.ts";
 import { type Doing, doing, useStill } from "../kurowire.ts";
 import { listenTo } from "../stores/signal.ts";
 
@@ -15,6 +16,8 @@ export interface CellDoing {
 	readonly running: readonly SessionId[];
 	/** Whether any of them ever answered. */
 	readonly answered: boolean;
+	/** Whether one that rests is through with a part of its plan only. */
+	readonly partly: boolean;
 }
 
 export function useCellDoing(ids: readonly string[]): CellDoing {
@@ -27,18 +30,29 @@ export function useCellDoing(ids: readonly string[]): CellDoing {
 			.split(",")
 			.filter(Boolean)
 			.map((id) => ({ id, tone: doing({ data: now.value.data, statuses }, id).tone }));
+		const isMore = now.value.data.agents.some(({ id, plan }) => isPartly(plan) && all.some((one) => one.id === id));
 		const tone = URGENCY.find((each) => all.some((one) => one.tone === each)) ?? "idle";
 		const answered = all.some(({ id }) => statuses.of(id).answeredAt > 0) ? "answered" : "";
-		return [tone, answered, all.flatMap((one) => (one.tone === "working" ? one.id : [])).join()].join(" ");
+		return [
+			tone,
+			answered,
+			isMore ? "partly" : "",
+			all.flatMap((one) => (one.tone === "working" ? one.id : [])).join(),
+		].join(" ");
 	});
 	return useMemo(() => {
-		const [tone, answered, running] = said.split(" ") as [Doing["tone"], string, string];
-		return { tone, answered: answered !== "", running: running.split(",").filter(Boolean) as SessionId[] };
+		const [tone, answered, partly, running] = said.split(" ") as [Doing["tone"], string, string, string];
+		return {
+			tone,
+			answered: answered !== "",
+			partly: partly !== "",
+			running: running.split(",").filter(Boolean) as SessionId[],
+		};
 	}, [said]);
 }
 
 /** The pill of a cell of `size` agents: where several could be at it, it says how many are. */
-export function cellPill({ tone, answered, running }: CellDoing, size: number): Pill {
-	const pill = pillOf(tone, answered);
+export function cellPill({ tone, answered, partly, running }: CellDoing, size: number): Pill {
+	const pill = pillOf(tone, answered, partly);
 	return tone === "working" && size > 1 ? { ...pill, word: `${running.length} running` } : pill;
 }

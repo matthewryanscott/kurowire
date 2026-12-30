@@ -2,7 +2,7 @@
 // who does it, with the work's name on it; a message runs along as a pulse. A press on a link shows what went over it
 // last and takes it off.
 
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { isCollapsed, useCollapses } from "./collapsed.ts";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
@@ -12,9 +12,10 @@ import styles from "./links/links.module.css";
 import { Pulses, PulseWords, SHOWS } from "./links/pulses.tsx";
 import { flowsOf, type Lit, type Wiring, wiresOf, wiringOf } from "./links/wires.ts";
 import { useFresh } from "./parts/fresh.ts";
-import { type Route, routed } from "./routing.ts";
-import { useBoxes } from "./stores/boxes.ts";
+import { type Route, Router } from "./routing.ts";
+import { useBoxes, useStanding } from "./stores/boxes.ts";
 import { useCamera } from "./stores/camera.ts";
+import { useUnzoom } from "./stores/unzoom.ts";
 import { sure } from "./sure.ts";
 
 export function Links({
@@ -27,18 +28,25 @@ export function Links({
 	/** The path of a link being drawn. */
 	readonly loose: string | undefined;
 }) {
-	const { data, boxes, sector, hinted } = useKurowire();
+	const { data, boxes, camera, sector, hinted } = useKurowire();
+	const lines = useRef<SVGSVGElement>(null);
+	useUnzoom(camera.unzoom, lines);
 	const { agents, cells, groups, links, pins, tasks } = data;
 	const placed = useBoxes(boxes);
+	const standing = useStanding(boxes);
 	const { dragging } = boxes;
+	const [router] = useState(() => new Router());
 	const pulses = useFresh(data.traffic, SHOWS);
 	const wiring = useMemo(() => wiringOf(agents, cells), [agents, cells]);
 	const open = useMemo(() => tasks.filter((task) => task.state === "open"), [tasks]);
 	const wires = useMemo(
-		() => wiresOf(links, [...open, ...pulses], new Set(placed.map(({ id }) => id)), wiring),
-		[links, open, pulses, placed, wiring],
+		() => wiresOf(links, [...open, ...pulses], standing, wiring),
+		[links, open, pulses, standing, wiring],
 	);
-	const routes = useMemo(() => routed(placed, [...wires.values()], dragging), [placed, wires, dragging]);
+	const routes = useMemo(
+		() => router.routes(placed, [...wires.values()], dragging),
+		[router, placed, wires, dragging],
+	);
 	const flows = useMemo(() => flowsOf(open, wiring), [open, wiring]);
 	const leads = useMemo(() => new Set<string>(agents.flatMap(({ id, operator }) => (operator ? [id] : []))), [agents]);
 	const names = useMemo(
@@ -50,7 +58,7 @@ export function Links({
 	const link = chosen === undefined ? undefined : wires.get(chosen.key)?.own;
 	return (
 		<>
-			<svg className={styles.links} data-kurowire-sector={sector}>
+			<svg className={styles.links} data-kurowire-sector={sector} ref={lines}>
 				<title>Uplinks</title>
 				{routes.map(({ key, path, points }) => {
 					const wire = sure(wires.get(key));

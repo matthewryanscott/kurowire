@@ -1,7 +1,9 @@
-// How every agent does.
+// How every agent does. What changes in one go is told once: to who follows an agent that does something else now, and to
+// who follows all of them. So with hundreds one of them is one card's matter, and as a grid opens each isn't told to all.
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { keyOf } from "../kept-key.ts";
+import { Bell } from "./bell.ts";
 import { Signal } from "./signal.ts";
 
 /** How an agent stands: as its session does, and whether its answer was seen. */
@@ -9,6 +11,8 @@ export type Standing = "working" | "needs-you" | "failed" | "stopped" | "answere
 
 export interface Status {
 	readonly activity: Standing;
+	/** Whether a run of its goes on, one that waits for a person's yes too. */
+	readonly runs: boolean;
 	/** Why its last run failed, as its session says it. */
 	readonly reason: string;
 	/** Since when it works. */
@@ -24,6 +28,7 @@ export interface Status {
 
 const UNKNOWN: Status = {
 	activity: "new",
+	runs: false,
 	reason: "",
 	since: 0,
 	answeredAt: 0,
@@ -35,11 +40,21 @@ const UNKNOWN: Status = {
 /** What each agent does, as its session's row says it, and which answers this person has seen. */
 export class StatusStore extends Signal {
 	readonly #statuses = new Map<string, Status>();
+	readonly #ones = new Map<string, Bell>();
+	/** Who does something else now, and wasn't told of yet. */
+	readonly #changed = new Set<string>();
 	/** Changes with every change. */
 	version = 0;
 
 	of(id: string): Status {
 		return this.#statuses.get(id) ?? UNKNOWN;
+	}
+
+	/** Told as agent `id` does something else. */
+	one(id: string): Pick<Signal, "subscribe"> {
+		const bell = this.#ones.get(id) ?? new Bell();
+		this.#ones.set(id, bell);
+		return bell;
 	}
 
 	/** Whether agent `id`'s session said how it stands yet. */
@@ -62,6 +77,7 @@ export class StatusStore extends Signal {
 		const begunAt = atWork ? began : 0;
 		if (
 			before.activity === activity &&
+			before.runs === rest.runs &&
 			before.reason === rest.reason &&
 			before.answeredAt === rest.answeredAt &&
 			before.touchedAt === rest.touchedAt &&
@@ -70,8 +86,7 @@ export class StatusStore extends Signal {
 		) {
 			return;
 		}
-		this.#statuses.set(id, { ...rest, activity, begunAt, since });
-		this.#changed();
+		this.#put(id, { ...rest, activity, begunAt, since });
 	}
 
 	/** The person looks at agent `id`'s answer of `answeredAt`; its session's row may say only later that there is one. */
@@ -81,14 +96,26 @@ export class StatusStore extends Signal {
 		if (status.activity !== "answered" || status.answeredAt > answeredAt) {
 			return;
 		}
-		this.#statuses.set(id, { ...status, activity: "idle" });
-		this.#changed();
+		this.#put(id, { ...status, activity: "idle" });
 	}
 
-	#changed(): void {
-		this.version += 1;
-		this.tell();
+	#put(id: string, status: Status): void {
+		this.#statuses.set(id, status);
+		if (this.#changed.size === 0) {
+			queueMicrotask(this.#sayAll);
+		}
+		this.#changed.add(id);
 	}
+
+	readonly #sayAll = (): void => {
+		const those = [...this.#changed];
+		this.#changed.clear();
+		this.version += 1;
+		for (const id of those) {
+			this.#ones.get(id)?.ring();
+		}
+		this.tell();
+	};
 }
 
 const SEEN = keyOf("seen.");
@@ -116,8 +143,9 @@ function remember(id: string, at: number): void {
 }
 
 export function useStatus(store: StatusStore, id: string): Status {
+	const one = useMemo(() => store.one(id), [store, id]);
 	return useSyncExternalStore(
-		store.subscribe,
+		one.subscribe,
 		useCallback(() => store.of(id), [store, id]),
 	);
 }

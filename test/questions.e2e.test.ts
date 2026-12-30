@@ -62,7 +62,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 		await h.there(what);
 		await h.js(`(() => {
 			const it = document.querySelector(${JSON.stringify(what)});
-			const scroller = it.closest("[data-transcript-scroller]");
+			const scroller = it.closest("[data-transcript-scroller], [data-kurowire-still]");
 			if (scroller !== null) {
 				const [at, all] = [it.getBoundingClientRect(), scroller.getBoundingClientRect()];
 				if (at.top < all.top + 50 || at.bottom > all.bottom - 60) scroller.scrollTop += at.top - all.top - all.height / 3;
@@ -219,7 +219,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 
 	describe("at the end of a conversation", () => {
 		const scroller = (within = card("Ann")) =>
-			`document.querySelector(${JSON.stringify(`${within} [data-transcript-scroller]`)})`;
+			`document.querySelector(${JSON.stringify(`${within} :is([data-transcript-scroller], [data-kurowire-still]):not([data-behind] *)`)})`;
 		const position = (within?: string) => h.js<number>(`Math.round(${scroller(within)}.scrollTop)`);
 		/** Where `what` is under the top of what scrolls, and how high that is. */
 		const place = (what: string, within?: string) =>

@@ -22,6 +22,9 @@
 		background 160ms,
 		box-shadow 160ms;
 }
+.cell:focus-visible {
+	outline: none;
+}
 @keyframes arrive {
 	from {
 		opacity: 0;
@@ -431,9 +434,6 @@
 	border-radius: 0 var(--kurowire-round-cell, 20px) var(--kurowire-round-cell, 20px) 0;
 	background: var(--paper);
 }
-.reader[data-far] {
-	visibility: hidden;
-}
 .readerHead {
 	display: flex;
 	flex: none;
@@ -478,11 +478,6 @@
 }
 .far:active {
 	cursor: grabbing;
-}
-/* What it covers isn't drawn: a row's tile stands above its line, and would stand above this. */
-.cell[data-far] > .body {
-	content-visibility: hidden;
-	visibility: hidden;
 }
 .farIn {
 	display: grid;

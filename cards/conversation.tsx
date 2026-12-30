@@ -32,13 +32,15 @@ export const Conversation = memo(function ConversationView({ id }: { readonly id
 		return <div className={styles.placeholder} />;
 	}
 	if (main.kind !== "ready") {
-		return <p className={styles.gone}>This session is archived or no longer yours to see.</p>;
+		return <Gone />;
 	}
 	return <Talk id={id} main={main.main} onShown={shown} />;
 });
 
+export const Gone = () => <p className={styles.gone}>This session is archived or no longer yours to see.</p>;
+
 /** A press anywhere in the box one writes in puts the caret there, at the end of what it holds; its buttons keep theirs. */
-function writeAt(event: MouseEvent): void {
+export function writeAt(event: MouseEvent): void {
 	const target = event.target as Element;
 	const box = target.closest("[data-composer-field]");
 	if (event.button !== 0 || box === null || target.closest("button, a, input, [contenteditable]") !== null) {

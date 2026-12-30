@@ -39,12 +39,21 @@ function pressedAt(target: Element): Pick<Asked, "on" | "id"> {
 	return cell === undefined ? { on: "grid", id: "" } : { on: "cell", id: cell };
 }
 
+/** Whether the browser asks by itself, as a finger is held: the grid does once that is lifted (`finger.ts`). */
+const isOfBrowser = ({ nativeEvent }: MouseEvent): boolean =>
+	nativeEvent.isTrusted && nativeEvent instanceof PointerEvent && nativeEvent.pointerType === "touch";
+
 /** What the menu is for now, and what takes a right click on the stage. */
 export function useMenu(scene: Scene) {
 	const [asked, setAsked] = useState<Asked>({ on: "grid", id: "", at: { x: 0, y: 0 } });
 	const { now, setSelected } = scene;
 	const ask = (event: MouseEvent): void => {
 		const { target } = event;
+		if (isOfBrowser(event) && target instanceof Element && target.closest(OWN) === null) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
 		if (!(lands(event) && target instanceof Element) || target.closest(OWN) !== null) {
 			event.stopPropagation();
 			return;

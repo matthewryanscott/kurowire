@@ -3,6 +3,7 @@
 
 import { type KeyboardEvent, type RefObject, useEffect } from "react";
 import { focused } from "../writing.ts";
+import { type Caret, caretOf } from "./caret-place.ts";
 import type { Scene } from "./scene.ts";
 
 /** When the person pressed or typed last, and in which card, or in a menu it opened; `card` left out or empty: in none. */
@@ -36,6 +37,8 @@ const cardOf = (event: Happened): string | undefined => {
 	return card?.dataset.kurowireCard ?? "";
 };
 
+const CARDS = "[data-kurowire-stage] > * > :is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group])";
+
 /** Follows what the person means by pressing and typing: the card it is in. In a menu that is still the one that opened it. */
 export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage">) => {
 	const touched = (event: Happened): void => {
@@ -50,8 +53,8 @@ export const intentHandlers = ({ intent, stage }: Pick<Scene, "intent" | "stage"
 			}
 		},
 		onKeyDownCapture: (event: Happened & { readonly key: string }): void => {
-			// A key of the grid's own is meant for no card, one that comes by it too.
-			if (event.target === stage.current) {
+			// A key of the grid's own is meant for no card, one that comes by it too. A card Tab came to is of the grid then.
+			if (event.target === stage.current || (event.target instanceof Element && event.target.matches(CARDS))) {
 				intent.current = NO_INTENT;
 			}
 			// Any other: a menu's Enter may give the focus back to its composer.
@@ -108,8 +111,8 @@ class FocusKeeper {
 	 * nobody is told where a composer only takes it for itself.
 	 */
 	readonly onLeave = (event: FocusEvent): void => {
-		const { relatedTarget: field } = event;
-		if (!this.#restoring && field instanceof Element && this.#isTaking(field)) {
+		const { relatedTarget: field, target } = event;
+		if (!this.#restoring && field instanceof Element && this.#isTaking(field, target)) {
 			this.onBlur(event);
 			event.stopPropagation();
 		}
@@ -126,14 +129,23 @@ class FocusKeeper {
 		if (composerCard(field) === undefined) {
 			const [inner] = event.composedPath();
 			this.#inner = isFocusable(inner) ? inner : undefined;
-		} else if (this.#isTaking(field)) {
+		} else if (this.#isTaking(field, before)) {
 			this.#giveBack(field, before);
 		}
 	};
 
-	/** Whether `field` is a composer the person didn't mean. */
-	#isTaking(field: Element): boolean {
+	/**
+	 * Whether `field` is a composer the person didn't mean, taking the focus from what is in `from`. On a card two may be
+	 * there: the one behind isn't meant, and the one that comes to the front goes on with what the other was given.
+	 */
+	#isTaking(field: Element, from: EventTarget | null): boolean {
 		const card = composerCard(field);
+		if (field.closest("[data-behind]") !== null) {
+			return true;
+		}
+		if (card !== undefined && from instanceof Element && composerCard(from) === card) {
+			return false;
+		}
 		const { at, card: meant, stays } = this.#intent.current;
 		const isMeant = meant === card && (stays === true || performance.now() - at < MEANT);
 		return card !== undefined && !isMeant;
@@ -191,67 +203,4 @@ export function useKeptFocus(root: RefObject<HTMLElement | null>, { stage, inten
 			document.removeEventListener("focusout", keeper.onLeave, true);
 		};
 	}, [root, stage, intent]);
-}
-
-interface Caret {
-	readonly field: Element;
-	readonly putBack: () => void;
-}
-
-/** Where the caret is in `field`, or the selection, to put it back there; `undefined`: not in it, or none to write in. */
-function caretOf(field: Element): Caret | undefined {
-	// The grid holds every card's field: a selection in one of those is no caret of its own.
-	if (!(field instanceof HTMLElement && field.isContentEditable)) {
-		return undefined;
-	}
-	const found = selectionAt(field);
-	if (found === undefined || !found.ends.every(({ node }) => field.contains(node))) {
-		return undefined;
-	}
-	const { selection, ends } = found;
-	const holds = ({ node, at }: End) =>
-		field.contains(node) && at <= (node instanceof CharacterData ? node.length : node.childNodes.length);
-	return {
-		field,
-		putBack: () => {
-			const [from, to] = ends;
-			if (holds(from) && holds(to)) {
-				selection.setBaseAndExtent(from.node, from.at, to.node, to.at);
-			}
-		},
-	};
-}
-
-/** One end of a selection: in which node, and how far in it. */
-interface End {
-	readonly node: Node;
-	readonly at: number;
-}
-type Tree = (Document | ShadowRoot) & { readonly getSelection?: () => Selection | null };
-
-/** What is selected in the tree `field` is in. Chromium asks that tree, the others the document, WebKit naming the tree. */
-function selectionAt(
-	field: Element,
-): { readonly selection: Selection; readonly ends: readonly [End, End] } | undefined {
-	const tree = field.getRootNode() as Tree;
-	const asksTree = "getSelection" in tree;
-	const selection = asksTree ? (tree.getSelection?.() ?? null) : document.getSelection();
-	if (selection === null) {
-		return undefined;
-	}
-	const range =
-		!asksTree && tree instanceof ShadowRoot ? selection.getComposedRanges?.({ shadowRoots: [tree] })[0] : undefined;
-	const [from, start, to, end] =
-		range === undefined
-			? [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset]
-			: [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
-	return from === null || to === null
-		? undefined
-		: {
-				selection,
-				ends: [
-					{ node: from, at: start },
-					{ node: to, at: end },
-				],
-			};
 }

@@ -7,9 +7,12 @@ import type { useHost } from "@earendil-works/pi-roam/v1/web";
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { inside, type Point, toGrid } from "../geometry.ts";
 import type { Data, Dialog, Edit, Tool } from "../kurowire.ts";
+import { AwakeStore } from "../stores/awake.ts";
+import { BodyStore } from "../stores/bodies.ts";
 import { BoxStore } from "../stores/boxes.ts";
 import { CameraStore } from "../stores/camera.ts";
 import { LiveStore } from "../stores/live.ts";
+import { SightStore } from "../stores/sight.ts";
 import { StatusStore } from "../stores/statuses.ts";
 import { type Say, ToastStore } from "../stores/toasts.ts";
 import { UndoStack } from "../stores/undo.ts";
@@ -20,10 +23,13 @@ import type { Marks } from "./marks.tsx";
 
 /** The stores of one grid on the page. */
 interface Stores {
+	readonly bodies: BodyStore;
 	readonly boxes: BoxStore;
 	readonly camera: CameraStore;
 	readonly statuses: StatusStore;
 	readonly live: LiveStore;
+	readonly sight: SightStore;
+	readonly awake: AwakeStore;
 	readonly history: UndoStack;
 	readonly toasts: ToastStore;
 }
@@ -93,10 +99,13 @@ export function useScene(now: Now, set: Setters): Scene {
 		const camera = new CameraStore(() => boxes.all());
 		const toasts = new ToastStore();
 		return {
+			bodies: new BodyStore(),
 			boxes,
 			camera,
 			statuses: new StatusStore(),
+			sight: new SightStore(camera, () => boxes.all()),
 			live: new LiveStore(() => camera.moving),
+			awake: new AwakeStore(),
 			history: new UndoStack(),
 			toasts,
 			now: () => latest.current,
@@ -148,12 +157,20 @@ export function pointAt({ stage, camera }: Scene, { clientX, clientY }: Pointed)
 	return toGrid(camera.value, { x: clientX - view.left, y: clientY - view.top });
 }
 
-/** The sector whose row at the side the pointer is over. */
-export const sectorUnder = ({ clientX, clientY }: Pointed): string | undefined =>
-	document
-		.elementsFromPoint(clientX, clientY)
+/**
+ * The sector whose row at the side the pointer is over. A browser takes long to say what lies under a point, and this is
+ * asked for each picture of a drag: so only where the rows are.
+ */
+export function sectorUnder({ clientX: x, clientY: y }: Pointed): string | undefined {
+	const list = document.querySelector("[data-kurowire-rail]")?.getBoundingClientRect();
+	if (list === undefined || x < list.left || x > list.right || y < list.top || y > list.bottom) {
+		return undefined;
+	}
+	return document
+		.elementsFromPoint(x, y)
 		.map((element) => element.closest<HTMLElement>("[data-kurowire-to-sector]")?.dataset.kurowireToSector)
 		.find((id) => id !== undefined);
+}
 
 /** The cell at `at` that agents and notes, all of what moves, may be dropped on. */
 export function cellUnder({ now, boxes }: Scene, at: Point, moving: ReadonlySet<string>): string | undefined {

@@ -43,6 +43,8 @@ export function DaemonsDialog({ onClose, to }: { readonly onClose: () => void; r
 function List() {
 	const { data } = useKurowire();
 	const { error, run } = useCalls();
+	// It takes as long as its agent needs to start, and nothing else has to wait for that.
+	const { error: unsent, run: send } = useCalls();
 	const [deleting, setDeleting] = useState<Daemon>();
 	if (data.daemons.length === 0) {
 		return null;
@@ -51,10 +53,10 @@ function List() {
 		<>
 			<ul className={styles.daemons}>
 				{data.daemons.map((daemon) => (
-					<Row daemon={daemon} key={daemon.id} onDelete={() => setDeleting(daemon)} run={run} />
+					<Row daemon={daemon} key={daemon.id} onDelete={() => setDeleting(daemon)} run={run} send={send} />
 				))}
 			</ul>
-			<Refusal error={error} />
+			<Refusal error={error ?? unsent} />
 			{deleting === undefined ? null : <DeleteDaemon daemon={deleting} onClose={() => setDeleting(undefined)} />}
 		</>
 	);
@@ -66,13 +68,17 @@ const CAME: Partial<Record<ReturnType<typeof cameOf>, string>> = {
 	missed: " missed, Pi was off or the grid frozen",
 };
 
+type Run = ReturnType<typeof useCalls>["run"];
+
 function Row({
 	daemon,
 	run,
+	send,
 	onDelete,
 }: {
 	readonly daemon: Daemon;
-	readonly run: ReturnType<typeof useCalls>["run"];
+	readonly run: Run;
+	readonly send: Run;
 	readonly onDelete: () => void;
 }) {
 	const { data } = useKurowire();
@@ -80,7 +86,7 @@ function Row({
 	const agent = data.agents.find((each) => each.id === to);
 	const change = (next: boolean) =>
 		run((edit, ctx) => edit.putDaemon({ id, name, prompt, to, rule, skipBusy, on: next }, ctx), { stay: true });
-	const send = () => run((edit, ctx) => edit.runDaemon({ id }, ctx), { stay: true, say: "Sent" });
+	const onRun = () => void send((edit, ctx) => edit.runDaemon({ id }, ctx), { stay: true, say: "Sent" });
 	return (
 		<li>
 			<div>
@@ -92,7 +98,7 @@ function Row({
 				</small>
 			</div>
 			<span>
-				<Sign Icon={Does.Run} label="Run now" of={name} onClick={() => void send()} />
+				<Sign Icon={Does.Run} label="Run now" of={name} onClick={onRun} />
 				<Sign ends={true} Icon={Does.Delete} label="Delete…" of={name} onClick={onDelete} />
 			</span>
 			<Switch.Root aria-label={`${name} on`} checked={on} onCheckedChange={(next) => void change(next)}>

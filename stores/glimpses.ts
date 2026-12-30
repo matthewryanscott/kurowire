@@ -29,6 +29,12 @@ export class GlimpseStore extends Signal {
 		this.#glimpses.set(id, next);
 		this.tell();
 	}
+	/** What was seen of agent `id` under way is over: how it ended is known. */
+	forget(id: string): void {
+		if (this.#glimpses.delete(id)) {
+			this.tell();
+		}
+	}
 	/** Nobody follows agent `id` any more: what it did right then says nothing now. */
 	settle(id: string): void {
 		const before = this.#glimpses.get(id);

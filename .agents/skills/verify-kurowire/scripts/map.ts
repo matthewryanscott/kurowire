@@ -93,7 +93,7 @@ function methods(): readonly string[] {
 const isPage = (file: string) => file.endsWith(".tsx") || file.startsWith("grid/") || file === "roles/held.ts";
 /** What has methods of the same names and isn't the server: the page's own hands and stores, and Pi's names of places. */
 /* `roles` calls the server in `roles/held.ts` alone. */
-const OWN = new Set(["acts", "steps", "names", "camera", "live", "caret", "roles"]);
+const OWN = new Set(["acts", "steps", "names", "camera", "live", "sight", "caret", "roles"]);
 /** Methods taken out of `edit` by their names. */
 const TAKEN = /\{[^{}]*\}\s*=\s*(?:sure\()?edit\b/u;
 

@@ -11,10 +11,6 @@ import type { View } from "./view.ts";
 
 type Ref = RefObject<HTMLDivElement | null>;
 
-/** How finely the letters and edges sized against the zoom follow it: by 5%. */
-const FINE = 1.05;
-const UNZOOM_STEP = Math.log(FINE);
-const DIGITS = 3;
 /** From how far away on the lines of the grid stand further apart, and how many units then. */
 const COARSE = [
 	{ below: 0.35, units: 4 },
@@ -30,6 +26,37 @@ function measureNow({ stage, camera }: Pick<Scene, "stage" | "camera">): void {
 	camera.resize(width, height);
 }
 
+/** How often it is looked who comes into sight, while the view goes slowly. */
+const LOOK_MS = 120;
+
+/** Has the cards filled and cleared as the view rests, or goes slowly, and as they come, go or change their size. */
+export function useSight({ boxes, camera, sight }: Scene): void {
+	useLayoutEffect(() => {
+		let last = 0;
+		const onMove = () => {
+			const now = performance.now();
+			if (!camera.moving || (camera.isSlow && now - last >= LOOK_MS)) {
+				last = now;
+				sight.look();
+			}
+		};
+		const onBoxes = () => {
+			// Whoever is carried is filled as it was, wherever it goes.
+			if (boxes.dragging.size === 0) {
+				sight.look();
+			}
+		};
+		const heard = [camera.rests.subscribe(sight.look), camera.subscribe(onMove), boxes.subscribe(onBoxes)];
+		sight.look();
+		return () => {
+			for (const leave of heard) {
+				leave();
+			}
+			sight.stop();
+		};
+	}, [boxes, camera, sight]);
+}
+
 /** Has the world follow the camera: a pan is one style written. */
 export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): void {
 	useLayoutEffect(() => {
@@ -37,19 +64,12 @@ export function usePaintedWorld(world: Ref, { stage, camera, live }: Scene): voi
 		if (element === null) {
 			return;
 		}
-		let step = Number.NaN;
 		const paint = () => {
 			const { x, y, zoom } = camera.value;
 			world.current?.style.setProperty("transform", `scale(${zoom}) translate(${-x}px, ${-y}px)`);
 			const unit = UNIT * spread(zoom) * zoom;
 			element.style.setProperty("background-size", `${unit}px ${unit}px`);
 			element.style.setProperty("background-position", `${-x * zoom}px ${-y * zoom}px`);
-			// Every edge and letter sized by it is worked out again when it changes: in steps too small to see.
-			const next = Math.round(Math.log(1 / zoom) / UNZOOM_STEP);
-			if (next !== step) {
-				step = next;
-				element.style.setProperty("--kurowire-unzoom", Math.exp(step * UNZOOM_STEP).toFixed(DIGITS));
-			}
 		};
 		const stop = camera.subscribe(paint);
 		const measure = new ResizeObserver(([entry]) => {
@@ -85,6 +105,27 @@ interface TrackpadPinch extends UIEvent {
 /** What a swipe that moves nothing belongs to: what still rolls out of a pinch. */
 const NOTHING = new EventTarget();
 
+/** After how long a pause a swipe is a new one, though a pinch was just before; and how much stronger one gets that is. */
+const NEW = { ms: 80, by: 1.5, least: 4 };
+
+/** What rolls on out of a pinch: ever slower, one way, and without a pause. Anything else is a swipe of its own. */
+export class Roll {
+	#last: { readonly dx: number; readonly dy: number; readonly at: number } | undefined;
+
+	/** Whether `event` is more of the same. */
+	goesOn(event: WheelEvent): boolean {
+		const [dx, dy] = wayOf(event);
+		const was = this.#last;
+		this.#last = { dx, dy, at: event.timeStamp };
+		if (was === undefined) {
+			return true;
+		}
+		const turns = dx * was.dx + dy * was.dy < 0;
+		const grows = Math.hypot(dx, dy) > Math.hypot(was.dx, was.dy) * NEW.by + NEW.least;
+		return !(turns || grows) && event.timeStamp - was.at < NEW.ms;
+	}
+}
+
 /** The wheel and a trackpad's pinch over the stage: listeners of its own, as React's are passive and the page must neither zoom nor go back. */
 export function useWheel({ stage, camera, pinching }: Scene): void {
 	useEffect(() => {
@@ -115,6 +156,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			const view = element.getBoundingClientRect();
 			return { x: clientX - view.left, y: clientY - view.top };
 		};
+		let rolls = new Roll();
 		/** Where WebKit's pinch began: all it says after is how far the fingers are apart since. */
 		let began: { readonly camera: Camera; readonly at: Point } | undefined;
 		const zoom = (event: WheelEvent) => {
@@ -127,6 +169,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			// A mouse with the key held goes in larger steps, and has nothing that rolls on.
 			if (event.ctrlKey && Math.abs(event.deltaY) < WHEEL.most) {
 				goOn(NOTHING, event);
+				rolls = new Roll();
 			}
 		};
 		// On the way down, before a board that passes under the pointer takes it.
@@ -135,7 +178,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			if (zooms(event)) {
 				event.stopPropagation();
 				zoom(event);
-			} else if (whose === NOTHING) {
+			} else if (whose === NOTHING && rolls.goesOn(event)) {
 				event.stopPropagation();
 				event.preventDefault();
 				goOn(NOTHING, event);
@@ -146,7 +189,8 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 			}
 		};
 		const onWheel = (event: WheelEvent) => {
-			const whose = ownerOf(event) ?? takerOf(event) ?? element;
+			const before = ownerOf(event);
+			const whose = (before === NOTHING ? undefined : before) ?? takerOf(event) ?? element;
 			goOn(whose, event);
 			if (whose === element) {
 				pan(event);
@@ -164,6 +208,7 @@ export function useWheel({ stage, camera, pinching }: Scene): void {
 				return;
 			}
 			goOn(NOTHING, event);
+			rolls = new Roll();
 			if (type === "gesturestart") {
 				began = { camera: camera.value, at: pointOf(at) };
 			}
@@ -207,10 +252,16 @@ function takerOf(event: WheelEvent): EventTarget | undefined {
 		return path[0];
 	}
 	const [dx, dy] = wayOf(event);
-	const sideways = Math.abs(dx) > Math.abs(dy);
-	const inside = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
-	return inside.find((each) => each instanceof Element && canScroll(each, sideways));
+	return scrollerIn(insideOf(path, event.currentTarget), Math.abs(dx) > Math.abs(dy));
 }
+
+/** What an event passed on its way to `stage`. */
+export const insideOf = (path: readonly EventTarget[], stage: EventTarget | null): readonly EventTarget[] =>
+	stage === null ? path : path.slice(0, path.indexOf(stage));
+
+/** The first of those that scrolls sideways, or up and down. */
+export const scrollerIn = (inside: readonly EventTarget[], sideways: boolean): EventTarget | undefined =>
+	inside.find((each) => each instanceof Element && canScroll(each, sideways));
 
 /** Whether `element` holds more than it shows, sideways or up and down. At its end it still does. */
 function canScroll(element: Element, sideways: boolean): boolean {

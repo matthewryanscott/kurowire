@@ -1,10 +1,14 @@
 /* The cards: a head to drag one by, and what it holds. What one says in a glance is in `glance/glance.module.css`. */
 
-/* `--shine`: the colour of the light around one that does something, in a theme that glows. `--sight`: that of the two
-   corners a sight on a screen has, in a theme with those. */
+/* `--shine`: the colour of the light around one that does something, in a theme that glows. It goes by how its agent does,
+   and is the card's alone: handed down, as a variable is, each change of it would have the browser style all of the
+   conversation in it anew. */
+@property --shine {
+	syntax: "*";
+	inherits: false;
+}
 .card {
 	--shine: transparent;
-	--sight: var(--kurowire-sight-rest);
 	position: absolute;
 	display: flex;
 	flex-direction: column;
@@ -28,7 +32,10 @@
 	}
 }
 
+/* `--sight`: the colour of the two corners a sight on a screen has, in a theme with those. It is set on them, never on the
+   card: for the same reason. */
 .card::before {
+	--sight: var(--kurowire-sight-rest);
 	position: absolute;
 	z-index: 1;
 	inset: -1px;
@@ -41,15 +48,17 @@
 	content: var(--kurowire-sight, none);
 	pointer-events: none;
 }
-.card:is([data-tone="working"], [data-tone="waiting"], [data-selected]) {
+.card:is([data-tone="working"], [data-tone="waiting"], [data-selected])::before {
 	--sight: var(--accent);
 }
 
 /* An operator's card is on paper of its own colour, whatever it does: all that is drawn on it takes that paper, the field
    one writes in too. How it does stays its edge's and its pill's to say, so those come after. */
+.card[data-operator]::before {
+	--sight: var(--operator);
+}
 .card[data-operator] {
 	--operator-tint: var(--kurowire-operator-tint, 11%);
-	--sight: var(--operator);
 	--shine: var(--operator);
 	--paper: color-mix(in srgb, var(--operator) var(--operator-tint), var(--semantic-color-background-surface));
 	--line: color-mix(in srgb, var(--operator) 30%, var(--semantic-color-border-secondary));
@@ -75,16 +84,22 @@
 	border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 .card[data-tone="needs"] {
-	--sight: var(--warn);
 	--shine: var(--warn);
 	border-color: var(--warn);
 }
+.card[data-tone="needs"]::before {
+	--sight: var(--warn);
+}
 .card[data-tone="failed"] {
-	--sight: var(--bad);
 	border-color: var(--bad);
 }
-.card[data-tone="answered"] {
+.card[data-tone="failed"]::before {
+	--sight: var(--bad);
+}
+.card[data-tone="answered"]::before {
 	--sight: var(--good);
+}
+.card[data-tone="answered"] {
 	border-color: color-mix(in srgb, var(--good) 70%, var(--line));
 }
 .card[data-selected] {
@@ -100,8 +115,10 @@
 /* A note is paper of its own tint. */
 .card[data-kind="pin"] {
 	--paper: var(--note-paper);
-	--sight: color-mix(in srgb, var(--note) 75%, transparent);
 	border-color: color-mix(in srgb, var(--note) 26%, var(--line));
+}
+.card[data-kind="pin"]::before {
+	--sight: color-mix(in srgb, var(--note) 75%, transparent);
 }
 /* Collapsed, a card is a quiet tile: its pill says how it does, so its edge says only whether it is selected. What it
    offers comes in over the pill's word while it is pointed at. */
@@ -138,6 +155,35 @@
 }
 .card[data-far]:not([data-selected])[data-tone="answered"] {
 	box-shadow: 0 0 0 calc(2px * var(--kurowire-unzoom, 1)) var(--good);
+}
+
+/* Tab came to it: it is selected, and looks so. */
+.card:focus-visible {
+	outline: none;
+}
+
+/* With nothing on it a card is its colour alone. Who needs the person, and who failed, is all of that: so it is seen among
+   hundreds, and without telling colours apart. It is the bright one of its face's eyes: that for letters is dark by day, and
+   calls nobody. */
+.card[data-bare] {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.card[data-bare]:active {
+	cursor: grabbing;
+}
+.card[data-far="mark"]:is([data-tone="working"], [data-tone="waiting"]) {
+	background: color-mix(in srgb, var(--accent) 20%, var(--paper));
+}
+.card[data-far="mark"][data-tone="answered"] {
+	background: color-mix(in srgb, var(--good) 22%, var(--paper));
+}
+.card[data-far="mark"][data-tone="needs"] {
+	background: var(--kurowire-calls);
+}
+.card[data-far="mark"][data-tone="failed"] {
+	background: var(--kurowire-hurt);
 }
 
 /* ---- The head ---- */
@@ -224,8 +270,6 @@
 /* ---- What it holds ---- */
 
 .body {
-	/* What nobody can read from here costs nothing, and hears nothing of the zoom. */
-	--kurowire-unzoom: 1;
 	/* What a conversation or a note lays over its own page (the fade at its top, a bar) is of its card's paper. */
 	--semantic-color-background-canvas: var(--paper);
 
@@ -239,11 +283,25 @@
 .body:not([data-shows="shown"]) {
 	content-visibility: hidden;
 }
+/* An agent's conversation, alive or its end as still text: the one that comes is made ready behind the other. */
+.either {
+	position: relative;
+	flex: 1;
+	min-block-size: 0;
+}
+.way {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+}
+.way[data-behind] {
+	z-index: -1;
+	opacity: 0;
+	pointer-events: none;
+}
 .body[data-shows="none"] {
 	display: none;
-}
-.card[data-far] .body {
-	content-visibility: hidden;
 }
 .card[data-operator] .body {
 	--semantic-color-background-fill-secondary: var(--field);
@@ -300,7 +358,7 @@
 	background: var(--semantic-color-background-skeleton);
 	opacity: 0.35;
 }
-.body > .gone {
+.body .gone {
 	margin: auto;
 	padding: 20px;
 	color: var(--quiet);
@@ -351,6 +409,15 @@
 
 /* ---- At its edges: where an uplink is drawn from, and where it is made larger ---- */
 
+/* It takes no pointer itself: what is on it does. */
+.rim {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.rim > * {
+	pointer-events: auto;
+}
 .port {
 	position: absolute;
 	z-index: 3;
@@ -415,4 +482,77 @@
 	border-inline-end: 2px solid var(--quiet);
 	content: "";
 	opacity: 0.6;
+}
+
+/* For a finger the dots are as large as one, most of that beside the card: on its head one moves the grid. They are there on
+   the card that is selected, and nowhere else is one drawn by accident. */
+@media (pointer: coarse) {
+	.rim {
+		--finger: calc(44px * var(--kurowire-unzoom, 1));
+	}
+	.port {
+		inline-size: var(--finger);
+		block-size: var(--finger);
+	}
+	.port::after {
+		inset: auto;
+		inline-size: 10px;
+		block-size: 10px;
+	}
+	.card:not([data-selected]) .port,
+	:is([data-kurowire-cell], [data-kurowire-group]):not([data-selected]) > .rim > .port {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.port[data-kurowire-port="left"] {
+		inset-block-start: calc(50% - var(--finger) / 2);
+		inset-inline-start: calc(12px - var(--finger));
+	}
+	.port[data-kurowire-port="left"]::after {
+		inset-block-start: calc(50% - 7px);
+		inset-inline-end: 5px;
+	}
+	.port[data-kurowire-port="right"] {
+		inset-block-start: calc(50% - var(--finger) / 2);
+		inset-inline-end: calc(12px - var(--finger));
+	}
+	.port[data-kurowire-port="right"]::after {
+		inset-block-start: calc(50% - 7px);
+		inset-inline-start: 5px;
+	}
+	.port[data-kurowire-port="top"] {
+		inset-block-start: calc(12px - var(--finger));
+		inset-inline-start: calc(50% - var(--finger) / 2);
+	}
+	.port[data-kurowire-port="top"]::after {
+		inset-block-end: 5px;
+		inset-inline-start: calc(50% - 7px);
+	}
+	.port[data-kurowire-port="bottom"] {
+		inset-block-end: calc(12px - var(--finger));
+		inset-inline-start: calc(50% - var(--finger) / 2);
+	}
+	.port[data-kurowire-port="bottom"]::after {
+		inset-block-start: 5px;
+		inset-inline-start: calc(50% - 7px);
+	}
+	.corner {
+		inset-block-end: calc(14px - var(--finger));
+		inset-inline-end: calc(14px - var(--finger));
+		inline-size: var(--finger);
+		block-size: var(--finger);
+	}
+	.card:not([data-selected]) .corner {
+		pointer-events: none;
+	}
+	.card[data-selected] .corner::after {
+		position: absolute;
+		inset: 4px auto auto 4px;
+		inline-size: 10px;
+		block-size: 10px;
+		border-block-end: 2px solid var(--quiet);
+		border-end-end-radius: 6px;
+		border-inline-end: 2px solid var(--quiet);
+		content: "";
+	}
 }

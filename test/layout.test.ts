@@ -18,7 +18,8 @@ import {
 	zoomedTo,
 } from "../geometry.ts";
 import { pinched } from "../grid/pinch.ts";
-import { type Route, routed } from "../routing.ts";
+import { Roll } from "../grid/stage.ts";
+import { type Route, Router, routed } from "../routing.ts";
 import { foundAgain, framed, framedOne, leftAt, NEAR } from "../stores/framing.ts";
 import "./proof.ts";
 import { sure } from "../sure.ts";
@@ -44,6 +45,15 @@ const through = (route: Route, box: Box) =>
 		);
 	});
 
+/** Numbers from 0 to 1 that look like chance, the same ones each time. */
+function chanceOf(first: number): () => number {
+	let seed = first;
+	return () => {
+		seed = (seed * 16_807) % 2_147_483_647;
+		return seed / 2_147_483_647;
+	};
+}
+
 describe("a link's line", () => {
 	it("is straight between cards side by side", () => {
 		const [route] = routed([card("a", 0, 0), card("b", 600, 0)], [wire("a", "b")]);
@@ -67,11 +77,7 @@ describe("a link's line", () => {
 		assert.ok(sure(starts["a-b"]) < sure(starts["a-c"]) && sure(starts["a-c"]) < sure(starts["a-d"]));
 	});
 	it("never cuts through a card, over many layouts, and stays quick", () => {
-		let seed = 7;
-		const random = () => {
-			seed = (seed * 16_807) % 2_147_483_647;
-			return seed / 2_147_483_647;
-		};
+		const random = chanceOf(7);
 		const began = performance.now();
 		let routes = 0;
 		for (let layout = 0; layout < 40; layout++) {
@@ -100,6 +106,66 @@ describe("a link's line", () => {
 		}
 		const each = (performance.now() - began) / 40;
 		assert.ok(routes > 800 && each < 120, `${routes} routes, ${each.toFixed(1)} ms a layout`);
+	});
+});
+
+describe("a grid's lines, from one look to the next", () => {
+	const chance = chanceOf(11);
+	const some = (most: number) => Math.floor(chance() * most);
+	const anywhere = (id: string) => card(id, some(200) * 20, some(160) * 20);
+	/** A grid of 24 cards somewhere, each linked with the next two. */
+	const crowd = () => {
+		const cards = Array.from({ length: 24 }, (_, n) => anywhere(`c${n}`));
+		const wires = cards.flatMap(({ id }, n) =>
+			[n + 1, n + 2].flatMap((next) => (cards[next] === undefined ? [] : [wire(id, sure(cards[next]).id)])),
+		);
+		return { cards, wires };
+	};
+	/** The same cards with one of them moved, sized or gone, or with another one; now and then as they are. */
+	const changed = (cards: readonly Placed[], name: string): readonly Placed[] => {
+		const at = some(cards.length);
+		const one = sure(cards[at]);
+		switch (some(5)) {
+			case 0:
+				return cards.with(at, { ...one, x: one.x + (some(41) - 20) * 20, y: one.y + (some(41) - 20) * 20 });
+			case 1:
+				return cards.with(at, { ...one, w: 320 + some(20) * 20, h: 220 + some(20) * 20 });
+			case 2:
+				return cards.toSpliced(at, 1);
+			case 3:
+				return [...cards, anywhere(name)];
+			default:
+				return cards;
+		}
+	};
+	it("are those a search from nothing finds, whatever was moved, sized, added or taken off", () => {
+		const router = new Router();
+		let { cards, wires }: { cards: readonly Placed[]; wires: ReturnType<typeof wire>[] } = crowd();
+		for (let look = 0; look < 120; look++) {
+			cards = changed(cards, `new${look}`);
+			if (some(3) === 0) {
+				wires = [...wires.toSpliced(some(wires.length), 1), wire(sure(cards[some(12)]).id, sure(cards.at(-1)).id)];
+			}
+			assert.deepEqual(router.routes(cards, wires), routed(cards, wires), `look ${look}`);
+		}
+	});
+	it("stay as they are while a card is moved over them, but for its own, which go straight there", () => {
+		const router = new Router();
+		const { cards, wires } = crowd();
+		const before = router.routes(cards, wires);
+		const [one] = cards;
+		const at = sure(one);
+		const isIts = ({ a, b }: { a: string; b: string }) => a === at.id || b === at.id;
+		for (let step = 1; step < 30; step++) {
+			const moved = cards.with(0, { ...at, x: at.x + step * 60, y: at.y + step * 40 });
+			const now = router.routes(moved, wires, new Set([at.id]));
+			const anew = now.filter((route, n) => !isIts(sure(wires[n])) && route !== before[n]);
+			assert.deepEqual(anew, [], "of others");
+			const own = now.filter((_, n) => isIts(sure(wires[n])));
+			assert.ok(own.length > 0 && own.every((route) => right(route) && route.points.length <= 4));
+		}
+		const rests = cards.with(0, { ...at, x: at.x + 1800, y: at.y + 1200 });
+		assert.deepEqual(router.routes(rests, wires), routed(rests, wires), "and around the cards again as it rests");
 	});
 });
 
@@ -237,6 +303,58 @@ it("tidies into columns from the operator, nothing overlapping", () => {
 	}
 	const x = (id: string) => centreOf(sure(placed.find((each) => each.id === id))).x;
 	assert.ok(x("operator") < x("a") && x("a") === x("b") && x("a") < x("c"));
+});
+
+describe("what rolls out of a pinch", () => {
+	/** Which of the turns `all` are more of the same, each `ms` after the one before. */
+	const rolling = (all: readonly (readonly [dx: number, dy: number, ms?: number])[]) => {
+		const roll = new Roll();
+		let timeStamp = 0;
+		return all.map(([deltaX, deltaY, ms = 16]) => {
+			timeStamp += ms;
+			return roll.goesOn({ deltaX, deltaY, shiftKey: false, timeStamp } as WheelEvent);
+		});
+	};
+	it("gets weaker, one way and without a pause", () => {
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[1, 24],
+				[0, 26],
+				[0, 12],
+				[0, 5],
+				[0, 1],
+				[0, 1],
+			]),
+			Array.from({ length: 7 }, () => true),
+		);
+	});
+	it("is a new swipe once it turns, gets stronger again, or comes after a few frames of nothing", () => {
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 20],
+				[0, -6],
+			]),
+			[true, true, false],
+		);
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 6],
+				[0, 18],
+			]),
+			[true, true, false],
+		);
+		assert.deepEqual(
+			rolling([
+				[0, 30],
+				[0, 6],
+				[0, 6, 100],
+			]),
+			[true, true, false],
+		);
+	});
 });
 
 describe("two fingers on the grid", () => {

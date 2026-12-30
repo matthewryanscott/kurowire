@@ -3,18 +3,23 @@
 // on a row opens that agent's conversation in the cell, beside the rows. Its agents have no cards of their own: pulled out
 // of it, one gets its own.
 
-import { memo, type PointerEvent, useMemo, useRef, useSyncExternalStore } from "react";
-import { Ports } from "../cards/ports.tsx";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { type MouseEvent, memo, type PointerEvent, useMemo, useRef, useSyncExternalStore } from "react";
+import { Rim } from "../cards/rim.tsx";
+import { isPlainAt, useReached } from "../cards/shell.tsx";
 import { Stubs } from "../cards/stubs.tsx";
 import { onCollapse, readIn } from "../collapsed.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
-import { useFar, useStill } from "../kurowire.ts";
-import { useInView } from "../parts/in-view.ts";
+import { useLook, useStill } from "../kurowire.ts";
+import { flag } from "../parts/flag.ts";
+import { onPress } from "../press.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
-import { useBox } from "../stores/boxes.ts";
+import { useSize, useStands } from "../stores/boxes.ts";
 import { useNow } from "../stores/now.ts";
+import type { Level } from "../stores/sight.ts";
+import { useUnzoom } from "../stores/unzoom.ts";
 import { counted, plainWords } from "../words.ts";
-import { useCellDoing } from "./cell-doing.ts";
+import { type CellDoing, useCellDoing } from "./cell-doing.ts";
 import styles from "./cells.module.css";
 import { FarCell } from "./far.tsx";
 import { Foot } from "./foot.tsx";
@@ -54,25 +59,28 @@ function pressedIn(target: Element, cell: string, reading: string | undefined): 
 }
 
 export const CellCard = memo(function CellCardView({ cell, members, notes, target }: Shown) {
-	const { acts, boxes, mayEdit, now } = useStill();
+	const { acts, boxes, camera, now } = useStill();
 	const { id, name } = cell;
-	const box = useBox(boxes, id);
-	const kept = useNow(now, (value) => value.kept === id);
-	const isFar = useFar(id);
+	const size = useSize(boxes, id);
+	const { level, isBare } = useLook(id);
 	const selected = useNow(now, (value) => value.selected.has(id));
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const ids = useMemo(() => members.map((agent) => agent.id), [members]);
 	const does = useCellDoing(ids);
 	const reads = useSyncExternalStore(onCollapse, () => readIn(id));
 	const reading = members.find((agent) => agent.id === reads);
+	const reached = useReached(id, isBare || level !== "near");
 	const element = useRef<HTMLElement>(null);
-	const inView = useInView(element, box !== undefined);
-	if (box === undefined) {
+	useStands(boxes, id, element, size !== undefined);
+	useUnzoom(camera.unzoom, element, size !== undefined);
+	if (size === undefined) {
 		return null;
 	}
-	const isEmpty = members.length === 0;
+	const isNear = level === "near";
+	// The conversation that is open in it stays while it is out of sight: one gone back to is there at once.
+	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && reading !== undefined) });
 	const onGrab = (event: PointerEvent) => acts.grab({ kind: "move", id }, event);
-	const onDown = (event: PointerEvent) => {
+	const onDown = (event: MouseEvent) => {
 		const at = event.target as Element;
 		if (!event.currentTarget.contains(at) || event.button !== 0 || event.shiftKey) {
 			return;
@@ -86,42 +94,84 @@ export const CellCard = memo(function CellCardView({ cell, members, notes, targe
 		<section
 			aria-label={`${name}, a cell of ${counted(members.length, "agent")}`}
 			className={styles.cell}
-			data-empty={isEmpty ? "" : undefined}
-			data-far={isFar ? "" : undefined}
-			data-hint={hinted ? "" : undefined}
+			data-empty={flag(members.length === 0)}
+			data-far={isNear ? undefined : level}
+			data-hint={flag(hinted)}
 			data-hue={cell.hue}
 			data-kurowire-cell={id}
 			data-kurowire-cell-name={name}
-			data-reads={reading === undefined ? undefined : ""}
-			data-selected={selected ? "" : undefined}
-			data-target={target ? "" : undefined}
+			data-reads={flag(reading !== undefined)}
+			data-selected={flag(selected)}
+			data-target={flag(target)}
 			data-tone={does.tone}
-			onPointerDownCapture={onDown}
+			{...onPress(onDown)}
+			{...(isPlain ? { onPointerDown: onGrab } : {})}
+			{...reached}
 			ref={element}
-			style={{ transform: `translate(${box.x}px, ${box.y}px)`, width: box.w, height: box.h }}
+			style={{ width: size.w, height: size.h }}
 		>
-			{inView ? ids.map((each) => <GlanceFeed id={each} key={each} />) : null}
-			<span aria-hidden="true" className={styles.membrane} />
-			<div className={styles.body} inert={isFar}>
-				<Head cell={cell} does={does} onGrab={onGrab} size={members.length} />
-				{cell.goal === "" ? null : (
-					<p className={styles.goal} data-kurowire-goal="" onPointerDown={onGrab} title={plainWords(cell.goal)}>
-						<span>{plainWords(cell.goal)}</span>
-					</p>
-				)}
-				{isEmpty ? (
-					<Nobody cell={cell} onGrab={onGrab} />
-				) : (
-					<Rows cell={id} members={members} reading={reading?.id} />
-				)}
-				<Foot cell={cell} ids={ids} notes={notes} onGrab={onGrab} running={does.running} />
-			</div>
-			{reading === undefined ? null : (
-				<Reader agent={reading} cell={id} isFar={isFar} reads={kept || (inView && !isFar)} />
+			{isPlain ? null : (
+				<Inside
+					cell={cell}
+					does={does}
+					ids={ids}
+					isSeen={!isBare}
+					level={level}
+					members={members}
+					notes={notes}
+					onGrab={onGrab}
+					reading={reading}
+				/>
 			)}
-			{isFar ? <FarCell cell={cell} does={does} members={members} onGrab={onGrab} /> : null}
-			{mayEdit ? <Ports id={id} name={name} /> : null}
-			<Stubs of={id} sector={cell.sector} />
 		</section>
 	);
 }, isSame);
+
+interface Held extends CellView {
+	readonly ids: readonly SessionId[];
+	readonly does: CellDoing;
+	/** The one whose conversation is open in it. */
+	readonly reading: Agent | undefined;
+	readonly onGrab: (event: PointerEvent) => void;
+}
+
+/** What is on it: near enough to be read, or from afar. */
+function Inside({ level, isSeen, ...held }: Held & { readonly level: Level; readonly isSeen: boolean }) {
+	const { mayEdit } = useStill();
+	const { cell, does, ids, members, onGrab, reading } = held;
+	const isNear = level === "near";
+	return (
+		<>
+			{level === "name" ? null : ids.map((each) => <GlanceFeed id={each} key={each} />)}
+			<span aria-hidden="true" className={styles.membrane} />
+			{isNear ? (
+				<Body {...held} />
+			) : (
+				<FarCell cell={cell} does={does} isBrief={level === "name"} members={members} onGrab={onGrab} />
+			)}
+			{reading === undefined || !isNear ? null : <Reader agent={reading} cell={cell.id} reads={isSeen} />}
+			{mayEdit ? <Rim id={cell.id} name={cell.name} /> : null}
+			<Stubs of={cell.id} sector={cell.sector} />
+		</>
+	);
+}
+
+/** Its head, what it is for, who is in it, and what all of them do and cost. */
+function Body({ cell, members, notes, ids, does, reading, onGrab }: Held) {
+	return (
+		<div className={styles.body}>
+			<Head cell={cell} does={does} onGrab={onGrab} size={members.length} />
+			{cell.goal === "" ? null : (
+				<p className={styles.goal} data-kurowire-goal="" onPointerDown={onGrab} title={plainWords(cell.goal)}>
+					<span>{plainWords(cell.goal)}</span>
+				</p>
+			)}
+			{members.length === 0 ? (
+				<Nobody cell={cell} onGrab={onGrab} />
+			) : (
+				<Rows cell={cell.id} members={members} reading={reading?.id} />
+			)}
+			<Foot cell={cell} ids={ids} notes={notes} onGrab={onGrab} running={does.running} />
+		</div>
+	);
+}
