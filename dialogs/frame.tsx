@@ -61,7 +61,8 @@ const FIELD = 'input:not([aria-hidden="true"]), textarea';
 
 /**
  * Keeps the focus in a dialog. What it was opened from, a menu or another dialog, gives the focus back as it closes, a
- * moment after this one is there: to what is behind it by then.
+ * moment after this one is there: to what is behind it by then. One that is behind itself leaves that to the one before it:
+ * two would take it from each other for good.
  */
 function useFocusIn(): RefObject<HTMLDivElement | null> {
 	const popup = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ function useFocusIn(): RefObject<HTMLDivElement | null> {
 			}
 			if (popup.current?.contains(target)) {
 				last = target;
-			} else if (target.closest(BEHIND) !== null) {
+			} else if (target.closest(BEHIND) !== null && popup.current?.closest(BEHIND) === null) {
 				comeIn();
 			}
 		};
