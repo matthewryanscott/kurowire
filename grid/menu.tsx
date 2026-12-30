@@ -6,6 +6,8 @@ import { sameLink } from "../board.ts";
 import { onCrossing, type Point } from "../geometry.ts";
 import { useKurowire } from "../kurowire.ts";
 import { AgentItems, CellItems, GridItems, GroupItems, KeyItem, LinkItems, PinItems } from "../menus.tsx";
+import { byFinger } from "../press.ts";
+import { isHeldText } from "./finger.ts";
 import { lands } from "./focus.ts";
 import { pointAt, type Scene } from "./scene.ts";
 
@@ -43,18 +45,21 @@ function pressedAt(target: Element): Pick<Asked, "on" | "id"> {
 const isOfBrowser = ({ nativeEvent }: MouseEvent): boolean =>
 	nativeEvent.isTrusted && nativeEvent instanceof PointerEvent && nativeEvent.pointerType === "touch";
 
+/** Whether the browser's own menu is for what is there. Held by a finger, a note's text is its card. */
+const isOwn = (target: Element): boolean => target.closest(OWN) !== null && !(byFinger() && isHeldText(target));
+
 /** What the menu is for now, and what takes a right click on the stage. */
 export function useMenu(scene: Scene) {
 	const [asked, setAsked] = useState<Asked>({ on: "grid", id: "", at: { x: 0, y: 0 } });
 	const { now, setSelected } = scene;
 	const ask = (event: MouseEvent): void => {
 		const { target } = event;
-		if (isOfBrowser(event) && target instanceof Element && target.closest(OWN) === null) {
+		if (isOfBrowser(event) && target instanceof Element && !isOwn(target)) {
 			event.preventDefault();
 			event.stopPropagation();
 			return;
 		}
-		if (!(lands(event) && target instanceof Element) || target.closest(OWN) !== null) {
+		if (!(lands(event) && target instanceof Element) || isOwn(target)) {
 			event.stopPropagation();
 			return;
 		}

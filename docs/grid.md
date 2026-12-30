@@ -37,14 +37,15 @@ The grid is a surface without edges. A project can have several grids.
 | --- | --- |
 | **One finger**, swiped | Move the grid, from an empty place, from a card's head, or from a card seen from afar. In a card the text scrolls; where nothing scrolls that way, the grid moves. |
 | **A tap** | Select a card, press a button, write in a field. |
-| **A finger held** for a moment on a card's head, a cell, a group or a row in one | Lift it, and drag it where you want it. Let go without a move, and it is the menu, as with a right click. |
+| **A finger held** for a moment on a card's head, anywhere on a note, a cell, a group or a row in one | Lift it, and drag it where you want it. Near the edge of the screen the grid moves along. Let go without a move, and it is the menu, as with a right click. |
 | **A finger held** where nothing is | Begin a frame, and drag it over what you want to select. Let go without a move, and it is the grid's menu. |
 | **Two fingers** | Move the grid and zoom it at once, as on a map, wherever they begin. What the first finger had begun is dropped. |
 
 A swipe goes on for a moment after you let go, unless your system asks for less motion; the next touch stops it. The dots for
 uplinks and the corner for the size are on the card you selected, and are dragged at once. Where a finger is the main pointer
 there is no arrow and no hand to pick: on a laptop with both, a finger acts as with the arrow, whatever is picked. A widget
-keeps the fingers that begin on it, and a board draws with one.
+keeps the fingers that begin on it, and a board draws with one. On such a screen a note's text can't be selected on its card,
+as a finger held there lifts it: open it large for that.
 
 ## Uplinks
 

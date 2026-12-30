@@ -17,6 +17,7 @@ import {
 } from "../geometry.ts";
 import { SMALLEST } from "../shapes.ts";
 import type { AllSteps } from "./cell-steps.ts";
+import { Edges } from "./edges.ts";
 import { JoinTarget } from "./joining.ts";
 import { cellUnder, pointAt, type Scene, sectorUnder } from "./scene.ts";
 
@@ -78,17 +79,24 @@ function drag(
 	},
 ): Gesture {
 	const from = pointAt(scene, pressed);
+	const edges = new Edges(scene, pressed);
 	let moved = false;
+	const goes = (event: PointerEvent): void => {
+		const at = pointAt(scene, event);
+		const [dx, dy] = [at.x - from.x, at.y - from.y];
+		moved ||= Math.hypot(dx, dy) * scene.camera.value.zoom >= SLACK;
+		if (moved) {
+			doing.move({ dx, dy, at, event });
+		}
+	};
 	return {
+		drop: edges.letGo,
 		move: (event) => {
-			const at = pointAt(scene, event);
-			const [dx, dy] = [at.x - from.x, at.y - from.y];
-			moved ||= Math.hypot(dx, dy) * scene.camera.value.zoom >= SLACK;
-			if (moved) {
-				doing.move({ dx, dy, at, event });
-			}
+			goes(event);
+			edges.follow(event, goes);
 		},
 		end: (event) => {
+			edges.letGo();
 			if (moved) {
 				doing.end(event);
 			} else {
