@@ -16,8 +16,9 @@ it, and a tap opens a card over the whole screen.
   settings, merging. What a sheet is there for stands at its foot, in reach of a thumb, and the keyboard never covers it.
 - **It wears the theme you chose**, in every sheet, note and hint. The first time, a few hints show you the gestures.
 
-One thing to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
-further. 0.18.1 keeps it.
+Two things to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
+further. And half an answer to a question an agent asks by Pi's own way is gone once you zoom far out, on a desk, too. 0.18.1
+keeps both.
 
 You open it as you open Pi on your phone. [On a phone](https://www.kurowire.com/docs/phone) has all of it.
 
