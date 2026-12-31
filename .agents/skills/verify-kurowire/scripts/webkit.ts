@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { setTimeout as nap } from "node:timers/promises";
 import { webkit } from "playwright-core";
 import { sure } from "../../../../sure.ts";
-import { desk } from "../../../../test/desk.ts";
+import { desk, WINDOW } from "../../../../test/desk.ts";
 import {
 	card,
 	collapsed,
@@ -52,7 +52,7 @@ await w.as(({ edit }, ctx) => edit.addNote({ name: "Plan", text: "# Plan\n\nBuil
 await w.as(({ edit }, ctx) => edit.link({ a: boss, b: ann }, ctx));
 
 const browser = await webkit.launch();
-const context = await browser.newContext({ viewport: { width: 1680, height: 980 }, deviceScaleFactor: 2 });
+const context = await browser.newContext({ viewport: WINDOW, deviceScaleFactor: 1.5 });
 // Signed in as the page the suites drive.
 const { url, kept } = await h.js<{ url: string; kept: Record<string, string> }>(
 	"({ url: location.href, kept: { ...localStorage } })",
@@ -305,7 +305,7 @@ await step("puts a session on the grid, the button in view though the window is 
 	picturing = false;
 	await page.locator(submit("put-on")).click();
 	await page.locator(card("Fay")).waitFor();
-	await page.setViewportSize({ width: 1680, height: 980 });
+	await page.setViewportSize(WINDOW);
 	// With one more card the note after this is too small to write in.
 	await w.as(({ edit }, ctx) => edit.remove({ ids: [fay], archive: true }, ctx));
 });
