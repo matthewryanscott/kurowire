@@ -59,6 +59,14 @@ const shot = async (page: Page, name: string, clip?: Box): Promise<void> => {
 	await page.screenshot({ path: join(OUT, `${name}.png`), ...(clip === undefined ? {} : { clip }) });
 };
 
+/** What is in `clip`, twice as fine once more: one sees it from so near. */
+async function near(page: Page, clip: Box): Promise<void> {
+	const eye = await page.context().newCDPSession(page);
+	const { data } = await eye.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 2 } });
+	await writeFile(join(OUT, "near.png"), data, "base64");
+	await eye.detach();
+}
+
 /** Has an answer of a script be words with a call after them, as a model gives it. */
 async function speaks(provider: string): Promise<string> {
 	const file = join(provider, "worker.ts");
@@ -222,11 +230,11 @@ async function take(browser: Browser): Promise<void> {
 	});
 	const mika = piece(530, 400, 162, 142);
 	await shot(desk.page, "desk", desk.stage);
+	await near(desk.page, piece(268, 276, 561, 330));
 	await shot(desk.page, "mika-asks", mika);
 	await shot(phone.page, "map");
 	await answers(phone.page);
 	await shot(desk.page, "mika-goes-on", mika);
-	await shot(desk.page, "six-running", piece(1115, 12, 313, 48));
 	await handles(phone.page);
 	await swipes(phone.page);
 	await w.close();
@@ -242,7 +250,7 @@ async function documents(browser: Browser): Promise<void> {
 	});
 	await page.goto(SITE.href);
 	await page.evaluate("document.fonts.ready");
-	await page.addStyleTag({ content: ".wire, .says, .veil { display: none }" });
+	await page.addStyleTag({ content: ".wire, .says { display: none }" });
 	const turn = page.locator(".picture");
 	await turn.scrollIntoViewIfNeeded();
 	// Its pictures come once it is near.

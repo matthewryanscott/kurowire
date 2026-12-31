@@ -21,7 +21,10 @@ phone() { cwebp -quiet -q 82 -m 6 -sharp_yuv ${2:+-resize "$2" 0} "footage/phone
 if [ -d footage/phone ]; then
 	mkdir -p assets/phone
 	phone desk 2200; for each in map asks sent next; do phone "$each" 780; done
-	for each in mika-asks mika-goes-on picked send six-running; do phone "$each"; done
+	for each in mika-asks mika-goes-on picked send; do phone "$each"; done
+	# What is seen from near for a moment, and 300 at once: a phone's picture of a grid that large, taken by hand.
+	cwebp -quiet -q 60 -m 6 footage/phone/near.png -o assets/phone/near.webp
+	[ -f footage/phone/hundreds.png ] && phone hundreds 780
 fi
 # The same grid in each theme.
 for each in pi neon deep-field deep-field-day flight-plan; do cwebp -quiet -q 86 -resize 1600 0 "footage/still-theme-$each.png" -o "assets/theme-$each.webp"; done

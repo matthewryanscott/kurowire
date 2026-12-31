@@ -11,6 +11,7 @@ export function film(box: HTMLElement, still: boolean): void {
 		const does = video.paused ? "Play" : "Pause";
 		button.textContent = does;
 		button.setAttribute("aria-label", `${does} the film`);
+		video.toggleAttribute("data-plays", !video.paused);
 	};
 	video.addEventListener("play", show);
 	video.addEventListener("pause", show);

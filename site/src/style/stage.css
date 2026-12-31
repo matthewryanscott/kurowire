@@ -1,7 +1,10 @@
 /* Films to choose from (src/stage.ts): the words of all, and the picture of one. */
 .turns article p {
-	margin-block-start: 5px;
+	margin-block-start: 8px;
 	color: var(--dim);
+}
+.turns :is(h3, article p) {
+	text-wrap: balance;
 }
 .turns h3 {
 	color: var(--text);
@@ -41,17 +44,21 @@
 	margin-inline-end: 0.55em;
 	font-size: 0.8em;
 }
-.turns video[data-plays] + button {
-	padding: 6px 14px;
-	font-size: 14px;
+.turns .film video[data-plays] + button {
+	padding: 0;
 	opacity: 0;
 }
-.turns video[data-plays] + button::before {
+.turns .film video[data-plays] + button::before {
 	content: none;
 }
-.turns video[data-plays] + button:focus-visible,
+.turns .film video[data-plays] + button:focus-visible,
 .turns .film:hover video[data-plays] + button {
 	opacity: 1;
+}
+@media (hover: none) {
+	.turns .film video[data-plays] + button {
+		opacity: 0.55;
+	}
 }
 .more {
 	margin-block-start: clamp(26px, 2.6 * var(--unit), 38px);

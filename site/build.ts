@@ -72,6 +72,7 @@ const STYLE = [
 	"sections",
 	"hand",
 	"turn",
+	"moves",
 	"looks",
 	"why",
 	"stage",

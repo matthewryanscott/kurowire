@@ -88,6 +88,6 @@ One agent on an empty grid is a good beginning. The rest comes when you need it.
 
 [Get started](https://www.kurowire.com/#start) [Your first grid](https://www.kurowire.com/docs/first-grid)
 
-[Source on GitHub](https://github.com/pasevin/kurowire) [Docs](https://www.kurowire.com/docs) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents](https://www.kurowire.com/llms.txt)
+[Source on GitHub](https://github.com/pasevin/kurowire) [Docs](https://www.kurowire.com/docs) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents: llms.txt](https://www.kurowire.com/llms.txt)
 
 Kurowire is an independent plugin for Pi Roam, not made or endorsed by Earendil. The project in the film is made up. Footage shows the app with scripted agents. The models on their cards are examples, and the marks belong to their makers.

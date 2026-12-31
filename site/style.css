@@ -173,9 +173,10 @@ video {
 	inline-size: 100%;
 	block-size: 100%;
 }
+/* At the left: at the right the app has buttons of its own. */
 .film button {
 	position: absolute;
-	inset: auto 14px 14px auto;
+	inset: auto auto 14px 14px;
 	padding: 6px 14px;
 	border: 1px solid #35506a;
 	background: rgb(5 7 11 / 86%);
@@ -191,9 +192,26 @@ video {
 .film button:focus-visible {
 	opacity: 1;
 }
+/* While it plays: two small bars, for whoever looks for them. The word stays for whoever listens. */
+.film video[data-plays] + button {
+	overflow: hidden;
+	inset: auto auto 0 0;
+	inline-size: 44px;
+	block-size: 44px;
+	padding: 0;
+	border: 0;
+	background:
+		linear-gradient(var(--text) 0 0) 18px 50% / 3px 13px no-repeat,
+		linear-gradient(var(--text) 0 0) 24px 50% / 3px 13px no-repeat;
+	text-indent: 44px;
+	white-space: nowrap;
+}
 @media (hover: none) {
 	.film button {
 		opacity: 1;
+	}
+	.film video[data-plays] + button {
+		opacity: 0.55;
 	}
 }
 
@@ -554,10 +572,10 @@ footer a {
 	margin-inline-end: 1.4em;
 }
 
-/* Any resolution, and the phone: the picture of a whole project on a desk stands still with its words until they are read.
-   Then its edges come in and round into a phone, which lifts off and stands before it. What a thumb does there happens on the
-   desk in the same moment. How far that is goes by how far one has scrolled; without that, and for whoever asked for less
-   motion, the phone stands before the desk from the start.
+/* Any resolution, and the phone, in one movement: so near to a card that one reads what it asks, out until a whole project is
+   there, and then the picture's edges come in and round into a phone, which lifts off. What a thumb does there happens on the
+   desk in the same moment. How far that is goes by how far one has scrolled (turn.css); without that, and for whoever asked for
+   less motion, the phone stands before the desk from the start, as it is here.
    One length, --px, is a point of the phone's own page, 390 by 800 of them: every place and size below is so many of these.
    At the same size the desk is 1309.09 by 736.36, and its middle is what the phone shows, card on card. */
 .hand {
@@ -566,7 +584,7 @@ footer a {
 	--from-y: 88px;
 	--from: 0.86;
 	--desk-x: 60;
-	--desk-y: 0;
+	--desk-y: 34;
 	--desk: 0.92;
 	--phone-x: 400;
 	--phone-y: 0;
@@ -586,7 +604,7 @@ footer a {
 		--desk-y: -150;
 		--desk: 0.72;
 		--phone-x: 84;
-		--phone-y: 74;
+		--phone-y: 82;
 	}
 }
 /* As wide as the window: its middle is the desk's. */
@@ -612,9 +630,12 @@ footer a {
 	padding-inline-start: 0;
 }
 /* One line, beside a desk as wide as the window. */
-@media (min-width: 861px) {
+@media (min-width: 861px), (orientation: landscape) {
 	.turn-stage .head h2 {
 		font-size: calc(3.9 * var(--unit));
+	}
+	.turn-stage .head p {
+		max-inline-size: none;
 	}
 }
 .picture {
@@ -632,44 +653,54 @@ footer a {
 	box-shadow: 0 0 0 1px #24364a;
 	transform: translate(calc(var(--desk-x) * var(--px)), calc(var(--desk-y) * var(--px))) scale(var(--desk));
 }
+/* What is said there from near: a piece around the card that asks (studio/phone.ts). */
+.desk .near {
+	display: none;
+	inset: 34.111% auto auto 18.604%;
+	inline-size: 38.958%;
+	block-size: 40.741%;
+}
+/* With the line round it. */
 .desk i {
-	inset: 0;
+	inset: -2px;
 	background: var(--void);
-	opacity: 0.66;
+	opacity: 0.5;
 }
 /* The card that asks stays bright, and so it does when it goes on. */
 .desk .mika {
 	inset: 49.383% auto auto 36.806%;
 	inline-size: 11.25%;
 }
-.desk .six {
-	inset: 1.481% auto auto 77.431%;
-	inline-size: 21.736%;
-}
-.desk :is(.goes-on, .six) {
+.desk .goes-on {
 	opacity: 0;
 }
-/* Where the words stand, the desk is dark. */
-.veil {
-	inset: 0;
-	background: linear-gradient(
-		to right,
-		var(--void) calc(50% - 97 * var(--px) - 70px),
-		transparent calc(50% - 97 * var(--px) + 12px)
-	);
+/* The dark the headline stands on while the desk is all there is, and the page's wire, plugged into the picture. */
+.dusk,
+.in,
+.out {
+	display: none;
 }
-/* A line from the card that asks to the phone, and the answer's way back. */
+/* From the card that asks to where the phone shows the same one, and the answer's way back: all at one height. */
 .ask,
 .answer {
-	inset: calc(50% + 113 * var(--px)) auto auto calc(50% + (var(--desk-x) - 91) * var(--px));
-	inline-size: calc((var(--phone-x) - var(--desk-x) - 112) * var(--px));
-	block-size: calc(18 * var(--px));
-	border: solid #ffb224;
-	border-width: 0 0 2px 2px;
+	--line: #ffb224;
+	inset: calc(50% + 88 * var(--px)) auto auto calc(50% + (var(--desk-x) - 24) * var(--px));
+	inline-size: calc((var(--phone-x) - var(--desk-x) - 184) * var(--px));
+	block-size: 2px;
+	background: var(--line);
 	filter: drop-shadow(0 0 5px rgb(255 178 36 / 60%));
 }
+.ask::after,
+.answer::after {
+	position: absolute;
+	inset: -4px -5px auto auto;
+	inline-size: 10px;
+	block-size: 10px;
+	background: var(--line);
+	content: "";
+}
 .answer {
-	border-color: var(--arc);
+	--line: var(--arc);
 	filter: drop-shadow(0 0 7px rgb(53 220 255 / 80%));
 	opacity: 0;
 }
@@ -759,14 +790,12 @@ footer a {
 	display: none;
 }
 
-/* What is said beside it, over the dark of the desk. */
+/* What is said about it, below the picture. */
 .says {
-	position: absolute;
-	/* The middle of the picture, which stands below the headline. */
-	inset: calc(100% - 440 * var(--px)) auto auto calc(var(--side) + var(--indent));
-	/* As far as the card that asks. */
-	inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
-	transform: translateY(-50%);
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	gap: 1.6em clamp(26px, 4 * var(--unit), 56px);
+	padding: clamp(34px, 4 * var(--unit), 60px) var(--end) 0 calc(var(--side) + var(--indent));
 }
 .says h2 {
 	font-size: clamp(28px, 3.3 * var(--unit), 56px);
@@ -774,8 +803,9 @@ footer a {
 }
 .says ul {
 	display: grid;
-	gap: 0.9em;
-	margin-block: 1.7em;
+	grid-row: span 2;
+	grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+	gap: 1.3em 2em;
 }
 .says li {
 	color: var(--dim);
@@ -785,76 +815,109 @@ footer a {
 .says b {
 	display: block;
 	color: var(--text);
-	font-size: 1.12em;
+}
+.says small {
+	font-size: 0.86em;
 }
 @media (max-width: 860px) and (orientation: portrait) {
-	.veil,
 	.ask,
 	.answer {
 		display: none;
 	}
 	.says {
-		position: static;
-		inline-size: auto;
-		padding: 34px var(--end) 0 calc(var(--side) + var(--indent));
-		transform: none;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.says ul {
+		grid-row: auto;
 	}
 }
 
-/* How the desk turns into the phone (hand.css says how both stand): as far as one has scrolled through `.turn`, in percent of
-   the way it stands still for. */
+/* How the picture goes from one message to the phone (hand.css says how all of it stands): as far as one has scrolled through
+   `.turn`, in percent of the way it stands still for.
+     0  near to the card that asks      3 to 16  out, until all are there      20  its headline goes, its edges come in
+    43  the phone has lifted off       48 to 77  asks, answered, goes on       77  a swipe                88  the 300 */
 @supports (animation-timeline: view()) {
 	@media (prefers-reduced-motion: no-preference) {
 		.turn {
+			/* How near it begins, and where the card that asks is then, from the middle of the window. */
+			--near: 3.43;
+			--near-x: 13vw;
+			--near-y: 11svh;
+			/* How far down from its headline the dark there goes. */
+			--dusk: 110px;
 			view-timeline: --turn;
-			block-size: 325svh;
+			block-size: 400svh;
 		}
 		/* Here the phone has lifted off, and its words are there. */
 		#phone {
-			inset-block-start: 116svh;
+			inset-block-start: 134svh;
 		}
 		.turn-stage {
 			position: sticky;
 			inset-block-start: 0;
+			overflow: clip;
 			block-size: 100svh;
 		}
 		.turn-stage :where(.head, .says, .says *, .picture *) {
 			animation: linear both;
 			animation-timeline: --turn;
 		}
-		.says {
-			inset-block-start: 50%;
-		}
 		.picture {
 			position: absolute;
 			inset: 0;
 			block-size: auto;
 		}
-		/* The words stand on the desk, and both stand still until they are read. */
+		/* The headline stands from the first picture on, until the whole project below it has been seen. */
 		.turn-stage .head {
 			position: absolute;
+			z-index: 1;
 			inset: calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 34px) 0 auto 0;
 			transform: translateY(-100%);
 			animation-name: leaves;
-			animation-range: contain 12% contain 19%;
+			animation-range: contain 20% contain 25%;
 		}
-		/* The edges come in. What is outside of them is the desk behind. */
+		.dusk {
+			display: block;
+			inset: 0;
+			background: linear-gradient(
+				var(--void) calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 40px),
+				transparent calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) + var(--dusk))
+			);
+			animation-name: goes;
+			animation-range: contain 12.5% contain 15.8%;
+		}
+		/* From one message to all of it; then it makes room for the phone; and it goes once the phone shows another grid. */
+		.desk {
+			animation-name: steps-out, makes-room, goes;
+			animation-timing-function: cubic-bezier(0.3, 0.55, 0.45, 1), cubic-bezier(0.5, 0, 0.2, 1), linear;
+			animation-fill-mode: both, forwards, forwards;
+			animation-range:
+				contain 3.3% contain 15.8%,
+				contain 20% contain 43.5%,
+				contain 86.8% contain 90.7%;
+		}
+		.desk .near {
+			display: block;
+			animation-name: goes;
+			animation-range: contain 6.7% contain 10%;
+		}
+		/* The edges come in. What is outside of them is the desk behind, and of that in the end only the card that asks. */
 		.glass {
 			animation-name: edges;
-			animation-range: contain 13% contain 32%;
+			animation-range: contain 20% contain 33.4%;
 		}
 		.rim {
 			animation-name: rim;
-			animation-range: contain 13% contain 32%;
+			animation-range: contain 20% contain 33.4%;
 		}
 		.desk i {
 			animation-name: dims;
-			animation-range: contain 13% contain 84%;
+			animation-range: contain 20% contain 48.5%;
 		}
 		/* From the card that asks, the phone's own way to show them spreads. */
 		.glass .map {
 			animation-name: spreads;
-			animation-range: contain 25% contain 37%;
+			animation-range: contain 28.4% contain 36.8%;
 		}
 		.lens {
 			display: block;
@@ -864,84 +927,60 @@ footer a {
 			margin: calc(-50 * var(--px));
 			background: radial-gradient(closest-side, transparent 97.4%, var(--arc) 98.6%, transparent);
 			animation-name: ring;
-			animation-range: contain 25% contain 37%;
+			animation-range: contain 28.4% contain 36.8%;
 		}
-		/* It lifts off. */
-		.phone,
-		.desk {
-			animation-name: lifts;
-			animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
-			animation-range: contain 13% contain 49%;
-		}
-		.desk {
-			animation-name: makes-room, goes;
-			animation-fill-mode: both, forwards;
+		/* It lifts off. Until its edges move it is the desk itself, and isn't there. */
+		.phone {
+			animation-name: comes, lifts;
+			animation-timing-function: linear, cubic-bezier(0.5, 0, 0.2, 1);
+			animation-fill-mode: both, both;
 			animation-range:
-				contain 13% contain 49%,
-				contain 89% contain 93%;
+				contain 19.7% contain 20%,
+				contain 20% contain 43.5%;
 		}
 		.desk .mika {
 			animation-name: asked;
-			animation-range: contain 32% contain 78%;
-		}
-		.veil {
-			animation-name: comes;
-			animation-range: contain 40% contain 47%;
+			animation-range: contain 33.4% contain 72.4%;
 		}
 		.ask {
 			animation-name: asks;
-			animation-range: contain 46% contain 78%;
-		}
-		.says > * {
-			animation-name: rises;
-			animation-range: contain 44% contain 51%;
-		}
-		/* Each of the three is lit as the phone does what it says. */
-		.says li {
-			animation-name: lit;
-			animation-range: contain 53% contain 57%;
-		}
-		.says li + li {
-			animation-range: contain 78% contain 81%;
-		}
-		.says li + li + li {
-			animation-range: contain 90% contain 93%;
+			animation-range: contain 43.5% contain 72.4%;
 		}
 		/* The card one taps has the whole screen. */
 		.glass .opened {
 			animation-name: opens;
 			animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-			animation-range: contain 56% contain 63%;
+			animation-range: contain 52.1% contain 58.1%;
 		}
 		.glass :is(.picked, .send) {
 			animation-name: comes;
-			animation-range: contain 68% contain 68.4%;
+			animation-range: contain 62.4% contain 62.9%;
 		}
 		.glass .sent {
 			animation-name: comes;
-			animation-range: contain 73% contain 73.5%;
+			animation-range: contain 67.2% contain 67.7%;
 		}
 		.answer {
 			animation-name: answers, goes;
 			animation-fill-mode: both, forwards;
 			animation-range:
-				contain 73% contain 76.5%,
-				contain 89% contain 91%;
+				contain 67.2% contain 70.8%,
+				contain 85.6% contain 88%;
 		}
-		.desk :is(.goes-on, .six) {
+		.desk .goes-on {
 			animation-name: comes;
-			animation-range: contain 76% contain 77%;
+			animation-range: contain 70.5% contain 71.2%;
 		}
 		/* A swipe, and the next one is there. */
 		.glass > :is(.pages, .names) {
 			animation-name: comes;
-			animation-range: contain 78.8% contain 79.2%;
+			animation-range: contain 76% contain 76.5%;
 		}
 		.glass > .pages > div,
 		.glass > .names > div {
 			animation-name: next-page;
 			animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-			animation-range: contain 80% contain 88%;
+			animation-range: contain 78.4% contain 85.6%;
 		}
 		.glass > .names > div {
 			animation-name: next-name;
@@ -949,12 +988,12 @@ footer a {
 		/* And the grid of 300, from close by to all that fit. It is another one: the desk behind has gone dark. */
 		.glass > :is(.far, .around) {
 			animation-name: comes;
-			animation-range: contain 90.5% contain 92%;
+			animation-range: contain 88% contain 89.9%;
 		}
 		.far > img {
 			animation-name: steps-back;
 			animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
-			animation-range: contain 90.5% contain 98%;
+			animation-range: contain 88% contain 96.7%;
 		}
 		.finger {
 			display: block;
@@ -969,51 +1008,174 @@ footer a {
 			/* The swipe says nothing before its time: until then the taps do. */
 			animation-fill-mode: both, forwards;
 			animation-range:
-				contain 52% contain 76%,
-				contain 78.6% contain 89%;
+				contain 48.5% contain 70%,
+				contain 76.7% contain 86.8%;
 		}
-	}
-	/* Held upright there is a place for one at a time, above the phone: the headline, then each of the three. */
-	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+
+		/* One sentence for each moment, all in one place: the one before goes. */
 		.says {
 			position: absolute;
-			inset: 14px var(--end) auto calc(var(--side) + var(--indent));
+			/* At the height of what happens, and as far as the card that asks. */
+			inset: calc(50% + 89 * var(--px)) auto auto calc(var(--side) + var(--indent));
+			inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
 			padding: 0;
 		}
-		.veil {
-			display: block;
-			background: linear-gradient(var(--void) 92px, transparent 150px);
-		}
 		.says ul {
-			margin: 0;
+			display: contents;
 		}
-		.says h2 {
-			animation-name: passes;
-			animation-range: contain 42% contain 55%;
-		}
-		.says :is(li, p) {
+		.says :is(h2, li) {
 			position: absolute;
 			inset: 0 0 auto;
+			color: var(--dim);
+			font-size: 1.12em;
+			transform: translateY(-50%);
+			animation-name: passes;
+			animation-range: contain 40.1% contain 48.5%;
+		}
+		.says h2,
+		.says b {
 			color: var(--text);
+			font:
+				400 clamp(28px, 3.3 * var(--unit), 56px) / 1.06 "Dela Gothic One",
+				sans-serif;
+			letter-spacing: -0.025em;
+		}
+		.says small {
+			display: block;
+		}
+		.says b {
+			margin-block-end: 0.5em;
+		}
+		.says li:nth-child(1) {
+			animation-range: contain 47.7% contain 59.3%;
+		}
+		.says li:nth-child(2) {
+			animation-range: contain 58.1% contain 69.3%;
+		}
+		.says li:nth-child(3) {
+			animation-range: contain 68.8% contain 78.4%;
+		}
+		.says li:nth-child(4) {
+			animation-range: contain 77.2% contain 88.8%;
+		}
+		.says li:nth-child(5) {
+			animation-name: rises;
+			animation-range: contain 88% contain 92%;
+		}
+		.says p {
+			position: absolute;
+			inset: calc(3.6 * clamp(28px, 3.3 * var(--unit), 56px)) 0 auto;
+			animation-name: comes;
+			animation-range: contain 92% contain 96%;
+		}
+	}
+
+	/* The page's wire goes into the picture from above and comes out below, whatever shape that has: as at the top of the page. */
+	@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+		.turn-stage {
+			--trunk: calc(var(--edge) + var(--gutter) / 2);
+			/* What is above and below it is the page's own. */
+			background: var(--void);
+		}
+		.in,
+		.out {
+			display: block;
+			inset: 0 auto auto calc(var(--trunk) - 1.5px);
+			inline-size: calc(50% + var(--phone-x) * var(--px) - var(--trunk));
+			block-size: calc(50% - 431 * var(--px));
+			border: solid var(--arc);
+			border-width: 0 0 3px 3px;
+			border-end-start-radius: 10px;
+			filter: drop-shadow(0 0 7px rgb(53 220 255 / 75%));
+			animation-name: plugs-in;
+			/* As what it is plugged into lifts off. */
+			animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+			animation-range: contain 14.2% contain 43.5%;
+		}
+		.in::after,
+		.out::after {
+			position: absolute;
+			inset: 100% -1.5px auto auto;
+			inline-size: 3px;
+			block-size: calc(22 * var(--px));
+			background: var(--arc);
+			content: "";
+		}
+		/* Where it goes in is a port, like all the others. */
+		.in::before {
+			position: absolute;
+			z-index: 1;
+			inset: calc(100% + 22 * var(--px) - 7px) -7px auto auto;
+			inline-size: 14px;
+			block-size: 14px;
+			background: var(--arc);
+			content: "";
+		}
+		.out {
+			inset-block-start: calc(50% + 409 * var(--px));
+			block-size: calc(16 * var(--px));
+			border-width: 0 3px 3px 0;
+			border-radius: 0 0 10px;
+			animation-name: comes-out;
+		}
+		/* And on down the page. */
+		.out::after {
+			inset: 100% auto auto 0;
+			block-size: 50svh;
+		}
+	}
+	/* Held upright its place is above the phone. */
+	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+		.turn {
+			--near: 3;
+			--near-x: 0vw;
+			--near-y: 24svh;
+			--dusk: 30px;
+		}
+		.says {
+			position: absolute;
+			inset: calc((50svh + (var(--phone-y) - 400) * var(--px)) / 2) var(--end) auto calc(var(--side) + var(--indent));
+			inline-size: auto;
 		}
 		.says li {
-			animation-name: passes;
-			animation-range: contain 53% contain 80%;
+			font-size: 0.96em;
+			line-height: 1.35;
 		}
-		.says li + li {
-			animation-range: contain 77% contain 91%;
+		.says :is(h2, b) {
+			font-size: 25px;
 		}
-		.says li + li + li {
-			animation-name: rises;
-			animation-range: contain 90% contain 94%;
+		.says b {
+			margin-block-end: 0.25em;
 		}
-		.says > ul {
-			animation: none;
+		.says small {
+			display: inline;
+			font-size: 1em;
 		}
-		.says > p {
-			inset-block-start: 58px;
-			animation-range: contain 93% contain 97%;
+		/* The phone takes the window, and nothing of the desk is seen beside it. */
+		.desk {
+			animation-range:
+				contain 3.3% contain 15.8%,
+				contain 20% contain 43.5%,
+				contain 34% contain 43%;
 		}
+		.says p {
+			display: none;
+		}
+	}
+}
+
+/* How each thing in the turn moves; when it does is in turn.css. */
+@keyframes steps-out {
+	from {
+		/* The card that asks is 99 to the left of the desk's middle and 60 below it. */
+		transform: translate(
+				calc(var(--near-x) + 99 * var(--near) * var(--px)),
+				calc(var(--near-y) - 60 * var(--near) * var(--px))
+			)
+			scale(var(--near));
+	}
+	to {
+		transform: translateY(var(--from-y)) scale(var(--from));
 	}
 }
 @keyframes leaves {
@@ -1025,27 +1187,22 @@ footer a {
 @keyframes rises {
 	from {
 		opacity: 0;
-		transform: translateY(16px);
+		transform: translateY(calc(-50% + 16px));
 	}
 }
 @keyframes passes {
 	from {
 		opacity: 0;
-		transform: translateY(14px);
+		transform: translateY(calc(-50% + 16px));
 	}
-	18%,
-	86% {
+	22%,
+	84% {
 		opacity: 1;
-		transform: none;
+		transform: translateY(-50%);
 	}
 	to {
 		opacity: 0;
-		transform: translateY(-10px);
-	}
-}
-@keyframes lit {
-	from {
-		opacity: 0.42;
+		transform: translateY(calc(-50% - 12px));
 	}
 }
 @keyframes edges {
@@ -1087,12 +1244,14 @@ footer a {
 	from {
 		opacity: 0;
 	}
-	24%,
-	88% {
+	44% {
 		opacity: 0.66;
 	}
+	80% {
+		opacity: 0.7;
+	}
 	to {
-		opacity: 0.5;
+		opacity: 1;
 	}
 }
 @keyframes comes {
@@ -1101,6 +1260,14 @@ footer a {
 	}
 	to {
 		opacity: 1;
+	}
+}
+@keyframes goes {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
 	}
 }
 /* What asks is there until the answer is, and leaves no edge of it below. */
@@ -1120,7 +1287,7 @@ footer a {
 	from {
 		clip-path: inset(-20px 100% -20px -20px);
 	}
-	20%,
+	22%,
 	to {
 		clip-path: inset(-20px);
 	}
@@ -1134,6 +1301,9 @@ footer a {
 @keyframes answers {
 	from {
 		clip-path: inset(-20px -20px -20px 100%);
+		opacity: 0;
+	}
+	2% {
 		opacity: 1;
 	}
 	to {
@@ -1162,7 +1332,7 @@ footer a {
 	from {
 		transform: translateY(calc(var(--from-y) - 29 * var(--from) * var(--px))) scale(var(--from));
 	}
-	66% {
+	54% {
 		transform: translateY(calc(-29 * var(--from) * var(--px))) scale(var(--from));
 	}
 }
@@ -1170,8 +1340,11 @@ footer a {
 	from {
 		transform: translateY(var(--from-y)) scale(var(--from));
 	}
-	66% {
+	54% {
 		transform: scale(var(--from));
+	}
+	to {
+		transform: translate(calc(var(--desk-x) * var(--px)), calc(var(--desk-y) * var(--px))) scale(var(--desk));
 	}
 }
 @keyframes opens {
@@ -1189,16 +1362,6 @@ footer a {
 		clip-path: inset(0 round 0px);
 	}
 }
-@keyframes goes {
-	to {
-		opacity: 0;
-	}
-}
-@keyframes steps-back {
-	from {
-		transform: scale(3.4);
-	}
-}
 @keyframes next-page {
 	to {
 		transform: translateX(calc(-404 * var(--px)));
@@ -1207,6 +1370,60 @@ footer a {
 @keyframes next-name {
 	to {
 		transform: translateX(calc(-200 * var(--px)));
+	}
+}
+@keyframes steps-back {
+	from {
+		transform: scale(3.4);
+	}
+}
+/* First the desk below its headline, then what its edges leave of it on the way up, the phone in its place, and where that goes. */
+@keyframes plugs-in {
+	from {
+		inline-size: calc(50% - var(--trunk));
+		block-size: calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 17px);
+		opacity: 0;
+	}
+	8% {
+		opacity: 1;
+	}
+	20% {
+		inline-size: calc(50% - var(--trunk));
+		block-size: calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 17px);
+		animation-timing-function: cubic-bezier(0.62, 0.09, 0.46, 0.66);
+	}
+	47% {
+		inline-size: calc(50% - var(--trunk));
+		block-size: calc(50% + 0.1 * var(--from-y) - 361 * var(--px));
+		animation-timing-function: linear;
+	}
+	63% {
+		inline-size: calc(50% - var(--trunk));
+		block-size: calc(50% - 396 * var(--px));
+	}
+}
+@keyframes comes-out {
+	from {
+		inset-block-start: calc(50% + var(--from-y) + 368.18 * var(--from) * var(--px));
+		inline-size: calc(50% - var(--trunk));
+		opacity: 0;
+	}
+	8% {
+		opacity: 1;
+	}
+	20% {
+		inset-block-start: calc(50% + var(--from-y) + 368.18 * var(--from) * var(--px));
+		inline-size: calc(50% - var(--trunk));
+		animation-timing-function: cubic-bezier(0.62, 0.09, 0.46, 0.66);
+	}
+	47% {
+		inset-block-start: calc(50% + 0.1 * var(--from-y) + 317 * var(--px));
+		inline-size: calc(50% - var(--trunk));
+		animation-timing-function: linear;
+	}
+	63% {
+		inset-block-start: calc(50% + 326 * var(--px));
+		inline-size: calc(50% - var(--trunk));
 	}
 }
 /* A card, an answer, Send. */
@@ -1299,6 +1516,9 @@ footer a {
 	padding-inline-start: var(--indent);
 }
 .looks button {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
 	min-block-size: 44px;
 	padding: 0;
 	border: 0;
@@ -1309,6 +1529,24 @@ footer a {
 		700 1.25em / 1.3 Saira,
 		sans-serif;
 	transition: color 160ms;
+}
+/* Two cards and what runs between them, in its colours. */
+.looks button i {
+	flex: none;
+	inline-size: 46px;
+	block-size: 28px;
+	background:
+		linear-gradient(var(--card) 0 0) 8px 8px / 9px 10px no-repeat,
+		linear-gradient(var(--card) 0 0) 29px 8px / 9px 10px no-repeat,
+		linear-gradient(var(--line) 0 0) 7px 7px / 11px 12px no-repeat,
+		linear-gradient(var(--line) 0 0) 28px 7px / 11px 12px no-repeat,
+		linear-gradient(var(--line) 0 0) 18px 12px / 10px 2px no-repeat,
+		var(--ground);
+	outline: 1px solid #24364a;
+}
+.looks button[aria-pressed="true"] i {
+	outline: 2px solid var(--arc);
+	outline-offset: 2px;
 }
 .looks button:hover {
 	color: var(--text);
@@ -1345,13 +1583,15 @@ footer a {
 		row-gap: 20px;
 	}
 	.looks .names {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 1.3em;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 14px;
 		margin-block-start: 0;
 	}
 	.looks button {
+		gap: 9px;
 		font-size: 1.08em;
+		white-space: nowrap;
 	}
 	.looks .film {
 		aspect-ratio: 1;
@@ -1426,8 +1666,11 @@ footer a {
 
 /* Films to choose from (src/stage.ts): the words of all, and the picture of one. */
 .turns article p {
-	margin-block-start: 5px;
+	margin-block-start: 8px;
 	color: var(--dim);
+}
+.turns :is(h3, article p) {
+	text-wrap: balance;
 }
 .turns h3 {
 	color: var(--text);
@@ -1467,17 +1710,21 @@ footer a {
 	margin-inline-end: 0.55em;
 	font-size: 0.8em;
 }
-.turns video[data-plays] + button {
-	padding: 6px 14px;
-	font-size: 14px;
+.turns .film video[data-plays] + button {
+	padding: 0;
 	opacity: 0;
 }
-.turns video[data-plays] + button::before {
+.turns .film video[data-plays] + button::before {
 	content: none;
 }
-.turns video[data-plays] + button:focus-visible,
+.turns .film video[data-plays] + button:focus-visible,
 .turns .film:hover video[data-plays] + button {
 	opacity: 1;
+}
+@media (hover: none) {
+	.turns .film video[data-plays] + button {
+		opacity: 0.55;
+	}
 }
 .more {
 	margin-block-start: clamp(26px, 2.6 * var(--unit), 38px);
@@ -1622,33 +1869,51 @@ footer a {
 	}
 }
 
-/* Questions: a few, folded, and Kuro who thinks about them. */
+/* Questions: a few, folded. */
 .asks {
 	display: grid;
-	grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-	align-items: center;
-	gap: clamp(30px, 7 * var(--unit), 120px);
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	column-gap: clamp(26px, 4 * var(--unit), 56px);
 }
+/* The wire comes to it, not to the middle of what is beside it. */
 .asks h2 {
-	margin-block-end: clamp(26px, 2.8 * var(--unit), 44px);
+	align-self: start;
 }
-.asks > div > div {
-	padding-inline-start: var(--indent);
+.asks .more {
+	padding-inline-start: 0;
 }
 details {
 	border-block-start: 1px solid var(--rule);
 }
 summary {
-	padding-block: 18px;
+	position: relative;
+	padding: 18px 0 18px 1.3em;
 	cursor: pointer;
+	list-style: none;
 	font-size: 1.15em;
 	font-weight: 700;
 }
-summary:hover {
-	color: var(--arc);
+summary::before {
+	position: absolute;
+	inset: 1.95em auto auto 0;
+	content: "▶\FE0E";
+	font-size: 0.72em;
+	line-height: 1.5;
+	transition: rotate 160ms;
+}
+[open] > summary::before {
+	rotate: 90deg;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+@media (hover: hover) {
+	summary:hover {
+		color: var(--arc);
+	}
 }
 details p {
-	padding-block-end: 24px;
+	padding: 0 0 24px 1.5em;
 	color: var(--dim);
 }
 /* What is folded opens at a walk where the browser can: what is below isn't thrown down. */
@@ -1670,9 +1935,10 @@ details p {
 @media (max-width: 860px) {
 	.asks {
 		grid-template-columns: minmax(0, 1fr);
+		row-gap: 26px;
 	}
-	.asks > .kuro {
-		display: none;
+	.asks > div {
+		padding-inline-start: var(--indent);
 	}
 }
 
@@ -1681,6 +1947,7 @@ details p {
 	padding-block-end: var(--gap);
 }
 .block {
+	position: relative;
 	padding: clamp(34px, 6 * var(--unit), 100px);
 	background: var(--red);
 	color: var(--ink);
@@ -1690,6 +1957,8 @@ details p {
 }
 .block ol {
 	display: grid;
+	/* Beside it stands Kuro. */
+	max-inline-size: calc(100% - clamp(220px, 23 * var(--unit), 400px));
 	gap: 8px;
 	margin-block-start: 34px;
 	counter-reset: step;
@@ -1741,39 +2010,48 @@ details p {
 	background: var(--ink);
 	color: #fff;
 }
-/* On a phone the address takes the line, so its button gets one of its own. */
+.address,
+.pair {
+	white-space: nowrap;
+}
+/* On a phone the address has a line for itself, and its button is the foot of it: one thing. */
 @media (max-width: 620px) {
-	.copy:not([hidden]) {
-		display: block;
-		margin: 10px 0 6px;
+	.block {
+		padding-inline: 24px;
+	}
+	.block .address {
+		display: grid;
+		margin: 10px 0 12px -1.7em;
+		box-shadow: 0 0 0 2px var(--ink);
+		font-size: min(0.78em, 3.9vw);
+	}
+	.block .address code {
+		padding: 0.8em 0.6em;
+		text-align: center;
+	}
+	.block .address .copy {
+		min-block-size: 44px;
+		margin: 0;
+		box-shadow: none;
+		font-size: 1.15em;
 	}
 }
 .block .aside {
 	margin-block-start: 22px;
 	font-weight: 500;
 }
-/* Kuro stands on what one takes along; without the room for that, at the foot of the page. */
-.address {
-	position: relative;
-	display: inline-block;
-}
-.address .kuro {
-	position: absolute;
-	inset: auto 14px calc(100% - 3px) auto;
-	inline-size: clamp(170px, 14.5 * var(--unit), 210px);
-}
+/* Kuro stands on the ground of it. */
 .block > .kuro {
-	display: none;
+	position: absolute;
+	inset: auto clamp(34px, 6 * var(--unit), 100px) 0 auto;
+	inline-size: clamp(190px, 19 * var(--unit), 330px);
 }
-@media (max-width: 1240px) {
-	.address {
-		display: inline;
-	}
-	.address .kuro {
-		display: none;
+@media (max-width: 1100px) {
+	.block ol {
+		max-inline-size: none;
 	}
 	.block > .kuro {
-		display: block;
+		position: static;
 		inline-size: 190px;
 		margin: 30px 0 calc(-1 * clamp(34px, 6 * var(--unit), 100px)) auto;
 	}

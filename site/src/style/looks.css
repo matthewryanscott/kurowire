@@ -16,6 +16,9 @@
 	padding-inline-start: var(--indent);
 }
 .looks button {
+	display: flex;
+	align-items: center;
+	gap: 0.7em;
 	min-block-size: 44px;
 	padding: 0;
 	border: 0;
@@ -26,6 +29,24 @@
 		700 1.25em / 1.3 Saira,
 		sans-serif;
 	transition: color 160ms;
+}
+/* Two cards and what runs between them, in its colours. */
+.looks button i {
+	flex: none;
+	inline-size: 46px;
+	block-size: 28px;
+	background:
+		linear-gradient(var(--card) 0 0) 8px 8px / 9px 10px no-repeat,
+		linear-gradient(var(--card) 0 0) 29px 8px / 9px 10px no-repeat,
+		linear-gradient(var(--line) 0 0) 7px 7px / 11px 12px no-repeat,
+		linear-gradient(var(--line) 0 0) 28px 7px / 11px 12px no-repeat,
+		linear-gradient(var(--line) 0 0) 18px 12px / 10px 2px no-repeat,
+		var(--ground);
+	outline: 1px solid #24364a;
+}
+.looks button[aria-pressed="true"] i {
+	outline: 2px solid var(--arc);
+	outline-offset: 2px;
 }
 .looks button:hover {
 	color: var(--text);
@@ -62,13 +83,15 @@
 		row-gap: 20px;
 	}
 	.looks .names {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 1.3em;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 14px;
 		margin-block-start: 0;
 	}
 	.looks button {
+		gap: 9px;
 		font-size: 1.08em;
+		white-space: nowrap;
 	}
 	.looks .film {
 		aspect-ratio: 1;

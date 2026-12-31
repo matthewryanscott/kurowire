@@ -1,57 +1,89 @@
-/* How the desk turns into the phone (hand.css says how both stand): as far as one has scrolled through `.turn`, in percent of
-   the way it stands still for. */
+/* How the picture goes from one message to the phone (hand.css says how all of it stands): as far as one has scrolled through
+   `.turn`, in percent of the way it stands still for.
+     0  near to the card that asks      3 to 16  out, until all are there      20  its headline goes, its edges come in
+    43  the phone has lifted off       48 to 77  asks, answered, goes on       77  a swipe                88  the 300 */
 @supports (animation-timeline: view()) {
 	@media (prefers-reduced-motion: no-preference) {
 		.turn {
+			/* How near it begins, and where the card that asks is then, from the middle of the window. */
+			--near: 3.43;
+			--near-x: 13vw;
+			--near-y: 11svh;
+			/* How far down from its headline the dark there goes. */
+			--dusk: 110px;
 			view-timeline: --turn;
-			block-size: 325svh;
+			block-size: 400svh;
 		}
 		/* Here the phone has lifted off, and its words are there. */
 		#phone {
-			inset-block-start: 116svh;
+			inset-block-start: 134svh;
 		}
 		.turn-stage {
 			position: sticky;
 			inset-block-start: 0;
+			overflow: clip;
 			block-size: 100svh;
 		}
 		.turn-stage :where(.head, .says, .says *, .picture *) {
 			animation: linear both;
 			animation-timeline: --turn;
 		}
-		.says {
-			inset-block-start: 50%;
-		}
 		.picture {
 			position: absolute;
 			inset: 0;
 			block-size: auto;
 		}
-		/* The words stand on the desk, and both stand still until they are read. */
+		/* The headline stands from the first picture on, until the whole project below it has been seen. */
 		.turn-stage .head {
 			position: absolute;
+			z-index: 1;
 			inset: calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 34px) 0 auto 0;
 			transform: translateY(-100%);
 			animation-name: leaves;
-			animation-range: contain 12% contain 19%;
+			animation-range: contain 20% contain 25%;
 		}
-		/* The edges come in. What is outside of them is the desk behind. */
+		.dusk {
+			display: block;
+			inset: 0;
+			background: linear-gradient(
+				var(--void) calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 40px),
+				transparent calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) + var(--dusk))
+			);
+			animation-name: goes;
+			animation-range: contain 12.5% contain 15.8%;
+		}
+		/* From one message to all of it; then it makes room for the phone; and it goes once the phone shows another grid. */
+		.desk {
+			animation-name: steps-out, makes-room, goes;
+			animation-timing-function: cubic-bezier(0.3, 0.55, 0.45, 1), cubic-bezier(0.5, 0, 0.2, 1), linear;
+			animation-fill-mode: both, forwards, forwards;
+			animation-range:
+				contain 3.3% contain 15.8%,
+				contain 20% contain 43.5%,
+				contain 86.8% contain 90.7%;
+		}
+		.desk .near {
+			display: block;
+			animation-name: goes;
+			animation-range: contain 6.7% contain 10%;
+		}
+		/* The edges come in. What is outside of them is the desk behind, and of that in the end only the card that asks. */
 		.glass {
 			animation-name: edges;
-			animation-range: contain 13% contain 32%;
+			animation-range: contain 20% contain 33.4%;
 		}
 		.rim {
 			animation-name: rim;
-			animation-range: contain 13% contain 32%;
+			animation-range: contain 20% contain 33.4%;
 		}
 		.desk i {
 			animation-name: dims;
-			animation-range: contain 13% contain 84%;
+			animation-range: contain 20% contain 48.5%;
 		}
 		/* From the card that asks, the phone's own way to show them spreads. */
 		.glass .map {
 			animation-name: spreads;
-			animation-range: contain 25% contain 37%;
+			animation-range: contain 28.4% contain 36.8%;
 		}
 		.lens {
 			display: block;
@@ -61,84 +93,60 @@
 			margin: calc(-50 * var(--px));
 			background: radial-gradient(closest-side, transparent 97.4%, var(--arc) 98.6%, transparent);
 			animation-name: ring;
-			animation-range: contain 25% contain 37%;
+			animation-range: contain 28.4% contain 36.8%;
 		}
-		/* It lifts off. */
-		.phone,
-		.desk {
-			animation-name: lifts;
-			animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
-			animation-range: contain 13% contain 49%;
-		}
-		.desk {
-			animation-name: makes-room, goes;
-			animation-fill-mode: both, forwards;
+		/* It lifts off. Until its edges move it is the desk itself, and isn't there. */
+		.phone {
+			animation-name: comes, lifts;
+			animation-timing-function: linear, cubic-bezier(0.5, 0, 0.2, 1);
+			animation-fill-mode: both, both;
 			animation-range:
-				contain 13% contain 49%,
-				contain 89% contain 93%;
+				contain 19.7% contain 20%,
+				contain 20% contain 43.5%;
 		}
 		.desk .mika {
 			animation-name: asked;
-			animation-range: contain 32% contain 78%;
-		}
-		.veil {
-			animation-name: comes;
-			animation-range: contain 40% contain 47%;
+			animation-range: contain 33.4% contain 72.4%;
 		}
 		.ask {
 			animation-name: asks;
-			animation-range: contain 46% contain 78%;
-		}
-		.says > * {
-			animation-name: rises;
-			animation-range: contain 44% contain 51%;
-		}
-		/* Each of the three is lit as the phone does what it says. */
-		.says li {
-			animation-name: lit;
-			animation-range: contain 53% contain 57%;
-		}
-		.says li + li {
-			animation-range: contain 78% contain 81%;
-		}
-		.says li + li + li {
-			animation-range: contain 90% contain 93%;
+			animation-range: contain 43.5% contain 72.4%;
 		}
 		/* The card one taps has the whole screen. */
 		.glass .opened {
 			animation-name: opens;
 			animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-			animation-range: contain 56% contain 63%;
+			animation-range: contain 52.1% contain 58.1%;
 		}
 		.glass :is(.picked, .send) {
 			animation-name: comes;
-			animation-range: contain 68% contain 68.4%;
+			animation-range: contain 62.4% contain 62.9%;
 		}
 		.glass .sent {
 			animation-name: comes;
-			animation-range: contain 73% contain 73.5%;
+			animation-range: contain 67.2% contain 67.7%;
 		}
 		.answer {
 			animation-name: answers, goes;
 			animation-fill-mode: both, forwards;
 			animation-range:
-				contain 73% contain 76.5%,
-				contain 89% contain 91%;
+				contain 67.2% contain 70.8%,
+				contain 85.6% contain 88%;
 		}
-		.desk :is(.goes-on, .six) {
+		.desk .goes-on {
 			animation-name: comes;
-			animation-range: contain 76% contain 77%;
+			animation-range: contain 70.5% contain 71.2%;
 		}
 		/* A swipe, and the next one is there. */
 		.glass > :is(.pages, .names) {
 			animation-name: comes;
-			animation-range: contain 78.8% contain 79.2%;
+			animation-range: contain 76% contain 76.5%;
 		}
 		.glass > .pages > div,
 		.glass > .names > div {
 			animation-name: next-page;
 			animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-			animation-range: contain 80% contain 88%;
+			animation-range: contain 78.4% contain 85.6%;
 		}
 		.glass > .names > div {
 			animation-name: next-name;
@@ -146,12 +154,12 @@
 		/* And the grid of 300, from close by to all that fit. It is another one: the desk behind has gone dark. */
 		.glass > :is(.far, .around) {
 			animation-name: comes;
-			animation-range: contain 90.5% contain 92%;
+			animation-range: contain 88% contain 89.9%;
 		}
 		.far > img {
 			animation-name: steps-back;
 			animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
-			animation-range: contain 90.5% contain 98%;
+			animation-range: contain 88% contain 96.7%;
 		}
 		.finger {
 			display: block;
@@ -166,314 +174,158 @@
 			/* The swipe says nothing before its time: until then the taps do. */
 			animation-fill-mode: both, forwards;
 			animation-range:
-				contain 52% contain 76%,
-				contain 78.6% contain 89%;
+				contain 48.5% contain 70%,
+				contain 76.7% contain 86.8%;
 		}
-	}
-	/* Held upright there is a place for one at a time, above the phone: the headline, then each of the three. */
-	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+
+		/* One sentence for each moment, all in one place: the one before goes. */
 		.says {
 			position: absolute;
-			inset: 14px var(--end) auto calc(var(--side) + var(--indent));
+			/* At the height of what happens, and as far as the card that asks. */
+			inset: calc(50% + 89 * var(--px)) auto auto calc(var(--side) + var(--indent));
+			inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
 			padding: 0;
 		}
-		.veil {
-			display: block;
-			background: linear-gradient(var(--void) 92px, transparent 150px);
-		}
 		.says ul {
-			margin: 0;
+			display: contents;
 		}
-		.says h2 {
-			animation-name: passes;
-			animation-range: contain 42% contain 55%;
-		}
-		.says :is(li, p) {
+		.says :is(h2, li) {
 			position: absolute;
 			inset: 0 0 auto;
+			color: var(--dim);
+			font-size: 1.12em;
+			transform: translateY(-50%);
+			animation-name: passes;
+			animation-range: contain 40.1% contain 48.5%;
+		}
+		.says h2,
+		.says b {
 			color: var(--text);
+			font:
+				400 clamp(28px, 3.3 * var(--unit), 56px) / 1.06 "Dela Gothic One",
+				sans-serif;
+			letter-spacing: -0.025em;
+		}
+		.says small {
+			display: block;
+		}
+		.says b {
+			margin-block-end: 0.5em;
+		}
+		.says li:nth-child(1) {
+			animation-range: contain 47.7% contain 59.3%;
+		}
+		.says li:nth-child(2) {
+			animation-range: contain 58.1% contain 69.3%;
+		}
+		.says li:nth-child(3) {
+			animation-range: contain 68.8% contain 78.4%;
+		}
+		.says li:nth-child(4) {
+			animation-range: contain 77.2% contain 88.8%;
+		}
+		.says li:nth-child(5) {
+			animation-name: rises;
+			animation-range: contain 88% contain 92%;
+		}
+		.says p {
+			position: absolute;
+			inset: calc(3.6 * clamp(28px, 3.3 * var(--unit), 56px)) 0 auto;
+			animation-name: comes;
+			animation-range: contain 92% contain 96%;
+		}
+	}
+
+	/* The page's wire goes into the picture from above and comes out below, whatever shape that has: as at the top of the page. */
+	@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+		.turn-stage {
+			--trunk: calc(var(--edge) + var(--gutter) / 2);
+			/* What is above and below it is the page's own. */
+			background: var(--void);
+		}
+		.in,
+		.out {
+			display: block;
+			inset: 0 auto auto calc(var(--trunk) - 1.5px);
+			inline-size: calc(50% + var(--phone-x) * var(--px) - var(--trunk));
+			block-size: calc(50% - 431 * var(--px));
+			border: solid var(--arc);
+			border-width: 0 0 3px 3px;
+			border-end-start-radius: 10px;
+			filter: drop-shadow(0 0 7px rgb(53 220 255 / 75%));
+			animation-name: plugs-in;
+			/* As what it is plugged into lifts off. */
+			animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+			animation-range: contain 14.2% contain 43.5%;
+		}
+		.in::after,
+		.out::after {
+			position: absolute;
+			inset: 100% -1.5px auto auto;
+			inline-size: 3px;
+			block-size: calc(22 * var(--px));
+			background: var(--arc);
+			content: "";
+		}
+		/* Where it goes in is a port, like all the others. */
+		.in::before {
+			position: absolute;
+			z-index: 1;
+			inset: calc(100% + 22 * var(--px) - 7px) -7px auto auto;
+			inline-size: 14px;
+			block-size: 14px;
+			background: var(--arc);
+			content: "";
+		}
+		.out {
+			inset-block-start: calc(50% + 409 * var(--px));
+			block-size: calc(16 * var(--px));
+			border-width: 0 3px 3px 0;
+			border-radius: 0 0 10px;
+			animation-name: comes-out;
+		}
+		/* And on down the page. */
+		.out::after {
+			inset: 100% auto auto 0;
+			block-size: 50svh;
+		}
+	}
+	/* Held upright its place is above the phone. */
+	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+		.turn {
+			--near: 3;
+			--near-x: 0vw;
+			--near-y: 24svh;
+			--dusk: 30px;
+		}
+		.says {
+			position: absolute;
+			inset: calc((50svh + (var(--phone-y) - 400) * var(--px)) / 2) var(--end) auto calc(var(--side) + var(--indent));
+			inline-size: auto;
 		}
 		.says li {
-			animation-name: passes;
-			animation-range: contain 53% contain 80%;
+			font-size: 0.96em;
+			line-height: 1.35;
 		}
-		.says li + li {
-			animation-range: contain 77% contain 91%;
+		.says :is(h2, b) {
+			font-size: 25px;
 		}
-		.says li + li + li {
-			animation-name: rises;
-			animation-range: contain 90% contain 94%;
+		.says b {
+			margin-block-end: 0.25em;
 		}
-		.says > ul {
-			animation: none;
+		.says small {
+			display: inline;
+			font-size: 1em;
 		}
-		.says > p {
-			inset-block-start: 58px;
-			animation-range: contain 93% contain 97%;
+		/* The phone takes the window, and nothing of the desk is seen beside it. */
+		.desk {
+			animation-range:
+				contain 3.3% contain 15.8%,
+				contain 20% contain 43.5%,
+				contain 34% contain 43%;
 		}
-	}
-}
-@keyframes leaves {
-	to {
-		opacity: 0;
-		transform: translateY(calc(-100% - 60px));
-	}
-}
-@keyframes rises {
-	from {
-		opacity: 0;
-		transform: translateY(16px);
-	}
-}
-@keyframes passes {
-	from {
-		opacity: 0;
-		transform: translateY(14px);
-	}
-	18%,
-	86% {
-		opacity: 1;
-		transform: none;
-	}
-	to {
-		opacity: 0;
-		transform: translateY(-10px);
-	}
-}
-@keyframes lit {
-	from {
-		opacity: 0.42;
-	}
-}
-@keyframes edges {
-	from {
-		clip-path: inset(calc(60.82 * var(--px)) 0 calc(2.82 * var(--px)) round 0px);
-	}
-	60% {
-		clip-path: inset(calc(30 * var(--px)) calc(330 * var(--px)) calc(1.4 * var(--px)) round calc(6 * var(--px)));
-	}
-}
-/* It is moved by a transform: a corner that moves by itself is a page that jumps, to who counts that. */
-@keyframes rim {
-	from {
-		inline-size: calc(1309.09 * var(--px));
-		block-size: calc(736.36 * var(--px));
-		transform: translate(calc(-450.55 * var(--px)), calc(69.82 * var(--px)));
-		border-color: #24364a;
-		border-radius: 0;
-		box-shadow:
-			inset 0 0 0 0 var(--ink),
-			inset 0 0 0 0 #2a4257,
-			0 0 0 rgb(53 220 255 / 0%),
-			0 0 0 rgb(0 0 0 / 0%);
-	}
-	60% {
-		inline-size: calc(649.1 * var(--px));
-		block-size: calc(768.6 * var(--px));
-		transform: translate(calc(-120.55 * var(--px)), calc(39 * var(--px)));
-		border-color: var(--arc);
-		border-radius: calc(6 * var(--px));
-		box-shadow:
-			inset 0 0 0 0 var(--ink),
-			inset 0 0 0 0 #2a4257,
-			0 0 30px rgb(53 220 255 / 60%),
-			0 0 0 rgb(0 0 0 / 0%);
-	}
-}
-@keyframes dims {
-	from {
-		opacity: 0;
-	}
-	24%,
-	88% {
-		opacity: 0.66;
-	}
-	to {
-		opacity: 0.5;
-	}
-}
-@keyframes comes {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-/* What asks is there until the answer is, and leaves no edge of it below. */
-@keyframes asked {
-	from {
-		opacity: 0;
-	}
-	8%,
-	97% {
-		opacity: 1;
-	}
-	to {
-		opacity: 0;
-	}
-}
-@keyframes asks {
-	from {
-		clip-path: inset(-20px 100% -20px -20px);
-	}
-	20%,
-	to {
-		clip-path: inset(-20px);
-	}
-	94% {
-		opacity: 1;
-	}
-	to {
-		opacity: 0;
-	}
-}
-@keyframes answers {
-	from {
-		clip-path: inset(-20px -20px -20px 100%);
-		opacity: 1;
-	}
-	to {
-		clip-path: inset(-20px);
-		opacity: 1;
-	}
-}
-@keyframes spreads {
-	from {
-		clip-path: circle(0 at calc(96 * var(--px)) calc(489 * var(--px)));
-	}
-	to {
-		clip-path: circle(calc(580 * var(--px)) at calc(96 * var(--px)) calc(489 * var(--px)));
-	}
-}
-@keyframes ring {
-	from {
-		transform: scale(0);
-	}
-	to {
-		transform: scale(11.6);
-	}
-}
-/* Card on card with the desk behind it, until it does. */
-@keyframes lifts {
-	from {
-		transform: translateY(calc(var(--from-y) - 29 * var(--from) * var(--px))) scale(var(--from));
-	}
-	66% {
-		transform: translateY(calc(-29 * var(--from) * var(--px))) scale(var(--from));
-	}
-}
-@keyframes makes-room {
-	from {
-		transform: translateY(var(--from-y)) scale(var(--from));
-	}
-	66% {
-		transform: scale(var(--from));
-	}
-}
-@keyframes opens {
-	from {
-		clip-path: inset(
-			calc(426 * var(--px)) calc(222 * var(--px)) calc(248 * var(--px)) calc(24 * var(--px)) round
-				calc(4 * var(--px))
-		);
-		opacity: 0;
-	}
-	25% {
-		opacity: 1;
-	}
-	to {
-		clip-path: inset(0 round 0px);
-	}
-}
-@keyframes goes {
-	to {
-		opacity: 0;
-	}
-}
-@keyframes steps-back {
-	from {
-		transform: scale(3.4);
-	}
-}
-@keyframes next-page {
-	to {
-		transform: translateX(calc(-404 * var(--px)));
-	}
-}
-@keyframes next-name {
-	to {
-		transform: translateX(calc(-200 * var(--px)));
-	}
-}
-/* A card, an answer, Send. */
-@keyframes taps {
-	from {
-		opacity: 0;
-		transform: translate(calc(150 * var(--px)), calc(560 * var(--px))) scale(1.5);
-	}
-	9% {
-		opacity: 1;
-		transform: translate(calc(96 * var(--px)), calc(489 * var(--px)));
-	}
-	16% {
-		opacity: 1;
-		transform: translate(calc(96 * var(--px)), calc(489 * var(--px))) scale(0.76);
-	}
-	24% {
-		opacity: 0;
-		transform: translate(calc(96 * var(--px)), calc(489 * var(--px))) scale(1.4);
-	}
-	48% {
-		opacity: 0;
-		transform: translate(calc(280 * var(--px)), calc(600 * var(--px))) scale(1.5);
-	}
-	58% {
-		opacity: 1;
-		transform: translate(calc(250 * var(--px)), calc(518 * var(--px)));
-	}
-	66% {
-		opacity: 1;
-		transform: translate(calc(250 * var(--px)), calc(518 * var(--px))) scale(0.76);
-	}
-	72% {
-		opacity: 0;
-		transform: translate(calc(250 * var(--px)), calc(518 * var(--px))) scale(1.4);
-	}
-	74% {
-		opacity: 0;
-		transform: translate(calc(330 * var(--px)), calc(720 * var(--px))) scale(1.5);
-	}
-	82% {
-		opacity: 1;
-		transform: translate(calc(326 * var(--px)), calc(768 * var(--px)));
-	}
-	88% {
-		opacity: 1;
-		transform: translate(calc(326 * var(--px)), calc(768 * var(--px))) scale(0.76);
-	}
-	to {
-		opacity: 0;
-		transform: translate(calc(326 * var(--px)), calc(768 * var(--px))) scale(1.5);
-	}
-}
-/* It pulls the page more than half of the way; then that goes on by itself. */
-@keyframes swipes {
-	from {
-		opacity: 0;
-		transform: translate(calc(322 * var(--px)), calc(470 * var(--px))) scale(1.5);
-	}
-	13% {
-		opacity: 1;
-		transform: translate(calc(322 * var(--px)), calc(470 * var(--px)));
-	}
-	55% {
-		opacity: 1;
-		transform: translate(calc(96 * var(--px)), calc(470 * var(--px)));
-	}
-	75%,
-	to {
-		opacity: 0;
-		transform: translate(calc(60 * var(--px)), calc(470 * var(--px))) scale(1.5);
+		.says p {
+			display: none;
+		}
 	}
 }

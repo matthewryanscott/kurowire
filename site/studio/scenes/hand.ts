@@ -18,7 +18,7 @@ const JOBS = [
 	{ to: "Juno", title: "Refunds", details: "One press, the whole order." },
 	{
 		to: "Mika",
-		title: "How a held seat looks",
+		title: "A held seat",
 		details: "Somebody else is about to buy it. One has to see that at a glance, and see it when it is free again.",
 	},
 	{ to: "Rehearsal", title: "40,000 buyers", details: "No seat may be sold twice." },
@@ -33,7 +33,7 @@ const PLAN = [
 	"Run all tests",
 ];
 const ASKS = {
-	about: "How a held seat looks",
+	about: "A held seat",
 	questions: [
 		{
 			question: "How should a seat look while somebody else holds it?",
@@ -98,7 +98,7 @@ const AGENTS: Readonly<Record<string, Agent>> = {
 	Mika: {
 		role: "Designer",
 		at: [-570, 1080, 480, 420],
-		says: [callAnswer("ask_person", ASKS), "I asked you, and go on as soon as I know.", GOES_ON, "Done."],
+		says: [callAnswer("ask_person", ASKS), "One thing only you can decide.", GOES_ON, "Done."],
 	},
 	Vera: {
 		role: "Security",

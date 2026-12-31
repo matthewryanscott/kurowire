@@ -10,7 +10,7 @@ Create your own workflow on an infinite grid for AI agents. Put them where they 
 
 ## The thread was a wrong turn.
 
-Nearly every AI tool is a chat with a list of older chats beside it. One gets too long, so you start another, and none of them knows what is in the others.
+Nearly every AI tool is a chat with a list of older chats beside it. One gets too long, so you start another, and you carry everything over yourself.
 
 ### Work isn’t one line.
 
@@ -18,23 +18,35 @@ It branches, waits, comes back and leaves loose ends. A thread puts all of that 
 
 ### So we took it apart.
 
-On Kurowire a conversation is one card on a grid without edges. Put it where it belongs and draw a line to whoever should know. It stays there.
-
-[What changes, side by side](https://www.kurowire.com/docs/why)
+On Kurowire a conversation is one card on a grid without edges. Put it where it belongs and draw a line to whoever should know. It stays there. The yellow cards are notes: what all of them know.
 
 ## Manage your project at any resolution.
 
-From one message to a project of months. From far away every card still says who it is and how it is doing.
+From one message to a project of months. Nova, the agent in the middle, leads this one.
 
 ## The whole grid, in your hand.
 
-- **Made to keep you focused.** One conversation, the keyboard and your answer.
+- **Mika asks.**
+- **You answer.** One conversation, the keyboard and your answer.
+- **Mika goes on.** On your desk, in the same moment.
 - **Swipe from agent to agent.** Each one gets the whole screen.
-- **Smooth with 300 agents.** In case you’re crazy.
+- **Smooth with 300 agents.** In case you’re crazy. Each square is one.
 
 [How to open it on your phone](https://www.kurowire.com/docs/phone)
 
 ## What you can do.
+
+### Nothing touches your checkout until you merge
+
+Give a feature a grid and a git worktree of its own.
+
+(Film) Nova opens three sectors, Search, Reviews and Gift cards. Each shows its progress until all three are ready to review.
+
+### You say what agents may do without you
+
+And you can step into any of them at any time.
+
+(Film) In the grid’s settings, operators may have twelve agents at most, may merge sectors, and agents may push. Then somebody steps in and tells Mika, who is at work, to match the checkout screen.
 
 ### Draw your workflow
 
@@ -54,29 +66,17 @@ A note is memory that outlasts a conversation. You and your agents write in it.
 
 (Film) A note with the house style is visible to the agents on its grid. Its tag is pressed and Global is chosen. On the grid of another project Quill, whom nobody told about it, writes two lines for a newsletter the way it says.
 
-### Keep branches apart
-
-Give a feature a grid and a git worktree of its own. Nothing touches your checkout until you merge.
-
-(Film) Nova opens three sectors, Search, Reviews and Gift cards. Each shows its progress until all three are ready to review.
-
-### As autonomous as you allow
-
-You say what agents may do without you, and you can step into any of them at any time.
-
-(Film) In the grid’s settings, operators may have twelve agents at most, may merge sectors, and agents may push. Then somebody steps in and tells Mika, who is at work, to match the checkout screen.
-
 [All concepts, each shown in a few seconds](https://www.kurowire.com/concepts)
 
 ## Make it look like yours.
 
-Four themes. This is one grid in each of them.
+Four themes: colours, edges and lines, for the grid alone or for all of Pi.
 
 ## Questions.
 
 ### Isn’t every card a thread, too?
 
-A card holds one conversation, so yes, a short one. The project is what stands around it: other agents, notes, branches and the lines between them. You never have to scroll through one to find another.
+A card holds one conversation, so yes, a short one. The project is what stands around it: other agents, notes, branches and the lines between them. You never have to scroll through one to find another. [Why a grid](https://www.kurowire.com/docs/why) says more.
 
 ### What do I need?
 
@@ -100,8 +100,6 @@ If you let them. Both are guardrails in a grid’s settings, and both are off at
 
 It is on npm too: `npm:kurowire`
 
-Or have an agent install it. Point it to [llms.txt](https://www.kurowire.com/llms.txt).
-
-[Source on GitHub](https://github.com/pasevin/kurowire) [Docs](https://www.kurowire.com/docs) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents](https://www.kurowire.com/llms.txt)
+[Source on GitHub](https://github.com/pasevin/kurowire) [Docs](https://www.kurowire.com/docs) [MIT license](https://github.com/pasevin/kurowire/blob/main/LICENSE) [For AI agents: llms.txt](https://www.kurowire.com/llms.txt)
 
 Kurowire is an independent plugin for Pi Roam, not made or endorsed by Earendil. The project in the film is made up. Footage shows the app with scripted agents. The models on their cards are examples, and the marks belong to their makers.

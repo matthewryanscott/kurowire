@@ -1,7 +1,7 @@
-/* Any resolution, and the phone: the picture of a whole project on a desk stands still with its words until they are read.
-   Then its edges come in and round into a phone, which lifts off and stands before it. What a thumb does there happens on the
-   desk in the same moment. How far that is goes by how far one has scrolled; without that, and for whoever asked for less
-   motion, the phone stands before the desk from the start.
+/* Any resolution, and the phone, in one movement: so near to a card that one reads what it asks, out until a whole project is
+   there, and then the picture's edges come in and round into a phone, which lifts off. What a thumb does there happens on the
+   desk in the same moment. How far that is goes by how far one has scrolled (turn.css); without that, and for whoever asked for
+   less motion, the phone stands before the desk from the start, as it is here.
    One length, --px, is a point of the phone's own page, 390 by 800 of them: every place and size below is so many of these.
    At the same size the desk is 1309.09 by 736.36, and its middle is what the phone shows, card on card. */
 .hand {
@@ -10,7 +10,7 @@
 	--from-y: 88px;
 	--from: 0.86;
 	--desk-x: 60;
-	--desk-y: 0;
+	--desk-y: 34;
 	--desk: 0.92;
 	--phone-x: 400;
 	--phone-y: 0;
@@ -30,7 +30,7 @@
 		--desk-y: -150;
 		--desk: 0.72;
 		--phone-x: 84;
-		--phone-y: 74;
+		--phone-y: 82;
 	}
 }
 /* As wide as the window: its middle is the desk's. */
@@ -56,9 +56,12 @@
 	padding-inline-start: 0;
 }
 /* One line, beside a desk as wide as the window. */
-@media (min-width: 861px) {
+@media (min-width: 861px), (orientation: landscape) {
 	.turn-stage .head h2 {
 		font-size: calc(3.9 * var(--unit));
+	}
+	.turn-stage .head p {
+		max-inline-size: none;
 	}
 }
 .picture {
@@ -76,44 +79,54 @@
 	box-shadow: 0 0 0 1px #24364a;
 	transform: translate(calc(var(--desk-x) * var(--px)), calc(var(--desk-y) * var(--px))) scale(var(--desk));
 }
+/* What is said there from near: a piece around the card that asks (studio/phone.ts). */
+.desk .near {
+	display: none;
+	inset: 34.111% auto auto 18.604%;
+	inline-size: 38.958%;
+	block-size: 40.741%;
+}
+/* With the line round it. */
 .desk i {
-	inset: 0;
+	inset: -2px;
 	background: var(--void);
-	opacity: 0.66;
+	opacity: 0.5;
 }
 /* The card that asks stays bright, and so it does when it goes on. */
 .desk .mika {
 	inset: 49.383% auto auto 36.806%;
 	inline-size: 11.25%;
 }
-.desk .six {
-	inset: 1.481% auto auto 77.431%;
-	inline-size: 21.736%;
-}
-.desk :is(.goes-on, .six) {
+.desk .goes-on {
 	opacity: 0;
 }
-/* Where the words stand, the desk is dark. */
-.veil {
-	inset: 0;
-	background: linear-gradient(
-		to right,
-		var(--void) calc(50% - 97 * var(--px) - 70px),
-		transparent calc(50% - 97 * var(--px) + 12px)
-	);
+/* The dark the headline stands on while the desk is all there is, and the page's wire, plugged into the picture. */
+.dusk,
+.in,
+.out {
+	display: none;
 }
-/* A line from the card that asks to the phone, and the answer's way back. */
+/* From the card that asks to where the phone shows the same one, and the answer's way back: all at one height. */
 .ask,
 .answer {
-	inset: calc(50% + 113 * var(--px)) auto auto calc(50% + (var(--desk-x) - 91) * var(--px));
-	inline-size: calc((var(--phone-x) - var(--desk-x) - 112) * var(--px));
-	block-size: calc(18 * var(--px));
-	border: solid #ffb224;
-	border-width: 0 0 2px 2px;
+	--line: #ffb224;
+	inset: calc(50% + 88 * var(--px)) auto auto calc(50% + (var(--desk-x) - 24) * var(--px));
+	inline-size: calc((var(--phone-x) - var(--desk-x) - 184) * var(--px));
+	block-size: 2px;
+	background: var(--line);
 	filter: drop-shadow(0 0 5px rgb(255 178 36 / 60%));
 }
+.ask::after,
+.answer::after {
+	position: absolute;
+	inset: -4px -5px auto auto;
+	inline-size: 10px;
+	block-size: 10px;
+	background: var(--line);
+	content: "";
+}
 .answer {
-	border-color: var(--arc);
+	--line: var(--arc);
 	filter: drop-shadow(0 0 7px rgb(53 220 255 / 80%));
 	opacity: 0;
 }
@@ -203,14 +216,12 @@
 	display: none;
 }
 
-/* What is said beside it, over the dark of the desk. */
+/* What is said about it, below the picture. */
 .says {
-	position: absolute;
-	/* The middle of the picture, which stands below the headline. */
-	inset: calc(100% - 440 * var(--px)) auto auto calc(var(--side) + var(--indent));
-	/* As far as the card that asks. */
-	inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
-	transform: translateY(-50%);
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	gap: 1.6em clamp(26px, 4 * var(--unit), 56px);
+	padding: clamp(34px, 4 * var(--unit), 60px) var(--end) 0 calc(var(--side) + var(--indent));
 }
 .says h2 {
 	font-size: clamp(28px, 3.3 * var(--unit), 56px);
@@ -218,8 +229,9 @@
 }
 .says ul {
 	display: grid;
-	gap: 0.9em;
-	margin-block: 1.7em;
+	grid-row: span 2;
+	grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+	gap: 1.3em 2em;
 }
 .says li {
 	color: var(--dim);
@@ -229,18 +241,19 @@
 .says b {
 	display: block;
 	color: var(--text);
-	font-size: 1.12em;
+}
+.says small {
+	font-size: 0.86em;
 }
 @media (max-width: 860px) and (orientation: portrait) {
-	.veil,
 	.ask,
 	.answer {
 		display: none;
 	}
 	.says {
-		position: static;
-		inline-size: auto;
-		padding: 34px var(--end) 0 calc(var(--side) + var(--indent));
-		transform: none;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.says ul {
+		grid-row: auto;
 	}
 }
