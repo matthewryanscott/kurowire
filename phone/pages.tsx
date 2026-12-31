@@ -32,6 +32,7 @@ import { useWriting, writesInBox } from "../writing.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
+import { isTold } from "./riding.ts";
 
 /** Its plan, in a line that opens all of it. While one writes it gives its room up. */
 const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent }) {
@@ -160,17 +161,22 @@ function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 /** Files and what else a session's own box takes have nowhere to go there. */
 const NO_SLOTS: ComposerProps["slots"] = [];
 
-const NotePage = ({ pin }: { readonly pin: Pin }) => (
-	<div
-		className={`${cards.body} ${styles.note}`}
-		data-kurowire-rides=""
-		data-kurowire-scrolls=""
-		data-shows="shown"
-		data-tint={pin.tint}
-	>
-		<NotePlace pin={pin} />
-	</div>
-);
+function NotePage({ pin }: { readonly pin: Pin }) {
+	/** Whether the browser says nothing of a keyboard: then Done would lie under it. It stays where it is while one writes. */
+	const [isUntold] = useState(() => !isTold());
+	return (
+		<div
+			className={`${cards.body} ${styles.note}`}
+			data-kurowire-rides=""
+			data-kurowire-scrolls=""
+			data-shows="shown"
+			data-tint={pin.tint}
+			data-untold={flag(isUntold)}
+		>
+			<NotePlace pin={pin} />
+		</div>
+	);
+}
 
 /** All of a group's notes say so many lines together of what they begin with; one says two at least, and none more than eight. */
 const LINES = { all: 24, least: 2, most: 8 };

@@ -212,3 +212,7 @@
 	margin: 0;
 	background: var(--paper);
 }
+/* Where nothing is told of a keyboard it would lie under that: it stands over the text then. */
+.page .note[data-untold] [data-markdown-documents-editing] > :first-child {
+	order: 0;
+}
