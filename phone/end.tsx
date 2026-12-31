@@ -3,7 +3,7 @@
 
 import { memo, useMemo } from "react";
 import { RowView } from "../cards/rows.tsx";
-import { useKept } from "../cards/still.tsx";
+import { grownIn, useKept } from "../cards/still.tsx";
 import { endOfRows, type Row } from "../ends/shape.ts";
 import { Face } from "../glance/face.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
@@ -30,6 +30,7 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 	const { runs, main = "" } = status;
 	const all = useKept(id, status).kept?.rows ?? NO_ROWS;
 	const rows = useMemo(() => endOfRows(all, FITS).rows.map(plainly), [all]);
+	const grown = grownIn(rows);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const plan = usePlan(agent);
 	const asking = useAsking(id);
@@ -52,7 +53,7 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 				<div data-kurowire-scrolls="" inert={true}>
 					{rows.map((row, at) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: only the end of them is shown, and nobody does anything in it.
-						<RowView at={where} grows={runs && at === rows.length - 1} key={at} row={row} />
+						<RowView at={where} grows={runs && at === grown} key={at} row={row} />
 					))}
 				</div>
 			</div>

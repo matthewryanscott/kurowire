@@ -44,7 +44,7 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 	const does = useDoing(id);
 	const isAsked = useAsked(awake, id);
 	/** What one has begun to answer to a question by Pi's own way is kept in its field alone. In one of ours it is saved. */
-	const asksByPi = useStatus(statuses, id).asks !== "";
+	const asksByPi = useStatus(statuses, id).asks !== undefined;
 	if (size === undefined) {
 		return null;
 	}

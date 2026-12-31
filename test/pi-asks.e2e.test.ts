@@ -5,6 +5,8 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { agentTool, BACKGROUND_CONTEXT as context, type SessionId, Workspace } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { EndStore } from "../ends/store.ts";
+import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
 import { card, composer, found, STAGE, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
@@ -73,6 +75,13 @@ for (const phone of [false, true]) {
 				assert.ok(tries < 100, "nobody is left alone");
 				await nap(200);
 			}
+			// Pi may write a question down only once the agent was done, and its end was said without it by then.
+			await w.asServer(async (ctx) => {
+				const session = ids.get("Ira") as SessionId;
+				const { ends, put } = await ctx.get(EndStore, {});
+				const { end } = sure((await ends.of.page({ session }, 1, ctx)).items[0]);
+				await put({ session, end: { ...end, rows: end.rows.filter(({ kind }) => kind !== "request") } }, ctx);
+			});
 			await h.page.open(addressOf(w));
 			await h.there(STAGE);
 			if (!phone) {
@@ -96,6 +105,12 @@ for (const phone of [false, true]) {
 			await h.says(state("Hal"), "Needs you");
 			// As long as it takes to start somebody, and more.
 			await nap(2000);
+			assert.equal(await running(), 0, "a look started somebody");
+		});
+		it("can be read there, too, where the agent was done before Pi wrote it down", async () => {
+			await goTo("Ira");
+			await h.says(still("Ira"), "Admin for an agent");
+			await h.there(button("Ira", "Decline"));
 			assert.equal(await running(), 0, "a look started somebody");
 		});
 		// A phone lets go of a card as one leaves it.

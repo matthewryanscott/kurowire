@@ -430,8 +430,8 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 	if (data.questions.some(({ session, waits }) => session === id && waits)) {
 		return { tone: "needs", words: "Needs you" };
 	}
-	if (asks !== "") {
-		return { tone: "needs", words: asks };
+	if (asks !== undefined) {
+		return { tone: "needs", words: asks.words };
 	}
 	const waited = waitedOn(data, id);
 	if (waited.length > 0) {
