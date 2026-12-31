@@ -25,6 +25,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TEST_MODEL_PROVIDER, type TestServer, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { GridKind, LibraryKind, Roles } from "../contract.ts";
 import { dismissedBy } from "../dismissed.ts";
+import { Ends } from "../ends/contract.ts";
 import { PROTOCOLS } from "../library.ts";
 import { Asking } from "../questions/asking-contract.ts";
 import { firstOf, named as meant } from "../roles/here.ts";
@@ -289,6 +290,14 @@ await as(async ({ read }, ctx) => {
 });
 // The other tables are read too: Pi says that one can't be only as it is asked for.
 assert.deepEqual(await server.host.root((root) => dismissedBy(ann, sure(moved).thing as never, root), context), []);
+// What Ann said last is there as that version kept it (since 0.18); before that nobody kept it, and it is read from her session.
+const isKept = existsSync(join(helpers, "ends/store.ts"));
+await (await server.client(w.owner, context)).root(async (ctx) => {
+	const ends = await ctx.get(Ends, { session: ann });
+	await (isKept || ends.read({}, ctx));
+	const end = await until(ends.end, (one) => isKept || one !== null, within("what Ann said last", ctx));
+	assert.match(JSON.stringify(sure(end).rows), /Asked again/u);
+}, context);
 // The task that was under way ends as if nothing had happened, and its answer goes to who asked.
 await talksOn(server, w.owner).heard(ann, /Did the second.*Second is back/su);
 
