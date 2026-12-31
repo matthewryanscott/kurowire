@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, globSync, mkdirSync, readdirSync, rmSync } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { afar } from "./afar.ts";
 import { COPY, environment, fail, git, installed, isInUse, NODE, PI, PROOFS, REPO, SKILL, version } from "./bench.ts";
 import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
@@ -13,7 +14,7 @@ import { share, summary } from "./shares.ts";
 import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
-const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | coverage [--installed] | webkit | themes [desk | phone] [id…]
+const USAGE = `verify doctor | features | prove <feature | test | all> [--installed] | afar [commit] | coverage [--installed] | webkit | themes [desk | phone] [id…]
        storm [rounds] [seed] | upgrade [commit…] | launch [phone] [dark] [viewer]
        speed [agents…] [desktop | phone | webkit | webkit-phone …] [times | wire | drag | spending] [of <commit>]
        do <step> [words…] | stop | clean`;
@@ -139,6 +140,7 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	speed: (words, pi) => ends(speed(proofOf("speed", pi), words)),
 	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
+	afar: async ([commit]) => ends(await afar(commit)),
 	share: ([machine, count, to]) =>
 		ends(share(Number(machine), Number(count), to ?? fail("verify share <machine> <of> <folder>"))),
 	summary: ([from, count]) => ends(summary(from ?? fail("verify summary <folder> <of>"), Number(count))),
