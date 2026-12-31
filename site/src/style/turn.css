@@ -4,18 +4,18 @@
 	@media (prefers-reduced-motion: no-preference) {
 		.turn {
 			view-timeline: --turn;
-			block-size: 300svh;
+			block-size: 325svh;
 		}
 		/* Here the phone has lifted off, and its words are there. */
 		#phone {
-			inset-block-start: 103svh;
+			inset-block-start: 116svh;
 		}
 		.turn-stage {
 			position: sticky;
 			inset-block-start: 0;
 			block-size: 100svh;
 		}
-		.turn-stage :is(.head, .says, .says *, .picture *) {
+		.turn-stage :where(.head, .says, .says *, .picture *) {
 			animation: linear both;
 			animation-timeline: --turn;
 		}
@@ -71,7 +71,11 @@
 			animation-range: contain 13% contain 49%;
 		}
 		.desk {
-			animation-name: makes-room;
+			animation-name: makes-room, goes;
+			animation-fill-mode: both, forwards;
+			animation-range:
+				contain 13% contain 49%,
+				contain 89% contain 93%;
 		}
 		.desk .mika {
 			animation-name: asked;
@@ -95,13 +99,13 @@
 			animation-range: contain 53% contain 57%;
 		}
 		.says li + li {
-			animation-range: contain 79% contain 82%;
+			animation-range: contain 78% contain 81%;
 		}
 		.says li + li + li {
-			animation-range: contain 91% contain 94%;
+			animation-range: contain 90% contain 93%;
 		}
 		/* The card one taps has the whole screen. */
-		.glass .asks {
+		.glass .opened {
 			animation-name: opens;
 			animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
 			animation-range: contain 56% contain 63%;
@@ -115,8 +119,11 @@
 			animation-range: contain 73% contain 73.5%;
 		}
 		.answer {
-			animation-name: answers;
-			animation-range: contain 73% contain 76.5%;
+			animation-name: answers, goes;
+			animation-fill-mode: both, forwards;
+			animation-range:
+				contain 73% contain 76.5%,
+				contain 89% contain 91%;
 		}
 		.desk :is(.goes-on, .six) {
 			animation-name: comes;
@@ -125,16 +132,26 @@
 		/* A swipe, and the next one is there. */
 		.glass > :is(.pages, .names) {
 			animation-name: comes;
-			animation-range: contain 79.6% contain 80%;
+			animation-range: contain 78.8% contain 79.2%;
 		}
 		.glass > .pages > div,
 		.glass > .names > div {
 			animation-name: next-page;
 			animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-			animation-range: contain 81% contain 90%;
+			animation-range: contain 80% contain 88%;
 		}
 		.glass > .names > div {
 			animation-name: next-name;
+		}
+		/* And the grid of 300, from close by to all that fit. It is another one: the desk behind has gone dark. */
+		.glass > :is(.far, .around) {
+			animation-name: comes;
+			animation-range: contain 90.5% contain 92%;
+		}
+		.far > img {
+			animation-name: steps-back;
+			animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+			animation-range: contain 90.5% contain 98%;
 		}
 		.finger {
 			display: block;
@@ -150,14 +167,14 @@
 			animation-fill-mode: both, forwards;
 			animation-range:
 				contain 52% contain 76%,
-				contain 79.5% contain 91%;
+				contain 78.6% contain 89%;
 		}
 	}
 	/* Held upright there is a place for one at a time, above the phone: the headline, then each of the three. */
 	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
 		.says {
 			position: absolute;
-			inset: 14px var(--end) auto var(--side);
+			inset: 14px var(--end) auto calc(var(--side) + var(--indent));
 			padding: 0;
 		}
 		.veil {
@@ -181,11 +198,11 @@
 			animation-range: contain 53% contain 80%;
 		}
 		.says li + li {
-			animation-range: contain 78% contain 92%;
+			animation-range: contain 77% contain 91%;
 		}
 		.says li + li + li {
 			animation-name: rises;
-			animation-range: contain 91% contain 95%;
+			animation-range: contain 90% contain 94%;
 		}
 		.says > ul {
 			animation: none;
@@ -367,6 +384,16 @@
 	}
 	to {
 		clip-path: inset(0 round 0px);
+	}
+}
+@keyframes goes {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes steps-back {
+	from {
+		transform: scale(3.4);
 	}
 }
 @keyframes next-page {

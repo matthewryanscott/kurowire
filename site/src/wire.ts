@@ -98,7 +98,7 @@ interface Lines {
 /** In the dark: out of the picture, over to `x`, and from there down to the last port, with a branch to each other. */
 function drawLines(svg: SVGSVGElement, night: HTMLElement, x: number): Lines {
 	const box = night.getBoundingClientRect();
-	const out = rectOf("[data-out-port]");
+	const out = rectOf(document.querySelector("[data-out-port]") === null ? "[data-mark]" : "[data-out-port]");
 	const from = { x: out.left + out.width / 2 - box.left, y: out.bottom - box.top };
 	const turn = from.y + 34;
 	const ports = [...night.querySelectorAll<HTMLElement>("[data-port]")].map((port) => {

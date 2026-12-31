@@ -88,8 +88,8 @@ async function open(browser: Browser, address: string, view: View, kept: Readonl
 	});
 	await window.addInitScript(`Object.assign(localStorage, ${JSON.stringify(kept)})`);
 	const page = await window.newPage();
-	await page.goto(address);
-	await page.locator(STAGE).first().waitFor();
+	await page.goto(address, { timeout: 90_000 });
+	await page.locator(STAGE).first().waitFor({ timeout: 90_000 });
 	await nap(3000);
 	if (!phone) {
 		await page.locator('button[aria-label*="sidebar" i]').first().click();

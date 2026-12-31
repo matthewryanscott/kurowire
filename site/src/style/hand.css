@@ -29,7 +29,7 @@
 		--desk-x: -90;
 		--desk-y: -150;
 		--desk: 0.72;
-		--phone-x: 92;
+		--phone-x: 84;
 		--phone-y: 74;
 	}
 }
@@ -54,6 +54,12 @@
 }
 .turn-stage .head p {
 	padding-inline-start: 0;
+}
+/* One line, beside a desk as wide as the window. */
+@media (min-width: 861px) {
+	.turn-stage .head h2 {
+		font-size: calc(3.9 * var(--unit));
+	}
 }
 .picture {
 	position: relative;
@@ -90,7 +96,11 @@
 /* Where the words stand, the desk is dark. */
 .veil {
 	inset: 0;
-	background: linear-gradient(to right, var(--void) 24%, transparent 47%);
+	background: linear-gradient(
+		to right,
+		var(--void) calc(50% - 97 * var(--px) - 70px),
+		transparent calc(50% - 97 * var(--px) + 12px)
+	);
 }
 /* A line from the card that asks to the phone, and the answer's way back. */
 .ask,
@@ -123,7 +133,7 @@
 .glass .was {
 	inset: calc(60.82 * var(--px)) auto auto 0;
 }
-.glass > :is(.map, .asks, .sent) {
+.glass > :is(.map, .opened, .sent, .around) {
 	inset: 0 auto auto calc(459.55 * var(--px));
 	inline-size: calc(390 * var(--px));
 	block-size: 100%;
@@ -136,8 +146,8 @@
 	inset: calc(742 * var(--px)) auto auto calc(725.55 * var(--px));
 	inline-size: calc(116 * var(--px));
 }
-/* A swipe, as the page does it: two pages beside each other below the bar, and in the bar their names. */
-.glass > .pages {
+/* What moves below the bar: a swipe as the page does it, two pages beside each other, and the grid as one steps back from it. */
+.glass > :is(.pages, .far) {
 	inset: calc(52 * var(--px)) auto auto calc(459.55 * var(--px));
 	inline-size: calc(390 * var(--px));
 	block-size: calc(748 * var(--px));
@@ -157,8 +167,10 @@
 	inset: calc(-52 * var(--px)) auto auto 0;
 	inline-size: calc(390 * var(--px));
 }
+/* The names alone: what else is in the bar doesn't go along. */
 .glass > .names img {
 	inset: 0 auto auto calc(-88 * var(--px));
+	clip-path: inset(0 calc(102 * var(--px)) 0 calc(88 * var(--px)));
 }
 .glass > .pages img + img {
 	inset-inline-start: calc(404 * var(--px));
@@ -166,7 +178,11 @@
 .glass > .names img + img {
 	inset-inline-start: calc(112 * var(--px));
 }
-.glass > :is(.picked, .send, .sent, .pages, .names) {
+/* The bar and what is at the foot stand still while one steps back. */
+.glass > .around {
+	clip-path: polygon(0 0, 100% 0, 100% 6.5%, 0 6.5%, 0 91%, 100% 91%, 100% 100%, 0 100%);
+}
+.glass > :is(.picked, .send, .sent, .pages, .names, .far, .around) {
 	opacity: 0;
 }
 /* Its body: a dark edge between two lines. */
@@ -192,7 +208,8 @@
 	position: absolute;
 	/* The middle of the picture, which stands below the headline. */
 	inset: calc(100% - 440 * var(--px)) auto auto calc(var(--side) + var(--indent));
-	inline-size: min(27em, 33vw);
+	/* As far as the card that asks. */
+	inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
 	transform: translateY(-50%);
 }
 .says h2 {
@@ -223,7 +240,7 @@
 	.says {
 		position: static;
 		inline-size: auto;
-		padding: 34px var(--end) 0 var(--side);
+		padding: 34px var(--end) 0 calc(var(--side) + var(--indent));
 		transform: none;
 	}
 }

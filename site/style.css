@@ -585,7 +585,7 @@ footer a {
 		--desk-x: -90;
 		--desk-y: -150;
 		--desk: 0.72;
-		--phone-x: 92;
+		--phone-x: 84;
 		--phone-y: 74;
 	}
 }
@@ -610,6 +610,12 @@ footer a {
 }
 .turn-stage .head p {
 	padding-inline-start: 0;
+}
+/* One line, beside a desk as wide as the window. */
+@media (min-width: 861px) {
+	.turn-stage .head h2 {
+		font-size: calc(3.9 * var(--unit));
+	}
 }
 .picture {
 	position: relative;
@@ -646,7 +652,11 @@ footer a {
 /* Where the words stand, the desk is dark. */
 .veil {
 	inset: 0;
-	background: linear-gradient(to right, var(--void) 24%, transparent 47%);
+	background: linear-gradient(
+		to right,
+		var(--void) calc(50% - 97 * var(--px) - 70px),
+		transparent calc(50% - 97 * var(--px) + 12px)
+	);
 }
 /* A line from the card that asks to the phone, and the answer's way back. */
 .ask,
@@ -679,7 +689,7 @@ footer a {
 .glass .was {
 	inset: calc(60.82 * var(--px)) auto auto 0;
 }
-.glass > :is(.map, .asks, .sent) {
+.glass > :is(.map, .opened, .sent, .around) {
 	inset: 0 auto auto calc(459.55 * var(--px));
 	inline-size: calc(390 * var(--px));
 	block-size: 100%;
@@ -692,8 +702,8 @@ footer a {
 	inset: calc(742 * var(--px)) auto auto calc(725.55 * var(--px));
 	inline-size: calc(116 * var(--px));
 }
-/* A swipe, as the page does it: two pages beside each other below the bar, and in the bar their names. */
-.glass > .pages {
+/* What moves below the bar: a swipe as the page does it, two pages beside each other, and the grid as one steps back from it. */
+.glass > :is(.pages, .far) {
 	inset: calc(52 * var(--px)) auto auto calc(459.55 * var(--px));
 	inline-size: calc(390 * var(--px));
 	block-size: calc(748 * var(--px));
@@ -713,8 +723,10 @@ footer a {
 	inset: calc(-52 * var(--px)) auto auto 0;
 	inline-size: calc(390 * var(--px));
 }
+/* The names alone: what else is in the bar doesn't go along. */
 .glass > .names img {
 	inset: 0 auto auto calc(-88 * var(--px));
+	clip-path: inset(0 calc(102 * var(--px)) 0 calc(88 * var(--px)));
 }
 .glass > .pages img + img {
 	inset-inline-start: calc(404 * var(--px));
@@ -722,7 +734,11 @@ footer a {
 .glass > .names img + img {
 	inset-inline-start: calc(112 * var(--px));
 }
-.glass > :is(.picked, .send, .sent, .pages, .names) {
+/* The bar and what is at the foot stand still while one steps back. */
+.glass > .around {
+	clip-path: polygon(0 0, 100% 0, 100% 6.5%, 0 6.5%, 0 91%, 100% 91%, 100% 100%, 0 100%);
+}
+.glass > :is(.picked, .send, .sent, .pages, .names, .far, .around) {
 	opacity: 0;
 }
 /* Its body: a dark edge between two lines. */
@@ -748,7 +764,8 @@ footer a {
 	position: absolute;
 	/* The middle of the picture, which stands below the headline. */
 	inset: calc(100% - 440 * var(--px)) auto auto calc(var(--side) + var(--indent));
-	inline-size: min(27em, 33vw);
+	/* As far as the card that asks. */
+	inline-size: min(27em, 50vw - 97 * var(--px) - var(--side) - var(--indent) - 24px);
 	transform: translateY(-50%);
 }
 .says h2 {
@@ -779,7 +796,7 @@ footer a {
 	.says {
 		position: static;
 		inline-size: auto;
-		padding: 34px var(--end) 0 var(--side);
+		padding: 34px var(--end) 0 calc(var(--side) + var(--indent));
 		transform: none;
 	}
 }
@@ -790,18 +807,18 @@ footer a {
 	@media (prefers-reduced-motion: no-preference) {
 		.turn {
 			view-timeline: --turn;
-			block-size: 300svh;
+			block-size: 325svh;
 		}
 		/* Here the phone has lifted off, and its words are there. */
 		#phone {
-			inset-block-start: 103svh;
+			inset-block-start: 116svh;
 		}
 		.turn-stage {
 			position: sticky;
 			inset-block-start: 0;
 			block-size: 100svh;
 		}
-		.turn-stage :is(.head, .says, .says *, .picture *) {
+		.turn-stage :where(.head, .says, .says *, .picture *) {
 			animation: linear both;
 			animation-timeline: --turn;
 		}
@@ -857,7 +874,11 @@ footer a {
 			animation-range: contain 13% contain 49%;
 		}
 		.desk {
-			animation-name: makes-room;
+			animation-name: makes-room, goes;
+			animation-fill-mode: both, forwards;
+			animation-range:
+				contain 13% contain 49%,
+				contain 89% contain 93%;
 		}
 		.desk .mika {
 			animation-name: asked;
@@ -881,13 +902,13 @@ footer a {
 			animation-range: contain 53% contain 57%;
 		}
 		.says li + li {
-			animation-range: contain 79% contain 82%;
+			animation-range: contain 78% contain 81%;
 		}
 		.says li + li + li {
-			animation-range: contain 91% contain 94%;
+			animation-range: contain 90% contain 93%;
 		}
 		/* The card one taps has the whole screen. */
-		.glass .asks {
+		.glass .opened {
 			animation-name: opens;
 			animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
 			animation-range: contain 56% contain 63%;
@@ -901,8 +922,11 @@ footer a {
 			animation-range: contain 73% contain 73.5%;
 		}
 		.answer {
-			animation-name: answers;
-			animation-range: contain 73% contain 76.5%;
+			animation-name: answers, goes;
+			animation-fill-mode: both, forwards;
+			animation-range:
+				contain 73% contain 76.5%,
+				contain 89% contain 91%;
 		}
 		.desk :is(.goes-on, .six) {
 			animation-name: comes;
@@ -911,16 +935,26 @@ footer a {
 		/* A swipe, and the next one is there. */
 		.glass > :is(.pages, .names) {
 			animation-name: comes;
-			animation-range: contain 79.6% contain 80%;
+			animation-range: contain 78.8% contain 79.2%;
 		}
 		.glass > .pages > div,
 		.glass > .names > div {
 			animation-name: next-page;
 			animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
-			animation-range: contain 81% contain 90%;
+			animation-range: contain 80% contain 88%;
 		}
 		.glass > .names > div {
 			animation-name: next-name;
+		}
+		/* And the grid of 300, from close by to all that fit. It is another one: the desk behind has gone dark. */
+		.glass > :is(.far, .around) {
+			animation-name: comes;
+			animation-range: contain 90.5% contain 92%;
+		}
+		.far > img {
+			animation-name: steps-back;
+			animation-timing-function: cubic-bezier(0.2, 0, 0.2, 1);
+			animation-range: contain 90.5% contain 98%;
 		}
 		.finger {
 			display: block;
@@ -936,14 +970,14 @@ footer a {
 			animation-fill-mode: both, forwards;
 			animation-range:
 				contain 52% contain 76%,
-				contain 79.5% contain 91%;
+				contain 78.6% contain 89%;
 		}
 	}
 	/* Held upright there is a place for one at a time, above the phone: the headline, then each of the three. */
 	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
 		.says {
 			position: absolute;
-			inset: 14px var(--end) auto var(--side);
+			inset: 14px var(--end) auto calc(var(--side) + var(--indent));
 			padding: 0;
 		}
 		.veil {
@@ -967,11 +1001,11 @@ footer a {
 			animation-range: contain 53% contain 80%;
 		}
 		.says li + li {
-			animation-range: contain 78% contain 92%;
+			animation-range: contain 77% contain 91%;
 		}
 		.says li + li + li {
 			animation-name: rises;
-			animation-range: contain 91% contain 95%;
+			animation-range: contain 90% contain 94%;
 		}
 		.says > ul {
 			animation: none;
@@ -1153,6 +1187,16 @@ footer a {
 	}
 	to {
 		clip-path: inset(0 round 0px);
+	}
+}
+@keyframes goes {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes steps-back {
+	from {
+		transform: scale(3.4);
 	}
 }
 @keyframes next-page {
@@ -1408,8 +1452,8 @@ footer a {
 .turns .film video {
 	cursor: pointer;
 }
-/* One that isn't chosen may have its first picture already: what stands there is the still. */
-.turns article:not(.on) video {
+/* What stands there is the still, until the one that is chosen has a picture of its own. */
+.turns :is(article:not(.on) video, video:not([data-seen])) {
 	opacity: 0;
 }
 /* While it stands still one sees that it is a film. */
@@ -1441,6 +1485,7 @@ footer a {
 	color: var(--dim);
 }
 .more a {
+	display: inline-block;
 	margin-inline-end: 1.6em;
 	color: var(--text);
 }
@@ -1450,7 +1495,6 @@ footer a {
 	--between: clamp(26px, 4 * var(--unit), 56px);
 	display: grid;
 	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-	grid-auto-rows: 1fr;
 	column-gap: var(--between);
 	padding-inline-start: var(--indent);
 }
@@ -1462,15 +1506,29 @@ footer a {
 	font-size: 0.96em;
 	line-height: 1.45;
 }
+/* Only the one that is chosen says more: its sentence unfolds as the one before folds. */
 .reel article > div {
-	position: relative;
+	display: grid;
 	grid-column: 1;
-	padding-block: 14px;
+	grid-template-rows: auto 0fr;
+	align-content: start;
+	padding-block: 13px;
 	border-block-start: 1px solid var(--rule);
+	transition: grid-template-rows 260ms cubic-bezier(0.3, 0, 0.2, 1);
 }
-.reel article:first-child > div {
-	padding-block-start: 0;
-	border: 0;
+.reel article > div > p {
+	overflow: hidden;
+	min-block-size: 0;
+	margin: 0;
+	opacity: 0;
+	transition: opacity 200ms;
+}
+.reel .on > div {
+	grid-template-rows: auto 1fr;
+}
+.reel .on > div > p {
+	padding-block-start: 5px;
+	opacity: 1;
 }
 .reel figure {
 	/* As many rows as there are: a page has four or five. */
@@ -1500,7 +1558,7 @@ footer a {
 	display: flex;
 	flex-direction: column;
 }
-.tiles article p {
+.turns .tiles article p {
 	font-size: 0.94em;
 	line-height: 1.5;
 }
@@ -1550,8 +1608,13 @@ footer a {
 		scroll-snap-align: start;
 	}
 	.reel article > div {
+		grid-template-rows: auto auto;
 		padding: 0;
 		border: 0;
+	}
+	.reel article > div > p {
+		padding-block-start: 5px;
+		opacity: 1;
 	}
 	.reel figure {
 		visibility: visible;

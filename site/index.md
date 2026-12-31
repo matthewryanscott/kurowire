@@ -70,7 +70,7 @@ You say what agents may do without you, and you can step into any of them at any
 
 ## Make it look like yours.
 
-Pick a theme, and all of Pi wears it.
+Four themes. This is one grid in each of them.
 
 ## Questions.
 
@@ -94,7 +94,7 @@ If you let them. Both are guardrails in a grid’s settings, and both are off at
 
 ## Get started.
 
-1. Install [Pi Roam](https://pi.dev/roam), Earendil’s open-source platform for agents on your own machine.
+1. Install [Pi Roam](https://pi.dev/roam), the open-source platform it runs on.
 2. On its Plugins page, choose Add plugin and paste `git:github.com/pasevin/kurowire`
 3. Create a **Kurowire grid**. Say what you want, start from an idea, or place your first agent.
 

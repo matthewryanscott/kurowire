@@ -117,6 +117,8 @@ function plays(video: HTMLVideoElement): void {
 	for (const what of ["play", "pause", "ended"]) {
 		video.addEventListener(what, show);
 	}
+	// Until it has a picture of its own, its still stays.
+	video.addEventListener("timeupdate", () => video.toggleAttribute("data-seen", true), { once: true });
 	button.addEventListener("click", () => {
 		if (video.paused) {
 			void video.play();
