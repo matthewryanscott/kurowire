@@ -9,6 +9,7 @@ import { coverage } from "./coverage.ts";
 import { doctor } from "./doctor.ts";
 import { launch, tell } from "./live.ts";
 import { features, tests } from "./map.ts";
+import { share, summary } from "./shares.ts";
 import { suites } from "./suites.ts";
 import { releases, upgrade } from "./upgrade.ts";
 
@@ -138,6 +139,9 @@ const VERBS: Readonly<Record<string, Verb>> = {
 	speed: (words, pi) => ends(speed(proofOf("speed", pi), words)),
 	storm: (words) => ends(storm(words)),
 	upgrade: (words, pi) => ends(upgrade(words.length === 0 ? releases() : words, { pi })),
+	share: ([machine, count, to]) =>
+		ends(share(Number(machine), Number(count), to ?? fail("verify share <machine> <of> <folder>"))),
+	summary: ([from, count]) => ends(summary(from ?? fail("verify summary <folder> <of>"), Number(count))),
 	launch,
 	do: tell,
 	stop: () => tell(["stop"]),

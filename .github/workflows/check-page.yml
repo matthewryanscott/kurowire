@@ -1,0 +1,62 @@
+# The tests that open a page, in Chromium, on eight machines at once: by hand, and for each branch called try/….
+# `verify afar` starts it and waits for it. Which machine has which file goes by how long each takes (`references/times.json`).
+# What needs a Mac isn't here: `verify webkit`, `verify speed` and the iPhone.
+name: The page
+on:
+   push:
+      branches: ["try/**"]
+   workflow_dispatch:
+permissions:
+   contents: read
+concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+env:
+   MACHINES: 8
+jobs:
+   tests:
+      name: Machine ${{ matrix.machine }}
+      runs-on: ubuntu-latest
+      timeout-minutes: 25
+      strategy:
+         fail-fast: false
+         matrix:
+            machine: [1, 2, 3, 4, 5, 6, 7, 8]
+      steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+              node-version-file: .nvmrc
+              cache: npm
+         - run: npm ci
+         - uses: actions/cache@v6
+           with:
+              path: ~/.cache/ms-playwright
+              key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+         - run: npx playwright-core install chromium-headless-shell
+         - run: .agents/skills/verify-kurowire/verify share ${{ matrix.machine }} "$MACHINES" "$RUNNER_TEMP/share"
+         - uses: actions/upload-artifact@v7
+           if: always()
+           with:
+              name: machine-${{ matrix.machine }}
+              path: ${{ runner.temp }}/share
+              retention-days: 7
+   summary:
+      name: What came of it
+      needs: tests
+      if: always()
+      runs-on: ubuntu-latest
+      timeout-minutes: 5
+      steps:
+         - uses: actions/checkout@v7
+         - uses: actions/setup-node@v7
+           with:
+              node-version-file: .nvmrc
+              cache: npm
+         - run: npm ci --ignore-scripts
+         - uses: actions/download-artifact@v8
+           with:
+              pattern: machine-*
+              path: ${{ runner.temp }}/shares
+              merge-multiple: true
+         - run: .agents/skills/verify-kurowire/verify summary "$RUNNER_TEMP/shares" "$MACHINES"
