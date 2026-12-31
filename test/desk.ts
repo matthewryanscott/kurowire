@@ -19,6 +19,8 @@ export interface Desk {
 export const addressOf = ({ pi, home, grid }: World) =>
 	targetPath([pi, home], { kind: "thing", workspace: home, thing: grid });
 
+/** Large enough for what a test puts on a grid to be near once all of it is fitted to the window. */
+export const WINDOW = { width: 2400, height: 1350 };
 /** How large the page is, and whether one works it with fingers. */
 function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tablet: boolean; readonly low: boolean }) {
 	if (phone) {
@@ -27,8 +29,7 @@ function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tabl
 	if (tablet) {
 		return { width: 1180, height: 820, phone: true };
 	}
-	// Large enough for what a test puts there to be near once all of it is fitted to the window.
-	return { width: low ? 1100 : 2400, height: low ? 620 : 1350, phone: false };
+	return { ...(low ? { width: 1100, height: 620 } : WINDOW), phone: false };
 }
 
 /** A page on a grid of its own. */
@@ -114,7 +115,7 @@ export async function secondPerson({ h, w }: Pick<Desk, "h" | "w">, name = "Mo")
 	);
 	const { origin } = h.page;
 	const browser = await Browser.start();
-	await browser.size({ width: 1680, height: 980, phone: false });
+	await browser.size({ ...WINDOW, phone: false });
 	await browser.open(`${origin}/_pi-roam/signed-in`);
 	await browser.evaluate(`localStorage.setItem(${JSON.stringify(SIGN_IN_STORAGE)}, ${JSON.stringify(token)})`);
 	await browser.open(`${origin}${addressOf(w)}`);

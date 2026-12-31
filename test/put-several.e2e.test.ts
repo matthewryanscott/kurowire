@@ -157,9 +157,10 @@ describe("putting several sessions on a grid", { skip: BROWSER_SKIP }, () => {
 			// All of them are in view, and chosen.
 			await h.thereAre(7, SELECTED);
 			await nap(900);
+			const [wide, high] = await h.js<[number, number]>("[innerWidth, innerHeight]");
 			for (const name of ["Ann 2", "Gus"]) {
 				const { left, top, right, bottom } = await h.box(card(name));
-				assert.ok(left >= 0 && top >= 0 && right <= 1680 && bottom <= 980, `${name} is out of view`);
+				assert.ok(left >= 0 && top >= 0 && right <= wide && bottom <= high, `${name} is out of view`);
 			}
 			await h.shot("several-on");
 			for (const title of TITLES) {

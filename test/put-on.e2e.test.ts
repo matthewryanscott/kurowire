@@ -24,7 +24,7 @@ import { GridKind } from "../contract.ts";
 import { CORE } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { neon } from "../themes/neon.ts";
-import { type Desk, desk } from "./desk.ts";
+import { type Desk, desk, WINDOW } from "./desk.ts";
 import { card, dialog, field, found, item, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, gridAs, machineCopy, type World } from "./kit.ts";
@@ -532,7 +532,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(text(`${dialog("existing")} button`, "Low"));
 			await h.says(CHANGES, "It moves from Blog to Shop");
 			await isInView("put-on");
-			await h.page.browser.size({ width: 1680, height: 980, phone: false });
+			await h.page.browser.size({ ...WINDOW, phone: false });
 		});
 		it("is deleted from its settings once one says so, having said what becomes of who is on it", async () => {
 			const { id, workdir } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Payments" }, ctx));
