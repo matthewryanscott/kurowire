@@ -12,7 +12,7 @@ import type { Page } from "./order.ts";
 export const BETWEEN = 14;
 /** So many pages at each side are there: the next one, and one more, empty, for who swipes on before the first has come to rest. */
 const NEAR = 2;
-/** How long the scroller stands still where it doesn't say itself that it is through. */
+/** How long the scroller stands still where the browser doesn't say itself that it is through: Safari before 26.2. */
 const RESTS = 160;
 /** How long one rests on a card before those beside it are drawn, and before its conversation may come alive. */
 const CALM = 250;
@@ -33,6 +33,9 @@ function follow(part: number): void {
 }
 /** How far one page is from the next. */
 const pitchOf = ({ clientWidth }: Element): number => clientWidth + BETWEEN;
+/** What part of a page `scroller` is away from page `at`: -1 or 1 from the next one on. */
+const partOf = (scroller: Element | null, at: number): number =>
+	scroller === null ? 0 : Math.max(-1, Math.min(1, scroller.scrollLeft / pitchOf(scroller) - at));
 const go = (scroller: Element | null, to: number, behavior: ScrollBehavior): void =>
 	scroller?.scrollTo({ left: to * pitchOf(scroller), behavior });
 
@@ -70,6 +73,45 @@ export function unpeek(): void {
 	setTimeout(() => scroller.style.removeProperty("scroll-snap-type"), UNPEEKS);
 }
 
+/**
+ * Calls `settle` once `scroller` is through. Where the browser doesn't say so, that is once it has stood still for a while with no
+ * finger on it: one that rests on the way goes on. Elsewhere no clock runs: on a slow machine it is through before the scroller is.
+ */
+function onceThrough(scroller: HTMLElement, settle: () => void, signal: AbortSignal): void {
+	if ("onscrollend" in globalThis) {
+		scroller.addEventListener("scrollend", settle, { signal });
+		return;
+	}
+	let rest: ReturnType<typeof setTimeout> | undefined;
+	let isHeld = false;
+	const wait = () => {
+		clearTimeout(rest);
+		// A finger may leave it after the pages are gone.
+		if (!(isHeld || signal.aborted)) {
+			rest = setTimeout(settle, RESTS);
+		}
+	};
+	const onTouch = ({ target }: TouchEvent) => {
+		isHeld = true;
+		clearTimeout(rest);
+		const lifted = new AbortController();
+		const onLift = ({ touches }: TouchEvent) => {
+			if (touches.length === 0) {
+				lifted.abort();
+				isHeld = false;
+				wait();
+			}
+		};
+		// What was touched is told of it even where it was taken off the page meanwhile, and nobody above it then.
+		for (const what of ["touchend", "touchcancel"] as const) {
+			(target as HTMLElement).addEventListener(what, onLift, { passive: true, signal: lifted.signal });
+		}
+	};
+	scroller.addEventListener("scroll", wait, { passive: true, signal });
+	scroller.addEventListener("touchstart", onTouch, { passive: true, signal });
+	signal.addEventListener("abort", () => clearTimeout(rest));
+}
+
 /** Keeps the scroller at page `index`, and tells `onIndex` where a swipe has come to rest. */
 function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onIndex: (index: number) => void): void {
 	const at = useRef(index);
@@ -79,6 +121,7 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 	});
 	/** Whether it is on its way to a page by something that was pressed: where it is meanwhile says nothing. */
 	const isSent = useRef(false);
+	const isOpen = useRef(false);
 	// Before the first picture: it opens at its page. Where one went elsewhere by something pressed, it goes there.
 	useLayoutEffect(() => {
 		const by = index - at.current;
@@ -89,6 +132,12 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 			go(pager.current, index, "smooth");
 			return;
 		}
+		if (by === 0 && isOpen.current) {
+			// A swipe brought it here, and may still be under way: a jump to its place would throw the finger off.
+			follow(partOf(pager.current, index));
+			return;
+		}
+		isOpen.current = true;
 		if (by !== 0) {
 			pager.current?.animate(COMES, { duration: 150 });
 		}
@@ -102,9 +151,7 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 		}
 		const heard = new AbortController();
 		const { signal } = heard;
-		let rest: ReturnType<typeof setTimeout> | undefined;
 		const settle = () => {
-			clearTimeout(rest);
 			isSent.current = false;
 			const now = Math.round(scroller.scrollLeft / pitchOf(scroller));
 			if (now !== at.current) {
@@ -115,17 +162,15 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 			follow(0);
 		};
 		const onScroll = () => {
-			const part = scroller.scrollLeft / pitchOf(scroller) - at.current;
-			follow(Math.max(-1, Math.min(1, part)));
+			const part = partOf(scroller, at.current);
+			follow(part);
 			// One that goes on past a page has left that one behind.
-			if (Math.abs(part) >= 1 && !isSent.current) {
+			if (Math.abs(part) === 1 && !isSent.current) {
 				settle();
 			}
-			clearTimeout(rest);
-			rest = setTimeout(settle, RESTS);
 		};
 		scroller.addEventListener("scroll", onScroll, { passive: true, signal });
-		scroller.addEventListener("scrollend", settle, { signal });
+		onceThrough(scroller, settle, signal);
 		// Who swipes leaves what they write: the keyboard goes, the words stay.
 		const onMove = () => {
 			if (Math.abs(scroller.scrollLeft - at.current * pitchOf(scroller)) > LETS_GO) {
@@ -153,7 +198,6 @@ function useSwipes(pager: RefObject<HTMLDivElement | null>, index: number, onInd
 		return () => {
 			heard.abort();
 			sized.disconnect();
-			clearTimeout(rest);
 		};
 	}, [pager]);
 }
