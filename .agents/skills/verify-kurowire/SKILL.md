@@ -112,6 +112,14 @@ What counts as proof:
 - A fix has a test that fails without it. Take the fix away once, in a copy, and see that very test fail: another one that fails may only be flaky or miss what its group did before it.
 - One that hangs is a failure like any other: a test gives up after a minute, a step by hand after 10 seconds.
 - Look at the pictures. A test doesn't see an ugly card; for anything drawn, look at it in light, dark and neon.
+- **Judge a card by real, long words, never by short ones you made up:** a note, an answer, a plan, a name. In 0.19.0 a note from afar looked well to all of us with five invented lines, and was a grey wall with the first real one. `verify themes` has this repository's own pages on its cards; by hand:
+
+  ```sh
+  $V do note "How to help" "$(cat CONTRIBUTING.md)"
+  $V do agent Ann "$(node -p 'JSON.stringify([require("fs").readFileSync("CONTRIBUTING.md", "utf8")])')" '{"x":600,"y":0}'
+  ```
+
+  Somebody's own notes are there to look at. They never come into the repository, nor into a picture others see.
 
 ## Speed
 
