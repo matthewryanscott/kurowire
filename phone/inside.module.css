@@ -41,6 +41,11 @@
 	:is(.pager, .plain) {
 		overscroll-behavior: contain;
 	}
+	/* What a live conversation has no use for is the pager's. Pi's list keeps a drag to itself, one to the side too, and in Chrome
+	   that ended every swipe which began on it. */
+	.pager [data-transcript-scroller] {
+		overscroll-behavior: auto contain;
+	}
 }
 .pages {
 	position: relative;
