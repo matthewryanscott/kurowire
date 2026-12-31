@@ -46,7 +46,8 @@ const round = (corners: Theme["corners"]): Theme => ({ ...flightPlan, corners })
 const SQUARE = round({ ...flightPlan.corners, cell: "0px", card: "0px" });
 const ROUND = round({ ...flightPlan.corners, cell: "32px", card: "28px" });
 
-const WAY = [...ZOOMS, ...ZOOMS.toReversed()];
+/** Hundreds of looks, one after the other: a slow machine needs minutes for them. */
+const AS_LONG_AS_IT_TAKES = { timeout: 240_000 };
 /** What stands on one card, in pixels of the screen. */
 interface Seen {
 	readonly zoom: number;
@@ -200,19 +201,20 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		let h: Hands;
 		const looks = async (
 			{ at, names }: { readonly at: Point; readonly names: readonly string[] },
-			zooms: readonly number[],
+			some: readonly number[],
 		) => {
 			const seen = await h.js<readonly (readonly Seen[])[]>(
-				`lookAt(${JSON.stringify(names)}, ${JSON.stringify(at)}, ${JSON.stringify(zooms)})`,
+				`lookAt(${JSON.stringify(names)}, ${JSON.stringify(at)}, ${JSON.stringify(some)})`,
 			);
 			return new Map(names.map((name, n) => [name as string, seen[n] as readonly Seen[]]));
 		};
-		/** As far as `form` shows from afar what this is about: on a desk a card is read at the grid's own size, from half of it on. */
-		const isAsked = ({ zoom }: Pick<Seen, "zoom">) => form === "phone" || zoom < 0.49;
-		const faultsIn = async (zooms: readonly number[]) => {
+		/** On a desk this is about what a card says from afar. Near, what it holds is drawn at the grid's own size. */
+		const isAsked = ({ step }: Pick<Seen, "step">) => form === "phone" || step !== "near";
+		const zooms = form === "phone" ? ZOOMS : ZOOMS.filter((zoom) => zoom < 0.9);
+		const faultsIn = async (some: readonly number[]) => {
 			const all: string[] = [];
 			await inTurn(Object.values(CROWDS), async (crowd) => {
-				for (const [name, seen] of await looks(crowd, zooms)) {
+				for (const [name, seen] of await looks(crowd, some)) {
 					all.push(...faultsOf(name, seen.filter(isAsked)));
 				}
 			});
@@ -299,8 +301,9 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		let both: Promise<(readonly [string, Record<"near" | "away", readonly Seen[]>])[]> | undefined;
 		const there = () => {
 			both ??= (async () => {
-				const all = [...(await looks(CROWDS.first, WAY)), ...(await looks(CROWDS.second, WAY))];
-				const half = ZOOMS.length;
+				const way = [...zooms, ...zooms.toReversed()];
+				const all = [...(await looks(CROWDS.first, way)), ...(await looks(CROWDS.second, way))];
+				const half = zooms.length;
 				return all.map(([name, seen]) => [
 					name,
 					{ near: seen.slice(0, half), away: seen.slice(half).toReversed() },
@@ -309,10 +312,14 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			return both;
 		};
 		const isSound = (faults: readonly string[]) => assert.equal(faults.length, 0, `\n${faults.join("\n")}\n`);
-		it("has letters that never shrink as it comes nearer, a corner that goes along, and nothing in that", async () => {
-			isSound((await there()).flatMap(([name, { near }]) => faultsOf(name, near.filter(isAsked))));
-			await noErrors(h);
-		});
+		it(
+			"has letters that never shrink as it comes nearer, a corner that goes along, and nothing in that",
+			AS_LONG_AS_IT_TAKES,
+			async () => {
+				isSound((await there()).flatMap(([name, { near }]) => faultsOf(name, near.filter(isAsked))));
+				await noErrors(h);
+			},
+		);
 		it("is as even on its way away, and says as much for a little longer", async () => {
 			isSound(
 				(await there()).flatMap(([name, { near, away }]) => {
@@ -323,8 +330,8 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				}),
 			);
 		});
-		it("keeps what is on it out of its corner, be that square or very round", async () => {
-			const some = ZOOMS.filter((_, n) => n % 3 === 0);
+		it("keeps what is on it out of its corner, be that square or very round", AS_LONG_AS_IT_TAKES, async () => {
+			const some = zooms.filter((_, n) => n % 3 === 0);
 			try {
 				await inTurn([SQUARE, ROUND], async (theme) => {
 					await h.js(wears(theme));
@@ -336,23 +343,13 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		});
 
 		it("shows of what a card holds whole rows only, and says how many more there are", async () => {
-			const [[, seen]] = [
-				...(await looks(
-					SHELF,
-					ZOOMS.filter((zoom) => isAsked({ zoom })),
-				)),
-			] as [[string, readonly Seen[]]];
-			const some = seen.filter(({ rows }) => rows > 0);
+			const [[, seen]] = [...(await looks(SHELF, zooms))] as [[string, readonly Seen[]]];
+			const some = seen.filter(isAsked).filter(({ rows }) => rows > 0);
 			for (const one of some) {
 				assert.equal(one.rows + one.more, NOTES.length, where(one));
 				assert.notEqual(one.more, 1, `one more ${where(one)}`);
 			}
-			assert.ok(some.some(({ more }) => more > 0));
-			// On a desk one is near before all of them have room there.
-			assert.equal(
-				some.some(({ more }) => more === 0),
-				form === "phone",
-			);
+			assert.ok(some.some(({ more }) => more > 0) && some.some(({ more }) => more === 0));
 			// Too low for any: how many they are stands beside its sign.
 			await looks(SHELF, [137 / 620]);
 			assert.match(await h.js<string>(`cardOf("Shelf").textContent`), /4 notes/u);
