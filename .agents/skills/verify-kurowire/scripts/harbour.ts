@@ -1,6 +1,9 @@
 // A small harbour's grid with one of each there is to see: somebody who leads, works by a plan, asks, failed, is done with code
-// to read, and left something running; a cell, notes, one of them tinted, two on one card, and a sector where nobody is yet.
+// to read, and left something running; a cell, notes, one of them tinted, six on one card, and a sector where nobody is yet.
+// The notes and the longest answers are this repository's own pages: with a few short words of our own a card looks well that is
+// a wall of text for whoever has real ones on it.
 
+import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { inTurn } from "../../../../lists.ts";
@@ -37,8 +40,16 @@ const ASKS = call("ask_person", {
 } as never);
 const CODE =
 	"// As the harbour's own clock says it.\nexport function today(harbour: Harbour): Day {\n\treturn dayIn(harbour.timeZone, Date.now());\n}\n";
+const ABOVE = /^---\n.*?\n---\n+/su;
+const PICTURES = /!\[[^\]]*\]\([^)]*\)\n*/gu;
+/** A page of this repository, as somebody would have it in a note: without what the documentation needs above it, and its pictures. */
+const page = (file: string): string =>
+	readFileSync(new URL(`../../../../${file}`, import.meta.url), "utf8")
+		.replace(ABOVE, "")
+		.replaceAll(PICTURES, "");
 const WRITTEN = [
 	"The help page is written. It says how to read the board, and **what the colours mean**.",
+	page("docs/cards.md"),
 	"- the list of departures\n- the large clock",
 	"The day is worked out in `today.ts` now:",
 	`\`\`\`ts\n${CODE}\`\`\``,
@@ -65,18 +76,30 @@ const AGENTS = [
 		"Researcher",
 		1560,
 		0,
-		[sh("nohup sleep 3000 >/dev/null 2>&1 &"), "The feed is read every minute."],
+		[sh("nohup sleep 3000 >/dev/null 2>&1 &"), `The feed is read every minute.\n\n${page("docs/daemons.md")}`],
 		"Read the feed of pier 3",
 	],
 ] as const;
-const ROADMAP =
-	"# Roadmap\n\n- [x] New timetable\n- [ ] Late boats\n- [ ] Signs at the pier\n\nWhat isn't here can **wait**.";
+const BEGINS = /\n(?=- \*\*)/u;
+/** What came last, as a list of tasks: each a few lines long, the first of them done. */
+const TASKS = page("CHANGELOG.md")
+	.split(BEGINS)
+	.slice(1, 9)
+	.map((each, at) => `- [${at < 2 ? "x" : " "}] ${each.slice(2).split("\n\n")[0]}`);
+const ROADMAP = `# Roadmap\n\nWhat comes next, and in which order. What isn't here can **wait**.\n\n## Now\n\n${TASKS.join("\n")}`;
 const NOTES = [
-	["What a boat needs", "# What a boat needs\n\n- A pier\n- A time", 2100, 0],
-	["Words we use", "# Words\n\nBoat, pier, late.", 2100, 500],
-	["Roadmap", ROADMAP, 2100, 960],
-	["How other ports do it", "# How other ports do it\n\nMost show a late boat in **amber**.", 2560, 0],
-	["Tides in January", "# Tides in January\n\nOn the 3rd the last boat goes earlier.", 2560, 400],
+	["How to help", page("CONTRIBUTING.md"), 2100, 0],
+	["The constitution", page("CONSTITUTION.md"), 2100, 720],
+	["Roadmap", ROADMAP, 2760, 720],
+] as const;
+/** On one card. */
+const TOGETHER = [
+	["Why a grid", page("docs/why.md")],
+	["What the crew says about the signs at the northern pier", page("docs/notes.md")],
+	["Questions people ask", page("docs/faq.md")],
+	["Cells", page("docs/cells.md")],
+	["Protocols", page("docs/protocols.md")],
+	["Nothing yet", ""],
 ] as const;
 
 /** Makes all of it on the grid of `w`. */
@@ -98,7 +121,10 @@ export async function harbour(w: World): Promise<void> {
 		await inTurn(NOTES, async ([name, text, x, y]) => {
 			notes.set(name, (await edit.addNote({ name, text, x, y }, ctx)).id);
 		});
-		const those = ["How other ports do it", "Tides in January"].map((name) => notes.get(name) ?? "");
+		const those: string[] = [];
+		await inTurn(TOGETHER, async ([name, text]) => {
+			those.push((await edit.addNote({ name, text, x: 2760, y: those.length }, ctx)).id);
+		});
 		await edit.groupNotes({ notes: those, name: "Research" }, ctx);
 		await edit.tint({ of: [{ id: notes.get("Roadmap") ?? "", tint: "teal" }] }, ctx);
 		await edit.openSector({ name: "Harbour lights", kind: "shared" }, ctx);
