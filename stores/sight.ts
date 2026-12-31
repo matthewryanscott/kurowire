@@ -5,36 +5,20 @@
 
 import { useSyncExternalStore } from "react";
 import { type Box, centreOf, overlapping, type Placed } from "../geometry.ts";
-import { type CameraStore, FAR } from "./camera.ts";
+import type { CameraStore } from "./camera.ts";
+import { type Level, levelAtDesk } from "./levels.ts";
 import { Signal } from "./signal.ts";
 
-/** `near`: what it holds; from afar, `glance`: who it is and what that does; `name`: that alone; `mark`: nothing but its colour. */
-export type Level = "near" | "glance" | "name" | "mark";
 export interface Look {
 	readonly level: Level;
 	/** Whether nothing is on it, as it is out of sight, or not filled yet. */
 	readonly isBare: boolean;
 }
 
-/** How wide a card is on the screen, in pixels, from which on it says who it is, and what that does. */
-const NAMED = 46;
-const GLANCED = 90;
-/** And how high. */
-const NAME_HIGH = 22;
-const GLANCE_HIGH = 44;
-
-/** What there is room for on `box`, seen at `zoom`. */
-export function levelAt({ w, h }: Pick<Box, "w" | "h">, zoom: number): Level {
-	if (zoom >= FAR) {
-		return "near";
-	}
-	if (w * zoom >= GLANCED && h * zoom >= GLANCE_HIGH) {
-		return "glance";
-	}
-	return w * zoom >= NAMED && h * zoom >= NAME_HIGH ? "name" : "mark";
-}
-
-const levelsAtDesk = () => levelAt;
+/** What there is room for on a card of that size at `zoom`; `was`: what it had last. */
+export type Levels = (size: Pick<Box, "w" | "h">, zoom: number, was: Level | undefined) => Level;
+const atDesk: Levels = (size, zoom, was) => levelAtDesk(size, { zoom, letters: 1, was });
+const levelsAtDesk = () => atDesk;
 
 /** Each look is one object, so that who has it knows it again. */
 const looksOf = (level: Level): readonly [Look, Look] => [
@@ -74,7 +58,7 @@ export class SightStore extends Signal {
 	#isDear = false;
 	readonly #camera: CameraStore;
 	readonly #boxes: () => readonly Placed[];
-	#levels: () => typeof levelAt = levelsAtDesk;
+	#levels: () => Levels = levelsAtDesk;
 
 	/** `boxes`: where every card of the sector shown is now. */
 	constructor(camera: CameraStore, boxes: () => readonly Placed[]) {
@@ -84,7 +68,7 @@ export class SightStore extends Signal {
 	}
 
 	/** Says what there is room for on a card by `levels`, asked anew for each look; without it as on a desk. */
-	goBy(levels: () => typeof levelAt = levelsAtDesk): void {
+	goBy(levels: () => Levels = levelsAtDesk): void {
 		this.#levels = levels;
 	}
 
@@ -109,7 +93,7 @@ export class SightStore extends Signal {
 		this.#line = boxes
 			.map((box) => ({
 				id: box.id,
-				look: lookOf(level(box, value.zoom), !overlapping(box, sight)),
+				look: lookOf(level(box, value.zoom, this.#looks.get(box.id)?.level), !overlapping(box, sight)),
 				isInView: overlapping(box, view),
 				away: far(box),
 			}))

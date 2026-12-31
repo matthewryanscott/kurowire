@@ -47,7 +47,7 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 					</small>
 				</div>
 			)}
-			<div className={styles.words}>
+			<div className={styles.words} data-comes="">
 				<div data-kurowire-scrolls="" inert={true}>
 					{rows.map((row, at) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: only the end of them is shown, and nobody does anything in it.

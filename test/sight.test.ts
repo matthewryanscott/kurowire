@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import type { Placed } from "../geometry.ts";
 import { CameraStore } from "../stores/camera.ts";
-import { type Level, levelAt, SightStore } from "../stores/sight.ts";
+import { SightStore } from "../stores/sight.ts";
 import "./proof.ts";
 
 const CARD = { w: 420, h: 520 };
@@ -48,12 +48,6 @@ describe("what is on a card", () => {
 	const levels = () => ROW.map(({ id }) => sight.of(id));
 	const filled = () => ROW.filter(({ id }) => !sight.of(id).isBare).map(({ id }) => Number(id));
 
-	it("goes by how large it is on the screen", () => {
-		const seen = [1, 0.5, 0.49, 0.22, 0.2, 0.12, 0.1].map((zoom) => levelAt(CARD, zoom));
-		assert.deepEqual(seen, ["near", "near", "glance", "glance", "name", "name", "mark"] satisfies Level[]);
-		// One that is low has less room.
-		assert.deepEqual([levelAt({ w: 420, h: 60 }, 0.4), levelAt({ w: 420, h: 100 }, 0.45)], ["name", "glance"]);
-	});
 	it("is there only in sight, and a little around it, from the middle outwards", () => {
 		camera.jump({ x: 4000, y: 0, zoom: 1 });
 		assert.deepEqual(filled(), [], "all at once");

@@ -40,6 +40,9 @@ device you are.
 
 ![Three phones. Vera's card is held over the cell Rehearsal, and above it stands "Join Rehearsal". A thumb swipes from Vera's conversation to Ash's. The sheet with everything else is up, with a small map of the grid.](media/phone-thumb.webp)
 
+Come nearer, and a card says more: its name, then what its agent was asked to do, then the last words of its conversation. A
+group has its notes in rows and a cell its agents, those first who need you.
+
 ## Inside a card
 
 An agent has the whole screen: its conversation and the box you write in. The arrow at the top leads back to the map, and so

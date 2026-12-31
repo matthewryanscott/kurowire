@@ -56,3 +56,15 @@ export function cellPill({ tone, answered, partly, running }: CellDoing, size: n
 	const pill = pillOf(tone, answered, partly);
 	return tone === "working" && size > 1 ? { ...pill, word: `${running.length} running` } : pill;
 }
+
+/** Agents `ids`, those first who need one or failed, then who is at work, then the others: else each stays where it was. */
+export function useByUrgency(ids: readonly string[]): readonly string[] {
+	const { now, statuses } = useStill();
+	const subscribe = useMemo(() => listenTo([now, statuses]), [now, statuses]);
+	const said = useSyncExternalStore(subscribe, () => {
+		const { data } = now.value;
+		const rank = new Map(ids.map((id) => [id, URGENCY.indexOf(doing({ data, statuses }, id).tone)]));
+		return [...ids].sort((one, other) => (rank.get(one) ?? 0) - (rank.get(other) ?? 0)).join();
+	});
+	return useMemo(() => said.split(",").filter(Boolean), [said]);
+}

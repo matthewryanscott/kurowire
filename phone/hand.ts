@@ -8,6 +8,7 @@ import type { Gesture } from "../grid/gestures.ts";
 import { NO_MARKS } from "../grid/marks.tsx";
 import type { Scene } from "../grid/scene.ts";
 import { did } from "./known.ts";
+import { isStill } from "./motion.ts";
 import { abreastAt, atCard, HIT, nearest, pastEnd, rangeOf, readingAt, restOf, softly, TOUGH } from "./sizes.ts";
 import { elementOf } from "./world.ts";
 
@@ -454,5 +455,3 @@ export class Hand {
 		}
 	};
 }
-
-const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;

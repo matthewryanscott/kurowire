@@ -480,8 +480,8 @@ button.asks {
 	box-sizing: border-box;
 	block-size: 100%;
 	gap: 0.25em 1em;
-	padding: 0.42em 0.5em 0;
-	font-size: calc(11px * var(--kurowire-unzoom, 1));
+	padding: var(--edge, 0.42em) var(--edge, 0.5em) 0;
+	font-size: var(--small, calc(11px * var(--kurowire-unzoom, 1)));
 	line-height: 1.2;
 }
 .named > :is(span, strong) {
@@ -513,8 +513,8 @@ button.asks {
 /* In the corner, whether its face stands beside it or its name, which it cuts. */
 .named .pill {
 	position: absolute;
-	inset-block-start: 0.33em;
-	inset-inline-end: 0.36em;
+	inset-block-start: var(--edge, 0.33em);
+	inset-inline-end: var(--edge, 0.36em);
 	padding: 0 0 0 0.45em;
 	border-radius: 0;
 	background: linear-gradient(to right, transparent, var(--paper) 0.4em);

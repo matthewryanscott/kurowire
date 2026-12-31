@@ -1,0 +1,120 @@
+// How much a card says, by how large it is on the screen. All of it stands here, for the desk and for the phone, so that each step
+// ends where the next one begins: nothing on a card gets smaller as one comes nearer, or larger as one goes away. How large its
+// letters, its corner and its edge are between two steps is said in the stylesheets, by the same numbers. Pure, in pixels of the
+// screen for letters of the usual size.
+
+import type { Box } from "../geometry.ts";
+
+/** `near`: what it holds; from afar, `glance`: who it is and what that does; `name`: that alone; `mark`: nothing but its colour. */
+export type Level = "near" | "glance" | "name" | "mark";
+type Size = Pick<Box, "w" | "h">;
+
+/** How large a card is on the screen from which on it says so much. */
+const FROM = {
+	/** A finger hits it, and a name has room for five letters. */
+	name: { w: 46, h: 22 },
+	/** What it does has room for a dozen letters in a line. */
+	glance: { w: 90, h: 44 },
+	/** Thirty letters in a line: one can read what was said last. */
+	near: { w: 200, h: 0 },
+} as const satisfies Readonly<Record<Exclude<Level, "mark">, Size>>;
+/** Letters larger than so much take no more room to be read: the screen of a phone isn't wider. */
+const LARGEST = 1.6;
+/** From so wide on a name stands beside its sign, and what a card holds in rows below that. */
+const WIDE = 130;
+/** From half the grid's own size on a desk shows what a card holds, however large that is: there one can come as near as one likes. */
+export const HALF = 0.5;
+/** On its way away a card says as much until it is so much smaller: where a view rests right on a step it would go back and forth. */
+const STAYS = 0.94;
+
+const NEARER = ["mark", "name", "glance", "near"] as const satisfies readonly Level[];
+const isAsFar = (was: Level | undefined, level: Level): boolean =>
+	was !== undefined && NEARER.indexOf(was) >= NEARER.indexOf(level);
+
+/** How far away one looks from: `letters`: how much larger than usual they are; `was`: what the card said last. */
+export interface Distance {
+	readonly zoom: number;
+	readonly letters: number;
+	readonly was?: Level | undefined;
+}
+
+/** What there is room for on a card of that size. */
+export function levelOn({ w, h }: Size, { zoom, letters, was }: Distance): Level {
+	const has = (level: keyof typeof FROM): boolean => {
+		// Larger letters need more room, as if the card were that much smaller.
+		const by = (isAsFar(was, level) ? STAYS : 1) * (level === "near" ? Math.min(letters, LARGEST) : letters);
+		return w * zoom >= FROM[level].w * by && h * zoom >= FROM[level].h * by;
+	};
+	return (["near", "glance", "name"] as const).find(has) ?? "mark";
+}
+
+/** The same on a desk. */
+export function levelAtDesk(size: Size, from: Distance): Level {
+	if (from.zoom >= HALF * (from.was === "near" ? STAYS : 1)) {
+		return "near";
+	}
+	const level = levelOn(size, from);
+	return level === "near" ? "glance" : level;
+}
+
+/** Whether a card is wide enough for a name beside its sign; `was`: whether it was. */
+export const isWide = ({ w }: Size, { zoom, letters }: Distance, was: boolean): boolean =>
+	(w * zoom) / letters >= WIDE * (was ? STAYS : 1);
+
+/** How high a card is for one line of what it does, and for its role and a second line. */
+const HIGH = { line: 68, more: 100 };
+/** How much of a glance there is room for by how high a card is: a `flat` one has the least. */
+export type Room = "full" | "low" | "flat";
+export function roomOn({ h }: Pick<Size, "h">, { zoom, letters }: Distance): Room {
+	const high = (h * zoom) / letters;
+	if (high < HIGH.line) {
+		return "flat";
+	}
+	return high < HIGH.more ? "low" : "full";
+}
+
+/** What is clear at each edge, and how much more of it a round corner takes. */
+const EDGE = { least: 6, of: 0.6 };
+/** The least a corner is, where the theme has one. */
+const CORNER = 3;
+const edgeAt = (corner: number, zoom: number): number =>
+	EDGE.least + EDGE.of * Math.min(corner, Math.max(CORNER, corner * zoom));
+
+/** What an agent's card has beside what it was asked to do: its head, two lines of what it does, and its plan; and how high a line is. */
+const BESIDE = 72;
+const LINE = 13.75;
+/** More of it nobody reads from there. */
+const MOST = 6;
+/** How many lines of what its agent was asked to do a card has room for in a glance. */
+export function linesOn({ h }: Pick<Size, "h">, { zoom, letters }: Distance, corner: number): number {
+	const room = h * zoom - 2 * edgeAt(corner, zoom) - BESIDE * letters;
+	return Math.min(MOST, Math.max(0, Math.floor(room / (LINE * letters))));
+}
+
+/** What is above the rows on a card, and how high each is, up to 260 wide and at 420: of notes, and of agents, for their faces. */
+const HEAD = { far: 22, near: 30 };
+const ROW = { notes: { far: 18, near: 26 }, agents: { far: 20, near: 32 } };
+const SPREADS = { from: 260, to: 420 };
+const between = ({ far, near }: typeof HEAD, part: number): number => far + (near - far) * part;
+
+/**
+ * How many of `many` rows a card shows, each whole. Where not all have room the last place says how many more there are, and
+ * where that left but one, none does. `corner`: the theme's own.
+ */
+export function rowsOn(
+	{ w, h }: Size,
+	{ zoom, letters }: Distance,
+	{ corner, many, of }: { readonly corner: number; readonly many: number; readonly of: keyof typeof ROW },
+): number {
+	const wide = (w * zoom) / letters;
+	const part = Math.min(1, Math.max(0, (wide - SPREADS.from) / (SPREADS.to - SPREADS.from)));
+	// Larger than the grid has it, they go with the card once they are as far apart as they get.
+	const by = Math.max(1, Math.min(zoom, wide / SPREADS.to)) * letters;
+	const room = h * zoom - 2 * edgeAt(corner, zoom) - between(HEAD, part) * by;
+	const fit = Math.floor(room / (between(ROW[of], part) * by));
+	if (fit >= many) {
+		return many;
+	}
+	// Never one more: that one has the room itself.
+	return fit > 2 ? fit - 1 : 0;
+}

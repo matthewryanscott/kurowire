@@ -29,10 +29,12 @@ A file is about one thing, and says in its first lines which.
   stands: Chrome styles the whole page anew for each row that comes or goes. What such a row says is worked out for all of them
   together (`sheets/facts.ts`). Which of the first hints (`hints.tsx`) somebody has had is a preference of theirs in Pi
   (`seen-hints.ts`), not only the browser's: what a page inside another one keeps there goes as a phone's browser is quit.
-- **What is on a card** goes by how large it is on the screen and whether it is in sight (`stores/sight.ts`): all of it, a
-  glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
-  so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
-  places Kurowire knows. A part that asks the page for something on a card has to reckon with a bare one.
+- **What is on a card** goes by how large it is on the screen (`stores/levels.ts`, one table for the desk and the phone) and
+  whether it is in sight (`stores/sight.ts`): all of it, a glance, its name, or nothing. Where one of these ends the next one
+  begins with letters of the same size, which the stylesheets work out from the card's width by the same numbers. The card itself
+  is one element that is always there, with its place, its name and its state, so it can be seen, pressed, carried and read out
+  without anything on it. All of it is decided as the view rests, from the places Kurowire knows. A part that asks the page for
+  something on a card has to reckon with a bare one.
 - **What a page is sent** as it opens is what stands on the grid now. What is past, all that went between the agents and the
   words of their tasks, is read where it is shown (`past.ts`): of a grid long in use that is most of it.
 - **How every agent does** comes from the project's list of its sessions, the one Pi's sidebar shows (`grid/watch.tsx`), and

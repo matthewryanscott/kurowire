@@ -5,13 +5,11 @@ import { type Box, type Camera, type Placed, type Point, type ViewSize, viewOf, 
 import { keyOf } from "../kept-key.ts";
 import { Bell } from "./bell.ts";
 import { foundAgain, type Left, leftAt } from "./framing.ts";
+import { HALF } from "./levels.ts";
 import { Signal } from "./signal.ts";
 import { Unzoom } from "./unzoom.ts";
 
 const still = () => globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Below this zoom a card's text can't be read: it says who it is in large instead. */
-export const FAR = 0.5;
 
 /** How much closer one step is. */
 export const ZOOM_STEP = 1.25;
@@ -230,7 +228,7 @@ export class CameraStore extends Signal {
 				each.follow(this.value.zoom);
 			}
 		}
-		const far = this.value.zoom < FAR;
+		const far = this.value.zoom < HALF;
 		if (far !== this.far) {
 			this.far = far;
 			this.tell();

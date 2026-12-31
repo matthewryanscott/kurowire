@@ -3,6 +3,7 @@
 // is drawn once.
 
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { isStill } from "./motion.ts";
 
 type Ref = RefObject<HTMLElement | null>;
 
@@ -25,8 +26,6 @@ const PULL = { from: 8, least: 90, speed: 0.5 };
 const FOLLOWS = { part: 0.7, smaller: 0.12, over: 500 };
 /** How close two fingers come, of how far apart they were, before it lets go, and how much of that is seen. */
 const PINCH = { leaves: 0.72, part: 0.45 };
-
-const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The page as large as fits into `card`, in the middle of it. */
 function asIn(card: DOMRectReadOnly | undefined, { clientWidth: w, clientHeight: h }: Element): Keyframe {

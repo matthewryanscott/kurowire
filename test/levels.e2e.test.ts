@@ -3,6 +3,7 @@
 // round ones. Runs with the browser tests: PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
+import { setTimeout as nap } from "node:timers/promises";
 import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
 import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
@@ -14,7 +15,8 @@ import { flightPlan } from "../themes/flight-plan.ts";
 import type { Theme } from "../themes/theme.ts";
 import { type Desk, desk } from "./desk.ts";
 import { STAGE } from "./elements.ts";
-import { type Hands, noErrors } from "./hands.ts";
+import { type Hands, noErrors, type Point } from "./hands.ts";
+import { call } from "./kit.ts";
 import { wears } from "./wearing.ts";
 
 /** Four cards around one point each: near it all four are in sight, however near. */
@@ -22,8 +24,10 @@ const CROWDS = {
 	first: { at: { x: 0, y: 0 }, names: ["Ann", "Boss", "Plan", "Reference"], talks: "Ann" },
 	second: { at: { x: 4000, y: 0 }, names: ["Crew", "Sketch", "Dice", "Bob"], talks: "Bob" },
 } as const;
+/** A low one with the same notes, apart from all others. */
+const SHELF = { at: { x: 8310, y: 165 }, names: ["Shelf"] } as const;
 const NOTES = ["Found while using it", "For Pi: small things to pass on", "Defrag: the plan", "Plugin or app?"];
-const CREW = ["Sol", "Wren", "Ida", "Kit", "Mo"];
+const CREW = ["Sol", "Wren", "Ida", "Mo"];
 const LONG = "The window was held open by a timer that nobody cleared. It is closed now, and a test says so.";
 /** All that can be zoomed to on a phone and on a desk, each step so much nearer than the one before. */
 const [FURTHEST, NEAREST, NEARER] = [0.07, 1.5, 1.05];
@@ -38,9 +42,8 @@ const ROUND = round({ ...flightPlan.corners, cell: "32px", card: "28px" });
 const WAY = [...ZOOMS, ...ZOOMS.toReversed()];
 /** What isn't built yet: it is run, and is no failure until then. */
 const TODO: Readonly<Record<string, string>> = {
-	phone: "the phone's steps come next",
-	tablet: "the desk's steps from afar come after that",
-	desk: "the desk's steps from afar come after that",
+	tablet: "the desk's steps from afar come next",
+	desk: "the desk's steps from afar come next",
 };
 
 /** What stands on one card, in pixels of the screen. */
@@ -65,7 +68,7 @@ interface Seen {
 const LOOKS = `(() => {
 	${KEPT}
 	const stage = document.querySelector("${STAGE}");
-	const cardOf = (name) => [...stage.querySelectorAll("[data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]")]
+	const cardOf = window.cardOf = (name) => [...stage.querySelectorAll("[data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]")]
 		.find((each) => [each.dataset.kurowireName, each.dataset.kurowireCellName, each.dataset.kurowireGroupName].includes(name) || each.getAttribute("aria-label")?.startsWith(name + ","));
 	/** What only hosts another thing's page, and what one links a card by. */
 	const NOT_OURS = "[data-canvas-surface] *, [data-kurowire-port], [data-kurowire-port] *, [data-kurowire-stubs] *, [data-kurowire-row-acts] *";
@@ -80,8 +83,9 @@ const LOOKS = `(() => {
 		const card = cardOf(name);
 		const box = card.getBoundingClientRect();
 		const isIn = ({ width, height, left, right, top, bottom }) => width > 1 && height > 1 && left < box.right && right > box.left && top < box.bottom && bottom > box.top;
-		/** How much larger than it is styled something is drawn. */
-		const by = (element) => { let one = element; while (one && !one.offsetWidth) one = one.parentElement; return one.getBoundingClientRect().width / one.offsetWidth; };
+		/** How much larger than it is styled something is drawn. Not from its own width: a browser says that in whole pixels. */
+		const all = box.width / parseFloat(getComputedStyle(card).width);
+		const by = (element) => all * (element.currentCSSZoom / card.currentCSSZoom);
 		const texts = [], signs = [];
 		const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
 		for (let node = walk.nextNode(); node; node = walk.nextNode()) {
@@ -134,12 +138,12 @@ function letterFault([was, now]: Pair, what: "name" | "words"): string | undefin
 	if (from === 0 || to === 0) {
 		return undefined;
 	}
-	const how = (to < from / ABOUT && "shrinks") || (to > from * NEARER * ABOUT && "jumps");
+	const how = (to < from / ABOUT && "shrinks") || (to > ((from * now.zoom) / was.zoom) * ABOUT && "jumps");
 	return how ? `its ${what} ${how} from ${px(from)} to ${px(to)} ${where(now)}` : undefined;
 }
 /** Its corner gets larger with it, evenly. */
 const cornerFault = ([was, now]: Pair): string | undefined =>
-	now.corner > was.corner * NEARER + 0.4 || now.corner < was.corner - 0.4
+	now.corner > (was.corner * now.zoom) / was.zoom + 0.4 || now.corner < was.corner - 0.4
 		? `its corner goes from ${px(was.corner)} to ${px(now.corner)} ${where(now)}`
 		: undefined;
 /** What is on it keeps clear of its corner; a pixel less, as a line of letters is a little higher than they are. */
@@ -178,7 +182,10 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		const todo = TODO[form] ?? false;
 		let d: Desk;
 		let h: Hands;
-		const looks = async ({ at, names }: (typeof CROWDS)[keyof typeof CROWDS], zooms: readonly number[]) => {
+		const looks = async (
+			{ at, names }: { readonly at: Point; readonly names: readonly string[] },
+			zooms: readonly number[],
+		) => {
 			const seen = await h.js<readonly (readonly Seen[])[]>(
 				`lookAt(${JSON.stringify(names)}, ${JSON.stringify(at)}, ${JSON.stringify(zooms)})`,
 			);
@@ -203,6 +210,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			const ann = await w.add("Ann", [LONG], { x: -430, y: -530, role: "Engineer" });
 			await w.add("Boss", ["ok"], { x: 10, y: -350, h: 340, operator: true, role: "Operator" });
 			const bob = await w.add("Bob", [LONG], { x: 4010, y: 10, h: 340, role: "Tester" });
+			let cell = "";
 			await w.as(async ({ edit }, ctx) => {
 				await edit.addNote({ name: "Plan", text: `# Plan\n\n${LONG}`, x: -350, y: 10, w: 340, h: 300 }, ctx);
 				const notes: string[] = [];
@@ -210,10 +218,17 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 					notes.push((await edit.addNote({ name, text: "-", x: 10, y: 10, w: 340, h: 300 }, ctx)).id);
 				});
 				const { id: group } = await edit.groupNotes({ notes, name: "Reference" }, ctx);
-				const { id: cell } = await edit.makeCell({ name: "Crew", members: [], x: 3650, y: -310 }, ctx);
+				const low: string[] = [];
+				await inTurn(NOTES, async (name) => {
+					low.push((await edit.addNote({ name, text: "-", x: 8000, y: 0, w: 340, h: 300 }, ctx)).id);
+				});
+				const { id: shelf } = await edit.groupNotes({ notes: low, name: "Shelf" }, ctx);
+				const { id } = await edit.makeCell({ name: "Crew", members: [], x: 3650, y: -310 }, ctx);
+				cell = id;
 				await inTurn(CREW, (name) => edit.addAgent({ name, cell }, ctx));
 				const boxes = [
 					{ id: group, x: 10, y: 10, w: 620, h: 716 },
+					{ id: shelf, x: 8000, y: 0, w: 620, h: 330 },
 					{ id: cell, x: 3570, y: -430, w: 420, h: 420 },
 				];
 				await edit.place({ boxes }, ctx);
@@ -231,11 +246,17 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				await edit.pin({ ...at, thing: made.board, kind: BoardKind.name, name: "Sketch", x: 4010, y: -430 }, ctx);
 				await edit.pin({ ...at, thing: made.widget, kind: WidgetKind.name, name: "Dice", x: 3570, y: 10 }, ctx);
 			});
+			// The last one in it, and the only one at work.
+			const kit = await w.add("Kit", [call("bash", { command: "sleep 900" })], { cell });
+			await w.tell(kit, "Look after it");
 			await w.tell(ann, "Close the window");
 			await w.tell(bob, "Close the window");
 			await w.heard(ann, /a test says so/u);
 			await w.heard(bob, /a test says so/u);
 			await h.there(`${STAGE} [data-kurowire-card]`);
+			// A face that hops would come nearer to the edge than it stands.
+			const features = [{ name: "prefers-reduced-motion", value: "reduce" }];
+			await h.page.browser.call("Emulation.setEmulatedMedia", { features });
 			await h.js(LOOKS);
 			// Once near each: what is read of a card near is there then.
 			await inTurn([CROWDS.second, CROWDS.first], async (crowd) => {
@@ -277,15 +298,81 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		});
 		it("keeps what is on it out of its corner, be that square or very round", { todo }, async () => {
 			const some = ZOOMS.filter((_, n) => n % 3 === 0);
-			/** In larger steps letters and corners go further: here it is about what is on it. */
-			const isAbout = (fault: string) => fault.includes("sign") || fault.includes("rows");
 			try {
 				await inTurn([SQUARE, ROUND], async (theme) => {
 					await h.js(wears(theme));
-					isSound((await faultsIn(some)).filter(isAbout));
+					isSound(await faultsIn(some));
 				});
 			} finally {
 				await h.js(wears(undefined));
+			}
+		});
+
+		if (form !== "phone") {
+			return;
+		}
+		it("shows of what a card holds whole rows only, and says how many more there are", async () => {
+			const [[, seen]] = [...(await looks(SHELF, ZOOMS))] as [[string, readonly Seen[]]];
+			const some = seen.filter(({ rows }) => rows > 0);
+			for (const one of some) {
+				assert.equal(one.rows + one.more, NOTES.length, where(one));
+				assert.ok(one.rows > 1 && one.more !== 1, `one alone, or one more ${where(one)}`);
+			}
+			assert.ok(some.some(({ more }) => more > 0) && some.some(({ more }) => more === 0));
+			// Wide enough for rows, and too low: how many they are stands beside its sign.
+			await looks(SHELF, [150 / 620]);
+			await h.says(`${STAGE} [data-kurowire-name="Shelf"]`, "4 notes");
+		});
+		it("has who is at work first among those in a cell", async () => {
+			const names = () =>
+				h.js<string[]>(
+					`[...cardOf("Crew").querySelectorAll("li > span:nth-child(2)")].map((each) => each.textContent)`,
+				);
+			await looks(CROWDS.second, [200 / 420]);
+			assert.deepEqual(await names(), ["Kit", ...CREW]);
+		});
+		it("is as even with letters half as large again, and says less then", async () => {
+			const larger = (by: string) => h.js(`document.documentElement.style.setProperty("font-size", "${by}")`);
+			const some = ZOOMS.filter((_, n) => n % 2 === 0);
+			try {
+				await larger("24px");
+				const seen = await looks(CROWDS.first, some);
+				isSound([...seen].flatMap(([name, all]) => faultsOf(name, all)));
+				const named = seen.get("Ann")?.find(({ step }) => step === "name");
+				assert.ok(named !== undefined && named.wide > 65 && named.name > 15, JSON.stringify(named));
+			} finally {
+				await larger("");
+			}
+		});
+		it("fades in what is new at a step, and not its head; at once for who wants less motion", async () => {
+			const motion = (value: string) =>
+				h.page.browser.call("Emulation.setEmulatedMedia", {
+					features: [{ name: "prefers-reduced-motion", value }],
+				});
+			/** What moves on Ann's card as one comes near enough to read, and for how long. */
+			const moves = async () => {
+				await looks(CROWDS.first, [0.4]);
+				// What came there has faded in by then.
+				await nap(200);
+				return h.js<{ what: string; ms: number }[]>(`(async () => {
+					const camera = studioKept((one) => typeof one.zoomBy === "function");
+					const { width, height } = camera.size;
+					camera.jump({ x: -width / 1.4, y: -height / 1.4, zoom: 0.7 });
+					for (let n = 0; n < 30; n++) {
+						await new Promise((done) => requestAnimationFrame(done));
+						const all = document.getAnimations().filter(({ effect }) => cardOf("Ann").contains(effect.target) && effect.getKeyframes().some((each) => "opacity" in each) && effect.target.closest("[data-kurowire-mood]") === null);
+						if (all.length > 0) return all.map(({ effect }) => ({ what: effect.target.closest("header") ? "head" : effect.target.dataset.comes === "" ? "new" : effect.target.className, ms: effect.getTiming().duration }));
+					}
+					return [];
+				})()`);
+			};
+			try {
+				await motion("no-preference");
+				assert.deepEqual(await moves(), [{ what: "new", ms: 120 }]);
+				await motion("reduce");
+				assert.deepEqual(await moves(), []);
+			} finally {
+				await motion("reduce");
 			}
 		});
 	});

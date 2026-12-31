@@ -1,8 +1,6 @@
-// How large the map is shown on a phone, how far it goes, and what there is room for on a card then. Pure, in the grid's units
-// but for what is said to be in pixels.
+// How large the map is shown on a phone, and how far it goes. Pure, in the grid's units but for what is said to be in pixels.
 
 import { type Box, boundsOf, type Camera, centreOf, type Point, type ViewSize } from "../geometry.ts";
-import type { Level } from "../stores/sight.ts";
 
 /** How wide an agent's card is on the grid as it comes, and how far one is from the next. */
 const CARD = 420;
@@ -142,34 +140,4 @@ export function nearest<T extends Box>(boxes: readonly T[], { x, y }: Point): T 
 		(best, box) => (best === undefined || away(box) < away(best) ? box : best),
 		undefined,
 	);
-}
-
-/** How wide a card is on the screen, in pixels, from which on it says more. */
-const NAMED = 46;
-const GLANCED = 90;
-const READ = 260;
-
-/** What there is room for on a card of that size at `zoom`; `letters`: how much larger than usual they are. */
-export function levelOn({ w }: Pick<Box, "w">, zoom: number, letters: number): Level {
-	if (w * zoom >= READ) {
-		return "near";
-	}
-	// Larger letters need more room: as if the card were that much smaller.
-	const wide = (w * zoom) / letters;
-	if (wide < NAMED) {
-		return "mark";
-	}
-	return wide < GLANCED ? "name" : "glance";
-}
-
-/** How high a card is for one line of what it does, and for its role and a second line. */
-const HIGH = { line: 68, more: 100 };
-/** How much of a glance there is room for by how high a card is: a `flat` one has the least. */
-export type Room = "full" | "low" | "flat";
-export function roomOn({ h }: Pick<Box, "h">, zoom: number, letters: number): Room {
-	const high = (h * zoom) / letters;
-	if (high < HIGH.line) {
-		return "flat";
-	}
-	return high < HIGH.more ? "low" : "full";
 }

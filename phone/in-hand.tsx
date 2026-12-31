@@ -10,6 +10,7 @@ import { flag } from "../parts/flag.ts";
 import { useNow } from "../stores/now.ts";
 import { Signal } from "../stores/signal.ts";
 import styles from "./in-hand.module.css";
+import { isStill } from "./motion.ts";
 import { elementOf } from "./world.ts";
 
 /** How far the words stand from the card they are about, and from the edge of the screen, in pixels. */
@@ -21,7 +22,6 @@ const SMALL = 0.6;
 const LARGE = 1.1;
 /** So long the grid has at the most to take a card off the map that went into another. */
 const PATIENCE = 3000;
-const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The card in the hand, and the one it was let go on last. */
 export class HeldStore extends Signal {
