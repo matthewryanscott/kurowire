@@ -10,6 +10,7 @@ import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, 
 import { createPortal } from "react-dom";
 import { Does } from "../action-icons.tsx";
 import { SuggestedIcon } from "../icons.tsx";
+import { isOfWord } from "../parts/composing.ts";
 import { usePhone } from "../phone/form.ts";
 import { plainLines } from "../words.ts";
 import { useReply } from "./held.ts";
@@ -474,7 +475,7 @@ function Words({
 					// A phone's has no Shift beside it: it begins a new line.
 					!isPhone &&
 					event.key === "Enter" &&
-					!(event.shiftKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing)
+					!(event.shiftKey || event.metaKey || event.ctrlKey || isOfWord(event))
 				) {
 					event.preventDefault();
 					onEnter();

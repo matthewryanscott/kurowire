@@ -7,6 +7,7 @@ import { moodOf } from "../kuro.ts";
 import { Kuro } from "../kuro.tsx";
 import shared from "../kurowire.module.css";
 import { doing, useKurowire } from "../kurowire.ts";
+import { isOfWord } from "../parts/composing.ts";
 import { useStatuses } from "../stores/statuses.ts";
 import styles from "./dialogs.module.css";
 import { Frame, useCaretFirst } from "./frame.tsx";
@@ -36,6 +37,9 @@ export function FindDialog({ onClose }: { readonly onClose: () => void }) {
 				aria-label="Agent"
 				autoFocus={hasCaret}
 				onKeyDown={(event) => {
+					if (isOfWord(event)) {
+						return;
+					}
 					const step = STEPS[event.key];
 					if (step !== undefined) {
 						setAt((now) => Math.max(Math.min(now + step, found.length - 1), 0));

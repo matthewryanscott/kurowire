@@ -9,6 +9,7 @@ import { groupWith } from "../board.ts";
 import { NotesIcon } from "../icons.tsx";
 import shared from "../kurowire.module.css";
 import { type Data, useKurowire } from "../kurowire.ts";
+import { isOfWord } from "../parts/composing.ts";
 import { counted, firstOf } from "../words.ts";
 import styles from "./dialogs.module.css";
 import { Frame, useCaretFirst } from "./frame.tsx";
@@ -48,6 +49,9 @@ export function GroupWithDialog({ ids, onClose }: { readonly ids: readonly strin
 				autoFocus={hasCaret}
 				data-kurowire-field="group-with"
 				onKeyDown={(event) => {
+					if (isOfWord(event)) {
+						return;
+					}
 					const step = STEPS[event.key];
 					if (step !== undefined) {
 						setAt((now) => Math.max(Math.min(now + step, found.length - 1), 0));

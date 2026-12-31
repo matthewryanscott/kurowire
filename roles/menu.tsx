@@ -4,6 +4,7 @@ import { Popover, Search } from "@earendil-works/elanor-react";
 import { type ReactElement, useId, useState } from "react";
 import { Does } from "../action-icons.tsx";
 import shared from "../kurowire.module.css";
+import { isOfWord } from "../parts/composing.ts";
 import { OPERATOR_HINT } from "../words.ts";
 import type { RolesHeld } from "./held.ts";
 import { search } from "./here.ts";
@@ -101,6 +102,9 @@ function Picking({
 				autoFocus={true}
 				density="compact"
 				onKeyDown={(event) => {
+					if (isOfWord(event)) {
+						return;
+					}
 					const step = STEPS[event.key];
 					const role = found.find(({ id }) => id === active);
 					if (step !== undefined) {

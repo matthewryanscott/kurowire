@@ -3,6 +3,7 @@
 import { Input } from "@earendil-works/elanor-react";
 import { ExpandMoreIcon } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useId, useState } from "react";
+import { isOfWord } from "../parts/composing.ts";
 import { NAME_MAX } from "../shapes.ts";
 import type { RolesHeld } from "./held.ts";
 import { named, search } from "./here.ts";
@@ -84,6 +85,9 @@ export function RoleField(given: Given) {
 	const list = useId();
 	const at = useWriting(given);
 	const onKeyDown = (event: KeyboardEvent) => {
+		if (isOfWord(event)) {
+			return;
+		}
 		const step = STEPS[event.key];
 		if (step !== undefined) {
 			at.step(step);
