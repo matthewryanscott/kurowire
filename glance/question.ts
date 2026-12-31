@@ -19,7 +19,7 @@ export function useQuestion({ id }: Pick<Agent, "id">, does: Doing): string {
 	const words = questions
 		.filter((_, at) => first?.left.includes(at))
 		.map(({ question }) => plainWords(question))
-		.join(" · ");
+		.join(" ");
 	return words || about;
 }
 

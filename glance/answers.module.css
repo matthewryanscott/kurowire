@@ -19,6 +19,7 @@
 	display: flex;
 	flex: none;
 	flex-direction: column;
+	margin-block-start: calc((6 + 4 * var(--large)) * var(--unit));
 	min-inline-size: 0;
 }
 .more {
@@ -34,7 +35,7 @@
 	flex-wrap: wrap;
 	gap: 0.45em;
 	min-inline-size: 0;
-	margin: 0.45em 0 0;
+	margin: 0.8em 0 0;
 	padding: 0;
 	border: 0;
 }
@@ -157,6 +158,7 @@
 .opens {
 	display: flex;
 	flex: 0 1 auto;
+	margin-block-start: calc((6 + 4 * var(--large)) * var(--unit));
 	min-block-size: 0;
 }
 .opens > .words {

@@ -1,11 +1,12 @@
 // What a conversation comes to in a glance, read from its feed: what the agent was asked to do, since when and with
-// which tools, what it does right now, how full its context is and what it cost. Never what it says: that is for whoever
-// opens it.
+// which tools, what it does and said last right now, how full its context is and what it cost. It is for whoever may read the
+// conversation, and for nobody else.
 
 import { arr, bool, int, num, str } from "@earendil-works/pi-roam/v1";
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import type { AssistantMessage, ConversationView, EntryRecord, LiveState } from "@earendil-works/pi-roam/v1/web";
 import { askedOf } from "./briefing.ts";
+import { startOf } from "./starts/words.ts";
 import { toolWords, Using, usingOf } from "./tool-words.ts";
 import { plainWords, shortened } from "./words.ts";
 
@@ -23,6 +24,8 @@ export interface Glimpse {
 	readonly stepAt: number;
 	/** Whether that step is a script, `now` what it does just then: how long that alone has taken nobody knows. */
 	readonly inScript: boolean;
+	/** What it said last of that, on the way: how it begins, in its own Markdown; `""`: nothing yet. */
+	readonly said: string;
 	/** The tokens its context holds, as its last request measured them; 0: not known. */
 	readonly tokens: number;
 	/** What the conversation cost so far, in dollars. */
@@ -35,7 +38,7 @@ const JOB = 200;
 const TOOLS = 4;
 
 /** What is kept of one once its run is over. */
-export type Past = Omit<Glimpse, "now" | "stepAt" | "inScript">;
+export type Past = Omit<Glimpse, "now" | "stepAt" | "inScript" | "said">;
 /** The same where it is kept. */
 export const PAST = {
 	job: str(),
@@ -46,8 +49,8 @@ export const PAST = {
 	cost: num(),
 };
 /** All of one, as an agent at work tells it. */
-export const GLIMPSE = { ...PAST, now: str(), stepAt: int(), inScript: bool() };
-export const NO_STEP = { now: "", stepAt: 0, inScript: false };
+export const GLIMPSE = { ...PAST, now: str(), stepAt: int(), inScript: bool(), said: str() };
+export const NO_STEP = { now: "", stepAt: 0, inScript: false, said: "" };
 
 export function glimpseOf({ docs, entries }: Pick<ConversationView, "docs" | "entries">): Glimpse {
 	const live = docs["pi.live"] as LiveState | undefined;
@@ -64,9 +67,18 @@ export function glimpseOf({ docs, entries }: Pick<ConversationView, "docs" | "en
 		// Each step is written down before the next one begins: a call with the answer it is in, a request with what it follows.
 		stepAt: live?.run === undefined ? 0 : (entries.at(-1)?.model?.at(-1)?.timestamp ?? 0),
 		inScript: live?.run !== undefined && underWay(live.nestedTools) !== undefined,
+		said: live?.run === undefined ? "" : saidIn(answers),
 		tokens: answers.map(tokensOf).findLast((tokens) => tokens > 0) ?? 0,
 		cost: costOf(docs["pi.usage"] as Usage | undefined),
 	};
+}
+
+/** So many letters of that: a few lines. */
+const SAID = 300;
+/** What was said last in `answers`. */
+function saidIn(answers: readonly AssistantMessage[]): string {
+	const texts = answers.flatMap(({ content }) => content.flatMap((part) => (part.type === "text" ? part.text : [])));
+	return startOf(texts.findLast((text) => text.trim() !== "") ?? "", SAID);
 }
 
 /** What comes back by itself. */

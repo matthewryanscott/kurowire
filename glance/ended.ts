@@ -6,18 +6,19 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { End as KeptEnd } from "../ends/shape.ts";
 import { type Glimpse, NO_STEP, PAST, type Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
+import { type Block, blocksOf } from "../starts/blocks.ts";
 import { startOf } from "../starts/words.ts";
 import { type Status, useStatus } from "../stores/statuses.ts";
 
-/** `of`: which end of it this was; `last`: how what it said last begins, in words. */
+/** `of`: which end of it this was; `last`: how what it said last begins, in its own Markdown. */
 type End = Past & { readonly of: string; readonly last: string };
 /** So many letters of that are kept: more have no room from afar. */
-const LAST = 400;
+const LAST = 1200;
 /** One record a session. */
 export const Ended = plugin("pasevin.kurowire").pageSlot<End | null>("glimpse", {
 	initial: null,
 	stored: {
-		version: 3,
+		version: 4,
 		schema: nullable(obj({ of: str(), last: str(), ...PAST })),
 	},
 });
@@ -62,6 +63,20 @@ export function useLast(id: SessionId): string {
 	return useStatus(statuses, id).main === undefined ? "" : (ended?.last ?? "");
 }
 
+/** The same in its blocks; none: that isn't known. */
+export function useLastBlocks(id: SessionId): readonly Block[] {
+	const last = useLast(id);
+	return useMemo(() => (last === "" ? NONE : blocksOf(last)), [last]);
+}
+const NONE: readonly Block[] = [];
+
+/** How what agent `id` said last begins, be it on its way or before it began to wait. */
+export function useSaid(id: SessionId): string {
+	const { said } = useGlimpse(id);
+	const last = useLast(id);
+	return useStatus(useStill().statuses, id).runs ? said : last;
+}
+
 /** What is known of agent `id` in a glance: as it is followed, else as it last ended. */
 export function useGlimpse(id: SessionId): Glimpse {
 	const { glimpses } = useStill();
@@ -78,8 +93,8 @@ export function glimpseFrom(live: Glimpse | undefined, ended: Past | null): Glim
 	}
 	// Asked further back than what was read: the job stays the one known.
 	if (live.job === "") {
-		const { now, stepAt, inScript, using } = live;
-		return { ...before, now, stepAt, inScript, using, cost: Math.max(live.cost, before.cost) };
+		const { now, stepAt, inScript, said, using } = live;
+		return { ...before, now, stepAt, inScript, said, using, cost: Math.max(live.cost, before.cost) };
 	}
 	return live;
 }

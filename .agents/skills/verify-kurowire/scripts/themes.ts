@@ -18,7 +18,7 @@ await w.makeSession("Solo");
 await h.there(`${card("Tomas")}[data-tone="working"]`);
 await h.there(`${card("Lune")}[data-tone="needs"]`);
 await h.there(`${card("Rafa")}[data-tone="failed"]`);
-await h.says(card("Pia"), "The help page is written");
+await h.says(card("Pia"), "See the plan for the rest");
 await nap(1500);
 await h.calm();
 

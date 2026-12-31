@@ -1,23 +1,27 @@
-// A card in a glance: who its agent is, what it was asked to do and how that goes, never what it says. Collapsed, it is a
-// small card of its own; zoomed out, any card says the same in letters that can still be read. It follows the agent live
-// while it works. How one that rests ended is read once and kept on this device, so a grid of many wakes no sessions.
+// An agent's card as one sees it from afar, on a desk and on a phone: who it is, what it was asked to do and what came of that, as
+// it is set, in letters that can still be read. It follows the agent live while it works. How one that rests ended is read once and
+// kept on this device, so a grid of many wakes no sessions.
 
 import { type CSSProperties, memo } from "react";
-import type { Doing } from "../kurowire.ts";
+import { type Doing, roleOf, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { FromAfar } from "../parts/from-afar.tsx";
+import { AnswerHere, useAsking } from "../questions/here.tsx";
 import { RunLine } from "../runs/line.tsx";
 import type { Agent } from "../shapes.ts";
-import { briefOn, saysOn } from "../stores/levels.ts";
+import { agentOn, briefOn } from "../stores/levels.ts";
 import { measures } from "../stores/measures.ts";
-import { CameOf, linesFor, useCame } from "./came.tsx";
-import { Face, FaceOf } from "./face.tsx";
+import { plainWords } from "../words.ts";
+import { CameOf, useCame } from "./came.tsx";
+import { useGlimpse } from "./ended.ts";
+import { FaceOf } from "./face.tsx";
+import styles from "./far.module.css";
 import { Foot } from "./foot.tsx";
-import styles from "./glance.module.css";
-import { Job, useJob } from "./job.tsx";
+import { useTold } from "./job.tsx";
 import { StatusPill } from "./pill.tsx";
 import { PlanBar } from "./plan.tsx";
-import { useName, useRoom } from "./room.ts";
+import { useName, useRoom, useRooms } from "./room.ts";
+import { useRuns } from "./runs.tsx";
 import { Step } from "./step.tsx";
 
 /** Where there is room for no more: its face, a sign of how it does, and its name. */
@@ -25,7 +29,7 @@ export const Named = memo(function NamedView({ agent, does }: { readonly agent: 
 	const lines = useRoom(agent.id, 1, (size, from) =>
 		briefOn(size, from, { corner: measures().corners.card, name: agent.name, above: "face" }),
 	);
-	const { by, words } = useName(agent.id, agent.name, "card", "alone");
+	const { by, words } = useName(agent.id, agent.name, "card", { how: "alone" });
 	return (
 		<FromAfar className={styles.named} data-lines={flag(lines > 1)} id={agent.id}>
 			<span>
@@ -37,32 +41,100 @@ export const Named = memo(function NamedView({ agent, does }: { readonly agent: 
 	);
 });
 
-/** In so many lines what an agent is there for, before anything was asked of it. */
-const BRIEFLY = 2;
-/** A card from far away: the same, and what came of what it was asked, as much of it as its card has room for. */
-export const Far = memo(function FarView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
-	const came = useCame(agent, does);
-	const job = useJob(agent);
-	// A question says what it is about by itself. What one is there for never changes: a line or two of it will do.
-	const asked = came === "question" ? 0 : (job || agent.brief || agent.role).length;
-	const most = job === "" ? { most: BRIEFLY } : {};
-	const said = { asked, ...most, came: linesFor(came, 0), works: does.tone === "working" };
-	const [has, lines, left, wordy] = useRoom(agent.id, "all 1 0 1", (size, from) =>
-		saysOn(size, from, { ...said, corner: measures().corners.card }),
-	).split(" ");
+/** Its face, its name and below that what it is and runs on, and how it does: `isBrief`, by its sign alone. */
+const Head = memo(function HeadView({
+	agent,
+	does,
+	isBrief,
+	isWide,
+}: {
+	readonly agent: Agent;
+	readonly does: Doing;
+	readonly isBrief: boolean;
+	/** Whether its name has room beside its face, with its role below that. */
+	readonly isWide: boolean;
+}) {
+	const { id, name, operator } = agent;
+	const runs = useRuns(id);
+	const { now } = useGlimpse(id);
 	return (
-		<FromAfar className={styles.farIn} data-has={has} id={agent.id}>
-			<Face agent={agent} brief={wordy === "0"} does={does} />
-			{lines === "0" && (left !== "0" || came === undefined) ? null : (
-				<div className={styles.asked} style={{ "--lines": lines } as CSSProperties}>
-					<Job agent={agent} working={does.tone === "working"} />
+		<header className={styles.head} data-wide={flag(isWide)}>
+			<FaceOf id={id} tone={does.tone} />
+			<div>
+				<strong className={styles.name}>{name}</strong>
+				{isWide ? (
+					<span className={styles.role} data-kurowire-role-of={name}>
+						<span data-operator={flag(operator)}>{roleOf(agent)}</span>
+						{runs?.name === undefined ? null : <span>{runs.name}</span>}
+					</span>
+				) : null}
+			</div>
+			<StatusPill brief={isBrief} does={does} id={id} now={now} />
+		</header>
+	);
+});
+
+/** In so many lines at most what it was asked stands while nothing came of it, and what an agent is there for before that. */
+const ASKED = { job: 3, brief: 2 };
+/** A card from far away: the same, what it was asked in a line, and what came of that, as much of it as its card has room for. */
+export const Far = memo(function FarView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
+	const { id, brief, role: called } = agent;
+	const { camera } = useStill();
+	const came = useCame(agent, does);
+	const told = useTold(agent);
+	const asked = told || plainWords(brief) || called;
+	const most = asked === "" ? 0 : ASKED[told === "" ? "brief" : "job"];
+	const works = does.tone === "working" || does.tone === "waiting";
+	// What it asks while it goes on with something else takes the place of what it was asked.
+	const asking = useAsking(id);
+	const calls = came === "question" ? undefined : asking;
+	const [role = 1, word = 1, now = 0, foot = 0, lines = 0, high = 0] = useRooms(
+		id,
+		[1, 1, 0, 0, 0, 0],
+		(size, from) => {
+			const has = agentOn(size, from, {
+				corner: measures().corners.card,
+				asked: calls === undefined ? most : 1,
+				calls: calls !== undefined,
+				came: came && (came === "question" ? came : "more"),
+				works,
+			});
+			const { role: r, word: w, now: n, foot: f } = has;
+			return [...[r, w, n, f].map(Number), has.asked, Number(has.came.toFixed(1))];
+		},
+	);
+	return (
+		<FromAfar className={styles.said} id={id}>
+			<Head agent={agent} does={does} isBrief={word === 0} isWide={role === 1} />
+			{lines === 0 ? null : (
+				<div
+					className={styles.asked}
+					data-comes=""
+					data-kurowire-job=""
+					style={{ "--lines": lines } as CSSProperties}
+				>
+					{calls === undefined ? asked : <Calls id={id} words={calls.words} />}
 				</div>
 			)}
-			<CameOf agent={agent} came={came} does={does} isAnswered={true} lines={Number(left)} />
-			<PlanBar agent={agent} />
-			<Step id={agent.id} tone={does.tone} />
-			<RunLine id={agent.id} />
-			<Foot id={agent.id} tone={does.tone} />
+			<CameOf agent={agent} came={came} does={does} high={high}>
+				{now === 1 ? <Now does={does} id={id} /> : null}
+			</CameOf>
+			{came === "plan" && high > 0 ? null : <PlanBar agent={agent} />}
+			{camera.isLaid ? null : <RunLine id={id} />}
+			{foot === 1 ? <Foot hasCrew={!camera.isLaid} id={id} tone={does.tone} /> : null}
 		</FromAfar>
 	);
 });
+/** Pressed on a desk, the form opens beside the card. On a phone the card is one press. */
+const Calls = ({ id, words }: { readonly id: Agent["id"]; readonly words: string }) =>
+	useStill().camera.isLaid ? (
+		<span className={styles.calls}>{words}</span>
+	) : (
+		<AnswerHere className={styles.calls} id={id}>
+			{words}
+		</AnswerHere>
+	);
+/** What it does this minute, or whom it waits for. */
+const Now = ({ id, does }: { readonly id: Agent["id"]; readonly does: Doing }) => (
+	<div className={styles.now}>{does.tone === "waiting" ? does.words : <Step id={id} tone={does.tone} />}</div>
+);

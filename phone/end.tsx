@@ -11,6 +11,7 @@ import { stepOf, usePlan } from "../glance/plan.tsx";
 import { useQuestion } from "../glance/question.ts";
 import { QuestionIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
+import sizes from "../parts/from-afar.module.css";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import { useAsking } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
@@ -35,7 +36,7 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 	const plan = usePlan(agent);
 	const asking = useAsking(id);
 	return (
-		<div className={styles.end}>
+		<div className={`${sizes.sizes} ${styles.end}`}>
 			<GlanceFeed id={id} />
 			<header>
 				<Face agent={agent} does={does} open={true} />

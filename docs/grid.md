@@ -15,10 +15,12 @@ The grid is a surface without edges. A project can have several grids.
 - Hold Ctrl or ⌘ and scroll to zoom, or pinch with two fingers on a trackpad: about where the pointer is, over cards too.
 - On a touch screen, see [with your fingers](#with-your-fingers).
 - **From afar** a card says who its agent is, what it was asked to do and what came of it, in letters that can still be read: how
-  its answer begins, its plan while it works, or what it asks you, with the answers to pick from. A note says how it begins, a
-  cell what each of its agents does, and a group what lies in it. Further out there is room for its face, a sign and its name,
-  and furthest out it is its colour alone. There whoever needs you or failed is filled with a bright colour, all others aren't.
-  Point at one for its name.
+  its answer begins, its plan while it works and below that the last it said, or what it asks you, with the answers to pick from.
+  A cell says who is in it and what each of them does, a group what lies in it.
+- **A note from afar is still your page:** its headings, paragraphs, lists and ticks, as you set them, with the first sentence a
+  little brighter. Where it has more to say than there is room, it fades out. Code, tables and pictures wait until you are near.
+- **Further out** there is room for a card's face, a sign and its name, and furthest out it is its colour alone. There whoever needs
+  you or failed is filled with a bright colour, all others aren't. Point at one for its name.
 - **A thick, bright edge** means there is something for you: somebody needs you or failed, or there is a new answer. Who simply
   works has a thin one.
 - **Near** a card shows what it holds: its conversation, its text, its rows. It does so once that has letters as large as the

@@ -32,6 +32,7 @@ export function FromAfar({
 		// A phone lays its cards out as large as they are shown.
 		"--kurowire-unzoom": camera.isLaid ? 1 : unzoomAt(zoom),
 		"--w": size?.w ?? 0,
+		"--h": size?.h ?? 0,
 		"--l": measures().letters,
 	} as CSSProperties;
 	return (

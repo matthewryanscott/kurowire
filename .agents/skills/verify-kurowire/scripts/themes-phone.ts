@@ -163,9 +163,9 @@ const STATES: readonly State[] = [
 	{
 		name: "in-hand",
 		go: () =>
-			enters("Words we use")
+			enters("The constitution")
 				.then(back)
-				.then(() => lifts("Words we use", "What a boat needs")),
+				.then(() => lifts("The constitution", "How to help")),
 	},
 	{
 		name: "message",
@@ -178,8 +178,8 @@ const STATES: readonly State[] = [
 			await more();
 			await tap("[data-kurowire-pick]");
 			await nap(STANDS);
-			await tap(onMap("What a boat needs"));
-			await tap(onMap("Words we use"));
+			await tap(onMap("How to help"));
+			await tap(onMap("The constitution"));
 		},
 		leave: () => tap('[aria-label="Stop picking"]'),
 	},

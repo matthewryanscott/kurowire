@@ -15,29 +15,23 @@ import {
 } from "react";
 import type { CellView } from "../cells/cell-card.tsx";
 import { cellPill, useCellDoing } from "../cells/cell-doing.ts";
-import { CameOf, linesFor, useCame } from "../glance/came.tsx";
-import { FaceOf } from "../glance/face.tsx";
-import { Named } from "../glance/far.tsx";
+import { Far, Named } from "../glance/far.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
 import { CellHeld, GroupHeld, HeldHead, NoteHeld } from "../glance/held.tsx";
-import { useTold } from "../glance/job.tsx";
-import { StatusPill } from "../glance/pill.tsx";
-import { PlanBar } from "../glance/plan.tsx";
-import { useHigh, useRoom, useWide } from "../glance/room.ts";
+import { useWide } from "../glance/room.ts";
 import { saysOf } from "../glance/says.ts";
 import type { GroupView } from "../groups/group-card.tsx";
 import { Stack } from "../groups/stack.tsx";
-import { roleOf, useDoing, useStill } from "../kurowire.ts";
+import { useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
+import sizes from "../parts/from-afar.module.css";
 import { NotePlace } from "../parts/note-place.tsx";
 import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
-import { glanceOn } from "../stores/levels.ts";
-import { measures } from "../stores/measures.ts";
 import { useNow } from "../stores/now.ts";
 import { type Look, useLookOf } from "../stores/sight.ts";
-import { counted, plainWords } from "../words.ts";
+import { counted } from "../words.ts";
 import { AgentEnd } from "./end.tsx";
 import styles from "./map.module.css";
 import { isStill } from "./motion.ts";
@@ -155,55 +149,17 @@ export const AgentOnMap = memo(function AgentOnMapView({ agent }: { readonly age
 					case "near":
 						return <AgentEnd agent={agent} does={does} />;
 					case "glance":
-						return <Glance agent={agent} />;
+						return (
+							<>
+								<GlanceFeed id={id} />
+								<Far agent={agent} does={does} />
+							</>
+						);
 					default:
 						return <Named agent={agent} does={does} />;
 				}
 			}}
 		</Frame>
-	);
-});
-
-/** Who it is, what it was asked to do where there is room for that, what came of it, and how far its plan is. */
-const LEAST = 2;
-const Glance = memo(function GlanceView({ agent }: { readonly agent: Agent }) {
-	const { id, name, operator, brief } = agent;
-	const does = useDoing(id);
-	const told = useTold(agent) || plainWords(brief);
-	const came = useCame(agent, does);
-	const wide = useWide(id);
-	const high = useHigh(id);
-	// What lists its steps needs no bar of them, too.
-	const plan = agent.plan !== undefined && came !== "plan";
-	const said = { asked: told.length, came: linesFor(came, LEAST), plan };
-	const [asked = 0, left = 0] = useRoom(id, "0 0", (size, from) =>
-		glanceOn(size, from, { ...said, corner: measures().corners.card }),
-	)
-		.split(" ")
-		.map(Number);
-	return (
-		<div className={styles.glance} data-room={high} data-wide={flag(wide)}>
-			<GlanceFeed id={id} />
-			<span className={styles.top}>
-				<FaceOf id={id} tone={does.tone} />
-				<span className={styles.who}>
-					<strong className={styles.name}>{name}</strong>
-					{high === "full" ? (
-						<span className={styles.role} data-operator={flag(operator)}>
-							{roleOf(agent)}
-						</span>
-					) : null}
-				</span>
-				<StatusPill brief={true} does={does} id={id} now="" />
-			</span>
-			{asked > 0 ? (
-				<span className={styles.told} data-comes="" style={{ WebkitLineClamp: asked }}>
-					{told}
-				</span>
-			) : null}
-			{high === "flat" ? null : <CameOf agent={agent} came={came} does={does} lines={Math.max(1, left)} />}
-			{came === "plan" ? null : <PlanBar agent={agent} />}
-		</div>
 	);
 });
 
@@ -213,7 +169,7 @@ export const NoteOnMap = memo(function NoteOnMapView({ pin }: { readonly pin: Pi
 	return (
 		<Frame id={id} kind="pin" name={name} says="a note" tint={tint}>
 			{() => (
-				<div className={styles.held}>
+				<div className={`${sizes.sizes} ${styles.held}`}>
 					{level === "near" ? (
 						<>
 							<HeldHead id={id} isBrief={false} name={name} sign={<PinIcon kind={kind} />} />
@@ -247,7 +203,7 @@ export const CellOnMap = memo(
 				tone={does.tone}
 			>
 				{() => (
-					<div className={styles.held}>
+					<div className={`${sizes.sizes} ${styles.held}`}>
 						<CellHeld corner="card" id={id} isBrief={level === "name"} members={members} name={name} />
 					</div>
 				)}
@@ -267,7 +223,7 @@ export const GroupOnMap = memo(
 		return (
 			<Frame id={id} kind="group" name={name} says={`a group of ${counted(notes.length, "note")}`} tint={tint}>
 				{() => (
-					<div className={styles.held}>
+					<div className={`${sizes.sizes} ${styles.held}`}>
 						<GroupHeld corner="card" id={id} isBrief={level === "name"} name={name} notes={notes} />
 					</div>
 				)}

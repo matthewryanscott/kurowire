@@ -1,26 +1,31 @@
 // What came of what an agent was asked, for a card seen from afar that has room for more than who it is: who needs one asks it
-// there, one at work has its plan, one that failed says why, and any other how what it said last begins.
+// there, one at work has its plan and what it said last, one that failed says why, and any other how its answer begins.
 
 import { CheckIcon } from "@earendil-works/pi-roam/v1/web";
-import { type CSSProperties, memo } from "react";
-import type { Doing } from "../kurowire.ts";
+import { type CSSProperties, memo, type ReactNode, useMemo } from "react";
+import { type Doing, useStill } from "../kurowire.ts";
 import type { Agent } from "../shapes.ts";
-import { FULL } from "../stores/levels.ts";
+import { Beginning } from "../starts/beginning.tsx";
+import { blocksOf, runOn } from "../starts/blocks.ts";
+import { fillingOf } from "../starts/setting.ts";
+import { insideOn, LINE, STEP } from "../stores/levels.ts";
+import { measures } from "../stores/measures.ts";
 import { Asks } from "./answers.tsx";
 import styles from "./came.module.css";
-import { useLast } from "./ended.ts";
+import { useLast, useLastBlocks, useSaid } from "./ended.ts";
 import { stepAt, usePlan } from "./plan.tsx";
-import type { Standing } from "./plans.ts";
 import { useQuestion } from "./question.ts";
-import { rests, useSays } from "./says.ts";
+import { useRoom } from "./room.ts";
+import { rests } from "./says.ts";
 
 /** Whether an agent that does so has more to say than a line. */
-type Came = "question" | "plan" | "answer" | "why" | undefined;
+type Came = "question" | "plan" | "answer" | "why" | "said" | undefined;
 
-/** What agent `agent` has to say of it; `undefined`: no more than a line, what it does this minute or how it does. */
+/** What agent `agent` has to say of it; `undefined`: no more than what it does this minute or how it does. */
 export function useCame(agent: Agent, does: Doing): Came {
 	const plan = usePlan(agent);
 	const last = useLast(agent.id);
+	const said = useSaid(agent.id);
 	if (does.tone === "needs") {
 		return "question";
 	}
@@ -30,100 +35,110 @@ export function useCame(agent: Agent, does: Doing): Came {
 	if (rests(does)) {
 		return last === "" ? undefined : "answer";
 	}
-	return plan === undefined ? undefined : "plan";
+	return (plan !== undefined && "plan") || (said === "" ? undefined : "said");
 }
-/** How many lines that may take: all that are left, or `least`. */
-export const linesFor = (came: Came, least: number): number => (came === undefined ? least : FULL);
-
-/** `lines`: how many have room; with none it isn't there, and asks for nothing. `isAnswered`: its question is answered there. */
-export const CameOf = memo(function CameOfView({
-	agent,
-	does,
-	came,
-	lines,
-	isAnswered = false,
-}: {
-	readonly agent: Agent;
-	readonly does: Doing;
-	readonly came: Came;
-	readonly lines: number;
-	readonly isAnswered?: boolean;
-}) {
-	if (lines === 0) {
-		return null;
-	}
-	switch (came) {
-		case "question":
-			return isAnswered ? (
-				<Asks agent={agent} does={does} lines={lines} />
-			) : (
-				<Question agent={agent} does={does} lines={lines} />
-			);
-		case "plan":
-			return <Plan agent={agent} lines={lines} />;
-		default:
-			return <Says agent={agent} does={does} lines={lines} />;
-	}
-});
-
-const Words = ({
-	tone,
-	lines,
-	children,
-}: {
-	readonly tone: Doing["tone"] | "quiet";
-	readonly lines: number;
-	readonly children: string;
-}) => (
-	<p className={styles.came} data-comes="" data-tone={tone} style={{ "--lines": lines } as CSSProperties}>
-		{children}
-	</p>
-);
 
 interface Shown {
 	readonly agent: Agent;
 	readonly does: Doing;
-	readonly lines: number;
+	/** How much room there is, as many times as its letters are large. */
+	readonly high: number;
 }
+/** `children`: what stands below its steps, before what it said last. */
+export const CameOf = memo(function CameOfView({
+	came,
+	children,
+	...shown
+}: Shown & { readonly came: Came; readonly children?: ReactNode }) {
+	const { camera } = useStill();
+	switch (shown.high === 0 ? undefined : came) {
+		// It is answered right there, but on a phone.
+		case "question":
+			return camera.isLaid ? <Question {...shown} /> : <Asks {...shown} />;
+		case "plan":
+			return <Plan {...shown}>{children}</Plan>;
+		case "answer":
+			return <Answer {...shown} />;
+		case "said":
+			return (
+				<>
+					{children}
+					<Said {...shown} />
+				</>
+			);
+		case "why":
+			return <Words {...shown}>{shown.does.words}</Words>;
+		default:
+			return children;
+	}
+});
 
-function Says({ agent, does, lines }: Shown) {
-	const says = useSays(agent, does);
-	const last = useLast(agent.id);
+const Words = ({ does, high, children }: Shown & { readonly children: string }) => (
+	<div
+		className={styles.words}
+		data-comes=""
+		data-tone={does.tone}
+		style={{ "--lines": Math.floor(high / LINE) } as CSSProperties}
+	>
+		{children}
+	</div>
+);
+const Question = (shown: Shown) => <Words {...shown}>{useQuestion(shown.agent, shown.does)}</Words>;
+
+/** Its answer as it is set, down to its foot. */
+function Answer({ agent: { id } }: Shown) {
+	const blocks = useLastBlocks(id);
+	const most = useRoom(id, 0, (size, from) => fillingOf(blocks, insideOn(size, from, measures().corners.card)));
+	const shown = useMemo(() => blocks.slice(0, most), [blocks, most]);
 	return (
-		// How it does, in a word, is no more than its sign says already.
-		<Words lines={lines} tone={rests(does) && last === "" ? "quiet" : does.tone}>
-			{(rests(does) && last) || says}
-		</Words>
+		<div className={styles.answer} data-comes="">
+			<Beginning blocks={shown} />
+		</div>
 	);
 }
 
-const Question = ({ agent, does, lines }: Shown) => (
-	<Words lines={lines} tone={does.tone}>
-		{useQuestion(agent, does)}
-	</Words>
-);
-
-/** The steps around the one it is at, as many as have room. */
-function Plan({ agent, lines }: Pick<Shown, "agent" | "lines">) {
-	const plan = usePlan(agent);
-	return plan === undefined ? null : <Steps lines={lines} plan={plan} />;
+/** So many lines of what it said last stand there at least and at most, and what is clear above them. */
+const LAST = { least: 2, most: 3, above: 1.44 };
+/** The last it said, in a few lines: on the way, or before it began to wait. */
+function Said({ agent: { id }, high }: Shown) {
+	const said = useSaid(id);
+	const blocks = useMemo(() => runOn(blocksOf(said)), [said]);
+	const lines = Math.min(LAST.most, Math.floor((high - LAST.above) / LINE));
+	return lines < LAST.least || blocks.length === 0 ? null : (
+		<div className={styles.said} data-comes="" data-kurowire-said="" style={{ "--lines": lines } as CSSProperties}>
+			<Beginning blocks={blocks} isQuiet={true} />
+		</div>
+	);
 }
-const Steps = ({ plan, lines }: { readonly plan: Standing; readonly lines: number }) => {
-	// The one it is at is always among them, and with room for three the one before it.
+
+/** So many steps at most: those around the one it is at. */
+const STEPS = 5;
+/** Its steps, as many as have room; and where some is left, what it said last below them. */
+function Plan({ children, ...shown }: Shown & { readonly children: ReactNode }) {
+	const plan = usePlan(shown.agent);
+	if (plan === undefined) {
+		return children;
+	}
+	const lines = Math.min(STEPS, Math.floor(shown.high / STEP), plan.steps.length);
+	// The one it is at is always among them, and with room for three the one before it; and as many as have room.
 	const before = lines > 2 ? 1 : 0;
 	const from = Math.max(0, Math.min(plan.done - before, plan.steps.length - lines));
 	return (
-		<ol className={styles.steps} data-comes="">
-			{plan.steps.slice(from, from + lines).map((step, n) => {
-				const at = from + n;
-				const stands = stepAt(at, plan);
-				return (
-					<li data-step={stands} key={at}>
-						{stands === "done" ? <CheckIcon /> : <i />}
-						<span>{step}</span>
-					</li>
-				);
-			})}
-		</ol>
+		<>
+			<ol className={styles.steps} data-comes="">
+				{plan.steps.slice(from, from + lines).map((step, n) => {
+					const at = from + n;
+					const stands = stepAt(at, plan);
+					return (
+						<li data-step={stands} key={at}>
+							{stands === "done" ? <CheckIcon /> : <i />}
+							<span>{step}</span>
+						</li>
+					);
+				})}
+			</ol>
+			{children}
+			<Said {...shown} high={shown.high - lines * STEP} />
+		</>
 	);
-};
+}

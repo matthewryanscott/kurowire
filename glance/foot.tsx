@@ -55,10 +55,12 @@ const NEARLY_FULL = 0.8;
 export const Foot = memo(function FootView({
 	id,
 	tone,
+	hasCrew = true,
 	children,
 }: {
 	readonly id: SessionId;
 	readonly tone: Doing["tone"];
+	readonly hasCrew?: boolean;
 	/** What stands at its end. */
 	readonly children?: ReactNode;
 }) {
@@ -75,7 +77,7 @@ export const Foot = memo(function FootView({
 				</span>
 			)}
 			{children}
-			<CrewFold id={id} />
+			{hasCrew ? <CrewFold id={id} /> : null}
 		</footer>
 	);
 });

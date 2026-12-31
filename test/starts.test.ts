@@ -4,35 +4,113 @@ import { after, before, describe, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, type ThingId, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { person } from "@earendil-works/pi-roam/v1/testing";
+import { blocksOf, firstOf, runOn } from "../starts/blocks.ts";
 import { NoteStart } from "../starts/contract.ts";
 import { wordsOf } from "../starts/held.ts";
-import { startOf } from "../starts/words.ts";
+import { fillingOf } from "../starts/setting.ts";
+import { NO_WORDS, startOf } from "../starts/words.ts";
 import { sure } from "../sure.ts";
 import { kurowireServer, type World, world } from "./kit.ts";
 import "./proof.ts";
 
 describe("what a text begins with", () => {
-	const says = (markdown: string, words: string) => assert.equal(startOf(markdown).replaceAll("\u00A0", " "), words);
-	it("is its words without the signs, and without the title: that is the note's name", () => {
-		says("# Roadmap\n\nFirst the **map**, then [the rest](https://x.y).", "First the map, then the rest.");
-		says("\n# Roadmap\n", "Roadmap");
-		says("## Now\nThe map\n## Later\nThe rest", "Now · The map Later · The rest");
-		says("", "");
+	it("is its own Markdown, without what isn't shown from afar", () => {
+		assert.equal(startOf("# Roadmap\n\nFirst the **map**.\n"), "# Roadmap\n\nFirst the **map**.");
+		const hidden = [
+			"---\ntitle: Boats\n---\n",
+			"<!-- Version 1.0.0 -->\n",
+			"```ts\nexport const boats = 3;\n```\n",
+			"| Pier | Boats |\n| --- | ---: |\n| North | 3 |\n",
+			"![The pier](https://example.com/pier.png)\n",
+		];
+		for (const one of hidden) {
+			assert.equal(startOf(`${one}\nThe boats.`), "The boats.", one);
+		}
+		// A table alone is no empty note.
+		assert.deepEqual([startOf("```sh\nnever closed"), startOf("| A |"), startOf(" \n")], [NO_WORDS, NO_WORDS, ""]);
 	});
-	it("has the entries of a list apart, and says which are done", () => {
-		says("# To do\n- [x] Draw it\n- [ ] Cut it\n1. Colour it", "✓ Draw it · ☐ Cut it · Colour it");
-		says("Buy:\n* milk\n* bread\n\nThen come home.", "Buy: · milk · bread · Then come home.");
+	it("ends with a whole line, or with a whole word where it has only one", () => {
+		const lines = startOf("One more boat.\n".repeat(50_000));
+		assert.ok(lines.length <= 2400 && lines.endsWith("\nOne more boat."), lines.slice(-40));
+		const words = startOf("Again and again. ".repeat(50_000));
+		assert.ok(words.length <= 2401 && words.endsWith("…") && !words.endsWith(" …"), words.slice(-40));
+		assert.ok(startOf("One more boat. ".repeat(90), 300).length <= 301);
 	});
-	it("has no line begin with a dot, or end with the box of a task", () => {
-		assert.equal(startOf("- [ ] Draw it\n- [x] Cut it"), "☐\u00A0Draw it\u00A0· ✓\u00A0Cut it");
+});
+
+describe("the blocks of a text", () => {
+	/** Each as `kind: words`, what is bright in it in `[]` and what is bold in `*`. */
+	const said = (markdown: string, name = "") =>
+		blocksOf(markdown, name).map(({ kind, number = "", depth, pieces }) => {
+			const words = pieces.map(
+				({ words: each, how }) => ({ plain: each, strong: `*${each}*`, first: `[${each}]` })[how],
+			);
+			return `${"  ".repeat(depth)}${kind}${number}: ${words.join("")}`;
+		});
+	it("are its headings, paragraphs, entries, tasks and quotes, each by itself", () => {
+		const text =
+			"Boats leave from here.\n\n## Piers\n- North\n  - The old one\n- [x] Lamps\n- [ ] Ropes\n\n3. Dusk\n4. Dawn\n\n> Never late.";
+		assert.deepEqual(said(text), [
+			"text: [Boats leave from here.]",
+			"heading: Piers",
+			"entry: North",
+			"  entry: The old one",
+			"done: Lamps",
+			"open: Ropes",
+			"entry3: Dusk",
+			"entry4: Dawn",
+			"quote: Never late.",
+		]);
 	});
-	it("has a table's cells apart, and leaves out code", () => {
-		says("| Who | What |\n| --- | :---: |\n| Ann | the parser |", "Who · What · Ann · the parser");
-		says("Run this:\n```sh\nnpm test\n```\nand look.", "Run this: and look.");
+	it("leave out a first heading that says the name again, and no other", () => {
+		assert.deepEqual(said("# The Roadmap!\n\n# Roadmap\n", "The roadmap"), ["heading: Roadmap"]);
+		assert.deepEqual(said("# Protocols\n", "Protocols: what research says"), []);
+		assert.deepEqual(said("# Boats\n", "Piers"), ["heading: Boats"]);
 	});
-	it("ends after a few lines, with a whole word, however long the text is", () => {
-		const long = startOf("Again and again. ".repeat(50_000));
-		assert.ok(long.length <= 701 && long.endsWith("…") && !long.endsWith(" …"), long);
+	it("have the first sentence of the first paragraph stand out, with the next where it says too little", () => {
+		const [first] = said("Boats leave from the northern pier. Then they come back.");
+		assert.equal(first, "text: [Boats leave from the northern pier.] Then they come back.");
+		const [date] = said("31 December. From the pier, the whole fleet. Then back.");
+		assert.equal(date, "text: [31 December. From the pier, the whole fleet.] Then back.");
+		const [bold] = said("**Boats leave** from the northern pier, says he. **Lamps** burn.");
+		assert.equal(bold, "text: [Boats leave][ from the northern pier, says he.] *Lamps* burn.");
+	});
+	it("have words stand out where no sentence ends for long: up to a comma, or else some of them", () => {
+		const [breath] = said(`The last boat leaves at twenty to twelve, ${"and nobody waits for it ".repeat(12)}`);
+		assert.match(breath ?? "", /^text: \[The last boat leaves at twenty to twelve,\] and/u);
+		const [none] = said("and nobody waits for it ".repeat(12));
+		const bright = /\[(?<words>[^\]]+)\]/u.exec(none ?? "")?.groups?.words ?? "";
+		assert.ok(bright.length > 60 && bright.length <= 90 && / (?:and|nobody|waits|for|it)$/u.test(bright), bright);
+	});
+	it("have bold words stand out as long as they are few", () => {
+		const [, few, many] = said(
+			`Boats leave.\n\n**Not here:** they stay.\n\n**${"All of it is loud, so nothing is. ".repeat(3).trim()}**`,
+		);
+		assert.equal(few, "text: *Not here:* they stay.");
+		assert.ok(!many?.includes("*"), many);
+	});
+	it("are a few of a long text, and none of an empty one", () => {
+		assert.equal(blocksOf("- One more boat\n".repeat(200)).length, 14);
+		assert.deepEqual(blocksOf(""), []);
+	});
+	it("give a row its line: words of the first paragraph, else of a list, never a heading", () => {
+		const line = (markdown: string) => firstOf(blocksOf(markdown));
+		assert.equal(line("# Before you start\n\nHave a **boat**. And a pier."), "Have a boat. And a pier.");
+		assert.equal(line("# Before you start\n\n- [ ] Have a boat"), "Have a boat");
+		assert.equal(line("# Before you start"), "");
+	});
+	it("run on as one for a few lines", () => {
+		const [all, ...more] = runOn(blocksOf("Boats leave.\n\n- North\n- South"));
+		assert.deepEqual([all?.pieces, more], [[{ words: "Boats leave. North South", how: "plain" }], []]);
+		assert.deepEqual(runOn([]), []);
+	});
+	it("are as many on a card as fill it: one that goes on goes on to its end", () => {
+		const many = blocksOf("One more boat leaves from here.\n\n".repeat(12));
+		assert.deepEqual(
+			[2, 6, 60].map((high) => fillingOf(many, { wide: 20, high })),
+			[2, 4, 12],
+		);
+		assert.ok(fillingOf(many, { wide: 8, high: 6 }) < fillingOf(many, { wide: 20, high: 6 }));
 	});
 });
 
@@ -71,11 +149,12 @@ describe("what a note begins with", () => {
 		const thing = await add("Roadmap", "# Roadmap\nFirst the map.");
 		await asOwner(async (root) => {
 			const start = await root.get(NoteStart, at(thing));
-			assert.equal(await until(start.words, (now) => now !== null, root), "First the map.");
+			assert.equal(await until(start.words, (now) => now !== null, root), "# Roadmap\nFirst the map.");
 			const text = sure(withTicks(await root.get(DocumentKind.contract, at(thing) as never), "write"));
 			for (const line of ["First the film.", "First a walk."]) {
 				await text.writeText({ markdown: `# Roadmap\n${line}` }, root);
-				assert.equal(await until(start.words, (now) => now === line, root), line);
+				const said = await until(start.words, (now) => now?.endsWith(line) === true, root);
+				assert.match(said ?? "", /^# Roadmap\n+First [a-z ]+\.$/u);
 			}
 		});
 	});

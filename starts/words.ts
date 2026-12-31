@@ -1,45 +1,33 @@
-// What a text begins with, as running words: for a card that is seen from afar. Pure.
+// What a text begins with, in its own Markdown and no more of it than a card seen from afar has room for. Pure.
 
-import { plainWords, shortened } from "../words.ts";
+import { shortened } from "../words.ts";
 
-/** So many letters fill a large card from afar, and so much of a text is read for them. */
-const MOST = { words: 700, read: 6000 };
-/** The title at the top of a text: a card has the note's name there. */
-const TITLE = /^\s*#\s[^\n]*\n(?=[\s\S]*\S)/u;
-const ENTRY = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[(?<done>[ x])\]\s+)?/iu;
-/** Where a list ends and something else follows it. */
-const AFTER_LIST = /(?<entry>^[ \t]*(?:[-*+]|\d+[.)])[ \t].*)\n[ \t]*\n(?=\w)(?!\d+[.)]\s)/gmu;
-const TABLE = /^\s*\|(?<cells>.*)\|\s*$/u;
-/** The line below a table's head: that says nothing. */
-const BELOW = /^[-:|\s]+$/u;
-/** It stays with the word before it: no line begins with a dot. */
-const APART = "\u00A0· ";
-/** Dots that came together, or stand at either end. */
-const DOTS = /(?:\s*·)+(?:\s+|$)/gu;
-const ENDS = /^\s*·\s*|\s*·\s*$/gu;
-/** What a task has before it: that stays with its first word. */
-const BOX = /(?<box>[☐✓]) /gu;
+/** So much of a text is told, and so much of it is read for that: what isn't shown from afar may stand before it. */
+const MOST = { told: 2400, read: 24_000 };
+/** What isn't shown from afar: code, tables, pictures, what is hidden in the text, and what a tool wrote at its head. */
+const LEFT_OUT = [
+	/^---\n[\s\S]*?\n---\n/u,
+	/^[ \t]*(?<fence>`{3,}|~{3,})[\s\S]*?(?:^[ \t]*\k<fence>[`~]*[ \t]*$|$(?![\s\S]))/gmu,
+	/<!--[\s\S]*?(?:-->|$)/gu,
+	/^[ \t]*\|.*\|[ \t]*$/gmu,
+	/!\[[^\]\n]*\]\([^)\n]*\)/gu,
+];
+const GAPS = /\n{3,}/gu;
 
-/** What a task has before it, done or open; nothing for what is none. */
-function boxOf(done: string | undefined): string {
-	if (done === undefined) {
-		return "";
+/** Told of a text that has something in it, but nothing to read from afar: a table alone, a picture. */
+export const NO_WORDS = "\n";
+/** `most`: how many letters of it. `""`: there is nothing in it. */
+export function startOf(markdown: string, most: number = MOST.told): string {
+	const text = LEFT_OUT.reduce((all, one) => all.replace(one, "\n"), markdown.slice(0, MOST.read))
+		.replaceAll(GAPS, "\n\n")
+		.trim();
+	if (text === "" && markdown.trim() !== "") {
+		return NO_WORDS;
 	}
-	return done.trim() === "" ? "☐ " : "✓ ";
-}
-/** One line of it: an entry of a list stands apart from the one before it, and says whether it is done; so does each cell of a table. */
-function told(line: string): string {
-	const [, cells] = TABLE.exec(line) ?? [];
-	if (cells !== undefined) {
-		return BELOW.test(cells) ? "" : APART + cells.split("|").join(APART);
+	if (text.length <= most) {
+		return text;
 	}
-	const [sign, done] = ENTRY.exec(line) ?? [];
-	return sign === undefined ? line : `${APART}${boxOf(done)}${line.slice(sign.length)}`;
-}
-
-/** `most`: how many letters of it. */
-export function startOf(markdown: string, most: number = MOST.words): string {
-	const text = markdown.slice(0, MOST.read).replace(TITLE, "");
-	const words = plainWords(text.replaceAll(AFTER_LIST, `$<entry>\n${APART}`).split("\n").map(told).join("\n"));
-	return shortened(words.replaceAll(DOTS, APART).replaceAll(ENDS, "").replaceAll(BOX, "$<box>\u00A0"), most);
+	// It ends with a whole line, or where the last one is very long with a whole word.
+	const end = text.lastIndexOf("\n", most);
+	return end > most / 2 ? text.slice(0, end) : shortened(text, most);
 }
