@@ -253,7 +253,7 @@ async function documents(browser: Browser): Promise<void> {
 	await page.addStyleTag({ content: ".wire, .says { display: none }" });
 	const turn = page.locator(".picture");
 	await turn.scrollIntoViewIfNeeded();
-	// Its pictures come once it is near.
+	await page.evaluate(`document.querySelectorAll(".picture img").forEach((one) => (one.loading = "eager"))`);
 	await page.waitForFunction(
 		`[...document.querySelectorAll(".picture img")].every(({ complete, naturalWidth }) => complete && naturalWidth > 0)`,
 	);

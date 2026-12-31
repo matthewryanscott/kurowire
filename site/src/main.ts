@@ -25,6 +25,22 @@ if (moved !== undefined && document.querySelector(location.hash) === null) {
 /** Whoever asks for less motion gets what is there at the end of it. */
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** What a picture is clipped to counts as out of sight, and it would load only as it moves in: these do once one is near. */
+function arrives(box: Element): void {
+	const near = new IntersectionObserver(
+		(entries) => {
+			if (entries.at(-1)?.isIntersecting === true) {
+				near.disconnect();
+				for (const picture of box.querySelectorAll("img")) {
+					picture.loading = "eager";
+				}
+			}
+		},
+		{ rootMargin: "1200px" },
+	);
+	near.observe(box);
+}
+
 for (const box of document.querySelectorAll<HTMLElement>("[data-film]")) {
 	film(box, still);
 }
@@ -33,6 +49,10 @@ for (const box of document.querySelectorAll<HTMLElement>("[data-stage]")) {
 }
 for (const box of document.querySelectorAll<HTMLElement>("[data-looks]")) {
 	looks(box);
+}
+const turn = document.querySelector(".turn");
+if (turn !== null && !still) {
+	arrives(turn);
 }
 wire(still);
 untie(still);
