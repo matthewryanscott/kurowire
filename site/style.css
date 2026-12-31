@@ -1138,11 +1138,11 @@ footer a {
 			inline-size: auto;
 		}
 		.says li {
-			font-size: 0.96em;
+			font-size: min(0.96em, 4.05vw);
 			line-height: 1.35;
 		}
 		.says :is(h2, b) {
-			font-size: 25px;
+			font-size: min(25px, 6.4vw);
 		}
 		.says b {
 			margin-block-end: 0.25em;
@@ -1589,8 +1589,8 @@ footer a {
 		margin-block-start: 0;
 	}
 	.looks button {
-		gap: 9px;
-		font-size: 1.08em;
+		gap: 8px;
+		font-size: min(1.08em, 4.3vw);
 		white-space: nowrap;
 	}
 	.looks .film {

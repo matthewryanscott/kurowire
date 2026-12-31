@@ -89,8 +89,8 @@
 		margin-block-start: 0;
 	}
 	.looks button {
-		gap: 9px;
-		font-size: 1.08em;
+		gap: 8px;
+		font-size: min(1.08em, 4.3vw);
 		white-space: nowrap;
 	}
 	.looks .film {

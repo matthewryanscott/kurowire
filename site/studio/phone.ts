@@ -59,10 +59,10 @@ const shot = async (page: Page, name: string, clip?: Box): Promise<void> => {
 	await page.screenshot({ path: join(OUT, `${name}.png`), ...(clip === undefined ? {} : { clip }) });
 };
 
-/** What is in `clip`, twice as fine once more: one sees it from so near. */
+/** What is in `clip`, at four times its size: one sees it from so near. */
 async function near(page: Page, clip: Box): Promise<void> {
 	const eye = await page.context().newCDPSession(page);
-	const { data } = await eye.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 2 } });
+	const { data } = await eye.send("Page.captureScreenshot", { format: "png", clip: { ...clip, scale: 4 } });
 	await writeFile(join(OUT, "near.png"), data, "base64");
 	await eye.detach();
 }
