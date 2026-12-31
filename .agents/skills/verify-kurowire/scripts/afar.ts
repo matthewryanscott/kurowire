@@ -12,7 +12,7 @@ const WORKFLOW = "check-page.yml";
 /** How many machines there are: `MACHINES` in the workflow. */
 const COUNT = /^\s+MACHINES: (?<count>\d+)$/mu;
 /** What nobody else should read, a pattern on each line. The list stays on this machine: it would say it itself. */
-const UNSAID = join(PROOFS, "unsaid.txt");
+const UNSAID = join(homedir(), ".cache/verify-kurowire/unsaid.txt");
 /** Keys, by what they begin with. */
 const KEYS = /\b(?:gh[opsu]_|github_pat_|sk-|npm_|AKIA|xox[bp]-)\w{8}|-----BEGIN [A-Z ]*PRIVATE KEY/u;
 const PAUSE = 15_000;
