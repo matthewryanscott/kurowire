@@ -61,7 +61,8 @@ const PLAIN: readonly (readonly [sign: RegExp, instead: string])[] = [
 	// A heading stands apart from what follows it.
 	[/^\s*#{1,6}\s+(?<words>.*?)[.:]?\s*$/gmu, "$<words> ·"],
 	[/^\s*(?:>|[-*+]|\d+\.)\s+/gmu, ""],
-	[/^\s*\|?[-:| ]{3,}\|?\s*$/gmu, " "],
+	// The line below the head of a table. One repetition alone: several that take the same spaces try each way to share them.
+	[/^[-:|\t ]{3,}$/gmu, " "],
 	[/(?<![\w/*])(?:\*\*|__|~~)(?=[^\s/])|(?<=[^\s/])(?:\*\*|__|~~)(?![\w/*])/gu, ""],
 	[/(?<![\w/*])(?<sign>[*_])(?<words>[^\s*_](?:[^*_]*[^\s*_])?)\k<sign>(?![\w/*])/gu, "$<words>"],
 	[/\s+/gu, " "],
