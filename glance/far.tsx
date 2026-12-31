@@ -8,10 +8,11 @@ import { FromAfar } from "../parts/from-afar.tsx";
 import { RunLine } from "../runs/line.tsx";
 import type { Agent } from "../shapes.ts";
 import { saysOn } from "../stores/levels.ts";
+import { CameOf, linesFor, useCame } from "./came.tsx";
 import { Face, FaceOf } from "./face.tsx";
 import { Foot } from "./foot.tsx";
 import styles from "./glance.module.css";
-import { Job } from "./job.tsx";
+import { Job, useJob } from "./job.tsx";
 import { StatusPill } from "./pill.tsx";
 import { PlanBar } from "./plan.tsx";
 import { useRoom } from "./room.ts";
@@ -30,9 +31,12 @@ export const Named = memo(function NamedView({ agent, does }: { readonly agent: 
 	);
 });
 
-/** A card from far away: the same, as much of it as its card has room for. */
+/** A card from far away: the same, and what came of what it was asked, as much of it as its card has room for. */
 export const Far = memo(function FarView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
-	const [has, lines] = useRoom(agent.id, "all 1", saysOn).split(" ");
+	const came = useCame(agent, does);
+	const asked = (useJob(agent) || agent.brief || agent.role).length;
+	const said = { asked, came: linesFor(came, 0), works: does.tone === "working" };
+	const [has, lines, left] = useRoom(agent.id, "all 1 0", (size, from) => saysOn(size, from, said)).split(" ");
 	return (
 		<FromAfar className={styles.farIn} data-has={has} id={agent.id}>
 			<Face agent={agent} does={does} />
@@ -41,6 +45,7 @@ export const Far = memo(function FarView({ agent, does }: { readonly agent: Agen
 					<Job agent={agent} working={does.tone === "working"} />
 				</div>
 			)}
+			<CameOf agent={agent} came={came} does={does} lines={Number(left)} />
 			<PlanBar agent={agent} />
 			<Step id={agent.id} tone={does.tone} />
 			<RunLine id={agent.id} />

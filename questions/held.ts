@@ -16,6 +16,13 @@ export function useAsked(session: SessionId): { readonly open: readonly Asked[];
 	return hold.kind === "ready" ? hold.held.data : NONE;
 }
 
+const OPEN = ["open", "may"] as const;
+/** The same for a card that only says what is asked: what is open, and whether this person may answer it. */
+export function useOpenAsked(session: SessionId): { readonly open: readonly Asked[]; readonly may: boolean } {
+	const hold = useHeld(Asking, { session }, OPEN);
+	return hold.kind === "ready" ? hold.held.data : { open: NONE.open, may: false };
+}
+
 const BEGUN = ["drafts", "may"] as const;
 
 /**

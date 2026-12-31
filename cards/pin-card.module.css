@@ -1,8 +1,0 @@
-/* Who sees a note, below its name, as one sees it from afar (`glance/held.module.css`). */
-.scope {
-	padding: 0.4em var(--edge) 0;
-	font-size: var(--words);
-}
-.scope > [data-kurowire-scope] {
-	font-size: 1em;
-}

@@ -81,33 +81,96 @@ const CORNER = 3;
 const edgeAt = (corner: number, zoom: number): number =>
 	EDGE.least + EDGE.of * Math.min(corner, Math.max(CORNER, corner * zoom));
 
-/** What an agent's card has beside what it was asked to do: its head, two lines of what it does, and its plan; and how high a line is. */
-const BESIDE = 72;
-const LINE = 13.75;
-/** More of it nobody reads from there. */
-const MOST = 6;
-/** How many lines of what its agent was asked to do a card has room for in a glance. */
-export function linesOn({ h }: Pick<Size, "h">, { zoom, letters }: Distance, corner: number): number {
-	const room = h * zoom - 2 * edgeAt(corner, zoom) - BESIDE * letters;
-	return Math.min(MOST, Math.max(0, Math.floor(room / (LINE * letters))));
+/** How wide a letter of a glance is, more or less, and one of a name: lines are counted before they are drawn, never measured. */
+const LETTER = { words: 5.7, name: 7.3 };
+const linesOf = (letters: number, wide: number, each: number): number =>
+	Math.ceil((letters * each) / Math.max(each, wide));
+
+/** What an agent's card says from afar below its head, in letters: what it was asked, and how many lines what came of that may take. */
+export interface Said {
+	readonly asked: number;
+	/** `FULL`: all that is left. */
+	readonly came: number;
+}
+/** More lines of one thing nobody reads from there. */
+export const FULL = 24;
+/** What it was asked has so many lines where little came of it, and where a lot did: then it has a third of all. */
+const ASKED = { most: 6, few: 3 };
+/** How `lines` are shared: what came of it has most of them where that is a lot, else what was asked has what it needs. */
+function shared(lines: number, wide: number, { asked, came }: Said): readonly [asked: number, came: number] {
+	const all = Math.max(0, Math.floor(lines));
+	const needs = linesOf(asked, wide, LETTER.words);
+	const third = Math.min(ASKED.few, Math.max(1, Math.floor(all / ASKED.few)));
+	const most = came === FULL ? third : Math.min(ASKED.most, all - came);
+	const first = Math.min(needs, all, Math.max(0, most));
+	return [first, Math.min(came, all - first)];
 }
 
 /**
- * What an agent's card says from afar on a desk, by how high it is: all of it, with what it does just now; its head and its foot;
- * or its head alone, how it does beside its face. `beside`: how high that is without what it was asked to do, which has the rest.
+ * What an agent's card on a phone has beside those lines: its head, its name below its face where it is narrow, and its plan; and
+ * how high a line is.
  */
-const SAYS = [
-	{ has: "all", from: 143, beside: 142, most: 3 },
-	{ has: "foot", from: 99, beside: 105, most: 2 },
-	{ has: "head", from: 0, beside: 61, most: 3 },
-] as const;
-const DESK_LINE = 15.6;
-/** What it says, and in how many lines what it was asked to do, as `foot 2`. */
-export function saysOn({ w, h }: Size, { zoom, letters }: Distance): string {
-	const high = (h * zoom) / letters;
+const PHONE = { beside: 46, narrow: 21, plan: 9, line: 13.75 };
+/**
+ * In how many lines an agent's card on a phone says what it was asked, and what came of that, as `2 5`. That comes first there, and
+ * is all that has room on a narrow card. `plan`: how far it is stands at the foot.
+ */
+export function glanceOn(
+	{ w, h }: Size,
+	{ zoom, letters }: Distance,
+	{ corner, plan, asked, came }: Said & { readonly corner: number; readonly plan: boolean },
+): string {
+	const edges = 2 * edgeAt(corner, zoom);
 	const isNarrow = (w * zoom) / letters < WIDE;
-	const { has, beside, most } = sure(SAYS.find((each) => high >= each.from && (each.has === "head" || !isNarrow)));
-	return `${has} ${Math.min(most, Math.max(0, Math.floor((high - beside) / DESK_LINE)))}`;
+	const beside = PHONE.beside + (isNarrow ? PHONE.narrow : 0) + (plan ? PHONE.plan : 0);
+	const lines = (h * zoom - edges - beside * letters) / (PHONE.line * letters);
+	return shared(lines, (w * zoom - edges) / letters, { asked: isNarrow || lines < 2 ? 0 : asked, came }).join(" ");
+}
+
+/**
+ * What an agent's card says from afar on a desk, by how high it is: all of it, what it does this minute too; its head and its foot;
+ * or its head alone, how it does beside its face. `beside`: how high that is without what it was asked and what came of that.
+ */
+const DESK = [
+	{ has: "all", from: 126, beside: 110 },
+	{ has: "foot", from: 99, beside: 89 },
+	{ has: "head", from: 0, beside: 61 },
+] as const;
+/** How high a line is there, and with what is clear above it one more that says what the agent does this minute. */
+const DESK_LINE = 15.6;
+const STEP = 22;
+/** What it says, and in how many lines what it was asked and what came of that, as `all 2 5`. `works`: it says what it does now, too. */
+export function saysOn(
+	{ w, h }: Size,
+	{ zoom, letters }: Distance,
+	{ works, ...said }: Said & { readonly works: boolean },
+): string {
+	const [high, wide] = [(h * zoom) / letters, (w * zoom) / letters];
+	const { has, beside } = sure(DESK.find((each) => high >= each.from && (each.has === "head" || wide >= WIDE)));
+	const lines = (high - beside - (works && has === "all" ? STEP : 0)) / DESK_LINE;
+	return [has, ...shared(lines, wide - 2 * EDGE.least, said)].join(" ");
+}
+
+/**
+ * What stands on a note's card beside its words: a line of its name, its sign beside that, or above it on a narrow card, and what is
+ * clear below it.
+ */
+const NOTE = { name: 16.25, beside: 44, above: 20, below: 6, most: 2 };
+/** In how many lines a note's card says its name, of `name` letters, and what it begins with. */
+export function noteOn(
+	{ w, h }: Size,
+	{ zoom, letters }: Distance,
+	{ corner, name }: { readonly corner: number; readonly name: number },
+): { readonly named: number; readonly lines: number } {
+	const edges = 2 * edgeAt(corner, zoom);
+	const wide = (w * zoom - edges) / letters;
+	const part = Math.min(1, Math.max(0, ((w * zoom) / letters - WIDE) / (READ - WIDE)));
+	const isNarrow = (w * zoom) / letters < WIDE;
+	const lined = linesOf(name, wide - (isNarrow ? 0 : NOTE.beside), LETTER.name);
+	const named = Math.min(NOTE.most, Math.max(1, lined));
+	const line = HOLDS.line.far + (HOLDS.line.near - HOLDS.line.far) * part;
+	const room = (h * zoom - edges) / letters - (isNarrow ? NOTE.above : 0) - named * NOTE.name - NOTE.below;
+	return { named, lines: Math.min(FULL, Math.max(0, Math.floor(room / line))) };
 }
 
 /** From so wide on what a card holds stands there in letters one reads, in rows as high as a finger needs. */
@@ -134,8 +197,6 @@ const ROW = {
 const LOW = 240;
 /** What is clear below the last row. */
 const BELOW = 5;
-/** More lines of one thing nobody reads from there. */
-const FULL = 24;
 
 /**
  * How many of `many` rows a card shows, each whole and all as high, so that they fill it, and how many lines of words each has

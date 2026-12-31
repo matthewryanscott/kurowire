@@ -21,7 +21,7 @@ describe("what a text begins with", () => {
 	});
 	it("has the entries of a list apart, and says which are done", () => {
 		says("# To do\n- [x] Draw it\n- [ ] Cut it\n1. Colour it", "✓ Draw it · Cut it · Colour it");
-		says("Buy:\n* milk\n* bread", "Buy: · milk · bread");
+		says("Buy:\n* milk\n* bread\n\nThen come home.", "Buy: · milk · bread · Then come home.");
 	});
 	it("has a table's cells apart, and leaves out code", () => {
 		says("| Who | What |\n| --- | :---: |\n| Ann | the parser |", "Who · What · Ann · the parser");
@@ -29,7 +29,7 @@ describe("what a text begins with", () => {
 	});
 	it("ends after a few lines, with a whole word, however long the text is", () => {
 		const long = startOf("Again and again. ".repeat(50_000));
-		assert.ok(long.length <= 321 && long.endsWith("…") && !long.endsWith(" …"), long);
+		assert.ok(long.length <= 701 && long.endsWith("…") && !long.endsWith(" …"), long);
 	});
 });
 

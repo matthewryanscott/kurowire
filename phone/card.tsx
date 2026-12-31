@@ -15,15 +15,16 @@ import {
 } from "react";
 import type { CellView } from "../cells/cell-card.tsx";
 import { cellPill, useCellDoing } from "../cells/cell-doing.ts";
+import { CameOf, linesFor, useCame } from "../glance/came.tsx";
 import { FaceOf } from "../glance/face.tsx";
 import { Named } from "../glance/far.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
-import { CellHeld, GroupHeld, HeldHead } from "../glance/held.tsx";
+import { CellHeld, GroupHeld, HeldHead, NoteHeld } from "../glance/held.tsx";
 import { useTold } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { PlanBar } from "../glance/plan.tsx";
 import { useHigh, useRoom, useWide } from "../glance/room.ts";
-import { saysOf, useSays } from "../glance/says.ts";
+import { saysOf } from "../glance/says.ts";
 import type { GroupView } from "../groups/group-card.tsx";
 import { Stack } from "../groups/stack.tsx";
 import { roleOf, useDoing, useStill } from "../kurowire.ts";
@@ -31,8 +32,8 @@ import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
 import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
-import { type Size, useSize } from "../stores/boxes.ts";
-import { type Distance, linesOn } from "../stores/levels.ts";
+import { useSize } from "../stores/boxes.ts";
+import { glanceOn } from "../stores/levels.ts";
 import { measures } from "../stores/measures.ts";
 import { useNow } from "../stores/now.ts";
 import { type Look, useLookOf } from "../stores/sight.ts";
@@ -44,8 +45,6 @@ import { useStandsOn } from "./world.ts";
 
 /** From how far it is seen. The one that is written in, too: that is done inside, and what it shows is there meanwhile. */
 const useLook = (id: string): Look => useLookOf(useStill().sight, id);
-
-const linesIn = (size: Size, from: Distance): number => linesOn(size, from, measures().corners.card);
 
 /** What a card is, and what is on it. */
 interface Framed {
@@ -165,15 +164,23 @@ export const AgentOnMap = memo(function AgentOnMapView({ agent }: { readonly age
 	);
 });
 
-/** Who it is, what it was asked to do where there is room for that, what it does now, and how far its plan is. */
+/** Who it is, what it was asked to do where there is room for that, what came of it, and how far its plan is. */
+const LEAST = 2;
 const Glance = memo(function GlanceView({ agent }: { readonly agent: Agent }) {
 	const { id, name, operator, brief } = agent;
 	const does = useDoing(id);
-	const says = useSays(agent, does);
 	const told = useTold(agent) || plainWords(brief);
+	const came = useCame(agent, does);
 	const wide = useWide(id);
 	const high = useHigh(id);
-	const lines = useRoom(id, 0, linesIn);
+	// What lists its steps needs no bar of them, too.
+	const plan = agent.plan !== undefined && came !== "plan";
+	const said = { asked: told.length, came: linesFor(came, LEAST), plan };
+	const [asked = 0, left = 0] = useRoom(id, "0 0", (size, from) =>
+		glanceOn(size, from, { ...said, corner: measures().corners.card }),
+	)
+		.split(" ")
+		.map(Number);
 	return (
 		<div className={styles.glance} data-room={high} data-wide={flag(wide)}>
 			<GlanceFeed id={id} />
@@ -189,17 +196,13 @@ const Glance = memo(function GlanceView({ agent }: { readonly agent: Agent }) {
 				</span>
 				<StatusPill brief={true} does={does} id={id} now="" />
 			</span>
-			{wide && lines > 0 && told !== "" ? (
-				<span className={styles.told} data-comes="" style={{ WebkitLineClamp: lines }}>
+			{asked > 0 ? (
+				<span className={styles.told} data-comes="" style={{ WebkitLineClamp: asked }}>
 					{told}
 				</span>
 			) : null}
-			{high === "flat" ? null : (
-				<span className={styles.says} data-comes="" data-tone={does.tone}>
-					{says}
-				</span>
-			)}
-			<PlanBar agent={agent} />
+			{high === "flat" ? null : <CameOf agent={agent} came={came} does={does} lines={Math.max(1, left)} />}
+			{came === "plan" ? null : <PlanBar agent={agent} />}
 		</div>
 	);
 });
@@ -211,18 +214,16 @@ export const NoteOnMap = memo(function NoteOnMapView({ pin }: { readonly pin: Pi
 		<Frame id={id} kind="pin" name={name} says="a note" tint={tint}>
 			{() => (
 				<div className={styles.held}>
-					<HeldHead
-						id={id}
-						isBrief={level === "name"}
-						name={name}
-						sign={<PinIcon kind={kind} />}
-						wraps={level !== "near"}
-					/>
 					{level === "near" ? (
-						<div className={styles.text} data-comes="" data-kurowire-scrolls="" inert={true}>
-							<NotePlace pin={pin} />
-						</div>
-					) : null}
+						<>
+							<HeldHead id={id} isBrief={false} name={name} sign={<PinIcon kind={kind} />} />
+							<div className={styles.text} data-comes="" data-kurowire-scrolls="" inert={true}>
+								<NotePlace pin={pin} />
+							</div>
+						</>
+					) : (
+						<NoteHeld isBrief={level === "name"} pin={pin} />
+					)}
 				</div>
 			)}
 		</Frame>

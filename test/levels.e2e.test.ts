@@ -24,6 +24,13 @@ const CROWDS = {
 	first: { at: { x: 0, y: 0 }, names: ["Ann", "Boss", "Plan", "Reference"], talks: "Ann" },
 	second: { at: { x: 4000, y: 0 }, names: ["Crew", "Sketch", "Dice", "Bob"], talks: "Bob" },
 } as const;
+/** Two who stand by themselves: one asks, one is at work by a plan. */
+const TALKS = { at: { x: 12_460, y: 260 }, names: ["Eve", "Vera"] } as const;
+const ASKS = {
+	about: "The window",
+	questions: [{ question: "Shall it stay open at night?", choices: ["Yes", "No"], suggested: ["No"] }],
+};
+const STEPS = ["Find the timer", "Clear it", "Say it in a test"];
 /** A low one with the same notes, apart from all others. */
 const SHELF = { at: { x: 8310, y: 165 }, names: ["Shelf"] } as const;
 const NOTES = ["Found while using it", "For Pi: small things to pass on", "Defrag: the plan", "Plugin or app?"];
@@ -110,12 +117,15 @@ const LOOKS = `(() => {
 		};
 	};
 	const pictures = async (many) => { for (let n = 0; n < many; n++) await new Promise((done) => requestAnimationFrame(done)); };
+	/** With less motion Pi has all of a page change within a millisecond, one after the other what is within each other. */
+	const changes = (name) => cardOf(name).getAnimations({ subtree: true }).some((each) => each.effect.getTiming().iterations !== Infinity);
 	window.lookAt = async (names, at, zooms) => {
 		const camera = studioKept((one) => typeof one.zoomBy === "function");
 		const seen = names.map(() => []);
 		for (const zoom of zooms) {
 			camera.jump({ x: at.x - camera.size.width / 2 / zoom, y: at.y - camera.size.height / 2 / zoom, zoom });
-			await pictures(5);
+			await pictures(3);
+			for (let n = 0; n < 20 && names.some(changes); n++) await pictures(1);
 			for (const [n, name] of names.entries()) seen[n].push(measured(name, zoom));
 		}
 		return seen;
@@ -255,6 +265,17 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			// The last one in it, and the only one at work.
 			const kit = await w.add("Kit", [call("bash", { command: "sleep 900" })], { cell });
 			await w.tell(kit, "Look after it");
+			const eve = await w.add("Eve", [call("ask_person", ASKS), "I wait."], { x: 12_000, y: 0 });
+			const vera = await w.add(
+				"Vera",
+				[call("report_status", { steps: STEPS, done: 1 }), call("bash", { command: "sleep 900" })],
+				{
+					x: 12_500,
+					y: 0,
+				},
+			);
+			await w.tell(eve, "Close the window");
+			await w.tell(vera, "Close the window");
 			await w.tell(ann, "Close the window");
 			await w.tell(bob, "Close the window");
 			await w.heard(ann, /a test says so/u);
@@ -341,6 +362,22 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			await looks(CROWDS.first, [280 / 620]);
 			const begun = `${saidOn("Reference")}.filter((each) => each.startsWith("The window was held"))`;
 			await h.see(`${begun}.length === ${NOTES.length}`);
+		});
+		it("says what a note begins with, and on an agent what it answered, asks or has done of its plan", async () => {
+			const says = (name: string, words: string) => h.see(`cardOf("${name}").textContent.includes("${words}")`);
+			await looks(CROWDS.first, [150 / 420]);
+			await says("Ann", LONG.slice(0, 40));
+			await says("Plan", LONG.slice(0, 40));
+			await looks(TALKS, [150 / 420]);
+			await says("Eve", "Shall it stay open at night?");
+			await h.see(`cardOf("Vera").querySelector('[data-step="next"]')?.textContent === "${STEPS[1]}"`);
+			// Who needs one says it in that colour, whatever else is said around it.
+			const colour = (name: string) =>
+				h.js<string>(`getComputedStyle(cardOf("${name}").querySelector("p[data-tone]")).color`);
+			assert.notEqual(
+				await colour("Eve"),
+				await h.js(`getComputedStyle(cardOf("Eve").querySelector("strong")).color`),
+			);
 		});
 		it("has who is at work first among those in a cell", async () => {
 			const names = () =>

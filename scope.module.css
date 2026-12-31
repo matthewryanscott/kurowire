@@ -59,3 +59,13 @@ button.scope:focus-visible {
 [data-kurowire-sheet] .hinted > small {
 	font: var(--semantic-typography-ui-secondary);
 }
+/* Its sign alone, as quiet as what else stands at the end of a card's head. */
+.sign {
+	display: grid;
+	flex: none;
+	color: var(--quiet);
+}
+.sign > svg {
+	inline-size: 1.1em;
+	block-size: 1.1em;
+}

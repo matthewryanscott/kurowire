@@ -327,13 +327,14 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 	it("has its notes in rows from afar, and its name alone from further away; pressed twice, a note opens large", async () => {
 		await grouped("Plan", "Draft");
 		await h.away(GROUP, "glance");
-		assert.equal(await h.words(GROUP), "Work2PlanDraft");
+		// What is open in it stays there, though it isn't seen.
+		await h.says(`${GROUP} [data-of="notes"]`, "PlanWords of Plan.DraftWords of Draft.");
 		await h.twice(text(`${GROUP} [data-row] strong`, "Draft"));
 		await h.says(LARGE, "Words of Draft");
 		await h.key("Escape");
 		await h.gone(LARGE);
 		await h.away(GROUP, "name");
-		assert.equal(await h.words(GROUP), "Work");
+		assert.equal(await h.has(`${GROUP} [data-of="notes"]`), false);
 		await h.fit();
 	});
 	it("keeps what one writes in it while a note is put beside it", async () => {

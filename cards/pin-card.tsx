@@ -3,21 +3,20 @@
 import { Menu } from "@earendil-works/elanor-react";
 import { memo } from "react";
 import { useCollapsed } from "../collapsed.ts";
-import { HeldHead } from "../glance/held.tsx";
-import { useHigh } from "../glance/room.ts";
+import held from "../glance/held.module.css";
+import { NoteHeld } from "../glance/held.tsx";
 import { useLook, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { FromAfar } from "../parts/from-afar.tsx";
 import { NotePlace } from "../parts/note-place.tsx";
 import { PinIcon } from "../parts/pin-icon.tsx";
-import { ScopeMark, ScopeTag } from "../scope.tsx";
+import { ScopeSign, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
-import afar from "./pin-card.module.css";
 import { Afar, Near, Shell } from "./shell.tsx";
 
 export const PinCard = memo(function PinCardView({
@@ -43,7 +42,9 @@ export const PinCard = memo(function PinCardView({
 		<Shell
 			afar={(drags) => (
 				<Afar drags={drags}>
-					<FarPin isBrief={look.level === "name"} pin={pin} />
+					<FromAfar className={held.fills} id={id}>
+						<NoteHeld end={<ScopeSign scope={pin.scope} />} isBrief={look.level === "name"} pin={pin} />
+					</FromAfar>
 				</Afar>
 			)}
 			collapsed={collapsed}
@@ -91,18 +92,3 @@ export const PinCard = memo(function PinCardView({
 		/>
 	);
 });
-
-/** What it is and what it is called; `isBrief`: there is room for no more. Else who sees it, too. */
-function FarPin({ pin: { id, kind, name, scope }, isBrief }: { readonly pin: Pin; readonly isBrief: boolean }) {
-	const isHigh = useHigh(id) === "full";
-	return (
-		<FromAfar id={id}>
-			<HeldHead id={id} isBrief={isBrief} name={name} sign={<PinIcon kind={kind} />} wraps={true} />
-			{isBrief || !isHigh ? null : (
-				<div className={afar.scope}>
-					<ScopeMark scope={scope} />
-				</div>
-			)}
-		</FromAfar>
-	);
-}

@@ -211,7 +211,7 @@
 /* What Pi draws has sizes of its own, its words 16: they begin with the 11 of a glance at 200 wide, and have all of it at 420. */
 .words,
 .text {
-	zoom: max(0.6875 + 0.3125 * clamp(0, (var(--wide) - 200) / 220, 1), var(--z));
+	zoom: max(0.6875 + 0.3125 * clamp(0, (var(--wide) - 200) / 220, 1), min(var(--z), var(--wide) / 420));
 }
 
 /* ---- A name alone, and a glance ---- */
@@ -284,31 +284,17 @@
 .role[data-operator] {
 	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
 }
-.told,
-.says {
-	display: -webkit-box;
-	flex: none;
+/* What it was asked, and what came of that (`glance/came.module.css`). */
+.glance > [data-comes] {
 	margin-block-start: 0.6em;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	color: color-mix(in srgb, var(--semantic-color-text-primary) 80%, var(--quiet));
-	overflow-wrap: anywhere;
 }
 .told {
+	display: -webkit-box;
+	flex: none;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
 	color: var(--quiet);
-}
-.says[data-tone="needs"] {
-	color: var(--warn);
-}
-.says[data-tone="failed"] {
-	color: var(--bad);
-}
-.says[data-tone="idle"] {
-	color: var(--quiet);
-}
-.glance[data-room="low"] > .says {
-	-webkit-line-clamp: 1;
+	overflow-wrap: anywhere;
 }
 .glance > [data-kurowire-plan] {
 	--bar: 0.32em;

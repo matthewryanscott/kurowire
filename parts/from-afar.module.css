@@ -13,6 +13,8 @@
 	--large: clamp(0, (var(--wide) - 130) / 130, 1);
 	--parts: 0;
 	--words: calc(0.6875rem * var(--grows));
+	/* What a note says: 12.5 from 260 wide on. */
+	--said: calc((0.6875rem + 0.09375rem * var(--large)) * var(--grows));
 	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));
 	/* What is clear at each edge: the rounder a corner is, the more. */
 	--edge: calc(6px * var(--grows) + 0.6 * var(--corner));

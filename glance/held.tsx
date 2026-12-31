@@ -11,12 +11,14 @@ import { flag } from "../parts/flag.ts";
 import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useStart } from "../starts/held.ts";
+import { noteOn } from "../stores/levels.ts";
+import { measures } from "../stores/measures.ts";
 import { counted, plainWords } from "../words.ts";
 import { FaceOf } from "./face.tsx";
 import { GlanceFeed } from "./feed.tsx";
 import styles from "./held.module.css";
 import { PillView, StatusPill } from "./pill.tsx";
-import { useHigh, useRows, useWide } from "./room.ts";
+import { useHigh, useRoom, useRows, useWide } from "./room.ts";
 import { useSaysInRow } from "./says.ts";
 
 /** Its sign and its name: beside each other where both have room, else one below the other. */
@@ -26,7 +28,7 @@ export function HeldHead({
 	sign,
 	isBrief,
 	isAlone = false,
-	wraps = false,
+	named = 1,
 	holds = false,
 	children,
 }: {
@@ -37,8 +39,8 @@ export function HeldHead({
 	readonly isBrief: boolean;
 	/** Whether what it holds has no room below it. */
 	readonly isAlone?: boolean;
-	/** Whether its name may go on in a second and a third line beside its sign: a note has nothing else to say from there. */
-	readonly wraps?: boolean;
+	/** In how many lines its name stands beside its sign. */
+	readonly named?: number;
 	/** Whether it is over what the card holds: then it is larger than the names of that. */
 	readonly holds?: boolean;
 	/** What stands at its end. */
@@ -53,7 +55,8 @@ export function HeldHead({
 			className={styles.head}
 			data-below={flag((isAlone || !isWide) && !isFlat)}
 			data-holds={flag(holds)}
-			data-wraps={flag(wraps && isWide && !isFlat)}
+			data-wraps={flag(named > 1 && isWide && !isFlat)}
+			style={{ "--named": named } as CSSProperties}
 		>
 			{sign}
 			<strong>{plainWords(name)}</strong>
@@ -61,6 +64,43 @@ export function HeldHead({
 		</header>
 	);
 }
+
+/** A note's name and what it begins with, as much as has room; a board and a widget have their name alone. `end`: beside the name. */
+export function NoteHeld({
+	pin,
+	isBrief,
+	corner = "card",
+	end,
+}: {
+	readonly pin: Pin;
+	/** Whether there is room for no more than its name. */
+	readonly isBrief: boolean;
+	readonly corner?: "card" | "cell";
+	readonly end?: ReactNode;
+}) {
+	const { id, kind, name } = pin;
+	const isText = kind === DocumentKind.name;
+	const [named = 1, lines = 0] = useRoom(id, "1 0", (size, from) => {
+		const has = noteOn(size, from, { corner: measures().corners[corner], name: name.length });
+		return `${has.named} ${has.lines}`;
+	})
+		.split(" ")
+		.map(Number);
+	return (
+		<>
+			<HeldHead id={id} isBrief={isBrief} name={name} named={isText ? named : ALONE} sign={<PinIcon kind={kind} />}>
+				{end}
+			</HeldHead>
+			{isText && !isBrief && lines > 0 ? (
+				<div className={styles.begins} data-comes="" style={{ "--lines": lines } as CSSProperties}>
+					<NoteStart note={pin} />
+				</div>
+			) : null}
+		</>
+	);
+}
+/** The name of what has nothing else to say goes on in so many lines. */
+const ALONE = 3;
 
 /** What stands in the last place of a list that has no room for all: `more` that aren't shown, in the colour of what they need. */
 const More = ({ more, tone }: { readonly more: number; readonly tone?: string | undefined }) => (

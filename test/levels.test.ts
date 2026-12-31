@@ -1,7 +1,18 @@
 // How much a card says by how large it is on the screen: one table for the desk and the phone.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isWide, type Level, levelAtDesk, levelOn, roomOn, rowsOn } from "../stores/levels.ts";
+import {
+	FULL,
+	glanceOn,
+	isWide,
+	type Level,
+	levelAtDesk,
+	levelOn,
+	noteOn,
+	roomOn,
+	rowsOn,
+	saysOn,
+} from "../stores/levels.ts";
 import { sure } from "../sure.ts";
 import "./proof.ts";
 
@@ -126,5 +137,50 @@ describe("the rows on a card that holds several", () => {
 	it("come from where a name has room beside its sign", () => {
 		assert.deepEqual([isWide(GROUP, usual(0.2), false), isWide(GROUP, usual(0.22), false)], [false, true]);
 		assert.equal(isWide(GROUP, usual(0.2), true), true);
+	});
+});
+
+describe("the words on a card", () => {
+	const phone = (zoom: number, { asked = 60, came = FULL, plan = false } = {}) =>
+		glanceOn(CARD, usual(zoom), { corner: 14, plan, asked, came }).split(" ").map(Number);
+	const atDesk = (zoom: number, { asked = 60, came = FULL, works = false } = {}) =>
+		saysOn(CARD, usual(zoom), { asked, came, works });
+	it("have most of it for what came of what an agent was asked, and what is over for that where little did", () => {
+		assert.deepEqual(phone(150 / CARD.w), [2, 6]);
+		assert.deepEqual(phone(150 / CARD.w, { came: 2, asked: 600 }), [6, 2]);
+		assert.deepEqual(phone(150 / CARD.w, { asked: 5 }), [1, 7]);
+		assert.deepEqual([atDesk(150 / CARD.w), atDesk(0.45)], ["all 1 3", "all 2 5"]);
+		assert.equal(atDesk(0.45, { works: true, came: 0, asked: 600 }), "all 6 0");
+	});
+	it("are what came of it alone on a phone where there is room for one of both", () => {
+		assert.deepEqual(phone(100 / CARD.w), [0, 2]);
+		assert.deepEqual(phone(140 / CARD.w).map(Math.sign), [1, 1]);
+	});
+	it("are no fewer as one comes nearer", () => {
+		const some = ZOOMS.filter((zoom) => zoom * CARD.w >= 90 && zoom < 0.49);
+		for (const said of [{}, { came: 2, asked: 900 }, { asked: 5 }, { asked: 900 }]) {
+			for (const all of [
+				some.map((zoom) => phone(zoom, said)),
+				some.map((zoom) => atDesk(zoom, said).split(" ").slice(1).map(Number)),
+			]) {
+				const lines = all.map(([asked = 0, came = 0]) => asked + came);
+				const wide = some.findIndex((zoom) => zoom * CARD.w >= 130);
+				// A name that goes beside its face there makes room, and one that goes below its state takes some.
+				for (const part of [lines.slice(0, wide), lines.slice(wide)]) {
+					assert.deepEqual(
+						part,
+						part.toSorted((a, b) => a - b),
+						JSON.stringify([said, lines]),
+					);
+				}
+			}
+		}
+	});
+	it("begin below a note's name, which has a second line where it needs one", () => {
+		const note = (zoom: number, name: number, letters = 1) => noteOn(CARD, { zoom, letters }, { corner: 14, name });
+		assert.deepEqual([note(0.4, 12).named, note(0.4, 40).named, note(0.4, 400).named], [1, 2, 2]);
+		assert.ok(note(0.4, 40).lines < note(0.4, 12).lines && note(0.4, 12).lines > 8);
+		assert.ok(note(0.4, 12, 1.5).lines < note(0.4, 12).lines);
+		assert.equal(noteOn({ w: 420, h: 100 }, usual(0.4), { corner: 14, name: 12 }).lines, 0);
 	});
 });

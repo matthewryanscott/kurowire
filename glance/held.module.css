@@ -66,7 +66,7 @@
 .head[data-wraps] > strong {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 3;
+	-webkit-line-clamp: var(--named);
 	overflow-wrap: anywhere;
 	white-space: normal;
 }
@@ -160,6 +160,14 @@
 	overflow-wrap: anywhere;
 }
 /* Who needs one says so in its colour, and is the first. */
+/* A note's own words below its name, from one edge to the other. */
+.begins {
+	margin: calc(6px * var(--grows)) var(--edge) 0;
+	font: var(--semantic-typography-ui-secondary);
+}
+.begins > .says {
+	font-size: var(--said, var(--words));
+}
 /* Below the name, beside its sign. */
 .rows > li > .says {
 	margin-inline-start: calc(var(--name) * (var(--sign) + 0.5));
