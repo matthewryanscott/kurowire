@@ -10,6 +10,7 @@
 
 /* Its sign and its name beside each other, and at the end how many it holds or how they do. */
 .head {
+	--sign: 1.25em;
 	display: grid;
 	flex: none;
 	grid-template-columns: auto minmax(0, 1fr) auto;
@@ -25,12 +26,14 @@
 	line-height: 1.25;
 }
 .head > svg {
-	inline-size: 1.25em;
-	block-size: 1.25em;
+	inline-size: var(--sign);
+	block-size: var(--sign);
 	color: var(--hue, var(--note-sign, var(--note)));
 }
 .head > strong {
 	overflow: hidden;
+	/* A little smaller where its longest word has no room else: none is ever broken (`nameOn` in `stores/levels.ts`). */
+	font-size: calc(1em * var(--by, 1));
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -38,6 +41,10 @@
 	color: var(--quiet);
 	font-size: var(--words);
 	font-weight: 400;
+}
+/* With nothing at its end it has no gap before that either: a name takes the room. */
+.head[data-plain] {
+	grid-template-columns: auto minmax(0, 1fr);
 }
 /* How they do, in the last place. */
 .head > [data-kurowire-pill] {
@@ -55,8 +62,19 @@
 	grid-column: 1 / -1;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: var(--named);
-	overflow-wrap: anywhere;
 	white-space: normal;
+}
+/* Where there is room for its name alone, that has as many lines as can stand there (`briefOn` in `stores/levels.ts`). */
+.head[data-brief] {
+	--sign: 1.1em;
+	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));
+	gap: 0.1em 0.5em;
+	block-size: auto;
+	line-height: 1.15;
+}
+/* A letter more has room there: its lines end where they like. */
+.head[data-brief] > strong {
+	margin-inline-end: calc(var(--edge) / -2);
 }
 
 .head[data-wraps] {
@@ -67,7 +85,6 @@
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: var(--named);
-	overflow-wrap: anywhere;
 	white-space: normal;
 }
 
@@ -185,7 +202,6 @@
 	line-height: 1.36;
 	overflow-wrap: anywhere;
 }
-/* Who needs one says so in its colour, and is the first. */
 /* A note's own words below its name, from one edge to the other. */
 .begins {
 	margin: calc(6px * var(--grows)) var(--edge) 0;
@@ -198,10 +214,11 @@
 .rows > li > .says {
 	margin-inline-start: calc(var(--name) * (var(--sign) + 0.5));
 }
-.rows > li[data-tone="needs"] :is(.says, .beside) {
+/* Who needs one says so in its colour, name and all: it is the loudest wherever it stands. */
+.rows > li[data-tone="needs"] :is(.called, .says, .beside) {
 	color: var(--warn);
 }
-.rows > li[data-tone="failed"] :is(.says, .beside) {
+.rows > li[data-tone="failed"] :is(.called, .says, .beside) {
 	color: var(--bad);
 }
 /* Pressed by a finger that means it alone. */

@@ -15,10 +15,13 @@ The grid is a surface without edges. A project can have several grids.
 - Hold Ctrl or ⌘ and scroll to zoom, or pinch with two fingers on a trackpad: about where the pointer is, over cards too.
 - On a touch screen, see [with your fingers](#with-your-fingers).
 - **From afar** a card says who its agent is, what it was asked to do and what came of it, in letters that can still be read: how
-  its answer begins, its plan while it works, or what it asks you. Press the question to answer beside the card. A note says how
-  it begins, a cell what each of its agents does, and a group what lies in it. Further out there is room for its face, a sign
-  and its name, and furthest out it is its colour alone. There whoever needs you or failed is filled with a bright colour, all
-  others aren't. Point at one for its name.
+  its answer begins, its plan while it works, or what it asks you, with the answers to pick from. A note says how it begins, a
+  cell what each of its agents does, and a group what lies in it. Further out there is room for its face, a sign and its name,
+  and furthest out it is its colour alone. There whoever needs you or failed is filled with a bright colour, all others aren't.
+  Point at one for its name.
+- **Near** a card shows what it holds: its conversation, its text, its rows. It does so once that has letters as large as the
+  card had from afar, a board and a widget from half the grid's own size on. **The card you press** shows it from there on,
+  too, and so does the one you go to with Enter: write in it right there, without zooming in.
 - The small map at the lower right shows the whole sector. **Fit** brings all of it into view.
 - **/** finds an agent by its name. **.** goes to the next one that needs you.
 - **Come to a sector:** it shows all of its agents, whoever came or moved since. A view you chose yourself stays as long as

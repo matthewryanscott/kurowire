@@ -208,7 +208,7 @@ const between = (found: number, from: number, to: number, what: string) => {
 	}
 };
 /**
- * How Brave on Ghost's iPhone told of its keyboard on 30 December 2026: how much of the page was left, of 735, one picture
+ * How Brave on an iPhone told of its keyboard on 30 December 2026: how much of the page was left, of 735, one picture
  * after the other. `measured.ts` had it.
  */
 const TOLD = [700, 663, 626, 594, 567, 545, 528, 515, 505, 498, 493, 489, 486, 484, 483, 481, 481, 480, 479];

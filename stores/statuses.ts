@@ -24,6 +24,8 @@ export interface Status {
 	readonly begunAt: number;
 	/** Its main conversation, once its session said. */
 	readonly main: string | undefined;
+	/** What it asks this person by Pi's own way and waits for, in a line; `""`: nothing. */
+	readonly asks: string;
 }
 
 const UNKNOWN: Status = {
@@ -35,7 +37,9 @@ const UNKNOWN: Status = {
 	touchedAt: 0,
 	begunAt: 0,
 	main: undefined,
+	asks: "",
 };
+const NOBODY: ReadonlyMap<string, string> = new Map();
 
 /** What each agent does, as its session's row says it, and which answers this person has seen. */
 export class StatusStore extends Signal {
@@ -43,6 +47,8 @@ export class StatusStore extends Signal {
 	readonly #ones = new Map<string, Bell>();
 	/** Who does something else now, and wasn't told of yet. */
 	readonly #changed = new Set<string>();
+	/** Who asks by Pi's own way, and what. */
+	#asks = NOBODY;
 	/** Changes with every change. */
 	version = 0;
 
@@ -64,7 +70,7 @@ export class StatusStore extends Signal {
 
 	set(
 		id: string,
-		next: Omit<Status, "activity" | "begunAt" | "since"> & { readonly run: Exclude<Standing, "answered"> },
+		next: Omit<Status, "activity" | "asks" | "begunAt" | "since"> & { readonly run: Exclude<Standing, "answered"> },
 	): void {
 		const before = this.of(id);
 		const { run, ...rest } = next;
@@ -86,7 +92,18 @@ export class StatusStore extends Signal {
 		) {
 			return;
 		}
-		this.#put(id, { ...rest, activity, begunAt, since });
+		this.#put(id, { ...rest, activity, begunAt, since, asks: this.#asks.get(id) ?? "" });
+	}
+
+	/** Says who asks by Pi's own way, and what: all of them. */
+	asked(asks: ReadonlyMap<string, string>): void {
+		this.#asks = asks;
+		for (const [id, status] of this.#statuses) {
+			const words = asks.get(id) ?? "";
+			if (status.asks !== words) {
+				this.#put(id, { ...status, asks: words });
+			}
+		}
 	}
 
 	/** The person looks at agent `id`'s answer of `answeredAt`; its session's row may say only later that there is one. */

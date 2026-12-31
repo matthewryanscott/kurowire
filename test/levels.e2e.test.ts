@@ -106,7 +106,8 @@ const LOOKS = `(() => {
 		const nearest = signs.map(({ left, top }) => ({ x: left - box.left, y: top - box.top })).sort((a, b) => a.x + a.y - b.x - b.y)[0];
 		const others = texts.filter(({ says, isHeld }) => says !== name && !isHeld).sort((a, b) => b.says.length - a.says.length);
 		const rows = [...card.querySelectorAll("li")].filter((each) => isShown(each, card) && isIn(each.getBoundingClientRect()) && !each.matches("[data-more]"));
-		const cut = rows.filter((each) => each.getBoundingClientRect().bottom > box.bottom + 1);
+		const footOf = (each) => each.getBoundingClientRect().bottom;
+		const cut = rows.filter((each) => footOf(each) > box.bottom + 1 || [...each.querySelectorAll("p")].some((words) => footOf(words) > footOf(each) + 2));
 		const last = [...card.querySelectorAll("li")].filter((each) => isShown(each, card)).at(-1)?.getBoundingClientRect();
 		const more = /^and (\\d+) more$/.exec([...card.querySelectorAll("[data-more]")].find((each) => isShown(each, card))?.textContent.trim() ?? "");
 		return {
@@ -353,7 +354,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				form === "phone",
 			);
 			// Too low for any: how many they are stands beside its sign.
-			await looks(SHELF, [120 / 620]);
+			await looks(SHELF, [137 / 620]);
 			assert.match(await h.js<string>(`cardOf("Shelf").textContent`), /4 notes/u);
 		});
 		/** What stands below the names of what card `name` holds. */
@@ -392,13 +393,16 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				await h.see(`cardOf("Eve").textContent.includes(${JSON.stringify(words)})`);
 			}
 		});
-		it("has who is in a cell in the order it has near", async () => {
-			const names = () =>
-				h.js<string[]>(
-					`[...cardOf("Crew").querySelectorAll("li > strong > span:nth-child(2)")].map((each) => each.textContent)`,
-				);
-			await looks(CROWDS.second, [200 / 420]);
-			assert.deepEqual(await names(), [...CREW, "Kit"]);
+		it("has who is in a cell in the order it has near, and who is at work among them where not all have room", async () => {
+			/** Until it shows as many of them as `some` says, by their names or by their faces: who that is. */
+			const shows = async (zoom: number, some: string) => {
+				const names = `[...cardOf("Crew").querySelectorAll("li[title]")].map((each) => each.title)`;
+				await looks(CROWDS.second, [zoom]);
+				await h.see(`(({ length }) => ${some})(${names})`);
+				return await h.js<string[]>(names);
+			};
+			assert.deepEqual(await shows(200 / 420, "length === 5"), [...CREW, "Kit"]);
+			assert.equal((await shows(96 / 340, "length > 0 && length < 5")).at(-1), "Kit");
 		});
 		if (form !== "phone") {
 			return;

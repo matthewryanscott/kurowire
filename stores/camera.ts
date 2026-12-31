@@ -56,9 +56,12 @@ export class CameraStore extends Signal {
 	isGoing = false;
 	/** How close it was as it last rested. */
 	rested = 1;
-	#isLaid = false;
+	/** Whether the cards are laid out as large as they are shown (`layOut`). */
+	isLaid = false;
 	/** Told as it has come to rest. */
 	readonly rests = new Bell();
+	/** Rung just before that, while nothing is written for it yet: asked then, the browser has nothing to work out first. */
+	readonly settles = new Bell();
 	#at = 0;
 	/** How far away one is, as one moves; and where the view last rested. */
 	readonly unzoom = new Unzoom();
@@ -116,7 +119,7 @@ export class CameraStore extends Signal {
 	 * then nothing on them has to be drawn larger for being far away.
 	 */
 	layOut(isLaid: boolean): void {
-		this.#isLaid = isLaid;
+		this.isLaid = isLaid;
 		for (const each of [this.unzoom, this.resting]) {
 			each.follow(isLaid ? 1 : this.value.zoom);
 		}
@@ -220,10 +223,11 @@ export class CameraStore extends Signal {
 	}
 
 	#settle(): void {
+		this.settles.ring();
 		this.moving = false;
 		this.isSlow = false;
 		this.rested = this.value.zoom;
-		if (!this.#isLaid) {
+		if (!this.isLaid) {
 			for (const each of [this.unzoom, this.resting]) {
 				each.follow(this.value.zoom);
 			}
@@ -252,11 +256,11 @@ export class CameraStore extends Signal {
 		this.isSlow = this.#paceTo(next) < SLOW;
 		this.value = next;
 		this.moving = true;
-		if (!this.#isLaid) {
+		if (!this.isLaid) {
 			this.unzoom.follow(next.zoom, true);
 		}
 		clearTimeout(this.#rest);
-		this.#rest = setTimeout(() => this.#settle(), this.#isLaid ? REST_LAID : REST);
+		this.#rest = setTimeout(() => this.#settle(), this.isLaid ? REST_LAID : REST);
 		this.tell();
 		clearTimeout(this.#saving);
 		this.#moved = { to, size: this.size, boxes: this.#boxes() };

@@ -338,6 +338,8 @@ export class Pointer {
 			swallowClick();
 		}
 		this.#letGo()?.end(event);
+		// What was pressed says now what it holds.
+		this.#scene.sight.look();
 	};
 
 	/** The browser took the pointer, or the person thought better of it: nothing comes of what was dragged. */
@@ -381,8 +383,9 @@ const isOnSomething = (target: EventTarget): boolean =>
 	target.closest("[data-kurowire-solid], [data-kurowire-card], [data-kurowire-cell], [data-kurowire-group]") !== null;
 
 /** Selects cards, instead of what is selected or, with `add`, each the other way than it was. */
-export function select({ setPicked, setSelected }: Scene, ids: readonly string[], add = false): void {
+export function select({ setPicked, setSelected, sight }: Scene, ids: readonly string[], add = false): void {
 	setPicked(undefined);
+	sight.choose(add ? undefined : ids[0]);
 	setSelected((before) => {
 		if (!add) {
 			return new Set(ids);

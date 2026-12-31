@@ -1,0 +1,168 @@
+/* What an agent asks, on its card seen from afar on a desk, and its answers as buttons (`answers.tsx`). Its letters are those of the
+   glance it stands in, and how high a line of buttons is and how wide each are in `stores/levels.ts` (`ANSWERS`), too. */
+
+/* Who needs one is the loudest on the grid: so are its words. */
+.words {
+	display: -webkit-box;
+	flex: 0 1 auto;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	min-block-size: 0;
+	overflow: hidden;
+	color: var(--warn);
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+.answers {
+	--rim: color-mix(in srgb, var(--quiet) 45%, transparent);
+	--round: var(--kurowire-round-part, 8px);
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+.more {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	overflow: hidden;
+	color: var(--quiet);
+	overflow-wrap: anywhere;
+}
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45em;
+	min-inline-size: 0;
+	margin: 0.45em 0 0;
+	padding: 0;
+	border: 0;
+}
+.choice,
+.send {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-block-size: 2.1em;
+	padding: 0.2em 0.7em;
+	border: var(--thin) solid var(--rim);
+	border-radius: var(--round);
+	background: color-mix(in srgb, var(--semantic-color-background-surface) 70%, transparent);
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+	font: inherit;
+	line-height: 1.25;
+	text-align: start;
+	transition:
+		background 100ms,
+		border-color 100ms;
+}
+/* The control itself is unseen, and there: the arrows and a screen reader go by it. */
+.choice > input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	cursor: inherit;
+	opacity: 0;
+}
+/* What is picked is filled, as what sends it. */
+.choice[data-picked] {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 26%, var(--semantic-color-background-surface));
+	font-weight: 600;
+}
+@media (hover: hover) {
+	.choice:hover {
+		border-color: var(--quiet);
+	}
+}
+.choice:active {
+	background: color-mix(in srgb, var(--accent) 34%, var(--semantic-color-background-surface));
+}
+.hint {
+	display: grid;
+	flex: none;
+	margin-inline-start: 0.25em;
+	color: var(--warn);
+}
+.hint > svg {
+	inline-size: 1.15em;
+	block-size: 1.15em;
+}
+.foot {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	min-inline-size: 0;
+	margin-block-start: 0.7em;
+}
+.own {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 0.35em;
+	min-inline-size: 0;
+	min-block-size: 2.1em;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--quiet);
+	cursor: pointer;
+	font: inherit;
+}
+.own > svg {
+	flex: none;
+	inline-size: 1.2em;
+	block-size: 1.2em;
+}
+.own > span,
+.error {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.error {
+	flex: 1 1 0;
+	color: var(--bad);
+}
+.send {
+	flex: none;
+	margin-inline-start: auto;
+	padding-inline: 1em;
+	border-color: transparent;
+	background: var(--semantic-color-background-fill-primary);
+	color: var(--semantic-color-text-on-primary-fill);
+	font-weight: 600;
+}
+.send:disabled {
+	background: color-mix(in srgb, var(--quiet) 16%, transparent);
+	color: var(--quiet);
+	cursor: default;
+}
+.choice > input:focus-visible ~ span:first-of-type {
+	outline: calc(2 * var(--thin)) solid var(--accent);
+	outline-offset: 0.2em;
+}
+
+/* Where the answers have no room the words are the button, all of them. */
+.opens {
+	display: flex;
+	flex: 0 1 auto;
+	min-block-size: 0;
+}
+.opens > .words {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	font: inherit;
+	font-weight: 500;
+	text-align: start;
+}
+.opens > .words > svg {
+	inline-size: 1.25em;
+	block-size: 1.25em;
+	margin-inline-end: 0.35em;
+	vertical-align: -0.28em;
+}

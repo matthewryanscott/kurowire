@@ -19,7 +19,7 @@ import { GlanceFeed } from "./feed.tsx";
 import styles from "./held.module.css";
 import { PillView, StatusPill } from "./pill.tsx";
 import { useQuestion } from "./question.ts";
-import { useHigh, useRoom, useRows, useWide } from "./room.ts";
+import { useHigh, useName, useRoom, useRows, useWide } from "./room.ts";
 import { useSaysInRow } from "./says.ts";
 
 /** Its sign and its name: beside each other where both have room, else one below the other. */
@@ -53,27 +53,48 @@ export function HeldHead({
 	readonly children?: ReactNode;
 }) {
 	const isWide = useWide(id);
-	const brief = useRoom(id, 1, ({ w, h }, from) => briefOn({ w, h: h - lower }, from, measures().corners[corner]));
-	const isLow = useHigh(id) === "flat";
+	const said = plainWords(name);
+	const yields = children === undefined || children === null;
+	const brief = useRoom(id, 1, ({ w, h }, from) =>
+		briefOn({ w, h: h - lower }, from, {
+			corner: measures().corners[corner],
+			name: said,
+			above: "sign",
+			yields,
+		}),
+	);
 	// Too low for one below the other, as with large letters.
-	const isFlat = isBrief ? brief === 0 : isLow;
+	const isFlat = isBrief && brief === 0;
+	const lines = isBrief ? Math.max(1, Math.abs(brief)) : named;
+	const before = isBrief && brief < 0 ? null : sign;
 	const end = isFlat ? null : children;
-	const lines = isBrief ? Math.max(1, brief) : named;
+	const isBelow = (isAlone || isBrief || !isWide) && !isFlat;
+	const isPlain = end === null || end === undefined;
+	const how = (isBelow && (isBrief ? "alone" : "below")) || (isPlain ? "beside" : "beside both");
+	const { by, words } = useName(id, said, corner, how);
 	return (
 		<header
 			className={styles.head}
 			data-alone={flag(isAlone)}
-			data-below={flag((isAlone || !isWide) && !isFlat)}
-			data-holds={flag(holds)}
-			data-wraps={flag(named > 1 && isWide && !isFlat)}
-			style={{ "--named": lines } as CSSProperties}
+			data-below={flag(isBelow)}
+			data-brief={flag(isBrief)}
+			data-holds={flag(holds && !isBrief)}
+			data-plain={flag(isPlain)}
+			data-wraps={flag(named > 1 && isWide && !isBrief)}
+			style={{ "--named": lines, "--by": by } as CSSProperties}
 		>
-			{sign}
-			<strong>{plainWords(name)}</strong>
+			{before}
+			<strong>{words}</strong>
 			{end}
 		</header>
 	);
 }
+
+/** Whether card `id` has room for its name alone: seen from so far away, or `isAlone` there and low. */
+const useBrief = (id: string, isBrief: boolean, isAlone: boolean): boolean => {
+	const isLow = useHigh(id) === "flat";
+	return isBrief || (isAlone && isLow);
+};
 
 /** A note's name and what it begins with, as much as has room; a board and a widget have their name alone. `end`: beside the name. */
 export function NoteHeld({
@@ -90,19 +111,20 @@ export function NoteHeld({
 }) {
 	const { id, kind, name } = pin;
 	const isText = kind === DocumentKind.name;
-	const beside = isBrief ? null : end;
 	const [named = 1, lines = 0] = useRoom(id, "1 0", (size, from) => {
-		const has = noteOn(size, from, { corner: measures().corners[corner], name: name.length });
+		const has = noteOn(size, from, { corner: measures().corners[corner], name });
 		return `${has.named} ${has.lines}`;
 	})
 		.split(" ")
 		.map(Number);
+	const isName = useBrief(id, isBrief, lines === 0);
+	const beside = isName ? null : end;
 	return (
 		<>
 			<HeldHead
 				corner={corner}
 				id={id}
-				isBrief={isBrief}
+				isBrief={isName}
 				name={name}
 				named={isText ? named : ALONE}
 				sign={<PinIcon kind={kind} />}
@@ -158,9 +180,12 @@ export function CellHeld({ id, name, isBrief, corner, members }: Held & { readon
 	const pill = cellPill(does, members.length);
 	// Where not all have room, who needs one or is at work is among them.
 	const inOrder = useByUrgency(ids);
-	const left = rows > 0 ? inOrder.slice(rows) : [];
+	const room = useRoom(id, 0, (size, from) => facesOn(size, from, measures().corners[corner]));
+	const faces = members.length > room ? Math.max(0, room - 1) : members.length;
+	const left = inOrder.slice(rows > 0 ? rows : faces);
 	const { tone } = useCellDoing(left);
 	const shown = members.filter((agent) => !left.includes(agent.id));
+	const isName = useBrief(id, isBrief, rows === 0 && room === 0);
 	return (
 		<>
 			<HeldHead
@@ -168,7 +193,7 @@ export function CellHeld({ id, name, isBrief, corner, members }: Held & { readon
 				holds={true}
 				id={id}
 				isAlone={rows === 0}
-				isBrief={isBrief}
+				isBrief={isName}
 				name={name}
 				named={named}
 				sign={<CellIcon />}
@@ -185,26 +210,22 @@ export function CellHeld({ id, name, isBrief, corner, members }: Held & { readon
 					{left.length === 0 ? null : <More more={left.length} tone={tone} />}
 				</Filling>
 			) : null}
-			{rows === 0 && !isBrief ? <Faces corner={corner} id={id} members={shown} /> : null}
+			{rows === 0 && !isBrief && room > 0 ? <Faces members={shown} more={left.length} /> : null}
 		</>
 	);
 }
 
-/** All of a cell's agents by their faces, and how many more there are where not all have room. */
-function Faces({ id, corner, members }: Pick<Held, "id" | "corner"> & { readonly members: readonly Agent[] }) {
-	const room = useRoom(id, 0, (size, from) => facesOn(size, from, measures().corners[corner]));
-	const fit = members.length > room ? Math.max(0, room - 1) : members.length;
-	return room === 0 ? null : (
-		<ul className={styles.faces}>
-			{members.slice(0, fit).map((agent) => (
-				<li key={agent.id} title={agent.name}>
-					<MemberFace id={agent.id} />
-				</li>
-			))}
-			{fit === members.length ? null : <li>+{members.length - fit}</li>}
-		</ul>
-	);
-}
+/** A cell's agents by their faces, and how many more there are where not all have room. */
+const Faces = ({ members, more }: { readonly members: readonly Agent[]; readonly more: number }) => (
+	<ul className={styles.faces}>
+		{members.map((agent) => (
+			<li key={agent.id} title={agent.name}>
+				<MemberFace id={agent.id} />
+			</li>
+		))}
+		{more === 0 ? null : <li>+{more}</li>}
+	</ul>
+);
 const MemberFace = ({ id }: Pick<Agent, "id">) => <FaceOf id={id} tone={useDoing(id).tone} />;
 
 /** `data-row`: what a press on it opens, where it is high enough for a finger. What it does stands below its name, or beside that. */
@@ -251,8 +272,9 @@ const Says = ({ agent, does }: { readonly agent: Agent; readonly does: Doing }) 
 
 /** A group's name and its notes; where those have no room, how many they are. */
 export function GroupHeld({ id, name, isBrief, corner, notes }: Held & { readonly notes: readonly Pin[] }) {
-	const { named, rows, lines } = useRows(id, { corner, name, of: "notes", many: notes.length });
+	const { named, rows, lines, isCounted } = useRows(id, { corner, name, of: "notes", many: notes.length });
 	const more = notes.length - rows;
+	const isName = useBrief(id, isBrief, rows === 0);
 	return (
 		<>
 			<HeldHead
@@ -260,15 +282,15 @@ export function GroupHeld({ id, name, isBrief, corner, notes }: Held & { readonl
 				holds={true}
 				id={id}
 				isAlone={rows === 0}
-				isBrief={isBrief}
+				isBrief={isName}
 				lower={STACK}
 				name={name}
 				named={named}
 				sign={<NotesIcon />}
 			>
-				{isBrief ? null : <small>{rows === 0 ? counted(notes.length, "note") : notes.length}</small>}
+				{isName || !isCounted ? null : <small>{rows === 0 ? counted(notes.length, "note") : notes.length}</small>}
 			</HeldHead>
-			{rows === 0 || isBrief ? null : (
+			{rows === 0 || isName ? null : (
 				<Filling lines={lines} of="notes">
 					{notes.slice(0, rows).map((note) => (
 						<Note key={note.id} lines={lines} note={note} />

@@ -24,6 +24,10 @@ export function measure(element: Element | null): Measures {
 		return Number.isNaN(said) ? USUAL[of] : said;
 	};
 	const letters = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / USUAL.letters || 1;
-	now = { letters, corners: { card: corner("card"), cell: corner("cell") } };
+	const corners = { card: corner("card"), cell: corner("cell") };
+	// The same one as long as nothing changed: who goes by it knows it again.
+	if (letters !== now.letters || corners.card !== now.corners.card || corners.cell !== now.corners.cell) {
+		now = { letters, corners };
+	}
 	return now;
 }

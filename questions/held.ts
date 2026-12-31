@@ -5,7 +5,7 @@ import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { worded } from "../words.ts";
 import { Asking } from "./asking-contract.ts";
-import type { Asked, Matter, Reply, Said } from "./kept.ts";
+import { type Asked, type Matter, NOTHING, type Reply } from "./kept.ts";
 
 const ASKED = ["open", "closed"] as const;
 const NONE = { open: [], closed: [] } as const;
@@ -43,8 +43,6 @@ type There = Reference<typeof Asking>;
 const PAUSE = 300;
 
 const same = (a: Reply | undefined, b: Reply) => JSON.stringify(a) === JSON.stringify(b);
-
-const NOTHING: Said = { picks: [], words: "" };
 
 /** What the person says to `asked`: as they fill it in here, else as it was `kept` by them, here or on another device. */
 export function useReply({ id, session }: Asked, matter: Matter, kept: Reply | undefined) {

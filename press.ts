@@ -51,6 +51,9 @@ export function usePresses(): void {
 	}, []);
 }
 
+/** Whether a button or a finger is down anywhere on the page. */
+export const isDown = (): boolean => down !== undefined;
+
 /** Whether something in `element` is being pressed: what took its place now would take the press from it. */
 export const isPressed = (element: Element | null): boolean =>
 	element !== null && under.includes(element) && (down !== undefined || performance.now() - liftedAt < LATE);

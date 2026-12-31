@@ -173,8 +173,8 @@ export const StillConversation = memo(function StillConversationView({
 	);
 });
 
-/** Where its questions stand: a press there answers one. */
-const DOCK = "[data-kurowire-dock]";
+/** Where its questions stand, and what it asks by Pi's own way: a press there answers one. */
+const DOCK = "[data-kurowire-dock], [data-kurowire-rows] form";
 
 /** Whether the card `within` is on was pointed at, or had the keys, since it came: its last row shows only then. */
 function usePointed(within: RefObject<HTMLElement | null>): boolean {

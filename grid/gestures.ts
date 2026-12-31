@@ -133,7 +133,7 @@ export function moveCards(
 	event: PointerEvent,
 	{ ids, press, aims }: { readonly ids: readonly string[]; readonly press: string; readonly aims?: Point },
 ): Gesture {
-	const { boxes, camera, mark, now } = scene;
+	const { boxes, camera, mark, now, sight } = scene;
 	const moving = boxes.all().filter((box) => ids.includes(box.id));
 	const others = boxes.all().filter((box) => !ids.includes(box.id));
 	const which = new Set(moving.map(({ id }) => id));
@@ -146,6 +146,7 @@ export function moveCards(
 	const joins = new JoinTarget(scene, which, press);
 	const doing: Dragging = {
 		move: ({ dx, dy, at, event: moved }) => {
+			sight.pass(press);
 			const bounds = boundsOf(moving);
 			// Alt moves freely.
 			const near =
@@ -206,6 +207,7 @@ export function moveCards(
 		},
 		// A press without a move on one of several selects it alone.
 		press: () => {
+			sight.choose(press);
 			const { selected } = now();
 			if (selected.size > 1 && selected.has(press)) {
 				scene.setSelected(new Set([press]));

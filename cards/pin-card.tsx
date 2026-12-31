@@ -49,6 +49,7 @@ export const PinCard = memo(function PinCardView({
 			)}
 			collapsed={collapsed}
 			id={id}
+			isReady={collapsed || shows === "shown"}
 			keeps={shows !== "none"}
 			kind="pin"
 			look={look}

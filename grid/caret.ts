@@ -5,7 +5,7 @@
 import { type MouseEvent, useEffect } from "react";
 import type { Point } from "../geometry.ts";
 import { bringIntoSight } from "../questions/place.ts";
-import { writeIn, writes } from "../writing.ts";
+import { PIS_FORM, writeIn, writes } from "../writing.ts";
 import type { Scene } from "./scene.ts";
 
 /** How long it is waited for: a conversation may only now be loaded. */
@@ -79,13 +79,16 @@ export function putOnQuestion({ intent, live }: Pick<Scene, "intent" | "live">, 
 			answer.click();
 			return;
 		}
-		const first = document.querySelector<HTMLElement>(`${card} [data-question] :is(input, textarea)`);
-		if (first?.checkVisibility() === true) {
+		const fields = document.querySelectorAll<HTMLElement>(
+			`${card} :is([data-question], ${PIS_FORM}) :is(input, textarea)`,
+		);
+		const first = [...fields].find((field) => field.checkVisibility() && field.closest("[data-behind]") === null);
+		if (first !== undefined) {
 			intent.current = { at: performance.now(), card: id, stays: true };
 			first.focus({ preventScroll: true });
 			bringIntoSight(first);
 		}
-		if ((first !== null && document.activeElement === first) || performance.now() > mine.until) {
+		if ((first !== undefined && document.activeElement === first) || performance.now() > mine.until) {
 			awaited = undefined;
 		} else {
 			requestAnimationFrame(look);

@@ -481,7 +481,7 @@ button.asks {
 	gap: 0.25em 1em;
 	padding: var(--edge) var(--edge) 0;
 	font-size: var(--name);
-	line-height: 1.2;
+	line-height: 1.15;
 }
 .named > :is(span, strong) {
 	inline-size: 100%;
@@ -490,6 +490,7 @@ button.asks {
 	position: relative;
 	order: -1;
 	overflow: hidden;
+	font-size: calc(1em * var(--by, 1));
 	font-weight: 650;
 	white-space: nowrap;
 }
@@ -507,7 +508,6 @@ button.asks {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: var(--lines);
-	overflow-wrap: anywhere;
 	white-space: normal;
 }
 .named[data-lines] > strong::after {

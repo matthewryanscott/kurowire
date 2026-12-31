@@ -17,19 +17,22 @@ import styles from "./glance.module.css";
 import { Job, useJob } from "./job.tsx";
 import { StatusPill } from "./pill.tsx";
 import { PlanBar } from "./plan.tsx";
-import { useRoom } from "./room.ts";
+import { useName, useRoom } from "./room.ts";
 import { Step } from "./step.tsx";
 
 /** Where there is room for no more: its face, a sign of how it does, and its name. */
 export const Named = memo(function NamedView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
-	const lines = useRoom(agent.id, 1, (size, from) => briefOn(size, from, measures().corners.card));
+	const lines = useRoom(agent.id, 1, (size, from) =>
+		briefOn(size, from, { corner: measures().corners.card, name: agent.name, above: "face" }),
+	);
+	const { by, words } = useName(agent.id, agent.name, "card", "alone");
 	return (
 		<FromAfar className={styles.named} data-lines={flag(lines > 1)} id={agent.id}>
 			<span>
 				<FaceOf id={agent.id} tone={does.tone} />
 				<StatusPill brief={true} does={does} id={agent.id} now="" />
 			</span>
-			<strong style={{ "--lines": lines } as CSSProperties}>{agent.name}</strong>
+			<strong style={{ "--lines": lines, "--by": by } as CSSProperties}>{words}</strong>
 		</FromAfar>
 	);
 });
@@ -52,7 +55,7 @@ export const Far = memo(function FarView({ agent, does }: { readonly agent: Agen
 					<Job agent={agent} working={does.tone === "working"} />
 				</div>
 			)}
-			<CameOf agent={agent} came={came} does={does} isOpener={true} lines={Number(left)} />
+			<CameOf agent={agent} came={came} does={does} isAnswered={true} lines={Number(left)} />
 			<PlanBar agent={agent} />
 			<Step id={agent.id} tone={does.tone} />
 			<RunLine id={agent.id} />

@@ -3,11 +3,10 @@
 
 import { CheckIcon } from "@earendil-works/pi-roam/v1/web";
 import { type CSSProperties, memo } from "react";
-import { QuestionIcon } from "../icons.tsx";
 import type { Doing } from "../kurowire.ts";
-import { AnswerHere } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
 import { FULL } from "../stores/levels.ts";
+import { Asks } from "./answers.tsx";
 import styles from "./came.module.css";
 import { useLast } from "./ended.ts";
 import { stepAt, usePlan } from "./plan.tsx";
@@ -36,27 +35,27 @@ export function useCame(agent: Agent, does: Doing): Came {
 /** How many lines that may take: all that are left, or `least`. */
 export const linesFor = (came: Came, least: number): number => (came === undefined ? least : FULL);
 
-/** `lines`: how many have room; with none it isn't there, and asks for nothing. `isOpener`: a press on its question opens the form. */
+/** `lines`: how many have room; with none it isn't there, and asks for nothing. `isAnswered`: its question is answered there. */
 export const CameOf = memo(function CameOfView({
 	agent,
 	does,
 	came,
 	lines,
-	isOpener = false,
+	isAnswered = false,
 }: {
 	readonly agent: Agent;
 	readonly does: Doing;
 	readonly came: Came;
 	readonly lines: number;
-	readonly isOpener?: boolean;
+	readonly isAnswered?: boolean;
 }) {
 	if (lines === 0) {
 		return null;
 	}
 	switch (came) {
 		case "question":
-			return isOpener ? (
-				<Opener agent={agent} does={does} lines={lines} />
+			return isAnswered ? (
+				<Asks agent={agent} does={does} lines={lines} />
 			) : (
 				<Question agent={agent} does={does} lines={lines} />
 			);
@@ -102,16 +101,6 @@ const Question = ({ agent, does, lines }: Shown) => (
 	<Words lines={lines} tone={does.tone}>
 		{useQuestion(agent, does)}
 	</Words>
-);
-
-/** The same on a desk: pressed, the form opens beside the card. */
-const Opener = ({ agent, does, lines }: Shown) => (
-	<div className={styles.opens} data-comes="" style={{ "--lines": lines } as CSSProperties}>
-		<AnswerHere className={styles.came} id={agent.id}>
-			<QuestionIcon />
-			{useQuestion(agent, does)}
-		</AnswerHere>
-	</div>
 );
 
 /** The steps around the one it is at, as many as have room. */

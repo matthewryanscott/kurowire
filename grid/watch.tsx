@@ -6,6 +6,7 @@ import type { SessionId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import type { SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { useWorkspace } from "@earendil-works/pi-roam/v1/web";
 import { memo, useEffect, useMemo } from "react";
+import { useAskedByPi } from "../questions/by-pi.ts";
 import type { Standing } from "../stores/statuses.ts";
 import type { Scene } from "./scene.ts";
 
@@ -31,6 +32,7 @@ export function Watches({
 	readonly workspace: WorkspaceId;
 	readonly scene: Stores;
 }) {
+	useAskedByPi(scene.statuses);
 	const hold = useWorkspace(workspace, LIST);
 	const rows = hold.kind === "ready" ? hold.held.data.children.rows : undefined;
 	const listed = useMemo(() => {

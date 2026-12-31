@@ -13,11 +13,9 @@ import { SuggestedIcon } from "../icons.tsx";
 import { usePhone } from "../phone/form.ts";
 import { plainLines } from "../words.ts";
 import { useReply } from "./held.ts";
-import { type Asked, isSaid, type Matter, type One, type Reply, type Said } from "./kept.ts";
+import { type Asked, isSaid, type Matter, NOTHING, type One, picked, type Reply, replied, type Said } from "./kept.ts";
 import { bringIntoSight } from "./place.ts";
 import styles from "./questions.module.css";
-
-const NOTHING: Said = { picks: [], words: "" };
 
 export function MatterForm({
 	asked,
@@ -78,7 +76,7 @@ export function MatterForm({
 	};
 	const onSay = (at: number, said: Said) => {
 		setIsEmpty(false);
-		write({ ...reply, each: questions.map((_one, n) => (n === at ? said : (reply.each[n] ?? NOTHING))) });
+		write(replied(reply, matter, at, said));
 	};
 	const disabled = !may || pending;
 	const isPhone = usePhone();
@@ -347,11 +345,7 @@ function Question({
 	const id = useId();
 	const isPhone = usePhone();
 	const [writing, setWriting] = useState(false);
-	const pick = (choice: string) => {
-		const has = said.picks.includes(choice);
-		const others = several ? said.picks.filter((each) => each !== choice) : [];
-		onSay({ ...said, picks: has ? others : [...others, choice] });
-	};
+	const pick = (choice: string) => onSay(picked(said, choice, several));
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.metaKey || event.ctrlKey || event.altKey || event.target instanceof HTMLTextAreaElement) {
 			return;

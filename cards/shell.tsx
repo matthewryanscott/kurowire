@@ -29,13 +29,28 @@ import styles from "./cards.module.css";
 import { Rim } from "./rim.tsx";
 
 /** Whether nothing is on a card: it is there itself to be pressed and carried. */
-export const isPlainAt = ({ level, isBare }: Look): boolean => isBare || level === "mark";
+export const isPlainAt = ({ level, isBare }: Pick<Look, "level" | "isBare">): boolean => isBare || level === "mark";
 
 /** What is on a card seen as `look`: nothing (`isPlain`), and what it holds (`isHeld`), which from afar is there unseen. */
-function holdsAt({ level, isBare }: Look, keeps: boolean, staysAfar: boolean) {
+function holdsAt({ level, isBare }: Pick<Look, "level" | "isBare">, keeps: boolean, staysAfar: boolean) {
 	const isNear = level === "near";
 	const isPlain = isPlainAt({ level, isBare: isBare && !(isNear && keeps) });
 	return { isNear, isPlain, isHeld: isNear ? !isPlain : staysAfar && keeps };
+}
+
+const AS_BEFORE: Pick<Look, "level" | "isBare"> = { level: "glance", isBare: false };
+/**
+ * What is seen of a card as one comes nearer: what it said from afar stays there until what it holds `isReady`, so nothing on it is
+ * empty in between.
+ */
+function useSeen(look: Look, isReady: boolean): Pick<Look, "level" | "isBare"> {
+	const isNear = look.level === "near";
+	const [wasAfar, setWasAfar] = useState(false);
+	const isAfar = !look.isBare && (isNear ? wasAfar && !isReady : true);
+	if (isAfar !== wasAfar) {
+		setWasAfar(isAfar);
+	}
+	return isNear && isAfar ? AS_BEFORE : look;
 }
 
 /** What takes a card along, and opens it large. */
@@ -55,7 +70,8 @@ export function Shell({
 	tone,
 	kind,
 	collapsed,
-	look: { level, isBare },
+	look,
+	isReady,
 	keeps,
 	staysAfar = false,
 	leads = false,
@@ -73,6 +89,8 @@ export function Shell({
 	readonly kind: Kind;
 	readonly collapsed: boolean;
 	readonly look: Look;
+	/** Whether what it holds is there to be shown. */
+	readonly isReady: boolean;
 	/** Whether it keeps what it holds while it is out of sight: one gone back to has it at once. */
 	readonly keeps: boolean;
 	/** Whether it keeps that from afar too, unseen: a widget is a page of its own, and what one typed there would be gone. */
@@ -92,10 +110,11 @@ export function Shell({
 	const hinted = useNow(now, (value) => value.hinted.has(id));
 	const [isPointed, setPointed] = useState(false);
 	const card = useRef<HTMLElement>(null);
+	const { level, isBare } = useSeen(look, isReady);
 	useStands(boxes, id, card);
 	useUnzoom(isBare ? camera.resting : camera.unzoom, card);
 	const { isNear, isPlain, isHeld } = holdsAt({ level, isBare }, keeps, staysAfar);
-	useReading(id, collapsed, kept || (isNear && !isBare));
+	useReading(id, collapsed, kept || (look.level === "near" && !look.isBare));
 	const reached = useReached(id, isPlain || !isNear);
 	const { drags, onDown } = useHands({ id, isRead: kind === "agent" && !collapsed && isNear });
 	return (
@@ -136,6 +155,9 @@ export function Shell({
 	);
 }
 
+/** What is on a card and pressed for itself: what stands below it, and an answer given from afar, where all it holds would come under the press. */
+const APART =
+	"[data-kurowire-stubs], [data-far] :is([data-kurowire-answers], [data-kurowire-answer]) :is(button, label), [data-far] [data-kurowire-answer]";
 /** What a press on card `id` does, and what takes it along; `isRead`: a conversation is or comes there. */
 function useHands({ id, isRead }: { readonly id: string; readonly isRead: boolean }) {
 	const { acts, now } = useStill();
@@ -143,7 +165,7 @@ function useHands({ id, isRead }: { readonly id: string; readonly isRead: boolea
 	const onDown = (event: MouseEvent<HTMLElement>) => {
 		const at = event.target as Element;
 		// A popup of the card's is drawn elsewhere, though React brings its presses here.
-		const isIn = event.currentTarget.contains(at) && at.closest("[data-kurowire-stubs]") === null;
+		const isIn = event.currentTarget.contains(at) && at.closest(APART) === null;
 		if (!isIn || event.button !== 0 || event.shiftKey) {
 			return;
 		}

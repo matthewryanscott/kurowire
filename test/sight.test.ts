@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import type { Placed } from "../geometry.ts";
 import { CameraStore } from "../stores/camera.ts";
-import { SightStore } from "../stores/sight.ts";
+import { type Cards, onPhone, SightStore } from "../stores/sight.ts";
 import "./proof.ts";
 
 const CARD = { w: 420, h: 520 };
@@ -67,6 +67,35 @@ describe("what is on a card", () => {
 		assert.equal(sight.of("12").level, "name");
 		assert.deepEqual([sight.of("0").isBare, sight.of("12").isBare], [true, false]);
 	});
+	it("is what it holds from further away for the one card that was pressed, while it alone is selected", () => {
+		let only: Cards["only"];
+		sight.goByCards(() => ({ several: new Set(["2"]), pictures: new Set(), only }));
+		const says = (zoom = camera.value.zoom) => {
+			camera.jump({ x: 0, y: 0, zoom });
+			sight.look();
+			draw();
+			return ["0", "1", "2"].map((id) => sight.of(id).level);
+		};
+		assert.deepEqual(says(0.75), ["near", "near", "glance"]);
+		assert.deepEqual(says(0.6), ["glance", "glance", "glance"]);
+		only = { id: "1", card: "1" };
+		assert.deepEqual(says(), ["glance", "glance", "glance"], "selected, not pressed");
+		sight.choose("1");
+		assert.deepEqual(says(), ["glance", "near", "glance"]);
+		// Carried it says no less than it did, and one seen from afar no more.
+		sight.pass("1");
+		assert.deepEqual(says(), ["glance", "near", "glance"]);
+		only = { id: "0", card: "0" };
+		sight.choose("0");
+		sight.pass("0");
+		assert.deepEqual(says(), ["glance", "glance", "glance"]);
+		// A row that was pressed counts for the card it is in.
+		only = { id: "a row", card: "2" };
+		sight.choose("a row");
+		assert.deepEqual(says(), ["glance", "glance", "near"]);
+		only = undefined;
+		assert.deepEqual(says(), ["glance", "glance", "glance"]);
+	});
 	it("comes under way too where the view goes slowly, a few at a time", () => {
 		const clock = mock.method(performance, "now", () => 0);
 		camera.jump({ x: 0, y: 0, zoom: 1 });
@@ -82,6 +111,51 @@ describe("what is on a card", () => {
 		assert.ok(goTo(3010, 200) > 1);
 		assert.equal(sight.of("7").isBare, false);
 		clock.mock.restore();
+	});
+	it("is laid out anew once the view rests at another size, those in the middle first, and never on the way", () => {
+		boxes = Array.from({ length: 144 }, (_, at) => ({
+			...CARD,
+			id: `${at}`,
+			x: (at % 12) * 500,
+			y: Math.floor(at / 12) * 600,
+		}));
+		const from = (zoom: number) => ({ x: 3000 - 500 / zoom, y: 3500 - 400 / zoom, zoom });
+		camera.jump(from(0.4));
+		draw();
+		const zooms = () => boxes.flatMap(({ id }) => (sight.of(id).isBare ? [] : [sight.of(id).zoom]));
+		assert.deepEqual([...new Set(zooms())], [0.4]);
+		camera.set(from(0.35));
+		sight.look();
+		draw();
+		assert.deepEqual([...new Set(zooms())], [0.4], "on the way");
+		/** Which had it after each picture. */
+		const had: string[][] = [];
+		sight.subscribe(() => had.push(boxes.filter(({ id }) => sight.of(id).zoom === 0.35).map(({ id }) => id)));
+		mock.timers.tick(200);
+		draw();
+		assert.deepEqual([...new Set(zooms())], [0.35]);
+		assert.ok(had.length > 3, `in ${had.length} pictures`);
+		assert.ok(had[0]?.includes("66") && !had[0].includes("40"), `${had[0]} first`);
+		// Moved without another zoom nothing is laid out anew.
+		had.length = 0;
+		camera.jump({ ...from(0.35), x: from(0.35).x + 1 });
+		draw();
+		assert.equal(had.length, 0);
+	});
+	it("is laid out anew all at once on a phone, whose map does so by itself", () => {
+		sight.goBy(onPhone);
+		camera.layOut(true);
+		camera.jump({ x: 0, y: 0, zoom: 0.4 });
+		draw();
+		camera.jump({ x: 0, y: 0, zoom: 0.3 });
+		const zooms = () => [...new Set(filled().map((id) => sight.of(`${id}`).zoom))];
+		assert.deepEqual(zooms(), [0.3], "before any picture");
+		// What it holds has as much room there as the card is large on the screen.
+		camera.jump({ x: 0, y: 0, zoom: 0.6 });
+		draw();
+		camera.jump({ x: 0, y: 0, zoom: 0.7 });
+		draw();
+		assert.deepEqual([sight.of("0").level, ...zooms()], ["near", 0.7]);
 	});
 	it("comes all at once where each picture with a new card is dear, and not while the view goes on by itself", () => {
 		let time = 0;

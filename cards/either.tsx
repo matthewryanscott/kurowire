@@ -11,7 +11,7 @@ import { isPressed } from "../press.ts";
 import { followEnd, moveBy, STANDS } from "../questions/place.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
 import { useStatus } from "../stores/statuses.ts";
-import { writesOnScreen } from "../writing.ts";
+import { answersPi, writesOnScreen } from "../writing.ts";
 import styles from "./cards.module.css";
 import { Conversation } from "./conversation.tsx";
 import { hasAll } from "./onward.ts";
@@ -192,7 +192,8 @@ export function Either({
 			has(now.current, OPEN_MENU) ||
 			hasSelected(now.current) ||
 			isPressed(now.current) ||
-			writesOnScreen(now.current),
+			writesOnScreen(now.current) ||
+			answersPi(now.current),
 		onReady: () => {
 			if (front === "alive" && upIn(now.current) > NEAR) {
 				// One who reads further up reads on there: there has to be something so far up.

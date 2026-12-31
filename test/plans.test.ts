@@ -82,6 +82,26 @@ describe("the state of one that rests", () => {
 		// It has gone on to something else since, which had no plan.
 		assert.equal(word(planAt(1, { over: true })), "Done");
 	});
+	it("is that it needs one while what it asked by Pi's own way is open, whatever comes first of it", () => {
+		const statuses = new StatusStore();
+		const rests = { run: "idle", runs: false, reason: "", touchedAt: 50, answeredAt: 100, main: undefined } as const;
+		const data = { agents: [], tasks: [], questions: [], cells: [] } as unknown as Data;
+		const tones = () => ["ann", "bob"].map((one) => doing({ data, statuses }, one).tone);
+		statuses.set("ann", rests);
+		statuses.asked(
+			new Map([
+				["ann", "Asks you: What is it called?"],
+				["bob", "Asks you: Which one?"],
+			]),
+		);
+		statuses.set("bob", rests);
+		assert.deepEqual(tones(), ["needs", "needs"]);
+		assert.equal(doing({ data, statuses }, "ann").words, "Asks you: What is it called?");
+		// Its next run is what it does then.
+		statuses.set("bob", { ...rests, run: "working", runs: true });
+		statuses.asked(new Map([["bob", "Asks you: Which one?"]]));
+		assert.deepEqual(tones(), ["idle", "working"]);
+	});
 });
 
 describe("how a plan stands", () => {

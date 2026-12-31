@@ -27,7 +27,8 @@ function viewOf({ phone, tablet, low }: { readonly phone: boolean; readonly tabl
 	if (tablet) {
 		return { width: 1180, height: 820, phone: true };
 	}
-	return { width: low ? 1100 : 1680, height: low ? 620 : 980, phone: false };
+	// Large enough for what a test puts there to be near once all of it is fitted to the window.
+	return { width: low ? 1100 : 2400, height: low ? 620 : 1350, phone: false };
 }
 
 /** A page on a grid of its own. */

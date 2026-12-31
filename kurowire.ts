@@ -192,6 +192,8 @@ export interface Acts {
 	readonly focus: (id: string | undefined) => void;
 	/** Shows sector `id`, and `at` on it when given. */
 	readonly show: (sector: string, at?: string) => void;
+	/** Brings `agent` near, with the keys on what it asks. */
+	readonly answer: (agent: Pick<Agent, "id" | "sector">) => void;
 	/** Takes cards off the grid; asks first where that ends something for good, as `move` and `stop` do. */
 	readonly remove: (ids: readonly string[], archive?: boolean) => void;
 	/** Puts protocol `plan` in a sector, by `run`; its first agent, `undefined` where that was refused. */
@@ -411,7 +413,7 @@ export function useTask(id: string): string {
 
 /** What an agent does now, in a word or two: its session's state, and what it waits for. */
 export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, id: string): Doing {
-	const { activity, answeredAt, reason } = statuses.of(id);
+	const { activity, answeredAt, asks, reason } = statuses.of(id);
 	const task = taskOf({ data, statuses }, id);
 	switch (activity) {
 		case "working":
@@ -427,6 +429,9 @@ export function doing({ data, statuses }: Pick<Kurowire, "data" | "statuses">, i
 	}
 	if (data.questions.some(({ session, waits }) => session === id && waits)) {
 		return { tone: "needs", words: "Needs you" };
+	}
+	if (asks !== "") {
+		return { tone: "needs", words: asks };
 	}
 	const waited = waitedOn(data, id);
 	if (waited.length > 0) {

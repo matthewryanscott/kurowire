@@ -181,6 +181,19 @@ export function checkMatter({ questions }: Matter): void {
 	}
 }
 
+/** What is said where nothing is yet. */
+export const NOTHING: Said = { picks: [], words: "" };
+/** `said` with `choice` picked, or let go where it was; of `several` the others stay. */
+export const picked = ({ picks, words }: Said, choice: string, several: boolean): Said => ({
+	picks: picks.includes(choice) ? picks.filter((each) => each !== choice) : [...(several ? picks : []), choice],
+	words,
+});
+/** `reply` with `said` to question `at` of a matter. */
+export const replied = (reply: Reply, { questions }: Pick<Matter, "questions">, at: number, said: Said): Reply => ({
+	...reply,
+	each: questions.map((_one, n) => (n === at ? said : (reply.each[n] ?? NOTHING))),
+});
+
 export const isSaid = (said: Said | undefined): said is Said =>
 	said !== undefined && (said.picks.length > 0 || said.words.trim() !== "");
 
