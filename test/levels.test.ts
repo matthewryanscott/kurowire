@@ -229,9 +229,10 @@ describe("the words on a card", () => {
 		assert.equal(briefOn({ w: 420, h: 160 }, usual(60 / 420), face), 0);
 	});
 	it("are a question with its answers where each of them has room, and what else one should know where that has some", () => {
-		const on = ({ question = 28, more = 0, choices = [5, 5], lines = 10 } = {}) =>
+		const on = ({ question = 28, more = 0, choices = [5, 5], lines = 10, isFinger = false } = {}) =>
 			answersOn(CARD, usual(0.5), {
 				corner: 14,
+				isFinger,
 				lines,
 				question,
 				more,
@@ -245,6 +246,8 @@ describe("the words on a card", () => {
 				[6, 0],
 			],
 		);
+		// For a finger they are higher, and leave less for the words.
+		assert.deepEqual(on({ isFinger: true }), [4, 0]);
 		// Too long a question, too little room, or answers that take all of it: then it is the words alone.
 		const none = [on({ question: 240 }), on({ lines: 4 }), on({ choices: [80, 80, 80] })];
 		for (const one of none) {

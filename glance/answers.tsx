@@ -26,6 +26,9 @@ import styles from "./answers.module.css";
 import { type Alone, useAlone, useQuestion } from "./question.ts";
 import { useRoom } from "./room.ts";
 
+/** Whether what one points with is a finger: it needs more room (`answers.module.css`). */
+const FINGER = matchMedia("(pointer: coarse)");
+
 interface Shown {
 	readonly agent: Agent;
 	readonly does: Doing;
@@ -85,6 +88,7 @@ function OnCard({ alone, ...shown }: Shown & { readonly alone: Alone }) {
 			question: question.length,
 			more: more.length,
 			choices: choices.map((choice) => ({ letters: choice.length, isSuggested: suggested.includes(choice) })),
+			isFinger: FINGER.matches,
 		}).join(" "),
 	)
 		.split(" ")

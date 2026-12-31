@@ -140,6 +140,14 @@
 	color: var(--quiet);
 	cursor: default;
 }
+/* For a finger they are 38 pixels high (`FINGER` in `stores/levels.ts`). */
+@media (pointer: coarse) {
+	.choice,
+	.own,
+	.send {
+		min-block-size: 3.46em;
+	}
+}
 .choice > input:focus-visible ~ span:first-of-type {
 	outline: calc(2 * var(--thin)) solid var(--accent);
 	outline-offset: 0.2em;

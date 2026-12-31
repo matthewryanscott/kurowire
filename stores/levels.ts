@@ -179,6 +179,8 @@ export function saysOn(
  * further line of its own; and the line that sends.
  */
 const ANSWERS = { beside: 17, hint: 15, apart: 5, line: 28, more: 14, foot: 31 };
+/** For a finger each of these lines is so much higher. */
+const FINGER = 15;
 /** A line ends before the word that has no room in it: so words take that much more than their letters. */
 const BREAKS = 1.12;
 /** A question with something to pick, in letters; `more`: what else one should know before one answers. */
@@ -194,16 +196,24 @@ export interface Asking {
 export function answersOn(
 	{ w }: Size,
 	{ zoom, letters }: Distance,
-	{ corner, lines, question, more, choices }: Asking & { readonly corner: number; readonly lines: number },
+	{
+		corner,
+		lines,
+		question,
+		more,
+		choices,
+		isFinger = false,
+	}: Asking & { readonly corner: number; readonly lines: number; readonly isFinger?: boolean },
 ): readonly [asks: number, tells: number] {
 	const wide = (w * zoom - 2 * edgeAt(corner, w, { zoom, letters })) / letters;
 	const takes = (count: number, within = wide): number => Math.ceil((count * LETTER * BREAKS) / Math.max(1, within));
-	let [high, at] = [ANSWERS.line + ANSWERS.foot, 0];
+	const [line, foot] = [ANSWERS.line, ANSWERS.foot].map((each) => each + (isFinger ? FINGER : 0)) as [number, number];
+	let [high, at] = [line + foot, 0];
 	for (const { letters: many, isSuggested } of choices) {
 		const beside = ANSWERS.beside + (isSuggested ? ANSWERS.hint : 0);
 		const width = Math.min(wide, many * LETTER + beside);
 		if (at > 0 && at + width > wide) {
-			high += ANSWERS.line;
+			high += line;
 			at = 0;
 		}
 		at += width + ANSWERS.apart;
