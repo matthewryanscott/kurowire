@@ -1,5 +1,5 @@
 ---
-"kurowire": patch
+"kurowire": minor
 ---
 
 **A group of notes is a stack.** Two more sheets look out behind it, on your phone and on your desk, near and from afar, so you see at once that several lie there.

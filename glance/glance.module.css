@@ -584,9 +584,6 @@ button.asks {
 .farIn .crew {
 	pointer-events: none;
 }
-.farIn[data-has="foot"] .step {
-	display: none;
-}
 /* Its head alone: how it does stands under its name, beside its face. */
 .farIn[data-has="head"] .face {
 	grid-template-areas:

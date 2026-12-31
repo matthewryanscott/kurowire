@@ -1,19 +1,16 @@
 // What came of what an agent was asked, for a card seen from afar that has room for more than who it is: who needs one asks it
 // there, one at work has its plan, one that failed says why, and any other how what it said last begins.
 
-import { CheckIcon, useRequest } from "@earendil-works/pi-roam/v1/web";
+import { CheckIcon } from "@earendil-works/pi-roam/v1/web";
 import { type CSSProperties, memo } from "react";
 import type { Doing } from "../kurowire.ts";
-import { useOpenAsked } from "../questions/held.ts";
-import { useAsking } from "../questions/here.tsx";
-import type { Matter } from "../questions/kept.ts";
 import type { Agent } from "../shapes.ts";
 import { FULL } from "../stores/levels.ts";
-import { plainWords } from "../words.ts";
 import styles from "./came.module.css";
 import { useLast } from "./ended.ts";
 import { stepAt, usePlan } from "./plan.tsx";
 import type { Standing } from "./plans.ts";
+import { useQuestion } from "./question.ts";
 import { rests, useSays } from "./says.ts";
 
 /** Whether an agent that does so has more to say than a line. */
@@ -93,23 +90,11 @@ function Says({ agent, does, lines }: Shown) {
 	);
 }
 
-/** What it asks in its own words, as far as that is open. Pi has those, for whoever may answer; anybody else reads what it is about. */
-function Question({ agent, does, lines }: Shown) {
-	const { open, may } = useOpenAsked(agent.id);
-	const first = open.find(({ waits }) => waits) ?? open[0];
-	const { shown } = useRequest(may ? first?.id : undefined);
-	const about = useAsking(agent.id)?.words ?? does.words;
-	const { questions = [] } = (shown?.available === true ? shown.input : {}) as Partial<Matter>;
-	const words = questions
-		.filter((_, at) => first?.left.includes(at))
-		.map(({ question }) => plainWords(question))
-		.join(" · ");
-	return (
-		<Words lines={lines} tone={does.tone}>
-			{words || about}
-		</Words>
-	);
-}
+const Question = ({ agent, does, lines }: Shown) => (
+	<Words lines={lines} tone={does.tone}>
+		{useQuestion(agent, does)}
+	</Words>
+);
 
 /** The steps around the one it is at, as many as have room. */
 function Plan({ agent, lines }: Pick<Shown, "agent" | "lines">) {

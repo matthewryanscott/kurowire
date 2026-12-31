@@ -419,20 +419,28 @@
 	padding: 12px;
 	pointer-events: none;
 }
-.asks {
+.end > .asks {
 	display: flex;
 	flex: none;
 	align-items: center;
 	gap: 0.6em;
 	padding: 0.7em var(--edge);
 	border-block-start: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+	color: var(--warn);
 	font: var(--semantic-typography-ui-secondary);
 	font-size: var(--words);
+	font-weight: 500;
 	line-height: 1.3;
 }
 .asks > svg {
 	flex: none;
-	color: var(--warn);
+}
+.asks > span {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	overflow-wrap: anywhere;
 }
 
 /* ---- A note, and what holds several: a cell with its agents, a group with its notes (`glance/held.module.css`) ---- */

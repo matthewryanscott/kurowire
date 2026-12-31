@@ -1,5 +1,5 @@
 ---
-"kurowire": patch
+"kurowire": minor
 ---
 
 **A card uses the room it has.** Seen from afar, on your phone and on your desk, most of a card was empty. Now it says what you zoomed out to see.

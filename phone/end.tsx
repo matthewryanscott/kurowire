@@ -8,6 +8,7 @@ import { endOfRows, type Row } from "../ends/shape.ts";
 import { Face } from "../glance/face.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
+import { useQuestion } from "../glance/question.ts";
 import { QuestionIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
 import { StepsBar } from "../parts/steps-bar.tsx";
@@ -55,12 +56,15 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 					))}
 				</div>
 			</div>
-			{asking?.waits === true ? (
-				<p className={styles.asks}>
-					<QuestionIcon />
-					<span>{asking.words}</span>
-				</p>
-			) : null}
+			{asking?.waits === true ? <Asks agent={agent} does={does} /> : null}
 		</div>
 	);
 });
+
+/** What it asks, as its card says it from further away. */
+const Asks = ({ agent, does }: { readonly agent: Agent; readonly does: Doing }) => (
+	<p className={styles.asks}>
+		<QuestionIcon />
+		<span>{useQuestion(agent, does)}</span>
+	</p>
+);

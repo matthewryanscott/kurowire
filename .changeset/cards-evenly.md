@@ -1,5 +1,5 @@
 ---
-"kurowire": patch
+"kurowire": minor
 ---
 
 **On a phone cards change evenly as you zoom.** Nothing on a card gets smaller any more as you come nearer, and its corner and its edges go along with it.

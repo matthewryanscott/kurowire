@@ -54,7 +54,7 @@
 	grid-row: 2;
 	grid-column: 1 / -1;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
+	-webkit-line-clamp: var(--named);
 	overflow-wrap: anywhere;
 	white-space: normal;
 }
@@ -71,17 +71,29 @@
 	white-space: normal;
 }
 
-/* Over what it holds it is larger than the names of that: 13 at 130 wide, 16.5 from 260 on. */
+/* Over what it holds it is larger than the names of that: 13 at 130 wide, 16.5 from 260 on. And as high as is reckoned with for the
+   rows: its name in so many lines, beside its sign or, on a narrow card, below that. */
 .head[data-holds] {
 	--name: calc((0.6875rem + 0.125rem * var(--names) + 0.21875rem * var(--large)) * var(--holds));
+	--called: calc(1.25 * var(--name));
+	align-content: start;
+	block-size: calc(
+		var(--edge) +
+		(1.125rem + 0.6875rem * var(--large)) *
+		var(--holds) +
+		(var(--named) - 1) *
+		var(--called)
+	);
+}
+.head[data-holds][data-alone] {
+	block-size: auto;
+}
+.head[data-holds][data-below]:not([data-alone]) {
+	block-size: calc(var(--edge) + 1.4375rem * var(--holds) + var(--named) * var(--called));
 }
 .head[data-holds] > small {
 	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
 }
-.head[data-holds]:not([data-below]) {
-	block-size: calc(var(--edge) + (1.125rem + 0.6875rem * var(--large)) * var(--holds));
-}
-
 /* ---- Who or what it holds: rows as high as each other, which fill the card (`rowsOn` in `stores/levels.ts` has the same numbers) ---- */
 
 .rows {
@@ -146,6 +158,20 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* What an agent does beside its name, where that is all there is room for. */
+.beside {
+	flex: 1 1 0;
+	min-inline-size: 0;
+	overflow: hidden;
+	color: var(--quiet);
+	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
+	font-weight: 400;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.called[data-beside] > span:nth-child(2) {
+	flex: 0 1 auto;
+}
 /* Its place is there before its words are, and as high as many lines as have room: nothing moves as they come. */
 .says {
 	display: -webkit-box;
@@ -172,10 +198,10 @@
 .rows > li > .says {
 	margin-inline-start: calc(var(--name) * (var(--sign) + 0.5));
 }
-.rows > li[data-tone="needs"] > .says {
+.rows > li[data-tone="needs"] :is(.says, .beside) {
 	color: var(--warn);
 }
-.rows > li[data-tone="failed"] > .says {
+.rows > li[data-tone="failed"] :is(.says, .beside) {
 	color: var(--bad);
 }
 /* Pressed by a finger that means it alone. */
@@ -194,16 +220,26 @@
 .rows > li[data-more][data-tone="failed"] {
 	color: var(--bad);
 }
-/* By their faces alone, in one line: who has no room there is in the next one, which isn't seen. */
+/* By their faces alone, in two lines (`facesOn` in `stores/levels.ts` counts them). */
 .faces {
 	display: flex;
 	flex: none;
 	flex-wrap: wrap;
-	block-size: 2.2em;
-	gap: 1em 0.35em;
-	margin: 0.5em var(--edge) 0;
+	align-content: flex-start;
+	align-items: center;
+	gap: 0.6em 0.35em;
+	max-block-size: 4.8em;
 	overflow: hidden;
+	color: var(--quiet);
+	font: var(--semantic-typography-ui-secondary);
 	font-size: calc(0.5625rem * var(--grows));
+}
+.faces > li {
+	min-inline-size: 2.3em;
+}
+/* A list on the grid has nothing around it by itself. */
+.head + .faces {
+	margin: 0.5em var(--edge) 0;
 }
 
 /* A new answer is one dot, in the green of its face's eyes, until somebody has seen it: beside a tick it is a smudge at that size. */

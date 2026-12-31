@@ -379,6 +379,16 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				await h.js(`getComputedStyle(cardOf("Eve").querySelector("strong")).color`),
 			);
 		});
+		it("asks in its own words from wherever one looks, once there is room for them", async () => {
+			const words = "Shall it stay open at night?";
+			// On a desk its card is read from half of the grid's own size on, and has the form there.
+			for (const zoom of form === "phone"
+				? [100 / 420, 150 / 420, 210 / 420, 1]
+				: [100 / 420, 150 / 420, 195 / 420]) {
+				await looks(TALKS, [zoom]);
+				await h.see(`cardOf("Eve").textContent.includes(${JSON.stringify(words)})`);
+			}
+		});
 		it("has who is at work first among those in a cell", async () => {
 			const names = () =>
 				h.js<string[]>(

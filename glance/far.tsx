@@ -8,6 +8,7 @@ import { FromAfar } from "../parts/from-afar.tsx";
 import { RunLine } from "../runs/line.tsx";
 import type { Agent } from "../shapes.ts";
 import { saysOn } from "../stores/levels.ts";
+import { measures } from "../stores/measures.ts";
 import { CameOf, linesFor, useCame } from "./came.tsx";
 import { Face, FaceOf } from "./face.tsx";
 import { Foot } from "./foot.tsx";
@@ -36,7 +37,9 @@ export const Far = memo(function FarView({ agent, does }: { readonly agent: Agen
 	const came = useCame(agent, does);
 	const asked = (useJob(agent) || agent.brief || agent.role).length;
 	const said = { asked, came: linesFor(came, 0), works: does.tone === "working" };
-	const [has, lines, left] = useRoom(agent.id, "all 1 0", (size, from) => saysOn(size, from, said)).split(" ");
+	const [has, lines, left] = useRoom(agent.id, "all 1 0", (size, from) =>
+		saysOn(size, from, { ...said, corner: measures().corners.card }),
+	).split(" ");
 	return (
 		<FromAfar className={styles.farIn} data-has={has} id={agent.id}>
 			<Face agent={agent} does={does} />
