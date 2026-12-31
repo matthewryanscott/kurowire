@@ -1,4 +1,5 @@
-// A name written anew in its place: Enter or a press elsewhere keeps it, Escape doesn't.
+// A name written anew in its place: Enter or a press elsewhere keeps it, and so does going far away (`grid/stage.ts`), where
+// there is no field for it. Escape doesn't.
 
 import { NAME_MAX } from "../shapes.ts";
 
@@ -19,6 +20,7 @@ export function Rename({
 			// biome-ignore lint/a11y/noAutofocus: the person asked to rename it.
 			autoFocus={true}
 			className={className}
+			data-kurowire-rename=""
 			defaultValue={name}
 			maxLength={NAME_MAX}
 			onBlur={(event) => {

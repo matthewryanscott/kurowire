@@ -13,11 +13,12 @@ it, and a tap opens a card over the whole screen.
 - **Hold a card** to move it, or let go for what you can do with it. Laid on another card it goes into that: two notes become
   one card, an agent joins a cell. Near the edge the map goes along. **Undo** takes it back.
 - **Everything else comes up from below**, as wide as the screen: new agents, notes and cells, who is here, the sectors,
-  settings, merging. What a sheet is there for stands at its foot, in reach of a thumb, and the keyboard never covers it.
+  settings, merging. What a sheet is there for stands at its foot, in reach of a thumb, above the keyboard.
 - **It wears the theme you chose**, in every sheet, note and hint. The first time, a few hints show you the gestures.
 
-One thing to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
-further. 0.18.1 keeps it.
+Two things to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
+further. And half an answer to a question an agent asks by Pi's own way is gone once you zoom far out, on a desk, too. 0.18.1
+keeps both.
 
 You open it as you open Pi on your phone. [On a phone](https://www.kurowire.com/docs/phone) has all of it.
 
@@ -37,7 +38,7 @@ agents at rest, in Safari's engine on a Mac. To be smooth it has to stay under 1
 - **Read many agents at work at once.** Each card near enough to be read gets what is new once a second. Press what it says and
   the conversation itself comes, word by word: three at a time, on a phone one.
 - **From afar** a card is its face, how it does and its name, in letters you can read. Furthest out it is a colour: who needs you
-  and who failed is filled, all others aren't, so among hundreds you see at once where to go.
+  and who failed is bright, a new answer and one at work only faint, so among hundreds you see at once where to go.
 - **A grid that is long in use opens with less to load.** The words of a task come as you press it in the activity (**I**), and
   all of them do: a long one was cut off there.
 

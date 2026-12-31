@@ -85,6 +85,7 @@ export const PinCard = memo(function PinCardView({
 			)}
 			says="a note"
 			size={size}
+			staysAfar={true}
 			tint={pin.tint}
 			tone="idle"
 		/>

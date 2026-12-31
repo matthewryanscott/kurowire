@@ -5,6 +5,7 @@ import {
 	type Context,
 	contribute,
 	eq,
+	evolveTable,
 	json,
 	method,
 	obj,
@@ -12,6 +13,7 @@ import {
 	query,
 	reportError,
 	SessionId,
+	type Static,
 	sleep,
 } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
@@ -22,13 +24,17 @@ import { kurowirePlugin } from "../plugin.ts";
 import type { PluginHost, Root } from "../root.ts";
 import { everyBoard, whole } from "../store.ts";
 import { MINUTE } from "../time.ts";
-import { End } from "./shape.ts";
+import { End, EndV1, endFrom } from "./shape.ts";
 
-const Ends = kurowirePlugin.table("ends", {
+const EndsV1 = kurowirePlugin.table("ends", {
 	version: 1,
-	columns: { session: SessionId, end: json(End, { version: 1 }) },
+	columns: { session: SessionId, end: json(EndV1, { version: 1 }) },
 	key: ["session"],
 });
+/** Version 2: with where something was asked by Pi's own way. */
+const Ends = evolveTable(EndsV1, (t) =>
+	t.json("end", json(End, { version: 2, migrate: (old) => endFrom(old as unknown as Static<typeof EndV1>) })),
+);
 const EndRow = obj({ session: SessionId, end: End });
 
 export const EndStore = kurowirePlugin.local("ends", {

@@ -48,7 +48,7 @@ export const RowView = memo(function RowViewView({
 }) {
 	switch (row.kind) {
 		case "request":
-			return <OfPi at={at} request={row.request} />;
+			return <OfPi at={{ ...at, entry: row.entry }} request={row.request} />;
 		case "asked":
 			return <Asked {...row} text={row.more ? `${row.text}…` : row.text} />;
 		case "did":
