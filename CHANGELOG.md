@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.18.1]
+
+**Swiping on a phone, made right.**
+
+- **A swipe takes you one card further, also when your finger rests on the way.** Past the middle the page jumped away under it,
+  and as you went on you came to the card after the next.
+- **On an Android phone, swipe on from a conversation you just wrote in.** In Chrome that swipe did nothing where it began on the
+  conversation.
+- **A text with very many spaces in a row no longer holds up the grid.** With a thousand of them at the start of a line, as in a
+  pasted page or a log, it took half a second each time such a text was shown in short, and with more of them far longer.
+
 ## [0.18.0]
 
 **Your whole grid now travels with you - reshaped for mobile.** Swipe from one agent to the next, answer what they ask on the
@@ -17,8 +28,8 @@ it, and a tap opens a card over the whole screen.
 - **It wears the theme you chose**, in every sheet, note and hint. The first time, a few hints show you the gestures.
 
 Two things to know: on a phone, what you typed into a widget and haven't sent is gone once you go back to the map or two cards
-further. And half an answer to a question an agent asks by Pi's own way is gone once you zoom far out, on a desk, too. 0.18.1
-keeps both.
+further. And half an answer to a question an agent asks by Pi's own way is gone once you zoom far out, on a desk, too. A later
+version keeps both.
 
 You open it as you open Pi on your phone. [On a phone](https://www.kurowire.com/docs/phone) has all of it.
 
