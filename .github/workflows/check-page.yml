@@ -35,6 +35,7 @@ jobs:
               key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
          - run: npx playwright-core install chromium-headless-shell
          - run: .agents/skills/verify-kurowire/verify share ${{ matrix.machine }} "$MACHINES" "$RUNNER_TEMP/share"
+           timeout-minutes: 18
          - uses: actions/upload-artifact@v7
            if: always()
            with:

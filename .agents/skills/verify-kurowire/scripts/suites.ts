@@ -37,11 +37,9 @@ export function picksOf(names: readonly string[], file: string, there: Tests): r
 	return [...new Set(groups)].map((group) => `--test-name-pattern=/(^| )${escaped(group)}( |$)/`);
 }
 
-/** How long a test may take, in ms: GitHub's machines are slower than ours. */
-const PATIENCE = process.env.CI === undefined ? 60_000 : 120_000;
 /** Runs a file in `folder`; the runner's exit code. */
 export function runs({ file, picks, proof }: Job, folder: string, counts: string | undefined): number | null {
-	const runner = ["--test", `--test-timeout=${PATIENCE}`, "--test-force-exit", "--test-reporter=spec", ...picks];
+	const runner = ["--test", "--test-timeout=60000", "--test-force-exit", "--test-reporter=spec", ...picks];
 	const { stdout, stderr, status } = spawnSync(process.execPath, [...NODE, ...runner, join("test", file)], {
 		cwd: folder,
 		encoding: "utf8",
