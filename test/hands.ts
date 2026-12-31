@@ -73,10 +73,13 @@ const CODES: Record<string, readonly [string, number]> = {
 };
 /** What key `name` is with Shift held, or without. */
 const shifted = (name: string, { shift }: Keys) => (shift === true && name.length === 1 ? name.toUpperCase() : name);
+/** What the keys of a command are: ⌘ on a Mac, Ctrl on Linux, where Pi and the page listen for that. */
+const commanded = ({ meta = false, ctrl = false, ...more }: Keys): Keys =>
+	process.platform === "darwin" ? { ...more, meta, ctrl } : { ...more, ctrl: ctrl || meta };
 /** Key `name` as the browser gets it. */
 function pressOf(name: string, keys: Keys = {}) {
 	const [code, windowsVirtualKeyCode] = CODES[name] ?? [`Key${name.toUpperCase()}`, name.toUpperCase().charCodeAt(0)];
-	return { key: shifted(name, keys), code, windowsVirtualKeyCode, modifiers: bitsOf(keys) };
+	return { key: shifted(name, keys), code, windowsVirtualKeyCode, modifiers: bitsOf(commanded(keys)) };
 }
 /** What key `name` writes; `undefined`: nothing, it does something. */
 function writtenBy(name: string, keys: Keys): string | undefined {

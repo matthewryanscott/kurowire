@@ -7,7 +7,7 @@ import { bench, environment, NODE, type Setup } from "./bench.ts";
 import { type Tests, tests } from "./map.ts";
 
 /** A test file to run. */
-interface Job {
+export interface Job {
 	readonly file: string;
 	/** What picks some of its tests, for the runner; empty: all of them run. */
 	readonly picks: readonly string[];
@@ -15,14 +15,14 @@ interface Job {
 	readonly proof: string;
 }
 /** What came of it: how many tests ran and passed, and what is wrong, a line for each. */
-interface Outcome {
+export interface Outcome {
 	readonly ran: number;
 	readonly passed: number;
 	readonly failed: readonly string[];
 }
 
-const ENDING = /\.test\.ts$/u;
-const opensPage = (file: string) => file.includes(".e2e.");
+export const ENDING = /\.test\.ts$/u;
+export const opensPage = (file: string) => file.includes(".e2e.");
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
 
 /** The files `names` are in, those that open a page last. */
@@ -32,13 +32,13 @@ const filesOf = (names: readonly string[], there: Tests): readonly string[] =>
 	);
 
 /** What picks `names`, tests of `file`. They run by whole groups: one may go on from those before it. */
-function picksOf(names: readonly string[], file: string, there: Tests): readonly string[] {
+export function picksOf(names: readonly string[], file: string, there: Tests): readonly string[] {
 	const groups = names.map((name) => sure(there.get(name)?.find((test) => test.file === file)).group ?? name);
 	return [...new Set(groups)].map((group) => `--test-name-pattern=/(^| )${escaped(group)}( |$)/`);
 }
 
 /** Runs a file in `folder`; the runner's exit code. */
-function runs({ file, picks, proof }: Job, folder: string, counts: string | undefined): number | null {
+export function runs({ file, picks, proof }: Job, folder: string, counts: string | undefined): number | null {
 	const runner = ["--test", "--test-timeout=60000", "--test-force-exit", "--test-reporter=spec", ...picks];
 	const { stdout, stderr, status } = spawnSync(process.execPath, [...NODE, ...runner, join("test", file)], {
 		cwd: folder,
@@ -56,7 +56,7 @@ function runs({ file, picks, proof }: Job, folder: string, counts: string | unde
 }
 
 /** Reads what `test/proof.ts` wrote down of each test: "pass" or "FAIL", and its name. `names`: those that had to run. */
-function outcomeOf({ file, proof }: Job, names: readonly string[], status: number | null): Outcome {
+export function outcomeOf({ file, proof }: Job, names: readonly string[], status: number | null): Outcome {
 	const list = join(proof, "tests.txt");
 	const ran = existsSync(list) ? readFileSync(list, "utf8").trim().split("\n") : [];
 	const seen = new Set(ran.map((line) => line.slice(5)));

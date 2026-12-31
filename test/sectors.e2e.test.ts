@@ -17,6 +17,9 @@ const reports = (words: string, state: string, steps?: readonly [done: number, o
 	call("report_status", { text: words, state, ...(steps === undefined ? {} : { done: steps[0], of: steps[1] }) });
 const RING = "[data-kurowire-ring]";
 
+/** How near the middle counts as it, in pixels: Linux says how high letters are in whole ones. */
+const CLOSE = process.platform === "darwin" ? 0.8 : 1.3;
+
 describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 	let d: Desk;
 	let h: Hands;
@@ -295,7 +298,7 @@ describe("how a sector's branch stands, in the list", { skip: BROWSER_SKIP }, ()
 			const all = await measured();
 			assert.equal(all.length, 3);
 			for (const [off, size] of all) {
-				assert.ok(off < 0.8, `${off} px off in ${look}`);
+				assert.ok(off < CLOSE, `${off} px off in ${look}`);
 				assert.equal(size, all[0]?.[1]);
 			}
 			await h.gridKey("n", { shift: true });

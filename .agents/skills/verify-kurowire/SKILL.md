@@ -13,6 +13,7 @@ $V doctor                      # is this checkout worth driving, and is the map 
 $V prove cells                 # one feature, start to end
 $V prove "keeps the limits one types in"   # one behavior, with the group it runs in
 $V prove all --installed       # all of it, on the Pi Roam that Pi's app runs here
+$V afar                        # what is committed, its page tests on eight of GitHub's machines: 11 minutes, and nothing of this one's
 $V coverage                    # all of it, and which functions never ran
 $V upgrade                     # every earlier release updated to this one, in a Pi that runs, then restarted
 $V storm 20                    # tasks by the dozen between agents, 20 rounds: each answer back once, and the right one
@@ -26,7 +27,7 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 
 ## Which to run
 
-- One thing changed: `prove` its feature, then `prove all`.
+- One thing changed: `prove` its feature, then `afar` for all the others (`prove all` does the same on this machine, for half an hour or more).
 - How tasks or answers go round changed (`ops/turns.ts`, `queue.ts`, `stands.ts`, `deliver.ts`, `board/answers.ts`): `storm` too, 20 rounds or more, half a minute each.
 - What is stored changed (`shapes.ts`, `contract.ts`, `store.ts`, `role-store.ts`, `board/versions.ts`): `upgrade` too.
 - What agents are told changed (`briefing.ts`, a tool's words in `tools/`): a crew on a real model too, see "What this can't prove".
@@ -36,6 +37,17 @@ What there is to verify is in `features/README.md`, one file for each feature. R
 - Something a person or an agent can see changed: its page in `docs/` changes in the same branch. A fix that makes a page wrong corrects it. `doctor` fails while a command, tool, setting or theme is on no page, and no release is made while it fails.
 
 `prove all` takes about 8 minutes, `coverage` 9, a feature up to 3, `webkit` and `upgrade` half a minute. Exit code 0 is a pass; a test that didn't run is a failure.
+
+## On GitHub's machines
+
+`verify afar` runs every test that opens a page on eight free Linux machines at once (`.github/workflows/check-page.yml`), and ends with one summary; use it instead of `prove all` where somebody works on this machine. `verify afar <commit>` takes another one.
+
+- It takes what is **committed**, and that becomes **public**: one commit, on a branch `try/…` that is gone again afterwards. It refuses to send keys, this machine's paths, and what `~/.cache/verify-kurowire/unsaid.txt` lists, a pattern on each line. Look at `git diff origin/main` yourself too.
+- It waits. Broken off, or asked again for the same commit, it goes on with the run there is. It needs `gh`, signed in.
+- A test that failed ran once more by itself. **"Only by time"** passed then: look at it before you call it that. **"Failed, both times"** has its pictures and logs of both in the proof it names.
+- Linux has other letters, and a processor half as fast. What a test presses with `meta` is Ctrl there.
+- Not there: `webkit`, `themes`, `speed`, `upgrade`, the iPhone, and the tests without a page (`npm test`, which GitHub runs on `main`).
+- Which machine has which file goes by `references/times.json`, in seconds, as they were there. Put a new file's time in, from the summary.
 
 ## Launch
 
