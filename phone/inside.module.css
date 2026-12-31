@@ -157,6 +157,14 @@
 .note [role="checkbox"] {
 	pointer-events: none;
 }
+/* One of a group's notes in the list, as on the map: parted from the one above it, its sign in its own colour, beside its name. */
+.noteRow + .noteRow {
+	border-block-start: 1px solid color-mix(in srgb, var(--note) 22%, var(--line));
+}
+.noteRow > button > svg:first-child {
+	align-self: flex-start;
+	color: var(--note-sign, var(--note));
+}
 /* Which note of a group it is, and the way back to all of them. */
 .trail {
 	display: flex;

@@ -1,8 +1,7 @@
 // The card of a note, or of another thing of the project.
 
 import { Menu } from "@earendil-works/elanor-react";
-import { DescriptionIcon, useKindIcon } from "@earendil-works/pi-roam/v1/web";
-import { createElement, memo } from "react";
+import { memo } from "react";
 import { useCollapsed } from "../collapsed.ts";
 import { HeldHead } from "../glance/held.tsx";
 import { useHigh } from "../glance/room.ts";
@@ -11,6 +10,7 @@ import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { FromAfar } from "../parts/from-afar.tsx";
 import { NotePlace } from "../parts/note-place.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import { ScopeMark, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
@@ -91,12 +91,6 @@ export const PinCard = memo(function PinCardView({
 		/>
 	);
 });
-
-/** What kind of thing it is: a note's own icon, else the one Pi has for it. */
-export function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
-	const iconOf = useKindIcon();
-	return kind === "pi.markdown-documents.document" ? <DescriptionIcon /> : createElement(iconOf(kind));
-}
 
 /** What it is and what it is called; `isBrief`: there is room for no more. Else who sees it, too. */
 function FarPin({ pin: { id, kind, name, scope }, isBrief }: { readonly pin: Pin; readonly isBrief: boolean }) {

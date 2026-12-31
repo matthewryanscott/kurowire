@@ -14,6 +14,9 @@ import { elementOf } from "./world.ts";
 
 /** What a finger is on. */
 const CARD = ":is([data-kurowire-card], [data-kurowire-cell], [data-kurowire-group])";
+/** A row of a card that holds several, and how high one is at least that a finger hits, in pixels. */
+const ROW = "[data-row]";
+const ROW_HIT = 43;
 /** What floats over the map has presses of its own. */
 const SOLID = "[data-kurowire-solid]";
 
@@ -47,7 +50,14 @@ type Two = readonly [Point, Point];
 
 type Doing =
 	/** Down, and nothing yet; `slides`: it is the second of two, and zooms if it moves. */
-	| { readonly kind: "press"; readonly from: Point; readonly on: string | undefined; readonly slides: boolean }
+	/** `on`: the card it went down on, and `held` what that holds there. */
+	| {
+			readonly kind: "press";
+			readonly from: Point;
+			readonly on: string | undefined;
+			readonly held: string | undefined;
+			readonly slides: boolean;
+	  }
 	| { readonly kind: "pan"; last: Point }
 	| { readonly kind: "slide"; readonly from: Point; readonly camera: Camera }
 	| { readonly kind: "pinch"; readonly from: Two; readonly camera: Camera }
@@ -63,8 +73,8 @@ type Doing =
 
 /** What comes of a finger. */
 export interface Told {
-	/** A tap on a card large enough to be hit. */
-	readonly open: (id: string) => void;
+	/** A tap on a card large enough to be hit. `held`: what it holds, where the tap was on the row of that. */
+	readonly open: (id: string, held: string | undefined) => void;
 	/** Held and let go of where it was: what one can do with it. On bare ground: what can be put there. */
 	readonly menu: (id: string | undefined, at: Point) => void;
 	/** Lifts a card, as one moves it. `aims`: how far from the finger what counts is, in pixels. */
@@ -78,6 +88,11 @@ export interface Told {
 const apart = (a: Point, b: Point): number => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
 const middle = ([a, b]: Two): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const isSolid = ({ target }: Event): boolean => target instanceof Element && target.closest(SOLID) !== null;
+/** The row at `target`, if a finger hits that alone. */
+function rowAt(target: Element | null): HTMLElement | undefined {
+	const row = target?.closest<HTMLElement>(ROW) ?? undefined;
+	return row !== undefined && row.getBoundingClientRect().height >= ROW_HIT ? row : undefined;
+}
 const idOf = ({ dataset }: HTMLElement): string | undefined =>
 	dataset.kurowireCard ?? dataset.kurowireCell ?? dataset.kurowireGroup;
 
@@ -169,8 +184,10 @@ export class Hand {
 	}
 
 	#pressed(event: PointerEvent, at: Point): Doing {
-		const card = event.target instanceof Element ? event.target.closest<HTMLElement>(CARD) : null;
+		const target = event.target instanceof Element ? event.target : null;
+		const card = target?.closest<HTMLElement>(CARD) ?? null;
 		const on = card === null ? undefined : idOf(card);
+		const row = rowAt(target);
 		const { t, ...last } = this.#tapped ?? { t: Number.NEGATIVE_INFINITY, ...at };
 		const slides = on === undefined && event.timeStamp - t < TWICE.ms && apart(last, at) < TWICE.px;
 		if (!slides) {
@@ -178,11 +195,11 @@ export class Hand {
 		}
 		if (card !== null) {
 			this.#press = setTimeout(() => {
-				this.#given = card;
-				card.setAttribute("data-pressed", "");
+				this.#given = row ?? card;
+				this.#given.setAttribute("data-pressed", "");
 			}, GIVES);
 		}
-		return { kind: "press", from: at, on, slides };
+		return { kind: "press", from: at, on, held: row?.dataset.row, slides };
 	}
 
 	#unpress(): void {
@@ -370,7 +387,7 @@ export class Hand {
 		}
 	}
 
-	#tap({ on, slides }: Extract<Doing, { kind: "press" }>, event: PointerEvent): void {
+	#tap({ on, held, slides }: Extract<Doing, { kind: "press" }>, event: PointerEvent): void {
 		const at = this.#pointOf(event);
 		if (on === undefined) {
 			if (slides) {
@@ -383,7 +400,7 @@ export class Hand {
 		const { boxes, camera } = this.#scene;
 		const box = boxes.of(on);
 		if (box === undefined || box.w * camera.value.zoom >= HIT) {
-			this.#told.open(on);
+			this.#told.open(on, held);
 		} else {
 			// No finger hits one that small: it goes near it first.
 			this.#glide(atCard(box, this.#boxes, camera.size, abreastAt(camera.size)));

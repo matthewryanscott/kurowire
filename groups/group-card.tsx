@@ -13,6 +13,7 @@ import { type Still, useLook, useStill } from "../kurowire.ts";
 import { onPress } from "../press.ts";
 import type { Group, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
+import { STACK } from "../stores/levels.ts";
 import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import { useUnzoom } from "../stores/unzoom.ts";
@@ -21,6 +22,7 @@ import styles from "./groups.module.css";
 import { FarGroup, Head } from "./head.tsx";
 import { OpenNote } from "./open-note.tsx";
 import { Rows } from "./rows.tsx";
+import { Stack } from "./stack.tsx";
 
 export interface GroupView {
 	readonly group: Group;
@@ -41,7 +43,7 @@ const isSame = (one: Shown, other: Shown) =>
 	one.notes.every((note, at) => note === other.notes[at]);
 
 export const GroupCard = memo(function GroupCardView({ group, notes, target, before }: Shown) {
-	const { acts, boxes, camera, mayEdit, now } = useStill();
+	const { acts, boxes, camera, now } = useStill();
 	const { id, name } = group;
 	const size = useSize(boxes, id);
 	/** The note in it that one writes in. */
@@ -73,9 +75,10 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			{...(isPlain ? { onPointerDown: onGrab } : {})}
 			{...reached}
 			ref={element}
-			style={{ width: size.w, height: size.h }}
+			style={{ width: size.w, height: size.h - STACK, marginBlockStart: STACK }}
 		>
-			{/* Always the first here, so that what is open in it is the very same near and from afar. */}
+			<Stack onGrab={isPlain ? undefined : onGrab} />
+			{/* Always in the same place here, so that what is open in it is the very same near and from afar. */}
 			{isHeld ? (
 				<Inside
 					before={before}
@@ -91,20 +94,26 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			{isPlain ? null : (
 				<>
 					{isNear ? null : <FarGroup group={group} isBrief={level === "name"} notes={notes} onGrab={onGrab} />}
-					{mayEdit ? (
-						<Rim id={id} name={name}>
-							<div
-								className={`${cards.corner} ${styles.corner}`}
-								data-kurowire-group-corner=""
-								onPointerDown={(event) => acts.grab({ kind: "size", id }, event)}
-							/>
-						</Rim>
-					) : null}
+					<Edge id={id} name={name} />
 				</>
 			)}
 		</section>
 	);
 }, isSame);
+
+/** The dots an uplink is drawn from, and the corner that sizes it. */
+function Edge({ id, name }: Pick<Group, "id" | "name">) {
+	const { acts, mayEdit } = useStill();
+	return mayEdit ? (
+		<Rim id={id} lower={STACK} name={name}>
+			<div
+				className={`${cards.corner} ${styles.corner}`}
+				data-kurowire-group-corner=""
+				onPointerDown={(event) => acts.grab({ kind: "size", id }, event)}
+			/>
+		</Rim>
+	) : null;
+}
 
 /**
  * Which note of a group is open, and what is to be seen of the group. `both`: there is room for the list and a note; `kept`:

@@ -1,16 +1,16 @@
-// What a phone says of an agent in a few words: on its card, in the bar, and to who has the page read out.
+// What an agent says of itself in a few words, for where there is no room for its conversation: on a phone, and in a cell's rows.
 
-import { useGlimpse } from "../glance/ended.ts";
-import { pillOf } from "../glance/pill.tsx";
 import { type Doing, roleOf } from "../kurowire.ts";
 import { useAsking } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
+import { useGlimpse } from "./ended.ts";
+import { pillOf } from "./pill.tsx";
 
 /** Those that say something beyond the word for how it does. */
 const TELLING: ReadonlySet<Doing["tone"]> = new Set(["waiting", "failed"]);
 
 /** What it does this minute, or asks; else how it does. */
-export function useSays({ id }: Agent, { tone, words }: Doing): string {
+export function useSays({ id }: Pick<Agent, "id">, { tone, words }: Doing): string {
 	const { now } = useGlimpse(id);
 	const asking = useAsking(id);
 	if (tone === "needs") {
@@ -22,3 +22,9 @@ export function useSays({ id }: Agent, { tone, words }: Doing): string {
 /** What it waits on or why it failed; else how it does, and what it is. */
 export const saysOf = (agent: Agent, { tone, words }: Doing): string =>
 	TELLING.has(tone) ? words : `${tone === "idle" ? words : pillOf(tone, true).word} · ${roleOf(agent)}`;
+
+/** The same for one in a cell, beside its name and a sign of how it does: what it does, asks or waits on, else what it is. */
+export function useSaysInRow(agent: Agent, does: Doing): string {
+	const says = useSays(agent, does);
+	return does.tone === "idle" || does.tone === "answered" || does.tone === "stopped" ? roleOf(agent) : says;
+}

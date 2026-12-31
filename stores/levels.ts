@@ -110,30 +110,60 @@ export function saysOn({ w, h }: Size, { zoom, letters }: Distance): string {
 	return `${has} ${Math.min(most, Math.max(0, Math.floor((high - beside) / DESK_LINE)))}`;
 }
 
-/** What is above the rows on a card, and how high each is, up to 260 wide and at 420: of notes, and of agents, for their faces. */
-const HEAD = { far: 22, near: 30 };
-const ROW = { notes: { far: 18, near: 26 }, agents: { far: 20, near: 32 } };
-const SPREADS = { from: 260, to: 420 };
-const between = ({ far, near }: typeof HEAD, part: number): number => far + (near - far) * part;
+/** From so wide on what a card holds stands there in letters one reads, in rows as high as a finger needs. */
+const READ = 260;
+/** How much lower than its place a group lies on the grid: above it look out the edges of two more sheets (`groups/stack.tsx`). */
+export const STACK = 24;
+/**
+ * What a card that holds several has, at 130 wide and from 260 on, in pixels: its head, below what is clear at the edge; in a row
+ * what is clear, a name, and a line of words; and how high a row is at least. A note's is high enough for a finger, unless all of
+ * them have room as they can just be read; an agent's is there to be seen, by its face.
+ */
+const HOLDS = {
+	head: { far: 18, near: 29 },
+	clear: { far: 0, near: 6 },
+	name: { far: 15, near: 22 },
+	line: { far: 15, near: 17 },
+};
+const FACE = { far: 20, near: 32 };
+const ROW = {
+	notes: { hit: { far: 22, near: 44 }, read: { far: 18, near: 30 } },
+	agents: { hit: FACE, read: FACE },
+};
+/** A card lower than that at 260 wide has next to no room for rows a finger hits: it has them lower. */
+const LOW = 240;
+/** What is clear below the last row. */
+const BELOW = 5;
+/** More lines of one thing nobody reads from there. */
+const FULL = 24;
 
 /**
- * How many of `many` rows a card shows, each whole. Where not all have room the last place says how many more there are, and
- * where that left but one, none does. `corner`: the theme's own.
+ * How many of `many` rows a card shows, each whole and all as high, so that they fill it, and how many lines of words each has
+ * below its name. Where not all have room the last place says how many more there are, and where that left but one, none does.
+ * `corner`: the theme's own.
  */
 export function rowsOn(
 	{ w, h }: Size,
 	{ zoom, letters }: Distance,
-	{ corner, many, of }: { readonly corner: number; readonly many: number; readonly of: keyof typeof ROW },
-): number {
+	{ corner, many, of }: { readonly corner: number; readonly many: number; readonly of: "notes" | "agents" },
+): { readonly rows: number; readonly lines: number } {
 	const wide = (w * zoom) / letters;
-	const part = Math.min(1, Math.max(0, (wide - SPREADS.from) / (SPREADS.to - SPREADS.from)));
-	// Larger than the grid has it, they go with the card once they are as far apart as they get.
-	const by = Math.max(1, Math.min(zoom, wide / SPREADS.to)) * letters;
-	const room = h * zoom - 2 * edgeAt(corner, zoom) - between(HEAD, part) * by;
-	const fit = Math.floor(room / (between(ROW[of], part) * by));
-	if (fit >= many) {
-		return many;
-	}
+	const part = Math.min(1, Math.max(0, (wide - WIDE) / (READ - WIDE)));
+	// Larger than the grid has it, all of it goes with the card once it is as large as it gets.
+	const by = Math.max(1, Math.min(zoom, wide / READ)) * letters;
+	const high = ({ far, near }: typeof FACE): number => (far + (near - far) * part) * by;
+	const front = (h - (of === "notes" ? STACK : 0)) * zoom;
+	const room = front - edgeAt(corner, zoom) - high(HOLDS.head) - BELOW * by;
+	const { hit, read } = ROW[of];
+	const isLower = Math.floor(room / high(read)) >= many || (h * READ) / w < LOW;
+	const fit = Math.floor(room / high(isLower ? read : hit));
 	// Never one more: that one has the room itself.
-	return fit > 2 ? fit - 1 : 0;
+	const few = fit > 2 ? fit - 1 : 0;
+	const rows = fit >= many ? many : few;
+	if (rows === 0) {
+		return { rows, lines: 0 };
+	}
+	const each = room / (rows < many ? rows + 1 : rows);
+	const lines = Math.floor((each - high(HOLDS.clear) - high(HOLDS.name)) / high(HOLDS.line));
+	return { rows, lines: Math.min(FULL, Math.max(0, lines)) };
 }

@@ -11,7 +11,7 @@ import { textOf } from "../ops/notes.ts";
 import type { Root } from "../root.ts";
 import { sure } from "../sure.ts";
 import { type Desk, desk, secondPerson } from "./desk.ts";
-import { card, dialog, EDITOR, head, item, NOTE, onMessage, sectorRow, submit, text } from "./elements.ts";
+import { card, dialog, EDITOR, head, item, LARGE, NOTE, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import type { GridRef, World } from "./kit.ts";
 
@@ -324,12 +324,16 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.click("[data-kurowire-group-back]");
 		await h.there(row("Plan"));
 	});
-	it("has its notes in rows from afar, and its name alone from further away", async () => {
+	it("has its notes in rows from afar, and its name alone from further away; pressed twice, a note opens large", async () => {
 		await grouped("Plan", "Draft");
 		await h.away(GROUP, "glance");
-		await h.says(`${GROUP} [data-comes]`, "PlanDraft");
+		assert.equal(await h.words(GROUP), "Work2PlanDraft");
+		await h.twice(text(`${GROUP} [data-row] strong`, "Draft"));
+		await h.says(LARGE, "Words of Draft");
+		await h.key("Escape");
+		await h.gone(LARGE);
 		await h.away(GROUP, "name");
-		assert.equal(await h.has(`${GROUP} [data-comes]`), false);
+		assert.equal(await h.words(GROUP), "Work");
 		await h.fit();
 	});
 	it("keeps what one writes in it while a note is put beside it", async () => {

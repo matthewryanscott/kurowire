@@ -14,7 +14,7 @@ import { sure } from "../sure.ts";
 import { flightPlan } from "../themes/flight-plan.ts";
 import type { Theme } from "../themes/theme.ts";
 import { type Desk, desk } from "./desk.ts";
-import { STAGE } from "./elements.ts";
+import { STAGE, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
 import { call } from "./kit.ts";
 import { wears } from "./wearing.ts";
@@ -47,15 +47,17 @@ interface Seen {
 	readonly wide: number;
 	readonly high: number;
 	readonly corner: number;
-	/** How large its name is, and the longest of what else it says; 0: there is none. */
+	/** How large its name is, the names of what it holds, and the longest of what else it says; 0: there is none. */
 	readonly name: number;
+	readonly held: number;
 	readonly words: number;
 	/** How far what is nearest to its upper left corner is from both edges; `undefined`: nothing is on it. */
 	readonly sign: { readonly x: number; readonly y: number } | null;
-	/** The rows one sees all of, how many are cut, and how many it says there are besides. */
+	/** The rows one sees all of, how many are cut, how many it says there are besides, and how much is left bare below them. */
 	readonly rows: number;
 	readonly cut: number;
 	readonly more: number;
+	readonly bare: number;
 }
 
 /** `lookAt(names, at, zooms)`: goes to `at` in each of `zooms`, one after the other, and says what is on each of the cards. */
@@ -88,22 +90,23 @@ const LOOKS = `(() => {
 			const range = document.createRange();
 			range.selectNodeContents(node);
 			const rect = [...range.getClientRects()].find(isIn);
-			if (rect) { texts.push({ says: node.data.trim(), px: parseFloat(getComputedStyle(parent).fontSize) * by(parent) }); signs.push(rect); }
+			if (rect) { texts.push({ says: node.data.trim(), px: parseFloat(getComputedStyle(parent).fontSize) * by(parent), isHeld: parent.closest("li > strong") !== null }); signs.push(rect); }
 		}
 		for (const svg of card.querySelectorAll("svg")) {
 			const rect = svg.getBoundingClientRect();
 			if (!svg.matches(NOT_OURS) && isIn(rect) && isShown(svg, card)) signs.push(rect);
 		}
 		const nearest = signs.map(({ left, top }) => ({ x: left - box.left, y: top - box.top })).sort((a, b) => a.x + a.y - b.x - b.y)[0];
-		const others = texts.filter(({ says }) => says !== name).sort((a, b) => b.says.length - a.says.length);
+		const others = texts.filter(({ says, isHeld }) => says !== name && !isHeld).sort((a, b) => b.says.length - a.says.length);
 		const rows = [...card.querySelectorAll("li")].filter((each) => isShown(each, card) && isIn(each.getBoundingClientRect()) && !each.matches("[data-more]"));
 		const cut = rows.filter((each) => each.getBoundingClientRect().bottom > box.bottom + 1);
+		const last = [...card.querySelectorAll("li")].filter((each) => isShown(each, card)).at(-1)?.getBoundingClientRect();
 		const more = /^and (\\d+) more$/.exec([...card.querySelectorAll("[data-more]")].find((each) => isShown(each, card))?.textContent.trim() ?? "");
 		return {
 			zoom, step: card.dataset.far ?? "near", wide: box.width, high: box.height,
 			corner: parseFloat(getComputedStyle(card).borderTopLeftRadius) * by(card),
-			name: texts.find(({ says }) => says === name)?.px ?? 0, words: others[0]?.px ?? 0,
-			sign: nearest ?? null, rows: rows.length - cut.length, cut: cut.length, more: Number(more?.[1] ?? 0),
+			name: texts.find(({ says }) => says === name)?.px ?? 0, held: texts.find(({ isHeld }) => isHeld)?.px ?? 0, words: others[0]?.px ?? 0,
+			sign: nearest ?? null, rows: rows.length - cut.length, cut: cut.length, more: Number(more?.[1] ?? 0), bare: rows.length > 0 ? box.bottom - last.bottom : 0,
 		};
 	};
 	const pictures = async (many) => { for (let n = 0; n < many; n++) await new Promise((done) => requestAnimationFrame(done)); };
@@ -126,14 +129,15 @@ type Pair = readonly [was: Seen, now: Seen];
 const where = ({ zoom, wide, step }: Seen): string => `at ${wide.toFixed(0)} wide (${step}, zoom ${zoom.toFixed(3)})`;
 const px = (value: number): string => value.toFixed(1);
 
+const LETTERS = { name: "name", held: "names of what it holds", words: "words" };
 /** Its letters never shrink, and grow no faster than the card. */
-function letterFault([was, now]: Pair, what: "name" | "words"): string | undefined {
+function letterFault([was, now]: Pair, what: "name" | "held" | "words"): string | undefined {
 	const [from, to] = [was[what], now[what]];
 	if (from === 0 || to === 0) {
 		return undefined;
 	}
 	const how = (to < from / ABOUT && "shrinks") || (to > ((from * now.zoom) / was.zoom) * ABOUT && "jumps");
-	return how ? `its ${what} ${how} from ${px(from)} to ${px(to)} ${where(now)}` : undefined;
+	return how ? `its ${LETTERS[what]} ${how} from ${px(from)} to ${px(to)} ${where(now)}` : undefined;
 }
 /** Its corner gets larger with it, evenly. */
 const cornerFault = ([was, now]: Pair): string | undefined =>
@@ -145,7 +149,16 @@ const edgeFault = (one: Seen): string | undefined =>
 	one.sign !== null && Math.min(one.sign.x, one.sign.y) < 0.6 * one.corner + 5
 		? `its sign is ${px(one.sign.x)} and ${px(one.sign.y)} from the edges, with a corner of ${px(one.corner)}, ${where(one)}`
 		: undefined;
-const rowFault = (one: Seen): string | undefined => (one.cut > 0 ? `rows cut: ${one.cut}, ${where(one)}` : undefined);
+/** What it holds is there whole, and fills it. */
+function rowFault(one: Seen): string | undefined {
+	if (one.cut > 0) {
+		return `rows cut: ${one.cut}, ${where(one)}`;
+	}
+	// The faces of a cell too low for rows stand in one line.
+	return one.held > 0 && one.bare > 6 * Math.max(1, one.zoom) * 1.5 + 2
+		? `${px(one.bare)} bare below its rows, ${where(one)}`
+		: undefined;
+}
 
 /** The first two of `all`, and how many more there are. */
 function few(name: string, all: readonly (string | undefined)[]): readonly string[] {
@@ -157,13 +170,11 @@ function few(name: string, all: readonly (string | undefined)[]): readonly strin
 function faultsOf(name: string, seen: readonly Seen[]): readonly string[] {
 	const pairs = seen.slice(1).map((now, n): Pair => [sure(seen[n]), now]);
 	return [
-		...few(
-			name,
-			pairs.map((pair) => letterFault(pair, "name")),
-		),
-		...few(
-			name,
-			pairs.map((pair) => letterFault(pair, "words")),
+		...(["name", "held", "words"] as const).flatMap((what) =>
+			few(
+				name,
+				pairs.map((pair) => letterFault(pair, what)),
+			),
 		),
 		...few(name, pairs.map(cornerFault)),
 		...few(name, seen.map(edgeFault)),
@@ -208,12 +219,14 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				await edit.addNote({ name: "Plan", text: `# Plan\n\n${LONG}`, x: -350, y: 10, w: 340, h: 300 }, ctx);
 				const notes: string[] = [];
 				await inTurn(NOTES, async (name) => {
-					notes.push((await edit.addNote({ name, text: "-", x: 10, y: 10, w: 340, h: 300 }, ctx)).id);
+					notes.push(
+						(await edit.addNote({ name, text: `# ${name}\n\n${LONG}`, x: 10, y: 10, w: 340, h: 300 }, ctx)).id,
+					);
 				});
 				const { id: group } = await edit.groupNotes({ notes, name: "Reference" }, ctx);
 				const low: string[] = [];
 				await inTurn(NOTES, async (name) => {
-					low.push((await edit.addNote({ name, text: "-", x: 8000, y: 0, w: 340, h: 300 }, ctx)).id);
+					low.push((await edit.addNote({ name, text: "", x: 8000, y: 0, w: 340, h: 300 }, ctx)).id);
 				});
 				const { id: shelf } = await edit.groupNotes({ notes: low, name: "Shelf" }, ctx);
 				const { id } = await edit.makeCell({ name: "Crew", members: [], x: 3650, y: -310 }, ctx);
@@ -311,15 +324,28 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				assert.equal(one.rows + one.more, NOTES.length, where(one));
 				assert.ok(one.rows > 1 && one.more !== 1, `one alone, or one more ${where(one)}`);
 			}
-			assert.ok(some.some(({ more }) => more > 0) && some.some(({ more }) => more === 0));
+			assert.ok(some.some(({ more }) => more > 0));
+			// On a desk one is near before all of them have room there.
+			assert.equal(
+				some.some(({ more }) => more === 0),
+				form === "phone",
+			);
 			// Wide enough for rows, and too low: how many they are stands beside its sign.
 			await looks(SHELF, [150 / 620]);
 			assert.match(await h.js<string>(`cardOf("Shelf").textContent`), /4 notes/u);
 		});
+		/** What stands below the names of what card `name` holds. */
+		const saidOn = (name: string) =>
+			`[...cardOf("${name}").querySelectorAll("li > p")].map((each) => each.textContent)`;
+		it("says what each note of a group begins with", async () => {
+			await looks(CROWDS.first, [280 / 620]);
+			const begun = `${saidOn("Reference")}.filter((each) => each.startsWith("The window was held"))`;
+			await h.see(`${begun}.length === ${NOTES.length}`);
+		});
 		it("has who is at work first among those in a cell", async () => {
 			const names = () =>
 				h.js<string[]>(
-					`[...cardOf("Crew").querySelectorAll("li > span:nth-child(2)")].map((each) => each.textContent)`,
+					`[...cardOf("Crew").querySelectorAll("li > strong > span:nth-child(2)")].map((each) => each.textContent)`,
 				);
 			await looks(CROWDS.second, [200 / 420]);
 			assert.deepEqual(await names(), ["Kit", ...CREW]);
@@ -327,6 +353,48 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		if (form !== "phone") {
 			return;
 		}
+		/** The middle of the row or the name on the map that says `words`. */
+		const onCard = async (selector: string, words: string): Promise<Point> =>
+			h.at(text(`${STAGE} ${selector}`, words));
+		it("says what each agent of a cell does, or what it is", async () => {
+			await looks(CROWDS.second, [1]);
+			await h.see(`${saidOn("Crew")}[0] === "$ sleep 900"`);
+			assert.deepEqual(
+				(await h.js<string[]>(saidOn("Crew"))).slice(1),
+				CREW.map(() => "Agent"),
+			);
+		});
+		it("opens the note whose row one taps in a group, all of them by its name, and those from a row too low for a finger", async () => {
+			const [, second] = NOTES;
+			const row = sure(second);
+			const isOpen = "[data-kurowire-page]:not([inert]) [data-kurowire-trail]";
+			const list = text("[data-kurowire-page]:not([inert]) button", row);
+			const back = async () => {
+				await h.js("history.back()");
+				await h.gone("[data-kurowire-page]");
+			};
+			await looks(CROWDS.first, [300 / 620]);
+			await h.tap(await onCard("[data-row] strong", row));
+			await h.says(isOpen, row);
+			// One that was tapped on the map leads back to that, not to the list one never saw.
+			await h.tap(await h.at("[data-kurowire-back]"));
+			await h.gone("[data-kurowire-page]");
+			await h.tap(await onCard("[data-kurowire-group] header strong", "Reference"));
+			await h.there(list);
+			assert.equal(await h.has(isOpen), false);
+			await back();
+			await looks(CROWDS.first, [150 / 620]);
+			await h.tap(await onCard("[data-row] strong", row));
+			await h.there(list);
+			assert.equal(await h.has(isOpen), false);
+			// The same rows inside, each with what it begins with.
+			await h.see(
+				`document.querySelectorAll("[data-kurowire-page]:not([inert]) button small").length === ${NOTES.length}`,
+			);
+			await h.says("[data-kurowire-page]:not([inert]) button small", "The window was held");
+			await back();
+			await noErrors(h);
+		});
 		it("is as even with letters half as large again, and says less then", async () => {
 			const larger = (by: string) => h.js(`document.documentElement.style.setProperty("font-size", "${by}")`);
 			const some = ZOOMS.filter((_, n) => n % 2 === 0);

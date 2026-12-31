@@ -1,9 +1,9 @@
 // What one sees inside of a card on a phone, as wide as that: a conversation with its box, who is in a cell, a note, the notes
 // of a group.
 
-import { AddIcon, CloseIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, CloseIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, memo, useEffect, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
@@ -12,12 +12,14 @@ import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
 import glances from "../glance/glance.module.css";
+import { useBeginning } from "../glance/held.tsx";
 import { Job } from "../glance/job.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
@@ -170,18 +172,40 @@ const NotePage = ({ pin }: { readonly pin: Pin }) => (
 	</div>
 );
 
-/** Its notes in a list, or the one of them that is open. */
+/** All of a group's notes say so many lines together of what they begin with; one says two at least, and none more than eight. */
+const LINES = { all: 24, least: 2, most: 8 };
+const linesFor = (notes: number): number => Math.max(LINES.least, Math.min(LINES.most, Math.floor(LINES.all / notes)));
+
+const NoteRow = ({ note }: { readonly note: Pin }) => {
+	const { acts } = useStill();
+	const { id, kind, name, tint } = note;
+	return (
+		<div className={styles.noteRow} data-tint={tint}>
+			<Row
+				icon={<PinIcon kind={kind} />}
+				leads={true}
+				line={useBeginning(note)}
+				name={plainWords(name)}
+				onPress={() => acts.focus(id)}
+			/>
+		</div>
+	);
+};
+
+/** Its notes in a list, each with what it begins with, or the one of them that is open. */
 const GroupPage = ({ view, open }: { readonly view: GroupView; readonly open: string | undefined }) => {
 	const { group, notes } = view;
 	const { acts } = useStill();
 	const note = notes.find(({ id }) => id === open);
 	return note === undefined ? (
 		<div className={styles.plain}>
-			<Rows>
-				{notes.map(({ id, name }) => (
-					<Row icon={<DescriptionIcon />} key={id} leads={true} name={name} onPress={() => acts.focus(id)} />
-				))}
-			</Rows>
+			<div style={{ "--lines": linesFor(notes.length) } as CSSProperties}>
+				<Rows>
+					{notes.map((each) => (
+						<NoteRow key={each.id} note={each} />
+					))}
+				</Rows>
+			</div>
 		</div>
 	) : (
 		<>

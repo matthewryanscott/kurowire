@@ -24,7 +24,7 @@ code for your phone to scan.
 | What you do | What comes of it |
 | --- | --- |
 | Move one finger | The map moves. Two fingers zoom it |
-| Tap a card | You are inside it. Swipe to the side for the next one: what you had begun to write waits for you |
+| Tap a card | You are inside it, and in a group in the note you tapped. Swipe to the side for the next one: what you had begun to write waits for you |
 | Hold a card | It lifts, and you can move it. Let go where it was, and you see what you can do with it |
 | Lay it on another card | Two notes become one card, an agent joins a cell, an operator leads it, a note is given to it |
 | Hold the ground | Something new, right there |

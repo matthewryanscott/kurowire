@@ -1,18 +1,23 @@
 // A card that isn't an agent's, as one sees it from afar, on a desk and on a phone: its sign and its name, and of one that holds
-// several who or what that is, in rows, each whole. What has no room for a row is counted.
+// several who or what that is, in rows that fill it: a note with its beginning, an agent with what it does. What has no room for a
+// row is counted.
 
-import { DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
-import { memo, type ReactNode, useMemo } from "react";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { type CSSProperties, memo, type ReactNode, useMemo } from "react";
 import { cellPill, useByUrgency, useCellDoing } from "../cells/cell-doing.ts";
 import { CellIcon, NotesIcon } from "../icons.tsx";
-import { useDoing } from "../kurowire.ts";
+import { useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
+import { useStart } from "../starts/held.ts";
 import { counted, plainWords } from "../words.ts";
 import { FaceOf } from "./face.tsx";
+import { GlanceFeed } from "./feed.tsx";
 import styles from "./held.module.css";
 import { PillView, StatusPill } from "./pill.tsx";
 import { useHigh, useRows, useWide } from "./room.ts";
+import { useSaysInRow } from "./says.ts";
 
 /** Its sign and its name: beside each other where both have room, else one below the other. */
 export function HeldHead({
@@ -22,6 +27,7 @@ export function HeldHead({
 	isBrief,
 	isAlone = false,
 	wraps = false,
+	holds = false,
 	children,
 }: {
 	readonly id: string;
@@ -33,6 +39,8 @@ export function HeldHead({
 	readonly isAlone?: boolean;
 	/** Whether its name may go on in a second and a third line beside its sign: a note has nothing else to say from there. */
 	readonly wraps?: boolean;
+	/** Whether it is over what the card holds: then it is larger than the names of that. */
+	readonly holds?: boolean;
 	/** What stands at its end. */
 	readonly children?: ReactNode;
 }) {
@@ -44,6 +52,7 @@ export function HeldHead({
 		<header
 			className={styles.head}
 			data-below={flag((isAlone || !isWide) && !isFlat)}
+			data-holds={flag(holds)}
 			data-wraps={flag(wraps && isWide && !isFlat)}
 		>
 			{sign}
@@ -68,9 +77,24 @@ interface Held {
 	readonly corner: "card" | "cell";
 }
 
+/** Rows as high as each other, which fill the card: `lines` of words have room in each below its name. */
+const Filling = ({
+	of,
+	lines,
+	children,
+}: {
+	readonly of: "notes" | "agents";
+	readonly lines: number;
+	readonly children: ReactNode;
+}) => (
+	<ul className={styles.rows} data-comes="" data-of={of} style={{ "--lines": lines } as CSSProperties}>
+		{children}
+	</ul>
+);
+
 /** A cell's name and who is in it, those first who need one: in rows, or by their faces alone where those have no room. */
 export function CellHeld({ id, name, isBrief, corner, members }: Held & { readonly members: readonly Agent[] }) {
-	const rows = useRows(id, { corner, of: "agents", many: members.length });
+	const { rows, lines } = useRows(id, { corner, of: "agents", many: members.length });
 	const high = useHigh(id);
 	const ids = useMemo(() => members.map((agent) => agent.id), [members]);
 	const does = useCellDoing(ids);
@@ -83,55 +107,99 @@ export function CellHeld({ id, name, isBrief, corner, members }: Held & { readon
 		.flatMap((each) => members.find((agent) => agent.id === each) ?? []);
 	return (
 		<>
-			<HeldHead id={id} isAlone={rows === 0} isBrief={isBrief} name={name} sign={<CellIcon />}>
+			<HeldHead holds={true} id={id} isAlone={rows === 0} isBrief={isBrief} name={name} sign={<CellIcon />}>
 				{members.length === 0 ? null : (
 					<PillView brief={true} fresh={does.tone === "answered"} pill={pill} title={pill.word} />
 				)}
 			</HeldHead>
-			{isBrief || (rows === 0 && high !== "full") ? null : (
-				<ul className={rows === 0 ? styles.faces : styles.rows} data-of="agents">
+			{rows > 0 && !isBrief ? (
+				<Filling lines={lines} of="agents">
 					{shown.map((agent) => (
-						<Member agent={agent} key={agent.id} />
+						<Member agent={agent} key={agent.id} lines={lines} />
 					))}
 					{left.length === 0 ? null : <More more={left.length} tone={tone} />}
+				</Filling>
+			) : null}
+			{rows === 0 && !isBrief && high === "full" ? (
+				<ul className={styles.faces}>
+					{shown.map((agent) => (
+						<li key={agent.id} title={agent.name}>
+							<MemberFace id={agent.id} />
+						</li>
+					))}
 				</ul>
-			)}
+			) : null}
 		</>
 	);
 }
 
-const Member = memo(function MemberView({ agent: { id, name } }: { readonly agent: Agent }) {
+const MemberFace = ({ id }: Pick<Agent, "id">) => <FaceOf id={id} tone={useDoing(id).tone} />;
+
+/** `data-row`: what a press on it opens, where it is high enough for a finger. */
+const Member = memo(function MemberView({ agent, lines }: { readonly agent: Agent; readonly lines: number }) {
+	const { id, name } = agent;
 	const does = useDoing(id);
 	return (
-		<li title={name}>
-			<FaceOf id={id} tone={does.tone} />
-			<span>{name}</span>
-			<StatusPill brief={true} does={does} id={id} now="" />
+		<li data-row={id} data-tone={does.tone} title={name}>
+			<strong className={styles.called}>
+				<FaceOf id={id} tone={does.tone} />
+				<span>{name}</span>
+				<StatusPill brief={true} does={does} id={id} now="" />
+			</strong>
+			{lines === 0 ? null : <MemberSays agent={agent} />}
 		</li>
 	);
 });
+/** What it does is asked for only where there is room to say it. */
+function MemberSays({ agent }: { readonly agent: Agent }) {
+	const says = useSaysInRow(agent, useDoing(agent.id));
+	return (
+		<>
+			<GlanceFeed id={agent.id} />
+			<p className={styles.says}>{says}</p>
+		</>
+	);
+}
 
 /** A group's name and its notes; where those have no room, how many they are. */
 export function GroupHeld({ id, name, isBrief, corner, notes }: Held & { readonly notes: readonly Pin[] }) {
-	const rows = useRows(id, { corner, of: "notes", many: notes.length });
+	const { rows, lines } = useRows(id, { corner, of: "notes", many: notes.length });
 	const isWide = useWide(id);
 	const more = notes.length - rows;
 	return (
 		<>
-			<HeldHead id={id} isAlone={rows === 0} isBrief={isBrief} name={name} sign={<NotesIcon />}>
+			<HeldHead holds={true} id={id} isAlone={rows === 0} isBrief={isBrief} name={name} sign={<NotesIcon />}>
 				{isWide ? <small>{rows === 0 ? counted(notes.length, "note") : notes.length}</small> : null}
 			</HeldHead>
 			{rows === 0 || isBrief ? null : (
-				<ul className={styles.rows} data-comes="">
+				<Filling lines={lines} of="notes">
 					{notes.slice(0, rows).map((note) => (
-						<li key={note.id}>
-							<DescriptionIcon />
-							<span>{plainWords(note.name)}</span>
-						</li>
+						<Note key={note.id} lines={lines} note={note} />
 					))}
 					{more === 0 ? null : <More more={more} />}
-				</ul>
+				</Filling>
 			)}
 		</>
 	);
 }
+
+const Note = memo(function NoteView({ note, lines }: { readonly note: Pin; readonly lines: number }) {
+	const { id, kind, name, tint } = note;
+	return (
+		<li data-row={id} data-tint={tint} title={plainWords(name)}>
+			<strong className={styles.called}>
+				<PinIcon kind={kind} />
+				<span>{plainWords(name)}</span>
+			</strong>
+			{lines === 0 ? null : <NoteStart note={note} />}
+		</li>
+	);
+});
+/** What a note begins with, in words. `undefined`: it isn't known, or is no text: a board, a widget. */
+export function useBeginning({ kind, thing }: Pick<Pin, "kind" | "thing">): string | undefined {
+	const { workspace } = useStill();
+	const words = useStart(workspace, kind === DocumentKind.name ? thing : undefined);
+	return words === "" ? "Nothing in it yet" : words;
+}
+/** The same, asked for only where there is room to say it. The place is there before the words are. */
+const NoteStart = ({ note }: { readonly note: Pin }) => <p className={styles.says}>{useBeginning(note)}</p>;

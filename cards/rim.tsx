@@ -11,10 +11,13 @@ const SIDES: readonly Side[] = ["left", "right", "top", "bottom"];
 export function Rim({
 	id,
 	name,
+	lower = 0,
 	children,
 }: {
 	readonly id: string;
 	readonly name: string;
+	/** How much lower than its place the card is drawn: an uplink ends at the place. */
+	readonly lower?: number;
 	/** The corner, where it has one. */
 	readonly children?: ReactNode;
 }) {
@@ -34,7 +37,7 @@ export function Rim({
 		/>
 	));
 	return (
-		<div className={styles.rim} ref={rim}>
+		<div className={styles.rim} ref={rim} style={lower === 0 ? undefined : { insetBlockStart: -lower }}>
 			{dots}
 			{children}
 		</div>

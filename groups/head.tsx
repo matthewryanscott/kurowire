@@ -1,8 +1,9 @@
 // The head of a group: its name, how many notes, who sees them, and its menu. And all of that from far away.
 
 import { Menu } from "@earendil-works/elanor-react";
-import { type PointerEvent, useState } from "react";
+import { type MouseEvent, type PointerEvent, useState } from "react";
 import cells from "../cells/cells.module.css";
+import held from "../glance/held.module.css";
 import { GroupHeld } from "../glance/held.tsx";
 import { NotesIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
@@ -76,16 +77,31 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 	);
 }
 
-/** As a cell is seen from there: what it is called, and its notes. `isBrief`: there is room for its name alone. */
-export const FarGroup = ({
+/**
+ * As a cell is seen from there: what it is called, and its notes, each with what it begins with. Pressed twice, one opens large.
+ * `isBrief`: there is room for its name alone.
+ */
+export function FarGroup({
 	group: { id, name },
 	notes,
 	isBrief,
 	onGrab,
-}: Pick<Shown, "group" | "onGrab"> & { readonly notes: readonly Pin[]; readonly isBrief: boolean }) => (
-	<div className={`${cells.far} ${styles.far}`} onPointerDown={onGrab}>
-		<FromAfar id={id}>
-			<GroupHeld corner="cell" id={id} isBrief={isBrief} name={name} notes={notes} />
-		</FromAfar>
-	</div>
-);
+}: Pick<Shown, "group" | "onGrab"> & { readonly notes: readonly Pin[]; readonly isBrief: boolean }) {
+	const { acts } = useStill();
+	const hands = {
+		onDoubleClick: ({ target }: MouseEvent) => {
+			const row = target instanceof Element ? target.closest<HTMLElement>("[data-row]") : null;
+			if (row?.dataset.row !== undefined && twiceIn(row)) {
+				acts.focus(row.dataset.row);
+			}
+		},
+		onPointerDown: onGrab,
+	};
+	return (
+		<div className={`${cells.far} ${styles.far}`} {...hands}>
+			<FromAfar className={held.fills} id={id}>
+				<GroupHeld corner="cell" id={id} isBrief={isBrief} name={name} notes={notes} />
+			</FromAfar>
+		</div>
+	);
+}

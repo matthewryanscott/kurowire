@@ -32,13 +32,18 @@ const roomIn = (size: Size, from: Distance): Room => roomOn(size, from);
 /** How much there is room for on card `id` by how high it is. */
 export const useHigh = (id: string): Room => useRoom<Room>(id, "full", roomIn);
 
-/** How many of `many` rows card `id` shows, with a corner as `corner` has it; 0 where a name has no room beside its sign, either. */
+/**
+ * How many of `many` rows card `id` shows, with a corner as `corner` has it, and how many lines of words each; none where a name
+ * has no room beside its sign, either.
+ */
 export function useRows(
 	id: string,
 	{ corner, ...rows }: { readonly corner: "card" | "cell"; readonly of: "notes" | "agents"; readonly many: number },
-): number {
+): { readonly rows: number; readonly lines: number } {
 	const wide = useWide(id);
-	return useRoom(id, 0, (size, from) =>
-		wide ? rowsOn(size, from, { ...rows, corner: measures().corners[corner] }) : 0,
-	);
+	const [shown, lines] = useRoom(id, "0 0", (size, from) => {
+		const has = wide ? rowsOn(size, from, { ...rows, corner: measures().corners[corner] }) : { rows: 0, lines: 0 };
+		return `${has.rows} ${has.lines}`;
+	}).split(" ");
+	return { rows: Number(shown), lines: Number(lines) };
 }

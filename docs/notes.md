@@ -37,8 +37,9 @@ lifts, on its text too, and then drag it; what comes of it is said above your fi
   uplinks of both count for the group. If other agents see a note by that, or some no longer do, the message says who, and has
   Undo. Taken out again, a note has its own back. What it brought along stays with the group, so look at its uplinks. A global
   note stays global.
-- **Narrow**, a group shows its list, and the note over it with a way back. From afar it shows its name and as many
-  of its notes as have room.
+- **Narrow**, a group shows its list, and the note over it with a way back.
+- **From afar** it is a stack of sheets, and says what lies in it: each note with its name and what it begins with, as much as has
+  room. Double-click one to open it large. On a phone, tap it.
 - **Its name** comes from its first note. Double-click it, or right-click, **Rename…**. With a single note left there is no
   group any more.
 
@@ -111,6 +112,7 @@ in that project's Settings in Pi.
   are Pi's as well. For an export, Pi's own choice of a folder, on any of your machines, and its way to write a file there: you
   can put files where Pi lets you, and nowhere else.
 - **Kurowire adds:** a place on the grid, groups and tints, who is told of a note, and the lock on global notes. The lock holds
-  for every agent in your Pi, on a grid or not.
+  for every agent in your Pi, on a grid or not. What a note begins with is read from its document for a look from afar, and
+  only for those who may read it.
 - **Without Kurowire:** the documents stay in the project, or in Pi's Global place, and can be read and edited there, each by
   itself and without a tint.

@@ -142,7 +142,7 @@ function Inside({ level, isSeen, ...held }: Held & { readonly level: Level; read
 	const isNear = level === "near";
 	return (
 		<>
-			{level === "name" ? null : ids.map((each) => <GlanceFeed id={each} key={each} />)}
+			{isNear ? ids.map((each) => <GlanceFeed id={each} key={each} />) : null}
 			<span aria-hidden="true" className={styles.membrane} />
 			{isNear ? (
 				<Body {...held} />

@@ -4,7 +4,6 @@
 import { EditIcon, HomeIcon, LanIcon, TerminalIcon, useLinks, ViewAgendaIcon } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { Does } from "../action-icons.tsx";
-import { PinIcon } from "../cards/pin-card.tsx";
 import { Frame } from "../dialogs/frame.tsx";
 import { useGlimpse } from "../glance/ended.ts";
 import { FaceOf } from "../glance/face.tsx";
@@ -14,6 +13,7 @@ import { useRuns } from "../glance/runs.tsx";
 import { AgentIcon, CellIcon, NotesIcon, SectorIcon } from "../icons.tsx";
 import { roleOf, useDoing, useKurowire } from "../kurowire.ts";
 import { CellItems, GroupItems, PinItems } from "../menus.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import { isRunning, nameIn } from "../runs/book.ts";
 import type { Agent, Sector } from "../shapes.ts";
 import { isAtWork } from "../stake.ts";

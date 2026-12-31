@@ -13,7 +13,6 @@ import {
 	useMemo,
 	useRef,
 } from "react";
-import { PinIcon } from "../cards/pin-card.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { cellPill, useCellDoing } from "../cells/cell-doing.ts";
 import { FaceOf } from "../glance/face.tsx";
@@ -24,10 +23,13 @@ import { useTold } from "../glance/job.tsx";
 import { StatusPill } from "../glance/pill.tsx";
 import { PlanBar } from "../glance/plan.tsx";
 import { useHigh, useRoom, useWide } from "../glance/room.ts";
+import { saysOf, useSays } from "../glance/says.ts";
 import type { GroupView } from "../groups/group-card.tsx";
+import { Stack } from "../groups/stack.tsx";
 import { roleOf, useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { type Size, useSize } from "../stores/boxes.ts";
 import { type Distance, linesOn } from "../stores/levels.ts";
@@ -38,7 +40,6 @@ import { counted, plainWords } from "../words.ts";
 import { AgentEnd } from "./end.tsx";
 import styles from "./map.module.css";
 import { isStill } from "./motion.ts";
-import { saysOf, useSays } from "./says.ts";
 import { useStandsOn } from "./world.ts";
 
 /** From how far it is seen. The one that is written in, too: that is done inside, and what it shows is there meanwhile. */
@@ -138,6 +139,7 @@ function Frame({ id, kind, name, says, tone, tint, hue, leads = false, children 
 			tabIndex={0}
 			{...markOf({ id, kind })}
 		>
+			{kind === "group" ? <Stack /> : null}
 			{isBare || level === "mark" ? null : children()}
 		</div>
 	);

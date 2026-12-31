@@ -4,9 +4,13 @@
 .sizes {
 	--grows: var(--kurowire-unzoom, 1);
 	--spreads: var(--grows);
+	--holds: var(--grows);
+	--thin: calc(1px * var(--grows));
 	--wide: calc(var(--w) / var(--grows) / var(--l));
 	/* From 0 at 90 wide to 1 at 130: there a name gets larger than what stands below it. */
 	--names: clamp(0, (var(--wide) - 90) / 40, 1);
+	/* From 0 at 130 wide to 1 at 260: from the letters of a glance to those one reads, for what a card holds. */
+	--large: clamp(0, (var(--wide) - 130) / 130, 1);
 	--parts: 0;
 	--words: calc(0.6875rem * var(--grows));
 	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));

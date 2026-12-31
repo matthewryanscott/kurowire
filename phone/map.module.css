@@ -117,6 +117,14 @@
 .card:is([data-kind="pin"], [data-kind="group"])[data-tint] {
 	--paper: color-mix(in oklab, var(--tinted) var(--kurowire-note-tint, 14%), var(--semantic-color-background-surface));
 }
+/* It lies on two more sheets, whose edges look out above it (`groups/stack.module.css`): it is as much lower in its place, and
+   they are drawn beyond its own edge. */
+.card[data-kind="group"] {
+	--lower: calc(24px * var(--z));
+	contain: size layout style;
+	block-size: calc(var(--h) * var(--z) * 1px - var(--lower));
+	margin-block-start: var(--lower);
+}
 .card[data-kind="cell"] {
 	--paper: color-mix(in srgb, var(--hue) var(--kurowire-cell-tint, 7%), var(--semantic-color-background-surface));
 	border-color: color-mix(in srgb, var(--hue) var(--kurowire-cell-edge, 52%), var(--line));
@@ -183,6 +191,8 @@
 	--wide: calc(var(--w) * var(--z) / var(--l));
 	/* From 0 at 90 wide to 1 at 130: there a name gets larger than what stands below it. */
 	--names: clamp(0, (var(--wide) - 90) / 40, 1);
+	/* From 0 at 130 wide to 1 at 260: what a card holds is there to be read that much sooner. */
+	--large: clamp(0, (var(--wide) - 130) / 130, 1);
 	/* From 0 at 260 wide to 1 at 330: from the letters of a glance to those one reads. */
 	--reads: clamp(0, (var(--wide) - 260) / 70, 1);
 	/* From 0 at 260 wide to 1 at 420, as wide as a card is as it comes: so far do rows go apart. */
@@ -191,6 +201,7 @@
 	   as far apart. */
 	--grows: max(1, min(var(--z), var(--wide) / 330));
 	--spreads: max(1, min(var(--z), var(--wide) / 420));
+	--holds: max(1, min(var(--z), var(--wide) / 260));
 	--small: calc(0.6875rem * var(--grows));
 	--words: calc((0.6875rem + 0.1875rem * var(--reads)) * var(--grows));
 	--name: calc((0.6875rem + 0.125rem * (var(--names) + var(--reads))) * var(--grows));

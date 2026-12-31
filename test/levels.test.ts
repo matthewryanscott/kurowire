@@ -70,17 +70,22 @@ describe("what a card says", () => {
 
 describe("the rows on a card that holds several", () => {
 	const rows = (zoom: number, many: number, letters = 1, corner = 14) =>
-		rowsOn(GROUP, { zoom, letters }, { corner, many, of: "notes" });
-	it("are whole ones: all of them, or as many as leave a place for how many more there are", () => {
+		rowsOn(GROUP, { zoom, letters }, { corner, many, of: "notes" }).rows;
+	it("are all of them where they can just be read, else as many as a finger hits, and how many more there are", () => {
 		// 310 wide and 358 high, as on Ghost's phone.
-		assert.equal(rows(0.5, 4), 4);
-		assert.equal(rows(0.5, 40), 14);
-		assert.equal(rows(0.25, 40), 6);
+		assert.deepEqual([rows(0.5, 4), rows(0.5, 9)], [4, 9]);
+		assert.equal(rows(0.5, 40), 5);
+		assert.equal(rows(0.25, 40), 4);
 	});
-	it("are none where only one would be there, unless that is all", () => {
-		const low = { w: 620, h: 280 };
-		const on = (many: number) => rowsOn(low, usual(0.25), { corner: 14, many, of: "notes" });
-		assert.deepEqual([on(5), on(1)], [0, 1]);
+	it("are lower on a card that is low for its width, and none where only one would be there, unless that is all", () => {
+		const on = (many: number, h: number) => rowsOn({ w: 620, h }, usual(0.4), { corner: 14, many, of: "notes" }).rows;
+		assert.equal(on(12, 400), 2);
+		assert.deepEqual([on(5, 280), on(1, 280)], [0, 1]);
+	});
+	it("have each as many lines of what it says as the others, more as one comes nearer or the fewer they are", () => {
+		const lines = (zoom: number, many: number) => rowsOn(GROUP, usual(zoom), { corner: 14, many, of: "notes" }).lines;
+		assert.deepEqual([lines(0.22, 5), lines(0.47, 5), lines(0.7, 5)], [0, 1, 3]);
+		assert.ok(lines(0.47, 2) > lines(0.47, 5) && lines(0.47, 5) >= lines(0.47, 12));
 	});
 	it("never say that there is one more: that has the room itself", () => {
 		for (const zoom of ZOOMS) {
@@ -94,7 +99,9 @@ describe("the rows on a card that holds several", () => {
 		for (const kind of ["notes", "agents"] as const) {
 			for (const letters of [1, 1.3, 1.5]) {
 				for (const card of cards) {
-					const all = ZOOMS.map((zoom) => rowsOn(card, { zoom, letters }, { corner: 14, many: 90, of: kind }));
+					const all = ZOOMS.map(
+						(zoom) => rowsOn(card, { zoom, letters }, { corner: 14, many: 90, of: kind }).rows,
+					);
 					assert.deepEqual(
 						all,
 						all.toSorted((a, b) => a - b),
@@ -104,13 +111,17 @@ describe("the rows on a card that holds several", () => {
 			}
 		}
 	});
-	it("are fewer in a cell, whose agents have faces, as one comes near", () => {
-		const both = (["notes", "agents"] as const).map((of) => rowsOn(GROUP, usual(0.7), { corner: 14, many: 40, of }));
-		assert.ok(sure(both[0]) > sure(both[1]), `${both}`);
+	it("are more in a cell, whose agents are rather seen than hit", () => {
+		const both = (["notes", "agents"] as const).map(
+			(of) => rowsOn(GROUP, usual(0.7), { corner: 14, many: 40, of }).rows,
+		);
+		assert.ok(sure(both[0]) < sure(both[1]), `${both}`);
 	});
-	it("are fewer with larger letters and rounder corners", () => {
-		assert.ok(rows(0.4, 40, 1.5) < rows(0.4, 40));
-		assert.ok(rows(0.4, 40, 1, 60) < rows(0.4, 40));
+	it("say less with larger letters, and are fewer with rounder corners", () => {
+		const lines = (letters: number) =>
+			rowsOn(GROUP, { zoom: 0.5, letters }, { corner: 14, many: 2, of: "notes" }).lines;
+		assert.ok(lines(1.5) < lines(1), `${lines(1.5)} of ${lines(1)}`);
+		assert.ok(rows(0.53, 40, 1, 60) < rows(0.53, 40));
 	});
 	it("come from where a name has room beside its sign", () => {
 		assert.deepEqual([isWide(GROUP, usual(0.2), false), isWide(GROUP, usual(0.22), false)], [false, true]);

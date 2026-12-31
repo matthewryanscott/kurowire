@@ -1,6 +1,12 @@
 /* A card that isn't an agent's, seen from afar (`held.tsx`), on a desk and on a phone. How large its letters are and what is clear
-   at its edges goes by how wide the card is on the screen: `--name`, `--words`, `--edge`, how far rows are apart (`--parts`), and
-   how much larger letters and rows are drawn (`--grows`, `--spreads`) come from what it stands in. */
+   at its edges goes by how wide the card is on the screen: `--name`, `--words`, `--edge`, how near it is to what one reads
+   (`--large`), and how much larger all of it is drawn (`--grows`, `--holds`) come from what it stands in. */
+
+/* On a desk: its head, and what it holds below that, down to the edge. */
+.fills {
+	display: flex;
+	flex-direction: column;
+}
 
 /* Its sign and its name beside each other, and at the end how many it holds or how they do. */
 .head {
@@ -65,51 +71,114 @@
 	white-space: normal;
 }
 
-/* ---- Who or what it holds ---- */
+/* Over what it holds it is larger than the names of that: 13 at 130 wide, 16.5 from 260 on. */
+.head[data-holds] {
+	--name: calc((0.6875rem + 0.125rem * var(--names) + 0.21875rem * var(--large)) * var(--holds));
+}
+.head[data-holds] > small {
+	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
+}
+.head[data-holds]:not([data-below]) {
+	block-size: calc(var(--edge) + (1.125rem + 0.6875rem * var(--large)) * var(--holds));
+}
 
-.rows > li {
-	--row: 1.125rem;
-	--apart: 0.5rem;
+/* ---- Who or what it holds: rows as high as each other, which fill the card (`rowsOn` in `stores/levels.ts` has the same numbers) ---- */
+
+.rows {
+	/* How wide the sign of each is, for the letters of its name. */
+	--sign: 1.15;
+	/* What parts them, in the colour of the card, whatever tint one of them has. */
+	--parts-them: var(--thin, 1px) solid color-mix(in srgb, var(--hue, var(--note)) 22%, var(--line));
 	display: flex;
-	align-items: center;
-	gap: 0.6em;
-	block-size: calc((var(--row) + var(--apart) * var(--parts)) * var(--spreads));
-	padding: 0 var(--edge);
-	font: var(--semantic-typography-ui-secondary);
-	font-size: var(--words);
-	line-height: 1.25;
-}
-/* Agents are further apart, for their faces: as high as their rows allow. */
-.rows[data-of="agents"] > li {
-	--row: 1.25rem;
-	--apart: 0.75rem;
-}
-.rows > li > [data-kurowire-mood] {
-	font-size: calc(0.55em + 0.25em * var(--parts));
-}
-.rows > li > svg {
-	flex: none;
-	inline-size: 1.25em;
-	block-size: 1.25em;
-	color: var(--note-sign, var(--note));
-}
-.rows > li > span:nth-child(2) {
-	position: relative;
 	flex: 1;
-	overflow: hidden;
-	white-space: nowrap;
+	flex-direction: column;
+	min-block-size: 0;
+	font: var(--semantic-typography-ui-secondary);
 }
-/* A long name ends softly: dots would take the place of two letters. */
-.rows > li > span:nth-child(2)::after {
-	position: absolute;
-	inset-block: 0;
-	inset-inline-end: 0;
-	inline-size: 0.8em;
-	background: linear-gradient(to right, transparent, var(--under, var(--paper)));
+.rows[data-of="agents"] {
+	--sign: 1.4;
+}
+/* What is clear below them: a list and a paragraph on the grid have no room around them else. */
+.rows::after {
+	flex: none;
+	block-size: calc(5px * var(--holds));
 	content: "";
 }
-.rows > li[data-more] {
+.rows > li {
+	--name: calc((0.6875rem + 0.25rem * var(--large)) * var(--holds));
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-block-size: 0;
+	margin-inline: var(--edge);
+	overflow: hidden;
+	border-block-start: var(--parts-them);
+}
+/* What has no words is in the middle of its row, and so is what has as many as fit. Never more than 12 above it: many lines begin
+   at the top. */
+.rows > li::before,
+.rows > li::after {
+	flex: 1 1 0;
+	content: "";
+}
+.rows > li::before {
+	max-block-size: calc(12px * var(--holds));
+}
+.called {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.5em;
+	color: var(--semantic-color-text-primary);
+	font-size: var(--name);
+	font-weight: 600;
+	line-height: 1.33;
+}
+.called > :first-child {
+	flex: none;
+	inline-size: calc(1em * var(--sign));
+	block-size: calc(1em * var(--sign));
+	color: var(--note-sign, var(--note));
+}
+.called > span:nth-child(2) {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* Its place is there before its words are, and as high as many lines as have room: nothing moves as they come. */
+.says {
+	display: -webkit-box;
+	flex: none;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	block-size: calc(1.36em * var(--lines));
+	overflow: hidden;
 	color: var(--quiet);
+	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
+	line-height: 1.36;
+	overflow-wrap: anywhere;
+}
+/* Who needs one says so in its colour, and is the first. */
+/* Below the name, beside its sign. */
+.rows > li > .says {
+	margin-inline-start: calc(var(--name) * (var(--sign) + 0.5));
+}
+.rows > li[data-tone="needs"] > .says {
+	color: var(--warn);
+}
+.rows > li[data-tone="failed"] > .says {
+	color: var(--bad);
+}
+/* Pressed by a finger that means it alone. */
+.rows > li[data-pressed] {
+	background: color-mix(in srgb, var(--hue, var(--note)) 16%, transparent);
+}
+.rows > li[data-more] {
+	padding-inline-start: calc(var(--name) * (var(--sign) + 0.5));
+	color: var(--quiet);
+	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
+	line-height: 1.36;
 }
 .rows > li[data-more][data-tone="needs"] {
 	color: var(--warn);
@@ -128,18 +197,15 @@
 	overflow: hidden;
 	font-size: calc(0.5625rem * var(--grows));
 }
-.faces > li > :not(:first-child) {
-	display: none;
-}
 
 /* A new answer is one dot, in the green of its face's eyes, until somebody has seen it: beside a tick it is a smudge at that size. */
-:is(.head, .rows > li) > [data-kurowire-pill][data-new] {
+:is(.head, .called) > [data-kurowire-pill][data-new] {
 	inline-size: 0.6em;
 	block-size: 0.6em;
 	border-radius: 50%;
 	background: var(--kurowire-glad, #37f5a0);
 }
-:is(.head, .rows > li) > :where([data-kurowire-pill][data-new]) > svg,
-:is(.head, .rows > li) > :where([data-kurowire-pill][data-new])::after {
+:is(.head, .called) > :where([data-kurowire-pill][data-new]) > svg,
+:is(.head, .called) > :where([data-kurowire-pill][data-new])::after {
 	display: none;
 }
