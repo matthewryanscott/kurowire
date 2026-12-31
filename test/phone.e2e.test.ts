@@ -234,6 +234,39 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.there(`${BAR} [data-kurowire-sector-name]`);
 		await noErrors(h);
 	});
+	it("goes one card further by a swipe, however long the finger rests on the way", async () => {
+		const swipes = async () => {
+			await enters("Ann");
+			const { left, width, top } = await h.box(HERE);
+			const where = () => h.js<number>(`document.querySelector("[data-kurowire-pager]").scrollLeft`);
+			const at = { x: left + width - 30, y: top + 200 };
+			const goes = async (by: number, steps = 12) => {
+				for (let step = 0; step < steps; step++) {
+					at.x += by / steps;
+					await h.fingers("touchMove", at);
+					await nap(12);
+				}
+			};
+			await h.fingers("touchStart", at);
+			await goes(-230);
+			await nap(100);
+			const was = await where();
+			await nap(500);
+			assert.equal(await where(), was, "it went on under a finger that rests");
+			await goes(-100);
+			await h.fingers("touchEnd");
+			await nap(1000);
+			await h.says(NAME, "Bob");
+			await leaves();
+		};
+		await swipes();
+		// And where the browser doesn't say that a scroller is through: Safari before 26.2.
+		await h.js("(() => { delete globalThis.onscrollend; })()");
+		assert.equal(await h.js(`"onscrollend" in globalThis`), false);
+		await swipes();
+		await h.page.open(addressOf(w));
+		await h.there(onMap("Ann"));
+	});
 	it("zooms by two fingers about what is between them, and goes near by two taps where nothing is", async () => {
 		const wide = async () => (await h.box(onMap("Ann"))).width;
 		const was = await wide();
