@@ -156,6 +156,10 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await tap(`${HERE} [data-way]:not([data-behind]) button[type="submit"]`);
 		await h.says(HERE, "Read it twice.");
 		await h.shot("phone-written");
+		// Its conversation is Pi's own by now, whose list scrolls: a swipe that begins on it goes to the next all the same.
+		await h.there(`${HERE} [data-way]:not([data-behind]) [data-transcript-scroller]`);
+		await h.swipe({ x: 60, y: from.y }, { x: 280 }, 14, true);
+		await h.says(NAME, "Ann");
 		await noErrors(h);
 	});
 	it("has the box stand clear of a keyboard, and at the foot again once that is gone", async () => {
