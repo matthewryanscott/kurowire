@@ -3,6 +3,7 @@
 	padding-block-end: var(--gap);
 }
 .block {
+	position: relative;
 	padding: clamp(34px, 6 * var(--unit), 100px);
 	background: var(--red);
 	color: var(--ink);
@@ -12,6 +13,8 @@
 }
 .block ol {
 	display: grid;
+	/* Beside it stands Kuro. */
+	max-inline-size: calc(100% - clamp(220px, 23 * var(--unit), 400px));
 	gap: 8px;
 	margin-block-start: 34px;
 	counter-reset: step;
@@ -63,39 +66,48 @@
 	background: var(--ink);
 	color: #fff;
 }
-/* On a phone the address takes the line, so its button gets one of its own. */
+.address,
+.pair {
+	white-space: nowrap;
+}
+/* On a phone the address has a line for itself, and its button is the foot of it: one thing. */
 @media (max-width: 620px) {
-	.copy:not([hidden]) {
-		display: block;
-		margin: 10px 0 6px;
+	.block {
+		padding-inline: 24px;
+	}
+	.block .address {
+		display: grid;
+		margin: 10px 0 12px -1.7em;
+		box-shadow: 0 0 0 2px var(--ink);
+		font-size: min(0.78em, 3.9vw);
+	}
+	.block .address code {
+		padding: 0.8em 0.6em;
+		text-align: center;
+	}
+	.block .address .copy {
+		min-block-size: 44px;
+		margin: 0;
+		box-shadow: none;
+		font-size: 1.15em;
 	}
 }
 .block .aside {
 	margin-block-start: 22px;
 	font-weight: 500;
 }
-/* Kuro stands on what one takes along; without the room for that, at the foot of the page. */
-.address {
-	position: relative;
-	display: inline-block;
-}
-.address .kuro {
-	position: absolute;
-	inset: auto 14px calc(100% - 3px) auto;
-	inline-size: clamp(170px, 14.5 * var(--unit), 210px);
-}
+/* Kuro stands on the ground of it. */
 .block > .kuro {
-	display: none;
+	position: absolute;
+	inset: auto clamp(34px, 6 * var(--unit), 100px) 0 auto;
+	inline-size: clamp(190px, 19 * var(--unit), 330px);
 }
-@media (max-width: 1240px) {
-	.address {
-		display: inline;
-	}
-	.address .kuro {
-		display: none;
+@media (max-width: 1100px) {
+	.block ol {
+		max-inline-size: none;
 	}
 	.block > .kuro {
-		display: block;
+		position: static;
 		inline-size: 190px;
 		margin: 30px 0 calc(-1 * clamp(34px, 6 * var(--unit), 100px)) auto;
 	}

@@ -2,7 +2,7 @@
 
 > Kurowire is a free, open-source plugin (MIT) for Pi Roam: an infinite, freeform grid for AI agents, instead of a chat with a list of older chats beside it. A person places agents where they make sense, draws lines between them and zooms from one message to the whole project. The grid gives agents uplinks for tasks and messages, groups, shared notes, git worktrees and schedules. Some agents can spawn others. None of these parts is required, and none prescribes a way to work: that comes from each agent's role and from the user.
 
-Version 0.18.0. It needs Pi Roam 1.10 or newer (https://pi.dev/roam, public alpha) on macOS or Linux, and git for sectors. It has no service or account of its own: agents are Pi sessions on the user's machine and use the models set up there.
+Version 0.18.1. It needs Pi Roam 1.10 or newer (https://pi.dev/roam, public alpha) on macOS or Linux, and git for sectors. It has no service or account of its own: agents are Pi sessions on the user's machine and use the models set up there.
 
 ## Install
 
@@ -10,7 +10,7 @@ In a terminal on the machine Pi Roam runs on:
 
     pi-roam plugin install git:github.com/pasevin/kurowire
 
-It is on npm too: `npm:kurowire`. To stay on one version: `git:github.com/pasevin/kurowire@v0.18.0` or `npm:kurowire@0.18.0`. In Pi's interface: Plugins, Add plugin, then paste one of these addresses. Then, in a project, choose New and Kurowire grid. Write to an operator, start from a protocol or spawn a single agent.
+It is on npm too: `npm:kurowire`. To stay on one version: `git:github.com/pasevin/kurowire@v0.18.1` or `npm:kurowire@0.18.1`. In Pi's interface: Plugins, Add plugin, then paste one of these addresses. Then, in a project, choose New and Kurowire grid. Write to an operator, start from a protocol or spawn a single agent.
 
 The plugin runs with access to the user's Pi. Ask the user before you install it.
 
@@ -51,7 +51,7 @@ The limits on merging, spawning and global notes are enforced. Not pushing is an
 - [Changelog](https://raw.githubusercontent.com/pasevin/kurowire/main/CHANGELOG.md)
 - [Source and issues](https://github.com/pasevin/kurowire)
 - [Package on npm](https://www.npmjs.com/package/kurowire)
-- [This website as Markdown](https://www.kurowire.com/index.md)
+- [This website as Markdown](https://www.kurowire.com/index.md), and [its page of the concepts](https://www.kurowire.com/concepts.md)
 
 ## Optional
 

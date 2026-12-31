@@ -1,40 +1,72 @@
-/* Questions, and in the last of them the full list of what there is. */
-.asks > div {
-	max-inline-size: 900px;
-	margin-block-start: clamp(36px, 4 * var(--unit), 64px);
-	padding-inline-start: var(--indent);
+/* Questions: a few, folded. */
+.asks {
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	column-gap: clamp(26px, 4 * var(--unit), 56px);
+}
+/* The wire comes to it, not to the middle of what is beside it. */
+.asks h2 {
+	align-self: start;
+}
+.asks .more {
+	padding-inline-start: 0;
 }
 details {
 	border-block-start: 1px solid var(--rule);
 }
 summary {
-	padding-block: 18px;
+	position: relative;
+	padding: 18px 0 18px 1.3em;
 	cursor: pointer;
+	list-style: none;
 	font-size: 1.15em;
 	font-weight: 700;
 }
-summary:hover {
-	color: var(--arc);
+summary::before {
+	position: absolute;
+	inset: 1.95em auto auto 0;
+	content: "▶\FE0E";
+	font-size: 0.72em;
+	line-height: 1.5;
+	transition: rotate 160ms;
+}
+[open] > summary::before {
+	rotate: 90deg;
+}
+summary::-webkit-details-marker {
+	display: none;
+}
+@media (hover: hover) {
+	summary:hover {
+		color: var(--arc);
+	}
 }
 details p {
-	padding-block-end: 24px;
+	padding: 0 0 24px 1.5em;
 	color: var(--dim);
 }
-.index {
-	margin-block: 14px 0;
-	columns: 3 240px;
-	column-gap: clamp(30px, 4 * var(--unit), 70px);
+/* What is folded opens at a walk where the browser can: what is below isn't thrown down. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+	details {
+		interpolate-size: allow-keywords;
+	}
+	details::details-content {
+		block-size: 0;
+		overflow: clip;
+		transition:
+			block-size 260ms cubic-bezier(0.3, 0, 0.2, 1),
+			content-visibility 260ms allow-discrete;
+	}
+	details[open]::details-content {
+		block-size: auto;
+	}
 }
-.index > div {
-	break-inside: avoid;
-	padding-block-end: 44px;
-}
-.index h3 {
-	margin-block-end: 12px;
-	color: var(--arc);
-}
-.index li {
-	padding-block: 8px;
-	border-block-start: 1px solid var(--rule);
-	line-height: 1.4;
+@media (max-width: 860px) {
+	.asks {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 26px;
+	}
+	.asks > div {
+		padding-inline-start: var(--indent);
+	}
 }

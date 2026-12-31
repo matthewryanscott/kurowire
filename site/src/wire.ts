@@ -19,10 +19,16 @@ function path(className: string, d = ""): SVGPathElement {
 	return element;
 }
 const rectOf = (selector: string) => sure(document.querySelector(selector)).getBoundingClientRect();
+const middleOfMark = (): number => {
+	const { left, width } = rectOf("[data-mark]");
+	return left + width / 2;
+};
 
 export function wire(still: boolean): void {
 	const night = sure(document.querySelector<HTMLElement>("[data-night]"));
-	const drawCord = cordOver(sure(document.querySelector<HTMLElement>("[data-hero]")));
+	const hero = document.querySelector<HTMLElement>("[data-hero]");
+	// On a page without the red it comes down from the mark.
+	const drawCord = hero === null ? middleOfMark : cordOver(hero);
 	const svg = layer(night, "wire-night");
 	let lines = drawLines(svg, night, drawCord());
 	const show = () => light(lines, night, still);
@@ -92,7 +98,7 @@ interface Lines {
 /** In the dark: out of the picture, over to `x`, and from there down to the last port, with a branch to each other. */
 function drawLines(svg: SVGSVGElement, night: HTMLElement, x: number): Lines {
 	const box = night.getBoundingClientRect();
-	const out = rectOf("[data-out-port]");
+	const out = rectOf(document.querySelector("[data-out-port]") === null ? "[data-mark]" : "[data-out-port]");
 	const from = { x: out.left + out.width / 2 - box.left, y: out.bottom - box.top };
 	const turn = from.y + 34;
 	const ports = [...night.querySelectorAll<HTMLElement>("[data-port]")].map((port) => {

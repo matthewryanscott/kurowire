@@ -16,6 +16,16 @@ short() {
 	ffmpeg -y -loglevel error -sseof -0.3 -i "assets/$1.mp4" -update 1 /tmp/poster.png && cwebp -quiet -q 84 /tmp/poster.png -o "assets/$1.webp"
 }
 for each in idea-attempts idea-opinions idea-watch idea-room is-agent is-operator is-uplink is-cell is-sector is-note is-protocol is-daemon; do short "$each"; done
+# The desk that turns into a phone (studio/phone.ts): the desk, the phone's pages, and the small pieces that change on them.
+phone() { cwebp -quiet -q 82 -m 6 -sharp_yuv ${2:+-resize "$2" 0} "footage/phone/$1.png" -o "assets/phone/$1.webp"; }
+if [ -d footage/phone ]; then
+	mkdir -p assets/phone
+	phone desk 2200; for each in map asks sent next; do phone "$each" 780; done
+	for each in mika-asks mika-goes-on picked send; do phone "$each"; done
+	# What is seen from near for a moment, and 300 at once: a phone's picture of a grid that large, taken by hand.
+	cwebp -quiet -q 60 -m 6 footage/phone/near.png -o assets/phone/near.webp
+	[ -f footage/phone/hundreds.png ] && phone hundreds 780
+fi
 # The same grid in each theme.
 for each in pi neon deep-field deep-field-day flight-plan; do cwebp -quiet -q 86 -resize 1600 0 "footage/still-theme-$each.png" -o "assets/theme-$each.webp"; done
 # promo/render.ts, promo/score.py and promo/takes.py make the film. The page has a lighter one than the press folder.
