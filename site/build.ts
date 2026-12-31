@@ -1,5 +1,5 @@
-// Writes what the site serves from src/: index.html, the same page as Markdown (index.md), its style, llms.txt, 404.html,
-// robots.txt and sitemap.xml. The product's name and address stand in brand.json alone, its version in the plugin's
+// Writes what the site serves from src/: index.html and concepts.html, the same pages as Markdown (.md), their style, llms.txt,
+// 404.html, robots.txt and sitemap.xml. The product's name and address stand in brand.json alone, its version in the plugin's
 // package.json, and what the film is called and how long it takes in film.json.
 //
 //   cd site && node build.ts
@@ -35,7 +35,12 @@ function filled(template: string, more: Readonly<Record<string, string>> = {}): 
 	return template.replaceAll(/\{\{(?<word>\w+)\}\}/gu, (all, word: string) => words[word] ?? all);
 }
 
-const page = filled(read("src/page.tmpl"));
+/** What both pages have around them. */
+const AROUND = { nav: read("src/nav.tmpl").trim(), foot: read("src/foot.tmpl").trim() };
+/** The page at `path`; `home`: how one gets from there to the first one. */
+const pageOf = (path: string, home: string) => filled(filled(read(path), AROUND), { home });
+const page = pageOf("src/page.tmpl", "");
+const concepts = pageOf("src/concepts.tmpl", "/");
 const film: Film = {
 	name: reel.title,
 	description: reel.words,
@@ -48,13 +53,13 @@ const facts = JSON.stringify(factsOf(page, brand, version, film)).replaceAll("<"
 
 // Browsers keep films and pictures for a day: each has its content in its address, so a new one is never the old one.
 const stamp = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 10);
-writeFileSync(
-	"index.html",
-	filled(page, { data: facts }).replaceAll(
+const stamped = (html: string) =>
+	html.replaceAll(
 		/(?<!https?:\/\/[\w.-]+\/)\b(?<path>(?:assets|press)\/[\w./-]+\.\w+)"/gu,
 		(_all, path: string) => `${path}?v=${stamp(path)}"`,
-	),
-);
+	);
+writeFileSync("index.html", stamped(filled(page, { data: facts })));
+writeFileSync("concepts.html", stamped(concepts));
 
 /** The parts of its style. Of two rules that count the same the later one holds, so their order matters. */
 const STYLE = [
@@ -65,25 +70,31 @@ const STYLE = [
 	"kuro",
 	"hero",
 	"sections",
+	"hand",
+	"turn",
 	"looks",
 	"why",
-	"turns",
+	"stage",
 	"questions",
 	"start",
+	"concepts",
 	"lost",
 	"still",
 ];
 writeFileSync("style.css", STYLE.map((part) => read(`src/style/${part}.css`)).join("\n"));
 
-const body = sure(/<body>(?<body>[\s\S]*)<\/body>/u.exec(page)?.groups?.body)
-	.replace(/<a class="skip"[\s\S]*?<\/a>/u, "")
-	.replace(/<p class="tag">[\s\S]*?<\/p>/u, "");
-const plain = markdown(body, brand.url)
-	// The full list is read as a list here, a level below its question.
-	.replace(/(?<=### The full feature list)[\s\S]*?(?=\n## )/u, (list) => list.replaceAll("\n### ", "\n#### "));
+const BODY = /<body>(?<body>[\s\S]*)<\/body>/u;
+/** What only helps who sees the page: the way past its menu, and the tags with a logo. */
+const UNSAID = /<a class="skip"[\s\S]*?<\/a>|<p class="tag">[\s\S]*?<\/p>/gu;
+/** What stands on `html`, as Markdown. */
+const plain = (html: string) => markdown(sure(BODY.exec(html)?.groups?.body).replaceAll(UNSAID, ""), brand.url);
 writeFileSync(
 	"index.md",
-	`> ${brand.name}, a plugin for Pi Roam. This is ${brand.url} as Markdown. For facts and install commands, see ${brand.url}llms.txt.\n\n${plain}\n`,
+	`> ${brand.name}, a plugin for Pi Roam. This is ${brand.url} as Markdown. For facts and install commands, see ${brand.url}llms.txt.\n\n${plain(page)}\n`,
+);
+writeFileSync(
+	"concepts.md",
+	`> The concepts of ${brand.name}, a plugin for Pi Roam. This is ${brand.url}concepts as Markdown. The documentation has a page for each: ${brand.url}docs/llms.txt.\n\n${plain(concepts)}\n`,
 );
 writeFileSync("llms.txt", filled(read("src/llms.txt")));
 writeFileSync(
@@ -110,7 +121,13 @@ writeFileSync(
 			<video:publication_date>${today}</video:publication_date>
 		</video:video>
 	</url>
+	<url>
+		<loc>${brand.url}concepts</loc>
+		<lastmod>${today}</lastmod>
+	</url>
 </urlset>
 `,
 );
-console.log(`index.html, index.md, style.css, llms.txt, 404.html, robots.txt, sitemap.xml: ${brand.name} ${version}`);
+console.log(
+	`index.html, concepts.html, both as .md, style.css, llms.txt, 404.html, robots.txt, sitemap.xml: ${brand.name} ${version}`,
+);

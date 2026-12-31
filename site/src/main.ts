@@ -1,14 +1,26 @@
-// The page's few moving parts: the wire, the chat that comes apart, films that play while they are seen or take turns, the
-// themes, the promo, Kuro, and the addresses to copy. And what is counted of it.
+// The site's few moving parts. By itself only the film at the top plays, while it is seen; all else moves as somebody scrolls or
+// presses: the wire, the chat that comes apart, the films to choose from, the themes, the promo, and the addresses to copy. And
+// what is counted of it. Both pages have this one script: each has some of the parts.
 import { sure } from "../../sure.ts";
 import { cinema, film } from "./films.ts";
 import { insights } from "./insights.ts";
 import { install } from "./install.ts";
 import { kuro } from "./kuro.ts";
 import { looks } from "./looks.ts";
-import { relay } from "./relay.ts";
+import { stage } from "./stage.ts";
 import { untie } from "./untie.ts";
 import { wire } from "./wire.ts";
+
+/** Where parts of the first page are that it had before. */
+const MOVED: Readonly<Record<string, string>> = {
+	"#concepts": "/concepts",
+	"#ideas": "/concepts#ideas",
+	"#pi-roam": "#start",
+};
+const moved = MOVED[location.hash];
+if (moved !== undefined && document.querySelector(location.hash) === null) {
+	location.replace(moved);
+}
 
 /** Whoever asks for less motion gets what is there at the end of it. */
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,10 +28,12 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 for (const box of document.querySelectorAll<HTMLElement>("[data-film]")) {
 	film(box, still);
 }
-for (const box of document.querySelectorAll<HTMLElement>("[data-relay]")) {
-	relay(box, still);
+for (const box of document.querySelectorAll<HTMLElement>("[data-stage]")) {
+	stage(box, still);
 }
-looks(sure(document.querySelector("[data-looks]")), still);
+for (const box of document.querySelectorAll<HTMLElement>("[data-looks]")) {
+	looks(box);
+}
 wire(still);
 untie(still);
 

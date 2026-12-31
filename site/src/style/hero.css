@@ -84,7 +84,7 @@ nav li a:hover {
 .hero-words .new a:hover {
 	text-decoration-thickness: 3px;
 }
-.hero-words .tag {
+:is(.hero-words, .block) .tag {
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;

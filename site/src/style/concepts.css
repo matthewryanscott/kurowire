@@ -1,0 +1,30 @@
+/* The page of the concepts (src/concepts.tmpl): the red is a band with the way back in it, and the wire comes down from the mark. */
+.band {
+	background: var(--red);
+	color: var(--ink);
+	padding: 0 var(--end) 0 var(--side);
+}
+.turns h1 {
+	padding-inline-start: var(--indent);
+	font-size: clamp(38px, 5 * var(--unit), 86px);
+}
+#concepts {
+	padding-block-start: calc(var(--gap) * 0.55);
+}
+#ideas {
+	--rows: 4;
+}
+.onward {
+	padding-block-end: var(--gap);
+}
+.onward .acts {
+	max-width: none;
+	padding-inline-start: var(--indent);
+}
+.onward .button {
+	background: var(--red);
+	color: var(--ink);
+}
+.onward .button:hover {
+	background: #ff5a42;
+}

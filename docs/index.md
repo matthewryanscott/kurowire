@@ -15,6 +15,8 @@ under the plan of its agent if that has one.
 
 ## Start here
 
+Not sure yet? [Why a grid](why.md), [questions people ask](faq.md), and [everything it can do](features.md).
+
 1. [Install Kurowire](install.md).
 2. [Make your first grid](first-grid.md).
 3. [Learn the words](words.md): agent, uplink, sector, cell and a few more.

@@ -26,8 +26,7 @@ export function untie(still: boolean): void {
 		now = Math.abs(to - now) < 0.0006 ? to : now + (to - now) * 0.2;
 		// For whoever asked for less motion nothing on it moves, however one scrolls.
 		draw(sheet, now, still ? 0 : time / 1000);
-		// Once it stands there, its lines go on: there is work on them.
-		if (!still && (now !== to || now > 0.95)) {
+		if (!still && now !== to) {
 			go();
 		}
 	};
@@ -58,16 +57,14 @@ export function untie(still: boolean): void {
 /** A step, how far below the middle of the window its own is (1: a whole window), and how far the picture is then. */
 type Mark = readonly [step: number, below: number, p: number];
 const MARKS: readonly Mark[] = [
-	[0, 0.7, 0],
-	[0, -0.1, 0.16],
-	[1, 0.45, 0.2],
-	[1, 0, 0.36],
-	[1, -0.12, 0.38],
-	[2, 0.45, 0.42],
-	[2, 0, 0.6],
-	[3, 0.55, 0.64],
-	[3, 0.02, 0.97],
-	[3, -0.12, 1],
+	[0, 0.6, 0],
+	[0, 0, 0.3],
+	[0, -0.12, 0.38],
+	[1, 0.42, 0.42],
+	[1, 0, 0.6],
+	[2, 0.55, 0.64],
+	[2, 0.02, 0.97],
+	[2, -0.1, 1],
 ];
 
 /** How far the reader is: each step has its part of the picture as it is in the middle of the window. */

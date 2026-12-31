@@ -19,10 +19,16 @@ function path(className: string, d = ""): SVGPathElement {
 	return element;
 }
 const rectOf = (selector: string) => sure(document.querySelector(selector)).getBoundingClientRect();
+const middleOfMark = (): number => {
+	const { left, width } = rectOf("[data-mark]");
+	return left + width / 2;
+};
 
 export function wire(still: boolean): void {
 	const night = sure(document.querySelector<HTMLElement>("[data-night]"));
-	const drawCord = cordOver(sure(document.querySelector<HTMLElement>("[data-hero]")));
+	const hero = document.querySelector<HTMLElement>("[data-hero]");
+	// On a page without the red it comes down from the mark.
+	const drawCord = hero === null ? middleOfMark : cordOver(hero);
 	const svg = layer(night, "wire-night");
 	let lines = drawLines(svg, night, drawCord());
 	const show = () => light(lines, night, still);

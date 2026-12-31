@@ -38,7 +38,10 @@ export function film(box: HTMLElement, still: boolean): void {
 
 /** The promo's dialog, and every button that opens it. */
 export function cinema(): void {
-	const dialog = sure(document.querySelector<HTMLDialogElement>("[data-cinema]"));
+	const dialog = document.querySelector<HTMLDialogElement>("[data-cinema]");
+	if (dialog === null) {
+		return;
+	}
 	const promo = sure(dialog.querySelector("video"));
 	for (const button of document.querySelectorAll("[data-watch]")) {
 		button.addEventListener("click", () => {

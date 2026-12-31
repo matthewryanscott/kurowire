@@ -472,7 +472,7 @@ nav li a:hover {
 .hero-words .new a:hover {
 	text-decoration-thickness: 3px;
 }
-.hero-words .tag {
+:is(.hero-words, .block) .tag {
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;
@@ -522,7 +522,7 @@ nav li a:hover {
 	}
 }
 
-/* The dark, and those of its sections that have no file of their own. */
+/* The dark, and what each of its thoughts has: room before it, a headline and a sentence. */
 main {
 	position: relative;
 }
@@ -539,145 +539,8 @@ section {
 	padding-inline-start: var(--indent);
 	color: var(--dim);
 }
-
-/* ---- Room to think ---- */
-.meaning {
-	display: grid;
-	grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-	align-items: center;
-	gap: clamp(30px, 6 * var(--unit), 110px);
-}
-.meaning > div {
-	order: -1;
-}
-.meaning h2 {
-	font-size: clamp(34px, 5 * var(--unit), 86px);
-}
-.meaning p {
-	margin-block-start: 30px;
-	padding-inline-start: var(--indent);
-	color: var(--dim);
-	font-size: 1.15em;
-}
-@media (max-width: 860px) {
-	.meaning {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* ---- Threads or a grid ---- */
-.versus table {
-	inline-size: 100%;
-	max-inline-size: 1180px;
-	margin-block-start: clamp(34px, 4 * var(--unit), 64px);
-	border-collapse: collapse;
-	line-height: 1.4;
-	text-align: start;
-}
-.versus :is(th, td) {
-	padding: 17px clamp(14px, 2 * var(--unit), 34px);
-	border-block-start: 1px solid var(--rule);
-	color: var(--dim);
-	font-weight: 400;
-	text-align: start;
-	vertical-align: baseline;
-}
-.versus tr > :first-child {
-	inline-size: 23%;
-	padding-inline-start: var(--indent);
-	color: var(--text);
-	font-weight: 700;
-}
-.versus thead :is(th, td) {
-	border: 0;
-	font-size: 1.25em;
-	font-weight: 700;
-}
-.versus tr > :nth-child(2) {
-	inline-size: 34%;
-}
-.versus tr > :nth-child(3) {
-	background: color-mix(in srgb, var(--arc) 7%, transparent);
-	color: var(--text);
-}
-.versus thead th:nth-child(3) {
-	color: var(--arc);
-}
-/* A row of three has no room: what it is about, then both sides below each other. */
-@media (max-width: 860px) {
-	.versus :is(table, tbody, tr, th, td) {
-		display: block;
-		inline-size: auto;
-	}
-	.versus thead {
-		display: none;
-	}
-	.versus tr {
-		padding-block: 14px;
-		border-block-start: 1px solid var(--rule);
-	}
-	.versus :is(th, td),
-	.versus tr > :is(:first-child, :nth-child(2), :nth-child(3)) {
-		inline-size: auto;
-		padding: 5px 0 5px 20px;
-		border: 0;
-		background: none;
-	}
-	.versus td::before {
-		display: block;
-		color: var(--dim);
-		content: "In threads";
-		font-size: 0.8em;
-	}
-	.versus td:nth-child(3)::before {
-		color: var(--arc);
-		content: "On the grid";
-	}
-}
-
-/* ---- What you can do ---- */
 .work > h2 {
-	margin-block-end: clamp(50px, 6 * var(--unit), 100px);
-}
-.work article {
-	display: grid;
-	grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
-	align-items: start;
-	gap: clamp(26px, 3.6 * var(--unit), 64px);
-}
-.work article + article {
-	margin-block-start: clamp(70px, 8 * var(--unit), 130px);
-}
-.work article > div:first-child {
-	display: grid;
-	gap: 14px;
-	padding-inline-start: var(--indent);
-}
-.work article p {
-	color: var(--dim);
-}
-@media (max-width: 860px) {
-	.work article {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* ---- Pi Roam ---- */
-.roam-logo {
-	inline-size: 196px;
-	margin: 0 0 clamp(26px, 3 * var(--unit), 46px) var(--indent);
-}
-.roam .acts {
-	max-width: none;
-	margin-block-start: 34px;
-	padding-inline-start: var(--indent);
-}
-.roam .button {
-	background: var(--arc);
-	color: #031218;
-}
-.roam .button:hover {
-	background: #8becff;
+	margin-block-end: clamp(34px, 4.2 * var(--unit), 68px);
 }
 
 /* ---- The foot ---- */
@@ -691,33 +554,722 @@ footer a {
 	margin-inline-end: 1.4em;
 }
 
-/* Themes (src/looks.ts): four names, and the same grid in the one that is on. */
-.looks :is(.names, .times) {
-	display: flex;
-	gap: 10px;
+/* Any resolution, and the phone: the picture of a whole project on a desk stands still with its words until they are read.
+   Then its edges come in and round into a phone, which lifts off and stands before it. What a thumb does there happens on the
+   desk in the same moment. How far that is goes by how far one has scrolled; without that, and for whoever asked for less
+   motion, the phone stands before the desk from the start.
+   One length, --px, is a point of the phone's own page, 390 by 800 of them: every place and size below is so many of these.
+   At the same size the desk is 1309.09 by 736.36, and its middle is what the phone shows, card on card. */
+.hand {
+	--px: min(0.108svh, (100vw - 48px) / 1204, 1.2px);
+	/* Where the desk begins and how large; where it ends, and the phone before it. */
+	--from-y: 88px;
+	--from: 0.86;
+	--desk-x: 60;
+	--desk-y: 0;
+	--desk: 0.92;
+	--phone-x: 400;
+	--phone-y: 0;
+	padding-block-start: calc(var(--gap) * 0.6);
+}
+@media (min-width: 1200px) {
+	.hand {
+		--phone-x: 430;
+	}
+}
+@media (max-width: 860px) and (orientation: portrait) {
+	.hand {
+		--px: min((100svh - 40px) / 940, (100vw - 130px) / 390, 1.2px);
+		--from-y: 128px;
+		--from: 0.42;
+		--desk-x: -90;
+		--desk-y: -150;
+		--desk: 0.72;
+		--phone-x: 92;
+		--phone-y: 74;
+	}
+}
+/* As wide as the window: its middle is the desk's. */
+.turn {
+	position: relative;
+	margin-inline: calc(var(--side) * -1) calc(var(--end) * -1);
+}
+#phone {
+	position: absolute;
+	inset-block-start: 0;
+}
+.turn-stage {
+	position: relative;
+	z-index: 2;
+	/* The desk is wider than a phone's window: what is out of sight must not widen the page. */
+	overflow-x: clip;
+}
+.turn-stage .head {
+	margin-block-end: 0;
+	padding-inline: calc(var(--side) + var(--indent)) var(--end);
+}
+.turn-stage .head p {
+	padding-inline-start: 0;
+}
+.picture {
+	position: relative;
+	block-size: calc((880 + var(--phone-y)) * var(--px));
+}
+.picture :is(div, img, i) {
+	position: absolute;
+	max-inline-size: none;
+}
+.desk {
+	inset: calc(50% - 368.18 * var(--px)) auto auto calc(50% - 654.55 * var(--px));
+	inline-size: calc(1309.09 * var(--px));
+	block-size: calc(736.36 * var(--px));
+	box-shadow: 0 0 0 1px #24364a;
+	transform: translate(calc(var(--desk-x) * var(--px)), calc(var(--desk-y) * var(--px))) scale(var(--desk));
+}
+.desk i {
+	inset: 0;
+	background: var(--void);
+	opacity: 0.66;
+}
+/* The card that asks stays bright, and so it does when it goes on. */
+.desk .mika {
+	inset: 49.383% auto auto 36.806%;
+	inline-size: 11.25%;
+}
+.desk .six {
+	inset: 1.481% auto auto 77.431%;
+	inline-size: 21.736%;
+}
+.desk :is(.goes-on, .six) {
+	opacity: 0;
+}
+/* Where the words stand, the desk is dark. */
+.veil {
+	inset: 0;
+	background: linear-gradient(to right, var(--void) 24%, transparent 47%);
+}
+/* A line from the card that asks to the phone, and the answer's way back. */
+.ask,
+.answer {
+	inset: calc(50% + 113 * var(--px)) auto auto calc(50% + (var(--desk-x) - 91) * var(--px));
+	inline-size: calc((var(--phone-x) - var(--desk-x) - 112) * var(--px));
+	block-size: calc(18 * var(--px));
+	border: solid #ffb224;
+	border-width: 0 0 2px 2px;
+	filter: drop-shadow(0 0 5px rgb(255 178 36 / 60%));
+}
+.answer {
+	border-color: var(--arc);
+	filter: drop-shadow(0 0 7px rgb(53 220 255 / 80%));
+	opacity: 0;
+}
+.phone {
+	inset: calc(50% - 400 * var(--px)) auto auto calc(50% - 195 * var(--px));
+	inline-size: calc(390 * var(--px));
+	block-size: calc(800 * var(--px));
+	transform: translate(calc(var(--phone-x) * var(--px)), calc(var(--phone-y) * var(--px)));
+}
+/* What is seen through it: as large as the desk, so that it can begin as large. */
+.glass {
+	inset: 0 auto auto calc(-459.55 * var(--px));
+	inline-size: calc(1309.09 * var(--px));
+	block-size: 100%;
+	clip-path: inset(0 calc(459.55 * var(--px)) round calc(44 * var(--px)));
+}
+.glass .was {
+	inset: calc(60.82 * var(--px)) auto auto 0;
+}
+.glass > :is(.map, .asks, .sent) {
+	inset: 0 auto auto calc(459.55 * var(--px));
+	inline-size: calc(390 * var(--px));
+	block-size: 100%;
+}
+.glass .picked {
+	inset: calc(488 * var(--px)) auto auto calc(469.55 * var(--px));
+	inline-size: calc(370 * var(--px));
+}
+.glass .send {
+	inset: calc(742 * var(--px)) auto auto calc(725.55 * var(--px));
+	inline-size: calc(116 * var(--px));
+}
+/* A swipe, as the page does it: two pages beside each other below the bar, and in the bar their names. */
+.glass > .pages {
+	inset: calc(52 * var(--px)) auto auto calc(459.55 * var(--px));
+	inline-size: calc(390 * var(--px));
+	block-size: calc(748 * var(--px));
+	overflow: clip;
+	background: #121922;
+}
+.glass > .names {
+	inset: 0 auto auto calc(547.55 * var(--px));
+	inline-size: calc(200 * var(--px));
+	block-size: calc(51 * var(--px));
+	overflow: clip;
+}
+.glass > div > div {
+	inset: 0;
+}
+.glass > div img {
+	inset: calc(-52 * var(--px)) auto auto 0;
+	inline-size: calc(390 * var(--px));
+}
+.glass > .names img {
+	inset: 0 auto auto calc(-88 * var(--px));
+}
+.glass > .pages img + img {
+	inset-inline-start: calc(404 * var(--px));
+}
+.glass > .names img + img {
+	inset-inline-start: calc(112 * var(--px));
+}
+.glass > :is(.picked, .send, .sent, .pages, .names) {
+	opacity: 0;
+}
+/* Its body: a dark edge between two lines. */
+.rim {
+	inset: calc(-9 * var(--px)) auto auto calc(-9 * var(--px));
+	inline-size: calc(408 * var(--px));
+	block-size: calc(818 * var(--px));
+	border: 1px solid #4c7390;
+	border-radius: calc(53 * var(--px));
+	box-shadow:
+		inset 0 0 0 calc(8 * var(--px)) var(--ink),
+		inset 0 0 0 calc(8 * var(--px) + 1px) #2a4257,
+		0 0 60px rgb(53 220 255 / 16%),
+		0 30px 80px rgb(0 0 0 / 70%);
+}
+.lens,
+.finger {
+	display: none;
+}
+
+/* What is said beside it, over the dark of the desk. */
+.says {
+	position: absolute;
+	/* The middle of the picture, which stands below the headline. */
+	inset: calc(100% - 440 * var(--px)) auto auto calc(var(--side) + var(--indent));
+	inline-size: min(27em, 33vw);
+	transform: translateY(-50%);
+}
+.says h2 {
+	font-size: clamp(28px, 3.3 * var(--unit), 56px);
+	line-height: 1.06;
+}
+.says ul {
+	display: grid;
+	gap: 0.9em;
+	margin-block: 1.7em;
+}
+.says li {
+	color: var(--dim);
+	line-height: 1.45;
+	text-wrap: balance;
+}
+.says b {
+	display: block;
+	color: var(--text);
+	font-size: 1.12em;
+}
+@media (max-width: 860px) and (orientation: portrait) {
+	.veil,
+	.ask,
+	.answer {
+		display: none;
+	}
+	.says {
+		position: static;
+		inline-size: auto;
+		padding: 34px var(--end) 0 var(--side);
+		transform: none;
+	}
+}
+
+/* How the desk turns into the phone (hand.css says how both stand): as far as one has scrolled through `.turn`, in percent of
+   the way it stands still for. */
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.turn {
+			view-timeline: --turn;
+			block-size: 300svh;
+		}
+		/* Here the phone has lifted off, and its words are there. */
+		#phone {
+			inset-block-start: 103svh;
+		}
+		.turn-stage {
+			position: sticky;
+			inset-block-start: 0;
+			block-size: 100svh;
+		}
+		.turn-stage :is(.head, .says, .says *, .picture *) {
+			animation: linear both;
+			animation-timeline: --turn;
+		}
+		.says {
+			inset-block-start: 50%;
+		}
+		.picture {
+			position: absolute;
+			inset: 0;
+			block-size: auto;
+		}
+		/* The words stand on the desk, and both stand still until they are read. */
+		.turn-stage .head {
+			position: absolute;
+			inset: calc(50% + var(--from-y) - 368.18 * var(--from) * var(--px) - 34px) 0 auto 0;
+			transform: translateY(-100%);
+			animation-name: leaves;
+			animation-range: contain 12% contain 19%;
+		}
+		/* The edges come in. What is outside of them is the desk behind. */
+		.glass {
+			animation-name: edges;
+			animation-range: contain 13% contain 32%;
+		}
+		.rim {
+			animation-name: rim;
+			animation-range: contain 13% contain 32%;
+		}
+		.desk i {
+			animation-name: dims;
+			animation-range: contain 13% contain 84%;
+		}
+		/* From the card that asks, the phone's own way to show them spreads. */
+		.glass .map {
+			animation-name: spreads;
+			animation-range: contain 25% contain 37%;
+		}
+		.lens {
+			display: block;
+			inset: calc(489 * var(--px)) auto auto calc(555.55 * var(--px));
+			inline-size: calc(100 * var(--px));
+			block-size: calc(100 * var(--px));
+			margin: calc(-50 * var(--px));
+			background: radial-gradient(closest-side, transparent 97.4%, var(--arc) 98.6%, transparent);
+			animation-name: ring;
+			animation-range: contain 25% contain 37%;
+		}
+		/* It lifts off. */
+		.phone,
+		.desk {
+			animation-name: lifts;
+			animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+			animation-range: contain 13% contain 49%;
+		}
+		.desk {
+			animation-name: makes-room;
+		}
+		.desk .mika {
+			animation-name: asked;
+			animation-range: contain 32% contain 78%;
+		}
+		.veil {
+			animation-name: comes;
+			animation-range: contain 40% contain 47%;
+		}
+		.ask {
+			animation-name: asks;
+			animation-range: contain 46% contain 78%;
+		}
+		.says > * {
+			animation-name: rises;
+			animation-range: contain 44% contain 51%;
+		}
+		/* Each of the three is lit as the phone does what it says. */
+		.says li {
+			animation-name: lit;
+			animation-range: contain 53% contain 57%;
+		}
+		.says li + li {
+			animation-range: contain 79% contain 82%;
+		}
+		.says li + li + li {
+			animation-range: contain 91% contain 94%;
+		}
+		/* The card one taps has the whole screen. */
+		.glass .asks {
+			animation-name: opens;
+			animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+			animation-range: contain 56% contain 63%;
+		}
+		.glass :is(.picked, .send) {
+			animation-name: comes;
+			animation-range: contain 68% contain 68.4%;
+		}
+		.glass .sent {
+			animation-name: comes;
+			animation-range: contain 73% contain 73.5%;
+		}
+		.answer {
+			animation-name: answers;
+			animation-range: contain 73% contain 76.5%;
+		}
+		.desk :is(.goes-on, .six) {
+			animation-name: comes;
+			animation-range: contain 76% contain 77%;
+		}
+		/* A swipe, and the next one is there. */
+		.glass > :is(.pages, .names) {
+			animation-name: comes;
+			animation-range: contain 79.6% contain 80%;
+		}
+		.glass > .pages > div,
+		.glass > .names > div {
+			animation-name: next-page;
+			animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+			animation-range: contain 81% contain 90%;
+		}
+		.glass > .names > div {
+			animation-name: next-name;
+		}
+		.finger {
+			display: block;
+			inset: 0 auto auto 0;
+			inline-size: calc(46 * var(--px));
+			block-size: calc(46 * var(--px));
+			margin: calc(-23 * var(--px));
+			border: 1.5px solid #fff;
+			border-radius: 50%;
+			background: rgb(255 255 255 / 34%);
+			animation-name: taps, swipes;
+			/* The swipe says nothing before its time: until then the taps do. */
+			animation-fill-mode: both, forwards;
+			animation-range:
+				contain 52% contain 76%,
+				contain 79.5% contain 91%;
+		}
+	}
+	/* Held upright there is a place for one at a time, above the phone: the headline, then each of the three. */
+	@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+		.says {
+			position: absolute;
+			inset: 14px var(--end) auto var(--side);
+			padding: 0;
+		}
+		.veil {
+			display: block;
+			background: linear-gradient(var(--void) 92px, transparent 150px);
+		}
+		.says ul {
+			margin: 0;
+		}
+		.says h2 {
+			animation-name: passes;
+			animation-range: contain 42% contain 55%;
+		}
+		.says :is(li, p) {
+			position: absolute;
+			inset: 0 0 auto;
+			color: var(--text);
+		}
+		.says li {
+			animation-name: passes;
+			animation-range: contain 53% contain 80%;
+		}
+		.says li + li {
+			animation-range: contain 78% contain 92%;
+		}
+		.says li + li + li {
+			animation-name: rises;
+			animation-range: contain 91% contain 95%;
+		}
+		.says > ul {
+			animation: none;
+		}
+		.says > p {
+			inset-block-start: 58px;
+			animation-range: contain 93% contain 97%;
+		}
+	}
+}
+@keyframes leaves {
+	to {
+		opacity: 0;
+		transform: translateY(calc(-100% - 60px));
+	}
+}
+@keyframes rises {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+}
+@keyframes passes {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	18%,
+	86% {
+		opacity: 1;
+		transform: none;
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+}
+@keyframes lit {
+	from {
+		opacity: 0.42;
+	}
+}
+@keyframes edges {
+	from {
+		clip-path: inset(calc(60.82 * var(--px)) 0 calc(2.82 * var(--px)) round 0px);
+	}
+	60% {
+		clip-path: inset(calc(30 * var(--px)) calc(330 * var(--px)) calc(1.4 * var(--px)) round calc(6 * var(--px)));
+	}
+}
+/* It is moved by a transform: a corner that moves by itself is a page that jumps, to who counts that. */
+@keyframes rim {
+	from {
+		inline-size: calc(1309.09 * var(--px));
+		block-size: calc(736.36 * var(--px));
+		transform: translate(calc(-450.55 * var(--px)), calc(69.82 * var(--px)));
+		border-color: #24364a;
+		border-radius: 0;
+		box-shadow:
+			inset 0 0 0 0 var(--ink),
+			inset 0 0 0 0 #2a4257,
+			0 0 0 rgb(53 220 255 / 0%),
+			0 0 0 rgb(0 0 0 / 0%);
+	}
+	60% {
+		inline-size: calc(649.1 * var(--px));
+		block-size: calc(768.6 * var(--px));
+		transform: translate(calc(-120.55 * var(--px)), calc(39 * var(--px)));
+		border-color: var(--arc);
+		border-radius: calc(6 * var(--px));
+		box-shadow:
+			inset 0 0 0 0 var(--ink),
+			inset 0 0 0 0 #2a4257,
+			0 0 30px rgb(53 220 255 / 60%),
+			0 0 0 rgb(0 0 0 / 0%);
+	}
+}
+@keyframes dims {
+	from {
+		opacity: 0;
+	}
+	24%,
+	88% {
+		opacity: 0.66;
+	}
+	to {
+		opacity: 0.5;
+	}
+}
+@keyframes comes {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+/* What asks is there until the answer is, and leaves no edge of it below. */
+@keyframes asked {
+	from {
+		opacity: 0;
+	}
+	8%,
+	97% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+@keyframes asks {
+	from {
+		clip-path: inset(-20px 100% -20px -20px);
+	}
+	20%,
+	to {
+		clip-path: inset(-20px);
+	}
+	94% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+@keyframes answers {
+	from {
+		clip-path: inset(-20px -20px -20px 100%);
+		opacity: 1;
+	}
+	to {
+		clip-path: inset(-20px);
+		opacity: 1;
+	}
+}
+@keyframes spreads {
+	from {
+		clip-path: circle(0 at calc(96 * var(--px)) calc(489 * var(--px)));
+	}
+	to {
+		clip-path: circle(calc(580 * var(--px)) at calc(96 * var(--px)) calc(489 * var(--px)));
+	}
+}
+@keyframes ring {
+	from {
+		transform: scale(0);
+	}
+	to {
+		transform: scale(11.6);
+	}
+}
+/* Card on card with the desk behind it, until it does. */
+@keyframes lifts {
+	from {
+		transform: translateY(calc(var(--from-y) - 29 * var(--from) * var(--px))) scale(var(--from));
+	}
+	66% {
+		transform: translateY(calc(-29 * var(--from) * var(--px))) scale(var(--from));
+	}
+}
+@keyframes makes-room {
+	from {
+		transform: translateY(var(--from-y)) scale(var(--from));
+	}
+	66% {
+		transform: scale(var(--from));
+	}
+}
+@keyframes opens {
+	from {
+		clip-path: inset(
+			calc(426 * var(--px)) calc(222 * var(--px)) calc(248 * var(--px)) calc(24 * var(--px)) round
+				calc(4 * var(--px))
+		);
+		opacity: 0;
+	}
+	25% {
+		opacity: 1;
+	}
+	to {
+		clip-path: inset(0 round 0px);
+	}
+}
+@keyframes next-page {
+	to {
+		transform: translateX(calc(-404 * var(--px)));
+	}
+}
+@keyframes next-name {
+	to {
+		transform: translateX(calc(-200 * var(--px)));
+	}
+}
+/* A card, an answer, Send. */
+@keyframes taps {
+	from {
+		opacity: 0;
+		transform: translate(calc(150 * var(--px)), calc(560 * var(--px))) scale(1.5);
+	}
+	9% {
+		opacity: 1;
+		transform: translate(calc(96 * var(--px)), calc(489 * var(--px)));
+	}
+	16% {
+		opacity: 1;
+		transform: translate(calc(96 * var(--px)), calc(489 * var(--px))) scale(0.76);
+	}
+	24% {
+		opacity: 0;
+		transform: translate(calc(96 * var(--px)), calc(489 * var(--px))) scale(1.4);
+	}
+	48% {
+		opacity: 0;
+		transform: translate(calc(280 * var(--px)), calc(600 * var(--px))) scale(1.5);
+	}
+	58% {
+		opacity: 1;
+		transform: translate(calc(250 * var(--px)), calc(518 * var(--px)));
+	}
+	66% {
+		opacity: 1;
+		transform: translate(calc(250 * var(--px)), calc(518 * var(--px))) scale(0.76);
+	}
+	72% {
+		opacity: 0;
+		transform: translate(calc(250 * var(--px)), calc(518 * var(--px))) scale(1.4);
+	}
+	74% {
+		opacity: 0;
+		transform: translate(calc(330 * var(--px)), calc(720 * var(--px))) scale(1.5);
+	}
+	82% {
+		opacity: 1;
+		transform: translate(calc(326 * var(--px)), calc(768 * var(--px)));
+	}
+	88% {
+		opacity: 1;
+		transform: translate(calc(326 * var(--px)), calc(768 * var(--px))) scale(0.76);
+	}
+	to {
+		opacity: 0;
+		transform: translate(calc(326 * var(--px)), calc(768 * var(--px))) scale(1.5);
+	}
+}
+/* It pulls the page more than half of the way; then that goes on by itself. */
+@keyframes swipes {
+	from {
+		opacity: 0;
+		transform: translate(calc(322 * var(--px)), calc(470 * var(--px))) scale(1.5);
+	}
+	13% {
+		opacity: 1;
+		transform: translate(calc(322 * var(--px)), calc(470 * var(--px)));
+	}
+	55% {
+		opacity: 1;
+		transform: translate(calc(96 * var(--px)), calc(470 * var(--px)));
+	}
+	75%,
+	to {
+		opacity: 0;
+		transform: translate(calc(60 * var(--px)), calc(470 * var(--px))) scale(1.5);
+	}
+}
+
+/* Themes (src/looks.ts): four names, and beside them the same grid in the one that is pressed. */
+.looks {
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	align-items: center;
+	column-gap: clamp(26px, 4 * var(--unit), 56px);
+}
+.looks .head {
+	margin: 0;
 }
 .looks .names {
-	margin-block-end: 18px;
+	display: grid;
+	justify-items: start;
+	gap: 4px;
+	margin-block-start: 14px;
+	padding-inline-start: var(--indent);
 }
 .looks button {
 	min-block-size: 44px;
-	padding: 8px 20px;
-	border: 1px solid #35506a;
+	padding: 0;
+	border: 0;
 	background: none;
 	color: var(--dim);
 	cursor: pointer;
 	font:
-		600 1em / 1.3 Saira,
+		700 1.25em / 1.3 Saira,
 		sans-serif;
-	transition:
-		border-color 160ms,
-		color 160ms;
+	transition: color 160ms;
 }
 .looks button:hover {
 	color: var(--text);
 }
 .looks button[aria-pressed="true"] {
-	border-color: var(--arc);
 	color: var(--arc);
 }
 .looks .film {
@@ -742,56 +1294,27 @@ footer a {
 	visibility: visible;
 	transition: opacity 420ms ease;
 }
-.looks .about {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 14px 30px;
-	min-block-size: 44px;
-	margin-block-start: 18px;
-	color: var(--dim);
-}
-/* All stand in one place, so nothing below moves as they change. */
-.looks .about p {
-	grid-area: 1 / 1;
-	visibility: hidden;
-}
-.looks .about p.on {
-	visibility: visible;
-}
-.looks b {
-	color: var(--text);
-}
-.looks .times {
-	grid-area: 1 / 2;
-}
-.looks:not([data-has-times]) .times {
-	visibility: hidden;
-}
-/* On a phone all of it is too small to read: two columns of it, larger. */
+/* On a phone all of it is too small to read: two columns of it, larger, and the names in a row above. */
 @media (max-width: 860px) {
+	.looks {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 20px;
+	}
 	.looks .names {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.3em;
+		margin-block-start: 0;
+	}
+	.looks button {
+		font-size: 1.08em;
 	}
 	.looks .film {
 		aspect-ratio: 1;
 	}
-	.looks .about {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.looks .about p {
-		align-self: start;
-	}
-	.looks .times {
-		grid-area: 2 / 1;
-	}
-	.looks .times button {
-		flex: 1;
-	}
 }
 
-/* Why a grid (src/untie.ts): four steps beside one picture that stays. */
+/* Why a grid (src/untie.ts): three steps beside one picture that stays. */
 .why {
 	--stage: min(72vh, 42 * var(--unit));
 	display: grid;
@@ -803,7 +1326,7 @@ footer a {
 	display: grid;
 	align-content: center;
 	gap: 26px;
-	min-block-size: 100vh;
+	min-block-size: 66vh;
 }
 .why :is(h2, h3) {
 	font-family: "Dela Gothic One", sans-serif;
@@ -823,7 +1346,6 @@ footer a {
 	inset-block-start: calc(50vh - var(--stage) / 2);
 	align-self: start;
 	block-size: var(--stage);
-	margin-block-start: calc(50vh - var(--stage) / 2);
 	background: #e6e8eb;
 	box-shadow: 0 0 0 1px #24364a;
 }
@@ -836,9 +1358,6 @@ footer a {
 	.why .steps > div {
 		min-block-size: 0;
 		padding-block: 30px;
-	}
-	.stage {
-		margin-block-start: 0;
 	}
 }
 /* The picture stays above, the words go by below it. */
@@ -855,16 +1374,13 @@ footer a {
 		margin: 0 calc(var(--end) * -1) 0 -14px;
 	}
 	.why .steps > div {
-		min-block-size: 76vh;
+		min-block-size: 64vh;
 		align-content: end;
-		padding-block-end: 12vh;
+		padding-block-end: 9vh;
 	}
 }
 
-/* Ideas and concepts (src/relay.ts): films that take turns, and the light goes along. */
-.turns article {
-	cursor: pointer;
-}
+/* Films to choose from (src/stage.ts): the words of all, and the picture of one. */
 .turns article p {
 	margin-block-start: 5px;
 	color: var(--dim);
@@ -872,10 +1388,6 @@ footer a {
 .turns h3 {
 	color: var(--text);
 	font-size: 1.25em;
-	transition: color 160ms;
-}
-.turns article:is(.on, :hover) h3 {
-	color: var(--arc);
 }
 .turns h3 button {
 	padding: 0;
@@ -885,55 +1397,60 @@ footer a {
 	cursor: pointer;
 	font: inherit;
 	text-align: start;
+	transition: color 160ms;
 }
-.turns .film {
-	transition: box-shadow 240ms;
-}
-.turns .on .film {
-	box-shadow:
-		0 0 0 2px var(--arc),
-		0 0 26px rgb(53 220 255 / 22%);
+.turns :is(.on h3 button, h3 button:hover) {
+	color: var(--arc);
 }
 .turns .film :is(img, video) {
-	aspect-ratio: 8 / 5;
+	aspect-ratio: 16 / 9;
 }
-/* One that waits for its turn may have its first picture already: what stands there is its last. */
+.turns .film video {
+	cursor: pointer;
+}
+/* One that isn't chosen may have its first picture already: what stands there is the still. */
 .turns article:not(.on) video {
 	opacity: 0;
 }
-.turns .more {
-	margin-block-start: clamp(24px, 2.4 * var(--unit), 34px);
+/* While it stands still one sees that it is a film. */
+.turns .film button {
+	padding: 9px 18px;
+	font-size: 16px;
+	opacity: 1;
+}
+.turns .film button::before {
+	content: "▶\FE0E";
+	margin-inline-end: 0.55em;
+	font-size: 0.8em;
+}
+.turns video[data-plays] + button {
+	padding: 6px 14px;
+	font-size: 14px;
+	opacity: 0;
+}
+.turns video[data-plays] + button::before {
+	content: none;
+}
+.turns video[data-plays] + button:focus-visible,
+.turns .film:hover video[data-plays] + button {
+	opacity: 1;
+}
+.more {
+	margin-block-start: clamp(26px, 2.6 * var(--unit), 38px);
 	padding-inline-start: var(--indent);
 	color: var(--dim);
 }
-
-/* ---- Concepts: all of them side by side ---- */
-.tiles {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: clamp(34px, 3.4 * var(--unit), 48px) clamp(18px, 1.9 * var(--unit), 27px);
-	padding-inline-start: var(--indent);
-}
-.tiles article {
-	display: flex;
-	flex-direction: column;
-}
-.tiles article p {
-	font-size: 0.94em;
-	line-height: 1.5;
-}
-/* Its words first for who is read to, its picture first for who looks. */
-.tiles figure {
-	order: -1;
-	margin-block-end: 15px;
+.more a {
+	margin-inline-end: 1.6em;
+	color: var(--text);
 }
 
-/* ---- Ideas: the words of all four, and beside them the picture of one, at the end of its line ---- */
+/* ---- The words of all beside the picture of one ---- */
 .reel {
 	--between: clamp(26px, 4 * var(--unit), 56px);
 	display: grid;
-	grid-template-columns: minmax(0, 5fr) minmax(0, 11fr);
-	grid-template-rows: repeat(4, 1fr);
+	grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+	grid-auto-rows: 1fr;
 	column-gap: var(--between);
 	padding-inline-start: var(--indent);
 }
@@ -941,28 +1458,23 @@ footer a {
 	/* biome-ignore lint/suspicious/useBaseline: every browser has it. Some don't say that there is an article: its words do. */
 	display: contents;
 }
+.reel article p {
+	font-size: 0.96em;
+	line-height: 1.45;
+}
 .reel article > div {
 	position: relative;
 	grid-column: 1;
-	padding-block: 15px 18px;
+	padding-block: 14px;
 	border-block-start: 1px solid var(--rule);
 }
-.reel article > div::before {
-	position: absolute;
-	inset: -2px calc(var(--between) * -1) auto 0;
-	block-size: 3px;
-	background: var(--arc);
-	box-shadow: 0 0 9px rgb(53 220 255 / 60%);
-	content: "";
-	scale: 0 1;
-	transform-origin: left;
-}
-.reel .on > div::before {
-	scale: 1 1;
-	transition: scale 420ms cubic-bezier(0.3, 0, 0.2, 1);
+.reel article:first-child > div {
+	padding-block-start: 0;
+	border: 0;
 }
 .reel figure {
-	grid-area: 1 / 2 / -1 / 3;
+	/* As many rows as there are: a page has four or five. */
+	grid-area: 1 / 2 / span var(--rows, 5) / 3;
 	align-self: start;
 	visibility: hidden;
 	opacity: 0;
@@ -977,15 +1489,43 @@ footer a {
 	transition: opacity 200ms;
 }
 
+/* ---- All of them side by side ---- */
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: clamp(44px, 4.6 * var(--unit), 66px) clamp(22px, 2.4 * var(--unit), 34px);
+	padding-inline-start: var(--indent);
+}
+.tiles article {
+	display: flex;
+	flex-direction: column;
+}
+.tiles article p {
+	font-size: 0.94em;
+	line-height: 1.5;
+}
+/* Its words first for who is read to, its picture first for who looks. */
+.turns .tiles figure {
+	order: -1;
+	margin-block-end: 15px;
+}
+.tiles .film :is(img, video),
+#ideas .film :is(img, video) {
+	aspect-ratio: 8 / 5;
+}
+/* Eight signs for eight films would be more to see than the films: the one that is chosen has it. */
+.turns .tiles article:not(.on) .film button {
+	opacity: 0;
+}
+
 /* Without the room for that, both are a row to be moved along, the next one looking in. */
-@media (max-width: 1080px) {
+@media (max-width: 1000px) {
 	.reel,
 	.tiles {
 		display: flex;
-		gap: 18px;
-		margin-block: -26px;
+		gap: 20px;
 		margin-inline-end: calc(var(--end) * -1);
-		padding: 26px var(--end) 26px var(--indent);
+		padding-inline-end: var(--end);
 		overflow-x: auto;
 		scroll-padding-inline-start: var(--indent);
 		scroll-snap-type: x mandatory;
@@ -998,23 +1538,20 @@ footer a {
 		}
 	}
 	.tiles article {
-		flex: 0 0 min(74%, 330px);
+		flex: 0 0 min(80%, 340px);
 		scroll-snap-align: start;
 	}
 	.reel article {
 		display: flex;
-		flex: 0 0 min(86%, 620px);
+		flex: 0 0 min(88%, 620px);
 		flex-direction: column-reverse;
 		justify-content: flex-end;
-		gap: 15px;
+		gap: 16px;
 		scroll-snap-align: start;
 	}
 	.reel article > div {
 		padding: 0;
 		border: 0;
-	}
-	.reel article > div::before {
-		content: none;
 	}
 	.reel figure {
 		visibility: visible;
@@ -1022,42 +1559,17 @@ footer a {
 	}
 }
 
-/* ---- Above them, beside the words: whoever has enough of it stops all of them ---- */
-.turns .head {
-	grid-template-columns: minmax(0, 1fr) auto;
+/* Questions: a few, folded, and Kuro who thinks about them. */
+.asks {
+	display: grid;
+	grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+	align-items: center;
+	gap: clamp(30px, 7 * var(--unit), 120px);
 }
-.turns .head > * {
-	grid-column: 1;
+.asks h2 {
+	margin-block-end: clamp(26px, 2.8 * var(--unit), 44px);
 }
-.turns .head p {
-	max-width: 76ch;
-}
-.turns .head button {
-	grid-area: 2 / 2;
-	align-self: end;
-	padding: 6px 14px;
-	border: 1px solid #35506a;
-	background: none;
-	color: var(--dim);
-	cursor: pointer;
-	font:
-		600 15px / 1.3 Saira,
-		sans-serif;
-}
-.turns .head button:hover {
-	color: var(--text);
-}
-@media (max-width: 860px) {
-	.turns .head button {
-		grid-area: 1 / 2;
-		align-self: center;
-	}
-}
-
-/* Questions, and in the last of them the full list of what there is. */
-.asks > div {
-	max-inline-size: 900px;
-	margin-block-start: clamp(36px, 4 * var(--unit), 64px);
+.asks > div > div {
 	padding-inline-start: var(--indent);
 }
 details {
@@ -1076,23 +1588,29 @@ details p {
 	padding-block-end: 24px;
 	color: var(--dim);
 }
-.index {
-	margin-block: 14px 0;
-	columns: 3 240px;
-	column-gap: clamp(30px, 4 * var(--unit), 70px);
+/* What is folded opens at a walk where the browser can: what is below isn't thrown down. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+	details {
+		interpolate-size: allow-keywords;
+	}
+	details::details-content {
+		block-size: 0;
+		overflow: clip;
+		transition:
+			block-size 260ms cubic-bezier(0.3, 0, 0.2, 1),
+			content-visibility 260ms allow-discrete;
+	}
+	details[open]::details-content {
+		block-size: auto;
+	}
 }
-.index > div {
-	break-inside: avoid;
-	padding-block-end: 44px;
-}
-.index h3 {
-	margin-block-end: 12px;
-	color: var(--arc);
-}
-.index li {
-	padding-block: 8px;
-	border-block-start: 1px solid var(--rule);
-	line-height: 1.4;
+@media (max-width: 860px) {
+	.asks {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.asks > .kuro {
+		display: none;
+	}
 }
 
 /* Get started: how to install it, in the red once more. */
@@ -1196,6 +1714,37 @@ details p {
 		inline-size: 190px;
 		margin: 30px 0 calc(-1 * clamp(34px, 6 * var(--unit), 100px)) auto;
 	}
+}
+
+/* The page of the concepts (src/concepts.tmpl): the red is a band with the way back in it, and the wire comes down from the mark. */
+.band {
+	background: var(--red);
+	color: var(--ink);
+	padding: 0 var(--end) 0 var(--side);
+}
+.turns h1 {
+	padding-inline-start: var(--indent);
+	font-size: clamp(38px, 5 * var(--unit), 86px);
+}
+#concepts {
+	padding-block-start: calc(var(--gap) * 0.55);
+}
+#ideas {
+	--rows: 4;
+}
+.onward {
+	padding-block-end: var(--gap);
+}
+.onward .acts {
+	max-width: none;
+	padding-inline-start: var(--indent);
+}
+.onward .button {
+	background: var(--red);
+	color: var(--ink);
+}
+.onward .button:hover {
+	background: #ff5a42;
 }
 
 /* No such page (src/404.tmpl): Kuro looks for it. */
