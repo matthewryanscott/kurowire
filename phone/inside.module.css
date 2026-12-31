@@ -163,8 +163,12 @@
 	pointer-events: none;
 }
 /* One of a group's notes in the list, as on the map: parted from the one above it, its sign in its own colour, beside its name. */
-.noteRow + .noteRow {
-	border-block-start: 1px solid color-mix(in srgb, var(--note) 22%, var(--line));
+/* What parts them is the room between them. */
+.noteRow > button {
+	padding-block: 14px;
+}
+.noteRow > button > span > :nth-child(2) {
+	line-height: 1.5;
 }
 .noteRow > button > svg:first-child {
 	align-self: flex-start;

@@ -1,0 +1,119 @@
+/* What a text begins with, on a card that is seen from afar (`beginning.tsx`). How large its letters are is said by what it stands
+   in; how high its lines are and how far its blocks are apart is in `setting.ts`, too: all of it in parts of those letters.
+   It has three voices: what is bright, the first sentence a little softer, and all else quiet. */
+.beginning {
+	--soft: color-mix(in srgb, var(--semantic-color-text-primary) 90%, var(--quiet));
+	/* How far up from its end it fades. */
+	--fade: calc(var(--faded) * var(--unit));
+	display: flex;
+	flex: 1 1 0;
+	flex-flow: column wrap;
+	align-content: flex-start;
+	min-block-size: 0;
+	margin-inline: calc(-2 * var(--thin));
+	overflow: hidden;
+	color: var(--quiet);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+/* It ends a little before what lies over its end does, below and at both sides: else a trace of its last line is left there. */
+.beginning > div {
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding-inline: calc(2 * var(--thin));
+	max-block-size: calc(100% - 2 * var(--thin));
+	overflow: hidden;
+}
+/* Where not all of the text has room this one has none below it, either: it goes to a second column. That one is beyond the card, and
+   it is drawn as far back as that is wide: over the end of the text, which fades into the card there. Below a text that ends it
+   comes to lie beyond the card. So nothing has to be measured, and what ends doesn't fade. `--ends`: what is to be clear below a
+   text that ends, 3 pixels at least; `--clears`: over so much at the end nothing is seen of it any more. */
+.beginning::after {
+	position: relative;
+	flex: 1 0 var(--ends, calc(3 * var(--thin)));
+	inset-inline-end: 100%;
+	inline-size: 100%;
+	background: linear-gradient(transparent calc(100% - var(--fade)), var(--fades) calc(100% - var(--clears, 0px)));
+	content: "";
+	pointer-events: none;
+}
+.beginning > div > p {
+	position: relative;
+	margin-block: calc(var(--gap) * 1em) 0;
+	padding-inline-start: calc(var(--deep) * 1.2em);
+}
+.beginning :is(b, em) {
+	color: var(--soft);
+	font-style: normal;
+	font-weight: 500;
+}
+.beginning em {
+	font-weight: inherit;
+}
+.beginning > div > [data-kind="heading"] {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+	text-wrap: balance;
+}
+.beginning > div > [data-kind="quote"] {
+	padding-inline-start: 0.8em;
+	box-shadow: inset 0.14em 0 color-mix(in srgb, var(--quiet) 45%, transparent);
+}
+/* What stands before an entry: a dot, its number, or its box. */
+.beginning > div > :is([data-kind="entry"], [data-kind="open"], [data-kind="done"]) {
+	--in: 1.35em;
+	padding-inline-start: calc(var(--in) + var(--deep) * 1.2em);
+}
+.beginning > div > [data-number] {
+	--in: 1.5em;
+}
+.beginning > div > :is([data-kind="entry"], [data-kind="open"], [data-kind="done"])::before {
+	position: absolute;
+	inset-block-start: 0.62em;
+	inset-inline-start: calc(0.35em + var(--deep) * 1.2em);
+	box-sizing: border-box;
+	inline-size: 0.28em;
+	block-size: 0.28em;
+	border-radius: 50%;
+	background: currentcolor;
+	content: "";
+}
+.beginning > div > [data-number]::before {
+	inset-block-start: 0;
+	inset-inline-start: calc(0.1em + var(--deep) * 1.2em);
+	inline-size: auto;
+	block-size: auto;
+	border-radius: 0;
+	background: none;
+	content: attr(data-number);
+	font-variant-numeric: tabular-nums;
+}
+.beginning > div > :is([data-kind="open"], [data-kind="done"])::before {
+	inset-block-start: 0.32em;
+	inset-inline-start: calc(var(--deep) * 1.2em);
+	inline-size: 0.86em;
+	block-size: 0.86em;
+	border: 0.1em solid color-mix(in srgb, currentcolor 80%, transparent);
+	border-radius: min(0.17em, var(--kurowire-round-part, 0.17em));
+	background: none;
+}
+.beginning > div > [data-kind="done"]::before {
+	border-color: transparent;
+	background: currentcolor;
+}
+.beginning > div > [data-kind="done"]::after {
+	position: absolute;
+	inset-block-start: 0.5em;
+	inset-inline-start: calc(0.2em + var(--deep) * 1.2em);
+	inline-size: 0.46em;
+	block-size: 0.24em;
+	border: solid var(--fades);
+	border-width: 0 0 0.12em 0.12em;
+	content: "";
+	rotate: -45deg;
+}
+.beginning[data-quiet] :is(b, em, [data-kind="heading"]) {
+	color: inherit;
+	font-weight: inherit;
+}

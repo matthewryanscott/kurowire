@@ -23,7 +23,7 @@ Preconditions:
 - `verify doctor` is good. Models are scripted: that a real one gives a plan where it should is for a real crew.
 
 - **Read it.** Run `verify prove "is one line in its card, with the step it is at, and all of them by a press"`. Open or closed, it is so after the page is loaded again.
-- **In short.** Run `verify prove "is told of on the sector's bar, and in a small card"`. Run `verify prove "is a bar in a cell's row, and a line over what is read there"`. The same number everywhere. Run `verify prove "is a bar on the card from afar, whether that is small or not"`. No words there.
+- **In short.** Run `verify prove "is told of on the sector's bar, and in a small card"`. Run `verify prove "is a bar in a cell's row, and a line over what is read there"`. The same number everywhere. Run `verify prove "is its steps on the card from afar, and a bar on one too small for them"`. No words there.
 - **With what runs in the background.** Run `verify prove "stands over what runs in the background as one line over another, the words of both where the conversation's are"`. One edge, one height, and only "Running" moves.
 - **It ends.** Run `verify prove "goes a moment after it is done, not before its agent is"`. Run `verify prove "ends a moment after the work: all of it done, its task answered, or left for something else"`. Run `verify prove "goes once the task it was for is answered, though not all of it was done, and never opens the card by two presses"`. Six seconds after the answer it is gone.
 - **The state.** Run `verify prove "is Done where nothing is left of its plan, or it had none, and else that it answered"`. Run `verify prove "keeps Done from a cell too, while one of it isn't through"`. No tick beside an unfinished plan.

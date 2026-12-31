@@ -185,123 +185,23 @@
 
 /* ---- What is on it ---- */
 
-/* It goes by how wide the card is on the screen, evenly from one step to the next (`stores/levels.ts` has the same numbers): so
-   nothing on it gets smaller as one comes nearer. */
+/* It goes by how wide the card is on the screen, evenly from one step to the next (`parts/from-afar.module.css`): so nothing on it
+   gets smaller as one comes nearer. */
 .card > div {
 	/* For larger letters it is as if the card were that much smaller. */
 	--wide: calc(var(--w) * var(--z) / var(--l));
-	/* From 0 at 90 wide to 1 at 130: there a name gets larger than what stands below it. */
-	--names: clamp(0, (var(--wide) - 90) / 40, 1);
-	/* From 0 at 130 wide to 1 at 260: what a card holds is there to be read that much sooner. */
-	--large: clamp(0, (var(--wide) - 130) / 130, 1);
+	--high: calc(var(--h) * var(--z) / var(--l));
 	/* From 0 at 260 wide to 1 at 330: from the letters of a glance to those one reads. */
 	--reads: clamp(0, (var(--wide) - 260) / 70, 1);
-	/* From 0 at 260 wide to 1 at 420, as wide as a card is as it comes: so far do rows go apart. */
-	--parts: clamp(0, (var(--wide) - 260) / 160, 1);
-	/* Larger than the grid has it, all of it goes with the card: letters once they are as large as they get, rows once they are
-	   as far apart. */
+	/* Larger than the grid has it, all of it goes with the card once it is as large as it gets. */
 	--grows: max(1, min(var(--z), var(--wide) / 330));
-	--spreads: max(1, min(var(--z), var(--wide) / 420));
 	--holds: max(1, min(var(--z), var(--wide) / 260));
-	--small: calc(0.6875rem * var(--grows));
-	--words: calc((0.6875rem + 0.1875rem * var(--reads)) * var(--grows));
-	--name: calc((0.6875rem + 0.125rem * (var(--names) + var(--reads))) * var(--grows));
-	/* What is clear at each edge: the rounder a corner is, the more. */
-	--edge: calc(clamp(3, var(--wide) * 0.08, 6) * 1px + 0.6 * var(--corner));
+	--thin: 1px;
 }
-/* What Pi draws has sizes of its own, its words 16: they begin with the 11 of a glance at 200 wide, and have all of it at 420. */
+/* What Pi draws has sizes of its own, its words 16: they begin with the 12 of a glance at 200 wide, and have all of it at 420. */
 .words,
 .text {
-	zoom: max(0.6875 + 0.3125 * clamp(0, (var(--wide) - 200) / 220, 1), min(var(--z), var(--wide) / 420));
-}
-
-/* ---- A name alone, and a glance ---- */
-
-.glance {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	flex-direction: column;
-	padding: var(--edge);
-	overflow: hidden;
-	font: var(--semantic-typography-ui-secondary);
-	font-size: var(--words);
-	line-height: 1.25;
-}
-/* Its face and how it does, its name below them; where there is room for that, beside its face, as its head has it near. */
-.top {
-	display: grid;
-	flex: none;
-	grid-template:
-		"face pill" auto
-		"who who" auto / auto minmax(0, 1fr);
-	align-items: center;
-	gap: 0.45em 0.7em;
-}
-.top > :first-child {
-	grid-area: face;
-}
-.glance[data-wide] > .top {
-	grid-template: "face who pill" auto / auto minmax(0, 1fr) auto;
-}
-.who {
-	display: flex;
-	grid-area: who;
-	flex-direction: column;
-	min-inline-size: 0;
-}
-.top > [data-kurowire-pill] {
-	justify-self: end;
-	padding: 0;
-	font-size: 1.2em;
-}
-/* A new answer is one dot, in the green of its face's eyes, until somebody has seen it: beside a tick it is a smudge at that size. */
-.top > [data-kurowire-pill][data-new] {
-	inline-size: 0.6em;
-	block-size: 0.6em;
-	margin-inline: 0.325em;
-	border-radius: 50%;
-	background: var(--glad);
-}
-.top > :where([data-kurowire-pill][data-new]) > svg,
-.top > :where([data-kurowire-pill][data-new])::after {
-	display: none;
-}
-.name {
-	flex: none;
-	overflow: hidden;
-	color: var(--semantic-color-text-primary);
-	font-size: var(--name);
-	font-weight: 650;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.role {
-	flex: none;
-	overflow: hidden;
-	color: var(--quiet);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.role[data-operator] {
-	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
-}
-/* What it was asked, and what came of that (`glance/came.module.css`). */
-.glance > [data-comes] {
-	margin-block-start: 0.6em;
-}
-.told {
-	display: -webkit-box;
-	flex: none;
-	overflow: hidden;
-	-webkit-box-orient: vertical;
-	color: var(--quiet);
-	overflow-wrap: anywhere;
-}
-.glance > [data-kurowire-plan] {
-	--bar: 0.32em;
-	margin-block-start: auto;
-	padding-block-start: 0.4em;
+	zoom: max(0.75 + 0.25 * clamp(0, (var(--wide) - 200) / 220, 1), min(var(--z), var(--wide) / 420));
 }
 
 /* ---- As wide as the screen: the end of its conversation ---- */

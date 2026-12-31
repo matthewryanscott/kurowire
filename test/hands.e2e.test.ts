@@ -1191,14 +1191,14 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await nap(300);
 			assert.equal(await open(), "matrix(1, 0, 0, 3.3, 0, 0)");
 		});
-		it("has the mark of who makes its model beside the name, near and far, and none where nobody knows", async () => {
+		it("has the mark of who makes its model beside the name, and none where nobody knows; from afar the model by its name", async () => {
 			assert.equal(await h.count(maker(card("Ann"))), 0);
 			const mark = maker(card("Cy"));
 			assert.equal(await h.js(`${found(mark)}.dataset.kurowireMaker`), "anthropic");
 			assert.equal(await h.js(`${found(mark)}.title`), "Demo, by Anthropic");
 			assert.ok(await h.js(`${found(`${mark} svg`)}.checkVisibility()`));
 			await h.away(card("Cy"), "glance");
-			await h.there(`${card("Cy")}[data-far] [data-kurowire-maker="anthropic"]`);
+			await h.says(`${card("Cy")}[data-far] [data-kurowire-role-of]`, "Demo");
 			await h.shot("kuro-far");
 			await h.calm();
 			const cy = await w.agent("Cy");
@@ -1622,7 +1622,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			const papers = () =>
 				h.js<Record<string, string>>(`Object.fromEntries(["Ann", "Bob", "Tinted"].map((name) => {
 					const card = document.querySelector('[data-kurowire-name="' + name + '"]');
-					const far = card.querySelector('[class*="glance_far"]');
+					const far = card.querySelector('[class*="far_far"]');
 					return [name, getComputedStyle(far ?? card).backgroundColor];
 				}))`);
 			const near = await papers();
@@ -1633,7 +1633,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			}
 			// What they say from afar comes a picture after they are far away.
 			await h.there(`${CELL}[data-far] [class*="cells_far"]`);
-			await h.there(`${card("Ann")}[data-far] [class*="glance_far"]`);
+			await h.there(`${card("Ann")}[data-far] [class*="far_far"]`);
 			assert.deepEqual(await papers(), near);
 			await h.shot("cell-far");
 			const through = await h.js<string[]>(`(() => {

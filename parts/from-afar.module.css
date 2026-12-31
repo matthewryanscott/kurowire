@@ -1,23 +1,34 @@
-/* How large what a card says from afar is on a desk, by how wide the card is on the screen: the numbers are those of
-   `stores/levels.ts`. From afar the whole grid is drawn smaller, so all of it is made as much larger. A phone lays its cards out as
-   large as they are shown and has its own (`phone/map.module.css`), which goes on to what one reads near. */
+/* How large what a card says from afar is, on a desk and on a phone, by how wide the card is on the screen: the numbers are those of
+   `stores/levels.ts`. From afar a desk draws the whole grid smaller, so all of it is made as much larger. A phone lays its cards out
+   as large as they are shown: it has its own width, and its own way to grow beyond what one reads (`phone/map.module.css`). */
 .sizes {
 	--grows: var(--kurowire-unzoom, 1);
-	--spreads: var(--grows);
 	--holds: var(--grows);
 	--thin: calc(1px * var(--grows));
 	--wide: calc(var(--w) / var(--grows) / var(--l));
-	/* From 0 at 90 wide to 1 at 130: there a name gets larger than what stands below it. */
-	--names: clamp(0, (var(--wide) - 90) / 40, 1);
-	/* From 0 at 130 wide to 1 at 260: from the letters of a glance to those one reads, for what a card holds. */
+	--high: calc(var(--h) / var(--grows) / var(--l));
+	/* From 0 at 90 wide to 1 at 104: there a name gets larger than what stands below it. */
+	--names: clamp(0, (var(--wide) - 90) / 14, 1);
+	/* From 0 at 104 wide, where words begin, to 1 at 130. */
+	--begins: clamp(0, (var(--wide) - 104) / 26, 1);
+	/* From 0 at 130 wide to 1 at 260: from there on all of it is as large as it gets. */
 	--large: clamp(0, (var(--wide) - 130) / 130, 1);
-	--parts: 0;
-	--words: calc(0.6875rem * var(--grows));
-	/* What a note says: 12.5 from 260 wide on. */
-	--said: calc((0.6875rem + 0.09375rem * var(--large)) * var(--grows));
-	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));
+	/* A pixel for letters of the usual size. */
+	--unit: calc(0.0625rem * var(--grows));
+	--words: calc((11.5 + 0.5 * var(--begins) + 0.5 * var(--large) + 1.5 * var(--reads, 0)) * var(--unit));
+	--name: calc((11 + 2 * var(--names) + 1.5 * var(--large)) * var(--unit));
+	/* Who it is and what it runs on, what it cost. */
+	--small: calc(11 * var(--unit));
 	/* What is clear at each edge: the rounder a corner is, the more. */
-	--edge: calc(clamp(3, var(--wide) * 0.08, 6) * 1px * var(--grows) + 0.6 * var(--corner));
+	--edge: calc(
+		(clamp(3, var(--wide) * 8 / 110, 8) + clamp(0, (var(--wide) - 110) * 0.045, 8)) *
+		var(--thin) +
+		0.3 *
+		var(--corner)
+	);
+	/* What a card says fades out at its end, over so much of it and into its own ground. */
+	--faded: clamp(34, (var(--high) - 54) * 0.4, 110);
+	--fades: var(--beneath, var(--paper));
 	box-sizing: border-box;
 	block-size: 100%;
 }

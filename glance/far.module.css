@@ -1,0 +1,247 @@
+/* An agent's card as one sees it from afar (`far.tsx`), on a desk and on a phone. How large its letters are and what is clear at its
+   edges goes by how wide the card is on the screen: `parts/from-afar.module.css`. */
+
+.far {
+	--corner: var(--kurowire-round-card, 14px);
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: inherit;
+	background: var(--paper);
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+.far:active {
+	cursor: grabbing;
+}
+/* Where there is room for no more: its face, a sign as high as that, and below them its name, all as large on the screen
+   from anywhere. They are at the upper edge, so the names of a row stand on one line however high each card is. On one too
+   low for both its name is there: its face goes to a second column, which isn't shown. */
+.named {
+	display: flex;
+	flex-flow: column-reverse wrap;
+	align-content: flex-start;
+	justify-content: flex-end;
+	box-sizing: border-box;
+	block-size: 100%;
+	gap: 0.25em 1em;
+	padding: var(--edge) var(--edge) 0;
+	font-size: var(--name);
+	line-height: 1.15;
+}
+.named > :is(span, strong) {
+	inline-size: 100%;
+}
+.named > strong {
+	position: relative;
+	order: -1;
+	overflow: hidden;
+	font-size: calc(1em * var(--by, 1));
+	font-weight: 650;
+	white-space: nowrap;
+}
+/* A long name ends softly: dots would take the place of two letters. Laid over it, as a mask is a picture of its own. */
+.named > strong::after {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	inline-size: 0.45em;
+	background: linear-gradient(to right, transparent, var(--beneath, var(--paper)));
+	content: "";
+}
+/* On one high enough for that it goes on in a second and a third line. */
+.named[data-lines] > strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	white-space: normal;
+}
+.named[data-lines] > strong::after {
+	display: none;
+}
+.named > span {
+	font-size: 1.18em;
+}
+/* Its face: this wide, it is as high as the letters around it. */
+.named > span > :first-child {
+	inline-size: 1.17em;
+}
+/* In the corner, whether its face stands beside it or its name, which it cuts. */
+.named [data-kurowire-pill] {
+	position: absolute;
+	inset-block-start: var(--edge);
+	inset-inline-end: var(--edge);
+	padding: 0 0 0 0.45em;
+	border-radius: 0;
+	background: linear-gradient(to right, transparent, var(--beneath, var(--paper)) 0.4em);
+	font-size: 1em;
+}
+/* A new answer is one dot there: beside a tick it is a smudge. */
+.named [data-kurowire-pill][data-new] {
+	inline-size: 0.7em;
+	block-size: 0.7em;
+	padding: 0;
+	border-radius: 50%;
+	background: var(--glad);
+}
+.named [data-kurowire-pill][data-new]::after {
+	display: none;
+}
+/* As high as its face: an icon has air around it, which the ring of who runs hasn't. */
+.named [data-kurowire-pill] > svg {
+	inline-size: 1.4em;
+	block-size: 1.4em;
+	margin: -0.2em;
+}
+.named [data-kurowire-pill][data-new] > svg {
+	display: none;
+}
+/* Where there is room for more: its head, what it was asked, what came of that (`came.module.css`), and at its foot what it cost. How
+   high each is and what is clear above it is in `stores/levels.ts` (`AGENT`), too. */
+.said {
+	display: flex;
+	flex-direction: column;
+	padding: var(--edge);
+	overflow: hidden;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: var(--words);
+	line-height: 1.5;
+}
+[data-tone="stopped"] > .far > .said {
+	opacity: 0.55;
+}
+/* On a narrow one its name stands below its face, and how it does is a sign beside that. */
+.head {
+	display: grid;
+	flex: none;
+	grid-template:
+		"face pill" auto
+		"who who" auto / auto minmax(0, 1fr);
+	gap: 0.24em 0.75em;
+}
+.head > :first-child {
+	grid-area: face;
+}
+.head > div {
+	grid-area: who;
+	min-inline-size: 0;
+	color: var(--quiet);
+	font-size: var(--small);
+	line-height: 1.35;
+}
+.head[data-wide] {
+	grid-template: "face who pill" auto / auto minmax(0, 1fr) auto;
+	align-items: start;
+	font-size: calc(12.5 * var(--unit));
+}
+.name {
+	display: block;
+	overflow: hidden;
+	color: var(--semantic-color-text-primary);
+	font-size: var(--name);
+	font-weight: 650;
+	line-height: 1.25;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* What it is and what it runs on, in one quiet line. The second is there whole or not at all: it goes to a line of its own then, which
+   isn't shown. */
+.role {
+	display: flex;
+	flex-wrap: wrap;
+	block-size: 1.35em;
+	overflow: hidden;
+	white-space: nowrap;
+}
+.role > * {
+	overflow: hidden;
+	max-inline-size: 100%;
+	text-overflow: ellipsis;
+}
+.role > [data-operator] {
+	color: color-mix(in srgb, var(--operator) 80%, var(--semantic-color-text-primary));
+}
+.role > :nth-child(2)::before {
+	content: " · ";
+	white-space: pre;
+}
+.head > [data-kurowire-pill] {
+	grid-area: pill;
+	align-self: start;
+	justify-self: end;
+	font-size: 0.93em;
+}
+/* Its sign alone has no box, and a new answer is one dot, in the green of its face's eyes. */
+.head > [data-kurowire-pill][data-brief] {
+	padding: 0;
+	font-size: 1.2em;
+}
+.head > [data-kurowire-pill][data-brief][data-new] {
+	inline-size: 0.6em;
+	block-size: 0.6em;
+	margin: 0.2em 0.325em;
+	border-radius: 50%;
+	background: var(--glad);
+}
+.head > :where([data-kurowire-pill][data-brief][data-new]) > *,
+.head > :where([data-kurowire-pill][data-brief][data-new])::after {
+	display: none;
+}
+/* What it was asked, in a line; in some more while nothing came of it. */
+.asked {
+	display: -webkit-box;
+	flex: none;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	margin-block-start: calc((8 + 4 * var(--large)) * var(--unit));
+	overflow: hidden;
+	color: var(--quiet);
+	overflow-wrap: anywhere;
+}
+/* What it asks while it goes on: in the colour of who needs one. */
+.calls {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--warn);
+	font: inherit;
+	font-weight: 500;
+	text-align: start;
+}
+button.calls {
+	cursor: pointer;
+}
+/* What it does this minute, or whom it waits for. */
+.now {
+	flex: none;
+	margin-block-start: calc(8 * var(--unit));
+	overflow: hidden;
+	color: var(--quiet);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.now > [data-kurowire-step] {
+	font-size: 1em;
+	line-height: inherit;
+}
+/* Along the upper edge, before all else: it takes no room from what the card says. */
+.said > [data-kurowire-plan] {
+	--bar: calc(3 * var(--unit));
+	position: absolute;
+	inset-block-start: calc(3 * var(--unit));
+	inset-inline: var(--edge);
+}
+.said > [data-kurowire-foot] {
+	margin-block-start: auto;
+	padding-block-start: calc(10 * var(--unit));
+	font-size: var(--small);
+	line-height: 1.4;
+}
+.said > [data-kurowire-foot] > :not(button) {
+	color: inherit;
+	font-weight: inherit;
+}
+.said > [data-kurowire-foot] > button {
+	pointer-events: none;
+}

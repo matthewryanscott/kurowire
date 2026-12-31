@@ -124,17 +124,17 @@ describe("an agent's plan", { skip: BROWSER_SKIP }, () => {
 		await h.says(plan("Eve", "goes"), "Ask first");
 		await h.says(plan("Eve"), "0 of 2");
 	});
-	it("is a bar on the card from afar, whether that is small or not", async () => {
+	it("is its steps on the card from afar, and a bar on one too small for them", async () => {
 		await h.fit();
 		await h.away(card("Eve"), "glance");
-		for (const name of ["Ann", "Eve"]) {
-			const bar = `${card(name)}[data-far] > div > div > [data-kurowire-plan="goes"]`;
-			await h.there(bar);
-			const [inside, all] = [await h.box(bar), await h.box(card(name))];
-			assert.ok(inside.width > all.width / 2 && inside.height > 0.5, JSON.stringify([inside, all]));
-			assert.ok(inside.top >= all.top && inside.bottom <= all.bottom, JSON.stringify([inside, all]));
-			assert.equal(await h.words(bar), "");
-		}
+		await h.says(`${card("Eve")}[data-far] ol > [data-step="next"]`, "Ask first");
+		assert.equal(await h.count(`${card("Eve")}[data-far] > div > div > [data-kurowire-plan]`), 0);
+		const bar = `${card("Ann")}[data-far] > div > div > [data-kurowire-plan="goes"]`;
+		await h.there(bar);
+		const [inside, all] = [await h.box(bar), await h.box(card("Ann"))];
+		assert.ok(inside.width > all.width / 2 && inside.height > 0.5, JSON.stringify([inside, all]));
+		assert.ok(inside.top >= all.top && inside.bottom <= all.bottom, JSON.stringify([inside, all]));
+		assert.equal(await h.words(bar), "");
 	});
 	it("is a bar in a cell's row, and a line over what is read there", async () => {
 		await w.as(async ({ edit }, ctx) => {

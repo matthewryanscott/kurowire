@@ -19,12 +19,12 @@ import { useBegun, useReply } from "../questions/held.ts";
 import { AnswerHere, useAsking } from "../questions/here.tsx";
 import { NOTHING, picked, replied } from "../questions/kept.ts";
 import type { Agent } from "../shapes.ts";
-import { answersOn } from "../stores/levels.ts";
+import { answersOn, LINE } from "../stores/levels.ts";
 import { measures } from "../stores/measures.ts";
 import { plainWords } from "../words.ts";
 import styles from "./answers.module.css";
 import { type Alone, useAlone, useQuestion } from "./question.ts";
-import { useRoom } from "./room.ts";
+import { useRooms } from "./room.ts";
 
 /** Whether what one points with is a finger: it needs more room (`answers.module.css`). */
 const FINGER = matchMedia("(pointer: coarse)");
@@ -32,8 +32,8 @@ const FINGER = matchMedia("(pointer: coarse)");
 interface Shown {
 	readonly agent: Agent;
 	readonly does: Doing;
-	/** How many lines have room for all of it. */
-	readonly lines: number;
+	/** How much room there is for all of it, as many times as its letters are large. */
+	readonly high: number;
 }
 
 export function Asks(shown: Shown) {
@@ -45,12 +45,12 @@ export function Asks(shown: Shown) {
  * Pressed, the form opens beside the card. What it asks by Pi's own way has Pi's form, on the card itself: it comes near for that,
  * as what one has begun to answer is kept there alone.
  */
-function Opener({ agent, does, lines }: Shown) {
+function Opener({ agent, does, high }: Shown) {
 	const { acts } = useStill();
 	const words = useQuestion(agent, does);
 	const isOurs = useAsking(agent.id) !== undefined;
 	return (
-		<div className={styles.opens} data-comes="" style={{ "--lines": lines } as CSSProperties}>
+		<div className={styles.opens} data-comes="" style={{ "--lines": Math.floor(high / LINE) } as CSSProperties}>
 			{isOurs ? (
 				<AnswerHere className={styles.words} id={agent.id}>
 					<QuestionIcon />
@@ -77,22 +77,20 @@ const keep = (event: SyntheticEvent): void => event.stopPropagation();
 
 /** The same with its answers below it, if all of that has room. */
 function OnCard({ alone, ...shown }: Shown & { readonly alone: Alone }) {
-	const { agent, lines } = shown;
+	const { agent, high } = shown;
 	const { matter, one } = alone;
 	const { because = "", choices = [], question, several = false, suggested = [] } = one;
 	const more = [because, several ? "Pick as many as you like." : ""].map(plainWords).filter(Boolean).join(" ");
-	const [asks = 0, tells = 0] = useRoom(agent.id, "0 0", (size, from) =>
+	const [asks = 0, tells = 0] = useRooms(agent.id, [0, 0], (size, from) =>
 		answersOn(size, from, {
 			corner: measures().corners.card,
-			lines,
+			high,
 			question: question.length,
 			more: more.length,
 			choices: choices.map((choice) => ({ letters: choice.length, isSuggested: suggested.includes(choice) })),
 			isFinger: FINGER.matches,
-		}).join(" "),
-	)
-		.split(" ")
-		.map(Number);
+		}),
+	);
 	const isAll = (more === "" || tells > 0) && (matter.look?.length ?? 0) === 0;
 	return asks === 0 ? (
 		<Opener {...shown} />

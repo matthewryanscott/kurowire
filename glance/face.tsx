@@ -31,13 +31,10 @@ export const Face = memo(function FaceView({
 	agent,
 	does,
 	open = false,
-	brief = false,
 }: {
 	readonly agent: Agent;
 	readonly does: Doing;
 	readonly open?: boolean;
-	/** Whether how it does is there by its sign alone. */
-	readonly brief?: boolean;
 }) {
 	const runs = useRuns(agent.id);
 	const { now } = useGlimpse(agent.id);
@@ -59,7 +56,7 @@ export const Face = memo(function FaceView({
 					{open && does.tone === "working" ? <LongStep id={agent.id} /> : null}
 				</span>
 			</div>
-			<StatusPill brief={brief} does={does} id={agent.id} now={now} />
+			<StatusPill does={does} id={agent.id} now={now} />
 		</div>
 	);
 });

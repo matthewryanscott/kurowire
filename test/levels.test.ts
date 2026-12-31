@@ -2,20 +2,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	agentOn,
 	answersOn,
 	briefOn,
-	FULL,
 	facesOn,
-	glanceOn,
+	insideOn,
+	isLow,
 	isWide,
 	type Level,
 	levelAtDesk,
 	levelOn,
 	nameOn,
 	noteOn,
-	roomOn,
 	rowsOn,
-	saysOn,
 	type Which,
 } from "../stores/levels.ts";
 import { sure } from "../sure.ts";
@@ -61,8 +60,8 @@ describe("what a card says", () => {
 			["near", "near", "near"],
 		);
 		assert.deepEqual(
-			[520, 340, 200].map((h) => roomOn({ h }, usual(0.26))),
-			["full", "low", "flat"],
+			[520, 340, 200].map((h) => isLow({ h }, usual(0.26))),
+			[false, false, true],
 		);
 	});
 	it("is never less as it comes nearer, and stays a little longer on its way away", () => {
@@ -98,21 +97,20 @@ describe("what a card says", () => {
 describe("the rows on a card that holds several", () => {
 	const rows = (zoom: number, many: number, letters = 1, corner = 14) =>
 		rowsOn(GROUP, { zoom, letters }, { ...PLAIN, corner, many, of: "notes" }).rows;
-	it("are all of them where they can just be read, else as many as a finger hits, and how many more there are", () => {
+	it("are all of them where each has air around its name, else as many as have that, and how many more there are", () => {
 		// 310 wide and 358 high, as on a phone.
-		assert.deepEqual([rows(0.5, 4), rows(0.5, 9)], [4, 9]);
-		assert.equal(rows(0.5, 40), 5);
-		assert.equal(rows(0.25, 40), 4);
+		assert.deepEqual([rows(0.5, 5), rows(0.5, 8)], [5, 8]);
+		assert.equal(rows(0.5, 40), 8);
+		assert.equal(rows(0.25, 40), 3);
 	});
-	it("are lower on a card that is low for its width, and none where a count of the others would have no room", () => {
+	it("are none where a count of the others would have no room", () => {
 		const on = (many: number, h: number) => rowsOn({ w: 620, h }, usual(0.4), { ...PLAIN, many, of: "notes" }).rows;
-		assert.equal(on(12, 400), 2);
-		assert.deepEqual([on(5, 280), on(5, 220), on(1, 220)], [1, 0, 1]);
+		assert.deepEqual([on(12, 600), on(12, 400), on(5, 320), on(1, 320)], [4, 1, 0, 1]);
 	});
-	it("have each as many lines of what it says as the others, more as one comes nearer or the fewer they are", () => {
-		const lines = (zoom: number, many: number) => rowsOn(GROUP, usual(zoom), { ...PLAIN, many, of: "notes" }).lines;
-		assert.deepEqual([lines(0.22, 5), lines(0.47, 5), lines(0.7, 5)], [0, 1, 3]);
-		assert.ok(lines(0.47, 2) > lines(0.47, 5) && lines(0.47, 5) >= lines(0.47, 12));
+	it("have a line of what each says as soon as that has room with air around it", () => {
+		const wordy = (zoom: number, many: number) => rowsOn(GROUP, usual(zoom), { ...PLAIN, many, of: "notes" }).isWordy;
+		assert.deepEqual([wordy(0.22, 5), wordy(0.45, 5), wordy(0.6, 5)], [false, false, true]);
+		assert.deepEqual([wordy(0.5, 4), wordy(0.6, 12)], [true, false]);
 	});
 	it("never say that there is one more: that has the room itself", () => {
 		for (const zoom of ZOOMS) {
@@ -142,11 +140,11 @@ describe("the rows on a card that holds several", () => {
 	it("are there on a narrow card too, below its name: some of a group's notes, and a cell's agents if all have room", () => {
 		const narrow = (of: "notes" | "agents", many: number) => {
 			const how = { corner: 14, name: "What comes next", isNarrow: true, many, of };
-			return rowsOn({ w: 420, h: 480 }, usual(110 / 420), how);
+			return rowsOn({ w: 420, h: 700 }, usual(125 / 420), how);
 		};
-		assert.deepEqual([narrow("notes", 9).rows, narrow("notes", 2).rows], [1, 2]);
-		assert.deepEqual([narrow("agents", 9).rows, narrow("agents", 2).rows], [0, 2]);
-		assert.deepEqual([narrow("notes", 2).named, narrow("notes", 9).named], [2, 2]);
+		assert.deepEqual([narrow("notes", 9).rows, narrow("notes", 2).rows], [2, 2]);
+		assert.deepEqual([narrow("agents", 9).rows, narrow("agents", 3).rows], [0, 3]);
+		assert.deepEqual([narrow("notes", 2).named, narrow("agents", 3).named], [2, 2]);
 	});
 	it("are faces alone on a small cell, as many as stand in two lines", () => {
 		const faces = (wide: number, letters = 1) => facesOn({ w: 420, h: 440 }, { zoom: wide / 420, letters }, 14);
@@ -160,15 +158,19 @@ describe("the rows on a card that holds several", () => {
 	});
 	it("have their count beside the name only where that needs no line more for it", () => {
 		const low = (name: string) =>
-			rowsOn({ w: 580, h: 315 }, usual(0.29), { corner: 8, many: 5, name, of: "notes", isNarrow: false });
+			rowsOn({ w: 620, h: 500 }, usual(0.29), { corner: 8, many: 5, name, of: "notes", isNarrow: false });
 		assert.deepEqual([low("Shelf").isCounted, low("What comes next").isCounted], [true, false]);
 		assert.deepEqual([low("What comes next").named, low("What comes next").rows], [1, 1]);
+		// And where its longest word would have to be smaller for it.
+		const on = (wide: number) =>
+			rowsOn(GROUP, usual(wide / GROUP.w), { ...PLAIN, name: "Reference", many: 4, of: "notes" });
+		assert.deepEqual([on(124).isCounted, on(150).isCounted], [false, true]);
 	});
 	it("say less with larger letters, and are fewer with rounder corners", () => {
-		const lines = (letters: number) =>
-			rowsOn(GROUP, { zoom: 0.5, letters }, { ...PLAIN, many: 2, of: "notes" }).lines;
-		assert.ok(lines(1.5) < lines(1), `${lines(1.5)} of ${lines(1)}`);
-		assert.ok(rows(0.53, 40, 1, 60) < rows(0.53, 40));
+		const wordy = (letters: number) =>
+			rowsOn(GROUP, { zoom: 0.5, letters }, { ...PLAIN, many: 4, of: "notes" }).isWordy;
+		assert.deepEqual([wordy(1), wordy(1.5)], [true, false]);
+		assert.ok(rows(0.5, 40, 1, 60) < rows(0.5, 40));
 	});
 	it("come from where a name has room beside its sign", () => {
 		assert.deepEqual([isWide(GROUP, usual(0.2), false), isWide(GROUP, usual(0.22), false)], [false, true]);
@@ -177,40 +179,69 @@ describe("the rows on a card that holds several", () => {
 });
 
 describe("the words on a card", () => {
-	const phone = (zoom: number, { asked = 60, came = FULL, plan = false } = {}) =>
-		glanceOn(CARD, usual(zoom), { corner: 14, plan, asked, came }).split(" ").map(Number);
-	const atDesk = (zoom: number, { asked = 60, came = FULL, works = false } = {}) =>
-		saysOn(CARD, usual(zoom), { corner: 14, asked, came, works });
-	it("have most of it for what came of what an agent was asked, and what is over for that where little did", () => {
-		assert.deepEqual(phone(150 / CARD.w), [2, 6]);
-		assert.deepEqual(phone(150 / CARD.w, { came: 2, asked: 600 }), [6, 2]);
-		assert.deepEqual(phone(150 / CARD.w, { asked: 5 }), [1, 7]);
-		// The first words of what it was asked say nothing: whole, or in two lines at least.
-		assert.deepEqual([atDesk(150 / CARD.w), atDesk(0.45)], ["all 0 5 0", "all 2 6 0"]);
-		assert.equal(atDesk(0.45, { works: true, came: 0, asked: 600 }), "all 6 0 0");
-		// What it is there for is said in short, however much that is.
-		assert.equal(saysOn(CARD, usual(0.45), { corner: 14, asked: 600, most: 2, came: 0, works: false }), "all 2 0 0");
+	/** An agent's card so wide on the screen, and as high for that as a usual one. */
+	const on = (
+		wide: number,
+		{
+			h = CARD.h,
+			letters = 1,
+			...more
+		}: Partial<Parameters<typeof agentOn>[2]> & { h?: number; letters?: number } = {},
+	) =>
+		agentOn(
+			{ w: CARD.w, h },
+			{ zoom: wide / CARD.w, letters },
+			{ corner: 14, asked: 3, came: "more", works: false, ...more },
+		);
+	it("have most of it for what came of what an agent was asked, which itself is a line", () => {
+		assert.deepEqual([on(250).asked, on(120).asked], [1, 0]);
+		assert.ok(on(250).came > 13 && on(120).came > 6, JSON.stringify([on(250), on(120)]));
+		// It stands in up to three where nothing came of it, and what an agent is there for in as many as it has.
+		assert.deepEqual([on(250, { came: undefined }).asked, on(250, { came: undefined, asked: 2 }).asked], [3, 2]);
+		// A question says by itself what it is about.
+		assert.equal(on(250, { came: "question" }).asked, 0);
+		assert.equal(on(250, { asked: 0 }).asked, 0);
+		// What it asks while it goes on is there on a narrow card, too.
+		assert.equal(on(120, { asked: 1, calls: true }).asked, 1);
 	});
-	it("are what came of it alone on a phone where there is room for one of both", () => {
-		assert.deepEqual(phone(100 / CARD.w), [0, 2]);
-		assert.deepEqual(phone(140 / CARD.w).map(Math.sign), [1, 1]);
+	it("are none on a small card, and on a low one a line with room for all of it", () => {
+		assert.deepEqual([on(100).came, on(100, { came: undefined }).asked], [0, 0]);
+		// As wide as one, and so low that a second line stood half in it.
+		const low = { h: 200 };
+		assert.deepEqual([on(157, low).came, on(157, { ...low, came: undefined }).asked], [0, 0]);
+		assert.deepEqual([on(210, { ...low, came: undefined }).asked, on(210, low).came], [1, 0]);
+		assert.ok(on(210, { ...low, came: "question" }).came >= 1.5);
+	});
+	it("are what else has room: its role, how it does in a word, what it does now, and its foot", () => {
+		const has = (wide: number, more = {}) => {
+			const { role, word, now, foot } = on(wide, more);
+			return [role, word, now, foot];
+		};
+		assert.deepEqual(has(120, { works: true }), [false, false, false, false]);
+		assert.deepEqual(has(140, { works: true }), [true, false, true, false]);
+		assert.deepEqual(has(170, { works: true }), [true, false, true, true]);
+		assert.deepEqual(
+			[has(200), has(200, { letters: 1.5 })],
+			[
+				[true, true, false, true],
+				[true, false, false, false],
+			],
+		);
+		// What it does now takes its room from what came of it.
+		assert.ok(on(250, { works: true }).came < on(250).came - 1.5);
 	});
 	it("are no fewer as one comes nearer", () => {
-		const some = ZOOMS.filter((zoom) => zoom * CARD.w >= 90 && zoom < 0.49);
-		for (const said of [{}, { came: 2, asked: 900 }, { asked: 5 }, { asked: 900 }]) {
-			for (const all of [
-				some.map((zoom) => phone(zoom, said)),
-				some.map((zoom) => atDesk(zoom, said).split(" ").slice(1, 3).map(Number)),
-			]) {
-				const lines = all.map(([asked = 0, came = 0]) => asked + came);
-				const wide = some.findIndex((zoom) => zoom * CARD.w >= 130);
-				// A name that goes beside its face there makes room, and one that goes below its state takes some.
-				for (const part of [lines.slice(0, wide), lines.slice(wide)]) {
-					assert.deepEqual(
-						part,
-						part.toSorted((a, b) => a - b),
-						JSON.stringify([said, lines]),
-					);
+		const some = ZOOMS.filter((zoom) => zoom * CARD.w >= 90 && zoom < 0.69);
+		for (const more of [{}, { works: true }, { came: "question" as const }, { came: undefined }]) {
+			const lines = some.map((zoom) => {
+				const { asked, came, now, foot } = on(zoom * CARD.w, more);
+				return asked + Math.floor(came / 1.5) + Number(now) + Number(foot);
+			});
+			const wide = some.findIndex((zoom) => zoom * CARD.w >= 130);
+			// A name that goes beside its face there makes room.
+			for (const part of [lines.slice(0, wide), lines.slice(wide)]) {
+				for (const [n, each] of part.entries()) {
+					assert.ok(each >= Math.max(...part.slice(0, n), 0) - 1, JSON.stringify([more, lines]));
 				}
 			}
 		}
@@ -229,17 +260,17 @@ describe("the words on a card", () => {
 		assert.equal(briefOn({ w: 420, h: 160 }, usual(60 / 420), face), 0);
 	});
 	it("are a question with its answers where each of them has room, and what else one should know where that has some", () => {
-		const on = ({ question = 28, more = 0, choices = [5, 5], lines = 10, isFinger = false } = {}) =>
+		const asks = ({ question = 28, more = 0, choices = [5, 5], high = 15, isFinger = false } = {}) =>
 			answersOn(CARD, usual(0.5), {
 				corner: 14,
 				isFinger,
-				lines,
+				high,
 				question,
 				more,
 				choices: choices.map((letters) => ({ letters, isSuggested: letters === 5 })),
 			});
 		assert.deepEqual(
-			[on(), on({ more: 60 }), on({ more: 240 })],
+			[asks(), asks({ more: 60 }), asks({ more: 240 })],
 			[
 				[6, 0],
 				[3, 3],
@@ -247,15 +278,15 @@ describe("the words on a card", () => {
 			],
 		);
 		// For a finger they are higher, and leave less for the words.
-		assert.deepEqual(on({ isFinger: true }), [4, 0]);
+		assert.deepEqual(asks({ isFinger: true }), [4, 0]);
 		// Too long a question, too little room, or answers that take all of it: then it is the words alone.
-		const none = [on({ question: 240 }), on({ lines: 4 }), on({ choices: [80, 80, 80] })];
+		const none = [asks({ question: 240 }), asks({ high: 6 }), asks({ choices: [80, 80, 80] })];
 		for (const one of none) {
 			assert.deepEqual(one, [0, 0]);
 		}
 		// Those that don't fit beside each other are below each other.
 		assert.deepEqual(
-			[on({ choices: [14, 14] }), on({ choices: [14, 14, 14] })],
+			[asks({ choices: [14, 14] }), asks({ choices: [14, 14, 14] })],
 			[
 				[4, 0],
 				[2, 0],
@@ -263,14 +294,14 @@ describe("the words on a card", () => {
 		);
 	});
 	it("never have a name broken within a word: it is a little smaller for the longest one, or that ends with dots", () => {
-		const on = (wide: number, name: string) =>
+		const named = (wide: number, name: string) =>
 			nameOn({ w: 340, h: 300 }, usual(wide / 340), { corner: 14, name, how: "alone" });
-		assert.equal(on(75, "Roadmap"), "1.00 Roadmap");
-		assert.match(on(57, "Roadmap"), /^0\.(?:8[6-9]|9\d) Roadmap$/u);
-		assert.equal(on(47, "Roadmap"), "0.86 Road…");
-		assert.match(on(60, "Timetables of the ferries"), /^0\.86 Timet\S*… of the ferries$/u);
+		assert.equal(named(75, "Roadmap"), "1.00 Roadmap");
+		assert.match(named(57, "Roadmap"), /^0\.(?:8[6-9]|9\d) Roadmap$/u);
+		assert.equal(named(47, "Roadmap"), "0.86 Road…");
+		assert.match(named(60, "Timetables of the ferries"), /^0\.86 Timet\S*… of the ferries$/u);
 		// None shrinks as one comes nearer.
-		const sizes = ZOOMS.map((zoom) => Number(on(zoom * 340, "Timetables").split(" ")[0]));
+		const sizes = ZOOMS.map((zoom) => Number(named(zoom * 340, "Timetables").split(" ")[0]));
 		assert.deepEqual(
 			sizes,
 			sizes.toSorted((a, b) => a - b),
@@ -278,15 +309,23 @@ describe("the words on a card", () => {
 	});
 	it("have a name in as many lines as its words take, wide letters and narrow ones", () => {
 		const beside = (name: string, wide: number) => noteOn({ w: wide, h: 300 }, usual(1), { corner: 0, name }).named;
-		assert.deepEqual([beside("What comes next", 170), beside("What comes next", 145)], [1, 2]);
+		assert.deepEqual([beside("What comes next", 190), beside("What comes next", 145)], [1, 2]);
 		assert.deepEqual([beside("Till it is lit", 135), beside("Mammoth", 135)], [1, 1]);
 	});
 	it("begin below a note's name, which has a second line where it needs one", () => {
 		const note = (zoom: number, name: string, letters = 1) => noteOn(CARD, { zoom, letters }, { corner: 14, name });
 		const [short, long] = ["Roadmap", "What the crew says about the signs"];
 		assert.deepEqual([note(0.4, short).named, note(0.4, long).named, note(0.4, long.repeat(9)).named], [1, 2, 2]);
-		assert.ok(note(0.4, long).lines < note(0.4, short).lines && note(0.4, short).lines > 8);
-		assert.ok(note(0.4, short, 1.5).lines < note(0.4, short).lines);
-		assert.equal(noteOn({ w: 420, h: 100 }, usual(0.4), { corner: 14, name: "Roadmap" }).lines, 0);
+		// A small one and a low one have their name alone.
+		assert.deepEqual(
+			[note(0.26, short).begins, note(0.24, short).begins, note(0.26, short, 1.5).begins],
+			[true, false, false],
+		);
+		assert.equal(noteOn({ w: 420, h: 250 }, usual(0.4), { corner: 14, name: "Roadmap" }).begins, false);
+	});
+	it("have as much room as is within the edges, which are wider the wider a card is", () => {
+		const { wide, high } = insideOn(CARD, usual(300 / CARD.w), 14);
+		assert.deepEqual([Math.round(wide * 12.5), Math.round(high * 12.5)], [262, 371]);
+		assert.ok(insideOn(CARD, usual(300 / CARD.w), 60).wide < wide);
 	});
 });

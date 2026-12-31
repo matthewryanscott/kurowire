@@ -16,7 +16,7 @@ import type { Theme } from "../themes/theme.ts";
 import { type Desk, desk } from "./desk.ts";
 import { STAGE, text } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
-import { call } from "./kit.ts";
+import { assign, call } from "./kit.ts";
 import { wears } from "./wearing.ts";
 
 /** Four cards around one point each: near it all four are in sight, however near. */
@@ -31,6 +31,12 @@ const ASKS = {
 	questions: [{ question: "Shall it stay open at night?", choices: ["Yes", "No"], suggested: ["No"] }],
 };
 const STEPS = ["Find the timer", "Clear it", "Say it in a test"];
+/** Two with a plan and something said: one waits for somebody, one is at work again. */
+const SAY = { at: { x: 12_460, y: 1000 }, names: ["Noa", "Rae"] } as const;
+/** One that asks something and goes on with something else. */
+const CALLS = { at: { x: 18_210, y: 260 }, names: ["Ulf"] } as const;
+/** Two notes: one goes on for long, one is short. */
+const PAGES = { at: { x: 14_000, y: 240 }, names: ["Harbour", "Piers"] } as const;
 /** A low one with the same notes, apart from all others. */
 const SHELF = { at: { x: 8310, y: 165 }, names: ["Shelf"] } as const;
 const NOTES = ["Found while using it", "For Pi: small things to pass on", "Defrag: the plan", "Plugin or app?"];
@@ -55,10 +61,13 @@ interface Seen {
 	readonly wide: number;
 	readonly high: number;
 	readonly corner: number;
-	/** How large its name is, the names of what it holds, and the longest of what else it says; 0: there is none. */
+	/** How much larger than usual the letters of the browser are. */
+	readonly letters: number;
+	/** How large its name is, the names of what it holds, the longest of what else it says, and who it is, how it does and what it cost; 0: there is none. */
 	readonly name: number;
 	readonly held: number;
 	readonly words: number;
+	readonly small: number;
 	/** How far what is nearest to its upper left corner is from both edges; `undefined`: nothing is on it. */
 	readonly sign: { readonly x: number; readonly y: number } | null;
 	/** The rows one sees all of, how many are cut, how many it says there are besides, and how much is left bare below them. */
@@ -66,6 +75,8 @@ interface Seen {
 	readonly cut: number;
 	readonly more: number;
 	readonly bare: number;
+	/** How high the last of them is. */
+	readonly row: number;
 }
 
 /** `lookAt(names, at, zooms)`: goes to `at` in each of `zooms`, one after the other, and says what is on each of the cards. */
@@ -98,14 +109,14 @@ const LOOKS = `(() => {
 			const range = document.createRange();
 			range.selectNodeContents(node);
 			const rect = [...range.getClientRects()].find(isIn);
-			if (rect) { texts.push({ says: node.data.trim(), px: parseFloat(getComputedStyle(parent).fontSize) * by(parent), isHeld: parent.closest("li > strong") !== null }); signs.push(rect); }
+			if (rect) { texts.push({ says: node.data.trim(), px: parseFloat(getComputedStyle(parent).fontSize) * by(parent), isHeld: parent.closest("[data-row] strong") !== null, isSmall: parent.closest("[data-kurowire-role-of], [data-kurowire-under], [data-kurowire-pill], [data-kurowire-foot]") !== null }); signs.push(rect); }
 		}
 		for (const svg of card.querySelectorAll("svg")) {
 			const rect = svg.getBoundingClientRect();
 			if (!svg.matches(NOT_OURS) && isIn(rect) && isShown(svg, card)) signs.push(rect);
 		}
 		const nearest = signs.map(({ left, top }) => ({ x: left - box.left, y: top - box.top })).sort((a, b) => a.x + a.y - b.x - b.y)[0];
-		const others = texts.filter(({ says, isHeld }) => says !== name && !isHeld).sort((a, b) => b.says.length - a.says.length);
+		const others = texts.filter(({ says, isHeld, isSmall }) => says !== name && !isHeld && !isSmall).sort((a, b) => b.says.length - a.says.length);
 		const rows = [...card.querySelectorAll("li")].filter((each) => isShown(each, card) && isIn(each.getBoundingClientRect()) && !each.matches("[data-more]"));
 		const footOf = (each) => each.getBoundingClientRect().bottom;
 		const cut = rows.filter((each) => footOf(each) > box.bottom + 1 || [...each.querySelectorAll("p")].some((words) => footOf(words) > footOf(each) + 2));
@@ -114,8 +125,9 @@ const LOOKS = `(() => {
 		return {
 			zoom, step: card.dataset.far ?? "near", wide: box.width, high: box.height,
 			corner: parseFloat(getComputedStyle(card).borderTopLeftRadius) * by(card),
-			name: texts.find(({ says }) => says === name)?.px ?? 0, held: texts.find(({ isHeld }) => isHeld)?.px ?? 0, words: others[0]?.px ?? 0,
-			sign: nearest ?? null, rows: rows.length - cut.length, cut: cut.length, more: Number(more?.[1] ?? 0), bare: rows.length > 0 ? box.bottom - last.bottom : 0,
+			name: texts.find(({ says }) => says === name)?.px ?? 0, held: texts.find(({ isHeld }) => isHeld)?.px ?? 0, words: others[0]?.px ?? 0, small: texts.find(({ isSmall }) => isSmall)?.px ?? 0,
+			letters: parseFloat(getComputedStyle(document.documentElement).fontSize) / 16,
+			sign: nearest ?? null, rows: rows.length - cut.length, cut: cut.length, more: Number(more?.[1] ?? 0), bare: rows.length > 0 ? box.bottom - last.bottom : 0, row: last?.height ?? 0,
 		};
 	};
 	const pictures = async (many) => { for (let n = 0; n < many; n++) await new Promise((done) => requestAnimationFrame(done)); };
@@ -141,9 +153,9 @@ type Pair = readonly [was: Seen, now: Seen];
 const where = ({ zoom, wide, step }: Seen): string => `at ${wide.toFixed(0)} wide (${step}, zoom ${zoom.toFixed(3)})`;
 const px = (value: number): string => value.toFixed(1);
 
-const LETTERS = { name: "name", held: "names of what it holds", words: "words" };
+const LETTERS = { name: "name", held: "names of what it holds", words: "words", small: "role" };
 /** Its letters never shrink, and grow no faster than the card. */
-function letterFault([was, now]: Pair, what: "name" | "held" | "words"): string | undefined {
+function letterFault([was, now]: Pair, what: keyof typeof LETTERS): string | undefined {
 	const [from, to] = [was[what], now[what]];
 	if (from === 0 || to === 0) {
 		return undefined;
@@ -156,19 +168,23 @@ const cornerFault = ([was, now]: Pair): string | undefined =>
 	now.corner > (was.corner * now.zoom) / was.zoom + 0.4 || now.corner < was.corner - 0.4
 		? `its corner goes from ${px(was.corner)} to ${px(now.corner)} ${where(now)}`
 		: undefined;
+/** What is clear at its edges: 8 at 110 wide, 16 from 288 on, and more for a round corner. */
+const edgeOf = ({ wide: all, corner, letters }: Seen): number => {
+	const wide = all / letters;
+	return 0.3 * corner + Math.min(8, Math.max(3, (wide * 8) / 110)) + Math.min(8, Math.max(0, (wide - 110) * 0.045));
+};
 /** What is on it keeps clear of its corner; a pixel less, as a line of letters is a little higher than they are. */
 const edgeFault = (one: Seen): string | undefined =>
-	one.sign !== null &&
-	Math.min(one.sign.x, one.sign.y) < 0.6 * one.corner + Math.min(6, Math.max(3, one.wide * 0.08)) - 1
+	one.sign !== null && Math.min(one.sign.x, one.sign.y) < edgeOf(one) - 1
 		? `its sign is ${px(one.sign.x)} and ${px(one.sign.y)} from the edges, with a corner of ${px(one.corner)}, ${where(one)}`
 		: undefined;
-/** What it holds is there whole, and fills it. */
+/** What it holds is there whole, and fills it, unless its rows are as far apart as they get. */
 function rowFault(one: Seen): string | undefined {
 	if (one.cut > 0) {
 		return `rows cut: ${one.cut}, ${where(one)}`;
 	}
 	// The faces of a cell too low for rows stand in one line.
-	return one.held > 0 && one.bare > 6 * Math.max(1, one.zoom) * 1.5 + 2
+	return one.held > 0 && one.bare > 0.5 * edgeOf(one) + 3 && one.row < 75
 		? `${px(one.bare)} bare below its rows, ${where(one)}`
 		: undefined;
 }
@@ -183,7 +199,7 @@ function few(name: string, all: readonly (string | undefined)[]): readonly strin
 function faultsOf(name: string, seen: readonly Seen[]): readonly string[] {
 	const pairs = seen.slice(1).map((now, n): Pair => [sure(seen[n]), now]);
 	return [
-		...(["name", "held", "words"] as const).flatMap((what) =>
+		...(["name", "held", "words", "small"] as const).flatMap((what) =>
 			few(
 				name,
 				pairs.map((pair) => letterFault(pair, what)),
@@ -278,6 +294,41 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 					y: 0,
 				},
 			);
+			const plan = call("report_status", { steps: STEPS, done: 1 });
+			const tall = { y: 600, h: 900 };
+			const asks = (to: string) => assign([{ to, title: "Measure it", details: "Measure it" }]);
+			await w.add("Olu", ["Measured."], { x: 16_000, y: 0 });
+			const noa = await w.add("Noa", [plan, asks("Kit"), "Kit measures it."], {
+				...tall,
+				x: 12_000,
+				operator: true,
+			});
+			const rae = await w.add(
+				"Rae",
+				[plan, asks("Olu"), "Olu measures it.", call("bash", { command: "sleep 900" })],
+				{
+					...tall,
+					x: 12_500,
+					operator: true,
+				},
+			);
+			await w.as(async ({ edit }, ctx) => {
+				const at = { y: 0, w: 340, h: 480 };
+				const [long, short] = [
+					`# Harbour\n\n**Boats** leave from here. They come back at night.\n\n## Hours\n\n${`${LONG}\n\n`.repeat(12)}`,
+					"# Piers\n\nTwo of them.\n\n- North\n- [ ] South",
+				];
+				await edit.addNote({ ...at, name: "Harbour", text: long, x: 13_650 }, ctx);
+				await edit.addNote({ ...at, name: "Piers", text: short, x: 14_010 }, ctx);
+			});
+			const ulf = await w.add(
+				"Ulf",
+				[call("ask_person", { ...ASKS, meanwhile: "The door" }), call("bash", { command: "sleep 900" })],
+				{ x: 18_000, y: 0 },
+			);
+			await w.tell(ulf, "Close the window");
+			await w.tell(noa, "Close the window");
+			await w.tell(rae, "Close the window");
 			await w.tell(eve, "Close the window");
 			await w.tell(vera, "Close the window");
 			await w.tell(ann, "Close the window");
@@ -356,7 +407,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		});
 		/** What stands below the names of what card `name` holds. */
 		const saidOn = (name: string) =>
-			`[...cardOf("${name}").querySelectorAll("li > p")].map((each) => each.textContent)`;
+			`[...cardOf("${name}").querySelectorAll("[data-row] p")].map((each) => each.textContent)`;
 		it("says what each note of a group begins with", async () => {
 			await looks(CROWDS.first, [280 / 620]);
 			const begun = `${saidOn("Reference")}.filter((each) => each.startsWith("The window was held"))`;
@@ -364,7 +415,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 		});
 		it("says what a note begins with, and on an agent what it answered, asks or has done of its plan", async () => {
 			const says = (name: string, words: string) => h.see(`cardOf("${name}").textContent.includes("${words}")`);
-			await looks(CROWDS.first, [150 / 420]);
+			await looks(CROWDS.first, [160 / 420]);
 			await says("Ann", LONG.slice(0, 40));
 			await says("Plan", LONG.slice(0, 40));
 			await looks(TALKS, [150 / 420]);
@@ -373,19 +424,59 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			// Who needs one says it in that colour, whatever else is said around it.
 			const colour = (name: string) =>
 				h.js<string>(
-					`getComputedStyle(cardOf("${name}").querySelector("p[data-tone], [data-kurowire-answer]")).color`,
+					`getComputedStyle(cardOf("${name}").querySelector("[data-comes][data-tone], [data-kurowire-answer]")).color`,
 				);
 			assert.notEqual(
 				await colour("Eve"),
 				await h.js(`getComputedStyle(cardOf("Eve").querySelector("strong")).color`),
 			);
 		});
+		it("has what an agent said last below its plan while it waits, and on its way while it works", async () => {
+			await looks(SAY, [180 / 420]);
+			const below = (name: string) => `cardOf("${name}").querySelector("ol ~ [data-kurowire-said]")?.textContent`;
+			await h.see(`${below("Noa")} === "Kit measures it."`);
+			await h.see(`${below("Rae")} === "Olu measures it."`);
+			await h.see(`cardOf("Rae").textContent.includes("$ sleep 900")`);
+			assert.match(await h.js<string>(`cardOf("Noa").textContent`), /Waiting on Crew/u);
+		});
+		it("says what an agent asks while it goes on with something else, in the place of what it was asked", async () => {
+			await looks(CALLS, [180 / 420]);
+			await h.see(`cardOf("Ulf").querySelector("[data-kurowire-job]")?.textContent === "Asks you: The window"`);
+			await h.see(`cardOf("Ulf").textContent.includes("$ sleep 900")`);
+			// On a desk it is pressed right there. On a phone the card is one press.
+			const OPEN = "[data-kurowire-here]";
+			if (form !== "phone") {
+				await h.click(`[data-kurowire-name="Ulf"] [data-kurowire-job] [data-kurowire-answer]`);
+				await h.says(OPEN, "Shall it stay open at night?");
+				await h.key("Escape");
+				await h.gone(OPEN);
+			}
+		});
+		it("sets a note as it is written, and fades out where that goes on, there alone", async () => {
+			await looks(PAGES, [180 / 420]);
+			const blocks = (name: string) =>
+				`[...cardOf("${name}").querySelectorAll("[data-kurowire-beginning] [data-kind]")].map((each) => each.dataset.kind + ": " + each.textContent)`;
+			await h.see(`${blocks("Harbour")}.length > 3 && ${blocks("Piers")}.length === 3`);
+			assert.deepEqual(await h.js(blocks("Piers")), ["text: Two of them.", "entry: North", "open: South"]);
+			assert.deepEqual((await h.js<string[]>(blocks("Harbour"))).slice(0, 3), [
+				"text: Boats leave from here. They come back at night.",
+				"heading: Hours",
+				`text: ${LONG}`,
+			]);
+			// What fades is a sheet over the end, as high as all of it where the text goes on beyond that.
+			const fades = (name: string) =>
+				h.js<boolean>(`(() => {
+					const all = cardOf("${name}").querySelector("[data-kurowire-beginning]");
+					return parseFloat(getComputedStyle(all, "::after").height) > parseFloat(getComputedStyle(all).height) - 1;
+				})()`);
+			assert.deepEqual([await fades("Harbour"), await fades("Piers")], [true, false]);
+		});
 		it("asks in its own words from wherever one looks, once there is room for them", async () => {
 			const words = "Shall it stay open at night?";
 			// On a desk its card is read from half of the grid's own size on, and has the form there.
 			for (const zoom of form === "phone"
-				? [100 / 420, 150 / 420, 210 / 420, 1]
-				: [100 / 420, 150 / 420, 195 / 420]) {
+				? [110 / 420, 150 / 420, 210 / 420, 1]
+				: [110 / 420, 150 / 420, 195 / 420]) {
 				await looks(TALKS, [zoom]);
 				await h.see(`cardOf("Eve").textContent.includes(${JSON.stringify(words)})`);
 			}
