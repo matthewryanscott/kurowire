@@ -133,8 +133,8 @@ describe("its words", () => {
 	});
 	it("are found at once in a long text", () => {
 		const began = performance.now();
-		for (const part of ["[", "*a ", "`", "**", "_", "[a](", "# "]) {
-			plainWords(part.repeat(5000));
+		for (const part of ["[", "*a ", "`", "**", "_", "[a](", "# ", " ", "\n", "|", "-"]) {
+			plainWords(`${part.repeat(5000)}x`);
 		}
 		assert.ok(performance.now() - began < 2000, `it took ${performance.now() - began} ms`);
 	});
