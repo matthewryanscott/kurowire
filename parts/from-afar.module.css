@@ -1,0 +1,23 @@
+/* How large what a card says from afar is on a desk, by how wide the card is on the screen: the numbers are those of
+   `stores/levels.ts`. From afar the whole grid is drawn smaller, so all of it is made as much larger. A phone lays its cards out as
+   large as they are shown and has its own (`phone/map.module.css`), which goes on to what one reads near. */
+.sizes {
+	--grows: var(--kurowire-unzoom, 1);
+	--spreads: var(--grows);
+	--holds: var(--grows);
+	--thin: calc(1px * var(--grows));
+	--wide: calc(var(--w) / var(--grows) / var(--l));
+	/* From 0 at 90 wide to 1 at 130: there a name gets larger than what stands below it. */
+	--names: clamp(0, (var(--wide) - 90) / 40, 1);
+	/* From 0 at 130 wide to 1 at 260: from the letters of a glance to those one reads, for what a card holds. */
+	--large: clamp(0, (var(--wide) - 130) / 130, 1);
+	--parts: 0;
+	--words: calc(0.6875rem * var(--grows));
+	/* What a note says: 12.5 from 260 wide on. */
+	--said: calc((0.6875rem + 0.09375rem * var(--large)) * var(--grows));
+	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));
+	/* What is clear at each edge: the rounder a corner is, the more. */
+	--edge: calc(clamp(3, var(--wide) * 0.08, 6) * 1px * var(--grows) + 0.6 * var(--corner));
+	box-sizing: border-box;
+	block-size: 100%;
+}

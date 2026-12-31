@@ -2,11 +2,11 @@
 
 import { Menu } from "@earendil-works/elanor-react";
 import { type KeyboardEvent, memo } from "react";
-import { PinIcon } from "../cards/pin-card.tsx";
 import cells from "../cells/cells.module.css";
 import { useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import { twiceIn } from "../press.ts";
 import { ScopeMark } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";

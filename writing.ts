@@ -29,6 +29,14 @@ export function writes(): boolean {
 	return at instanceof HTMLTextAreaElement || (at instanceof HTMLElement && at.isContentEditable);
 }
 
+/** The form in a conversation of what its agent asks by Pi's own way, asleep or not. Our questions stand after the rows. */
+export const PIS_FORM = ":is([data-row-key], [data-kurowire-rows]) form";
+/** Whether somebody answers in such a form in `box`, or has begun to: that is kept in its field alone. In ours it is saved. */
+export const answersPi = (box: Element | null): boolean =>
+	[...(box?.querySelectorAll<HTMLTextAreaElement>(`${PIS_FORM} textarea`) ?? [])].some(
+		(field) => field.value !== "" || field === document.activeElement,
+	);
+
 /** Whether one points with a finger, and so writes on keys the browser shows while a field has the caret. */
 const hasKeysOnScreen = (): boolean => matchMedia("(pointer: coarse)").matches;
 

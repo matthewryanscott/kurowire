@@ -2,6 +2,7 @@
 // there is no field for it. Escape doesn't.
 
 import { NAME_MAX } from "../shapes.ts";
+import { isOfWord } from "./composing.ts";
 
 export function Rename({
 	name,
@@ -32,6 +33,9 @@ export function Rename({
 			}}
 			onKeyDown={(event) => {
 				event.stopPropagation();
+				if (isOfWord(event)) {
+					return;
+				}
 				if (event.key === "Enter") {
 					event.currentTarget.blur();
 				}

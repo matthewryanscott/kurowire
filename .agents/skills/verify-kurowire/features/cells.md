@@ -52,5 +52,5 @@ Preconditions:
 ## Gotchas
 
 - An undo of the grouping dissolves the cell, so it asks as well.
-- Zoomed out below half, a cell shows its far face and its rows can't be pressed: fit or zoom in first.
+- Zoomed out below 80%, a cell shows its far face and its rows can't be pressed: press the cell, which has them from 50% on, or zoom in first.
 - Two members reach each other without an uplink; none is drawn.

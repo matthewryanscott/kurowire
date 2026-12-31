@@ -20,6 +20,7 @@ import { type Joins, type MarkStore, MarksView, useMark } from "./marks.tsx";
 import { MenuItems, useMenu } from "./menu.tsx";
 import { useFingers, useStillPage } from "./pinch.ts";
 import { pointAt, type Scene } from "./scene.ts";
+import { useSecondPress } from "./second.ts";
 import type { Card } from "./shown.ts";
 import { useMeasured, usePaintedWorld, useSight, useSpace, useWheel } from "./stage.ts";
 
@@ -50,13 +51,14 @@ export function Stage({
 	readonly still: Still;
 	readonly tool: Tool;
 }) {
-	const { mayEdit } = useKurowire();
+	const { mayEdit, selected } = useKurowire();
 	const { setDialog, setPicked, stage } = scene;
 	const world = useRef<HTMLDivElement>(null);
 	const { asked, ask } = useMenu(scene);
 	useMeasured(scene);
 	usePaintedWorld(world, scene);
-	useSight(scene);
+	useSight(scene, selected);
+	useSecondPress(scene);
 	useHeads(scene, hands.pointer);
 	useWheel(scene);
 	useStillPage();

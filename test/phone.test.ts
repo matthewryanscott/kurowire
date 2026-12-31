@@ -1,19 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PlaceRoute } from "../phone/place.ts";
-import {
-	abreastAt,
-	allOf,
-	atCard,
-	beginAt,
-	levelOn,
-	nearest,
-	pastEnd,
-	readingAt,
-	restOf,
-	roomOn,
-	softly,
-} from "../phone/sizes.ts";
+import { abreastAt, allOf, atCard, beginAt, nearest, pastEnd, readingAt, restOf, softly } from "../phone/sizes.ts";
 import "./proof.ts";
 
 const PHONE = { width: 390, height: 662 };
@@ -76,16 +64,6 @@ describe("the sizes of a phone's map", () => {
 	it("finds the card nearest to a tap", () => {
 		assert.equal(nearest([box(0, 0), box(520, 0)], { x: 500, y: 100 })?.x, 520);
 		assert.equal(nearest([], { x: 0, y: 0 }), undefined);
-	});
-	it("says on a card what there is room for, less with larger letters", () => {
-		const card = box(0, 0);
-		const levels = [0.05, 0.15, 0.26, 0.7].map((zoom) => levelOn(card, zoom, 1));
-		assert.deepEqual(levels, ["mark", "name", "glance", "near"]);
-		assert.equal(levelOn(card, 0.26, 2), "name");
-		assert.deepEqual(
-			[520, 340, 200].map((h) => roomOn({ h }, 0.26, 1)),
-			["full", "low", "flat"],
-		);
 	});
 });
 

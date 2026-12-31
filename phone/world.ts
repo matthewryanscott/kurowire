@@ -8,7 +8,8 @@ import { UNIT } from "../geometry.ts";
 import type { Scene } from "../grid/scene.ts";
 import { useMeasured, useSight } from "../grid/stage.ts";
 import type { BoxStore } from "../stores/boxes.ts";
-import { levelsOnPhone } from "./letters.ts";
+import { measure } from "../stores/measures.ts";
+import { onPhone } from "../stores/sight.ts";
 
 type Ref = RefObject<HTMLElement | null>;
 
@@ -33,7 +34,7 @@ export function useMap(world: Ref, ground: Ref, scene: Scene): void {
 	// Before the first look: it goes by what there is room for here.
 	useLayoutEffect(() => {
 		camera.layOut(true);
-		sight.goBy(levelsOnPhone);
+		sight.goBy(onPhone);
 		return () => {
 			camera.layOut(false);
 			sight.goBy();
@@ -45,8 +46,9 @@ export function useMap(world: Ref, ground: Ref, scene: Scene): void {
 		if (cards === null || floor === null) {
 			return;
 		}
-		/** The size the cards are laid out for. */
+		/** The size the cards are laid out for, and the letters. */
 		let laid = 0;
+		let told = 0;
 		const paint = () => {
 			const { x, y, zoom } = camera.value;
 			cards.style.transform = `translate3d(${-x * zoom}px, ${-y * zoom}px, 0)${scaled(zoom / laid)}`;
@@ -56,6 +58,11 @@ export function useMap(world: Ref, ground: Ref, scene: Scene): void {
 			floor.style.transform = `translate3d(${shift(x)}px, ${shift(y)}px, 0)${scaled(square / squareAt(laid))}`;
 		};
 		const lay = () => {
+			const { letters } = measure(cards);
+			if (letters !== told) {
+				told = letters;
+				cards.style.setProperty("--l", String(letters));
+			}
 			if (laid !== camera.value.zoom) {
 				laid = camera.value.zoom;
 				cards.style.setProperty("--z", String(laid));

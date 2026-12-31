@@ -83,6 +83,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			assert.equal(await h.count("[data-kurowire-dialog]"), 0);
 		});
 		it("does the same zoomed out, where it is drawn smaller", async () => {
+			// The one that is pressed shows what it holds from there, too.
+			await h.click(head("Ann"));
 			for (let n = 0; n < 2; n++) {
 				await h.gridKey("-");
 			}
@@ -204,6 +206,8 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.see(`${shown} === "visible"`);
 		});
 		it("takes the caret wherever in its box one presses, and keeps its tint", async () => {
+			await h.gridKey("0");
+			await nap(500);
 			const box = await h.box(`${card("Ann")} [data-composer-field]`);
 			const isWriting = `${found(composer("Ann"))} === document.activeElement`;
 			for (const [x, y] of [
@@ -225,6 +229,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 			await h.click(composer("Bob"));
 			await nap(300);
 			assert.notEqual(ann, await colour("Bob"));
+			await h.fit();
 		});
 		it("keeps every key inside its menu", async () => {
 			for (const open of [() => h.menuOn(head("Ann")), () => h.click("[data-kurowire-more]")]) {
@@ -1635,7 +1640,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				const cell = document.querySelector("${CELL}");
 				const box = cell.getBoundingClientRect();
 				const far = cell.querySelector('[class*="cells_far"]').getBoundingClientRect();
-				const out = [...cell.querySelectorAll('[class*="cells_far"] [class*="cells_faces"] > *')].filter((each) => each.checkVisibility() && each.getBoundingClientRect().bottom > far.bottom).map(() => "a face sticks out");
+				const out = [...cell.querySelectorAll('[class*="cells_far"] li')].filter((each) => each.checkVisibility() && each.getBoundingClientRect().bottom > far.bottom).map(() => "a row sticks out");
 				const drawn = [...cell.querySelectorAll("[data-kurowire-member]")].filter((each) => each.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })).map((each) => each.textContent);
 				return box.width > 0 ? [...out, ...drawn] : ["no cell"];
 			})()`);

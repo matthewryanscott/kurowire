@@ -1,7 +1,9 @@
 // Pictures of a phone's grid in each look: from the map into cards and their sheets. It is called as `themes.ts` is.
 
 import { setTimeout as nap } from "node:timers/promises";
-import { desk } from "../../../../test/desk.ts";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
+import { SeenHints } from "../../../../phone/seen-hints.ts";
+import { addressOf, desk } from "../../../../test/desk.ts";
 import { text, type What } from "../../../../test/elements.ts";
 import { asked } from "./asked.ts";
 import { Camera } from "./contact.ts";
@@ -195,8 +197,13 @@ const STATES: readonly State[] = [
 		name: "hint",
 		anew: true,
 		go: async () => {
+			// Pi keeps it for the person, and the page a copy, which it tells Pi again for as long as it is there.
 			await h.js(`localStorage.removeItem("pasevin.kurowire.hints")`);
-			await h.page.browser.reload();
+			await h.page.browser.call("Page.navigate", { url: "about:blank" });
+			await w.as(async (_grid, ctx) =>
+				(await ctx.get(MyPreferences, { key: SeenHints.name })).set({ version: SeenHints.version, value: [] }, ctx),
+			);
+			await h.page.open(addressOf(w));
 			await h.there('[data-kurowire-hint="move"]');
 		},
 		leave: () => h.js(`localStorage.setItem("pasevin.kurowire.hints", '["move","swipe","hold"]')`),

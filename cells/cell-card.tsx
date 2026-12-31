@@ -15,8 +15,8 @@ import { flag } from "../parts/flag.ts";
 import { onPress } from "../press.ts";
 import type { Agent, Cell, Pin } from "../shapes.ts";
 import { useSize, useStands } from "../stores/boxes.ts";
+import type { Level } from "../stores/levels.ts";
 import { useNow } from "../stores/now.ts";
-import type { Level } from "../stores/sight.ts";
 import { useUnzoom } from "../stores/unzoom.ts";
 import { counted, plainWords } from "../words.ts";
 import { type CellDoing, useCellDoing } from "./cell-doing.ts";
@@ -138,16 +138,16 @@ interface Held extends CellView {
 /** What is on it: near enough to be read, or from afar. */
 function Inside({ level, isSeen, ...held }: Held & { readonly level: Level; readonly isSeen: boolean }) {
 	const { mayEdit } = useStill();
-	const { cell, does, ids, members, onGrab, reading } = held;
+	const { cell, ids, members, onGrab, reading } = held;
 	const isNear = level === "near";
 	return (
 		<>
-			{level === "name" ? null : ids.map((each) => <GlanceFeed id={each} key={each} />)}
+			{isNear ? ids.map((each) => <GlanceFeed id={each} key={each} />) : null}
 			<span aria-hidden="true" className={styles.membrane} />
 			{isNear ? (
 				<Body {...held} />
 			) : (
-				<FarCell cell={cell} does={does} isBrief={level === "name"} members={members} onGrab={onGrab} />
+				<FarCell cell={cell} isBrief={level === "name"} members={members} onGrab={onGrab} />
 			)}
 			{reading === undefined || !isNear ? null : <Reader agent={reading} cell={cell.id} reads={isSeen} />}
 			{mayEdit ? <Rim id={cell.id} name={cell.name} /> : null}

@@ -139,12 +139,13 @@
 	border-color: var(--line);
 }
 
-/* From afar a card's edge is as thick on the screen as it is up close, and plain against a dark ground. */
+/* From afar a card's edge is as thick on the screen as it is up close, and plain against a dark ground. A thick one says that there is
+   something for the person: somebody needs them or failed, or there is a new answer. */
 .card[data-far]:not([data-selected]) {
 	box-shadow: 0 0 0 calc(1px * var(--kurowire-unzoom, 1)) color-mix(in srgb, var(--quiet) 45%, transparent);
 }
 .card[data-far]:not([data-selected]):is([data-tone="working"], [data-tone="waiting"]) {
-	box-shadow: 0 0 0 calc(2px * var(--kurowire-unzoom, 1)) var(--accent);
+	box-shadow: 0 0 0 calc(1px * var(--kurowire-unzoom, 1)) color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 .card[data-far]:not([data-selected])[data-tone="needs"] {
 	box-shadow: 0 0 0 calc(2px * var(--kurowire-unzoom, 1)) var(--warn);

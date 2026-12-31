@@ -8,9 +8,9 @@ import type { Pointer } from "./pointer.ts";
 import type { Scene } from "./scene.ts";
 
 const HEADS =
-	"[data-kurowire-head], [data-kurowire-cell-head], [data-kurowire-group-head], [data-kurowire-open-note] > header";
+	"[data-kurowire-head], [data-kurowire-cell-head], [data-kurowire-group-head], [data-kurowire-open-note] > header, [data-kurowire-answers]";
 /** What does something when it is pressed. A name in a head leaves the press to that already. */
-const PRESSED = "button:not([data-kurowire-drags]), a";
+const PRESSED = "button:not([data-kurowire-drags]), a, label";
 
 /** What the head around `target` moves; `undefined`: it is in none, or on nothing there that is pressed. */
 function heldBy(target: EventTarget | null): { readonly grab: Grab; readonly opens: boolean } | undefined {

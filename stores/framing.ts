@@ -36,17 +36,17 @@ export function framed(boxes: readonly Box[], size: ViewSize): Camera {
 	return beside.zoom >= above.zoom ? beside : above;
 }
 
-/** The view that shows one card to be read, as close as the view is at `zoom` where that will do. */
-export function framedOne(box: Box, size: ViewSize, zoom: number): Camera {
-	const closest = Math.min(1, Math.max(zoom, NEAR));
+/** The view that shows one card, as close as the view is at `zoom` where that will do, and at least so near. */
+export function framedOne(box: Box, size: ViewSize, zoom: number, least = NEAR): Camera {
+	const closest = Math.min(1, Math.max(zoom, least));
 	const middle = fitted([box], size, INSETS, closest);
-	if (middle.zoom < NEAR) {
+	if (middle.zoom < least) {
 		// Too large for the window: its middle, near enough to be read.
 		const { x, y } = centreOf(box);
-		return { x: x - size.width / 2 / NEAR, y: y - size.height / 2 / NEAR, zoom: NEAR };
+		return { x: x - size.width / 2 / least, y: y - size.height / 2 / least, zoom: least };
 	}
 	const aside = framed([box], size);
-	return isClear(box, middle, size) || aside.zoom < NEAR ? middle : aside;
+	return isClear(box, middle, size) || aside.zoom < least ? middle : aside;
 }
 
 /**

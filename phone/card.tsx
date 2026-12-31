@@ -2,40 +2,45 @@
 // there, and all of it is one press: a tap steps into it. What is on it goes by how wide it is on the screen
 // (`stores/sight.ts`): its colour alone, a name, a glance, or the end of its conversation. Its letters keep their size.
 
-import { DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
 import {
 	type CSSProperties,
 	type KeyboardEvent,
 	type MouseEvent,
 	memo,
 	type ReactNode,
+	type RefObject,
+	useLayoutEffect,
 	useMemo,
 	useRef,
-	useSyncExternalStore,
 } from "react";
-import { PinIcon } from "../cards/pin-card.tsx";
 import type { CellView } from "../cells/cell-card.tsx";
 import { cellPill, useCellDoing } from "../cells/cell-doing.ts";
+import { CameOf, linesFor, useCame } from "../glance/came.tsx";
 import { FaceOf } from "../glance/face.tsx";
 import { Named } from "../glance/far.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
-import { PillView, StatusPill } from "../glance/pill.tsx";
+import { CellHeld, GroupHeld, HeldHead, NoteHeld } from "../glance/held.tsx";
+import { useTold } from "../glance/job.tsx";
+import { StatusPill } from "../glance/pill.tsx";
 import { PlanBar } from "../glance/plan.tsx";
+import { useHigh, useRoom, useWide } from "../glance/room.ts";
+import { saysOf } from "../glance/says.ts";
 import type { GroupView } from "../groups/group-card.tsx";
-import { CellIcon, NotesIcon } from "../icons.tsx";
+import { Stack } from "../groups/stack.tsx";
 import { roleOf, useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
+import { glanceOn } from "../stores/levels.ts";
+import { measures } from "../stores/measures.ts";
 import { useNow } from "../stores/now.ts";
 import { type Look, useLookOf } from "../stores/sight.ts";
-import { counted } from "../words.ts";
+import { counted, plainWords } from "../words.ts";
 import { AgentEnd } from "./end.tsx";
-import { letters } from "./letters.ts";
 import styles from "./map.module.css";
-import { saysOf, useSays } from "./says.ts";
-import { type Room, roomOn } from "./sizes.ts";
+import { isStill } from "./motion.ts";
 import { useStandsOn } from "./world.ts";
 
 /** From how far it is seen. The one that is written in, too: that is done inside, and what it shows is there meanwhile. */
@@ -52,7 +57,7 @@ interface Framed {
 	readonly tint?: string | undefined;
 	readonly hue?: string;
 	readonly leads?: boolean;
-	readonly children: (room: Room) => ReactNode;
+	readonly children: () => ReactNode;
 }
 
 /** How the page finds one: as the cards of a desktop's grid. */
@@ -60,16 +65,43 @@ const markOf = ({ id, kind }: Pick<Framed, "id" | "kind">) =>
 	(kind === "cell" && { "data-kurowire-cell": id }) ||
 	(kind === "group" && { "data-kurowire-group": id }) || { "data-kurowire-card": id };
 
+/** So long what is new on a card takes to be there, in milliseconds. */
+const FADES = 120;
+/**
+ * Has what is new on `card` fade in as one comes to another step: its head stands still, and so does what was there already. One
+ * that comes into sight is simply there.
+ */
+function useFades(card: RefObject<HTMLElement | null>, { level, isBare }: Look, wide: boolean): void {
+	const last = useRef<{ readonly there: ReadonlySet<Element>; readonly isBare: boolean }>({
+		there: new Set(),
+		isBare: true,
+	});
+	// biome-ignore lint/correctness/useExhaustiveDependencies: it is looked at as the step changes.
+	useLayoutEffect(() => {
+		const there = new Set(card.current?.querySelectorAll("[data-comes]") ?? []);
+		const { there: before, isBare: wasBare } = last.current;
+		last.current = { there, isBare };
+		if (wasBare || isBare || isStill()) {
+			return;
+		}
+		for (const each of there) {
+			if (!before.has(each)) {
+				each.animate({ opacity: [0, 1] }, { duration: FADES, easing: "ease-out" });
+			}
+		}
+	}, [card, level, isBare, wide]);
+}
+
 function Frame({ id, kind, name, says, tone, tint, hue, leads = false, children }: Framed) {
-	const { acts, boxes, camera, now } = useStill();
+	const { acts, boxes, now } = useStill();
 	const size = useSize(boxes, id);
-	const { level, isBare } = useLook(id);
+	const look = useLook(id);
+	const { level, isBare } = look;
 	const isPicked = useNow(now, (value) => value.selected.has(id));
-	const room = useSyncExternalStore(camera.rests.subscribe, () =>
-		size === undefined ? "full" : roomOn(size, camera.rested, letters()),
-	);
+	const wide = useWide(id);
 	const element = useRef<HTMLDivElement>(null);
 	useStandsOn(boxes, id, element, size !== undefined);
+	useFades(element, look, wide);
 	if (size === undefined) {
 		return null;
 	}
@@ -95,7 +127,6 @@ function Frame({ id, kind, name, says, tone, tint, hue, leads = false, children 
 			data-kind={kind}
 			data-kurowire-name={name}
 			data-operator={flag(leads)}
-			data-room={room}
 			data-selected={flag(isPicked)}
 			data-tint={tint}
 			data-tone={tone}
@@ -107,7 +138,8 @@ function Frame({ id, kind, name, says, tone, tint, hue, leads = false, children 
 			tabIndex={0}
 			{...markOf({ id, kind })}
 		>
-			{isBare || level === "mark" ? null : children(room)}
+			{kind === "group" ? <Stack /> : null}
+			{isBare || level === "mark" ? null : children()}
 		</div>
 	);
 }
@@ -118,12 +150,12 @@ export const AgentOnMap = memo(function AgentOnMapView({ agent }: { readonly age
 	const does = useDoing(id);
 	return (
 		<Frame id={id} kind="agent" leads={operator} name={name} says={saysOf(agent, does)} tone={does.tone}>
-			{(room) => {
+			{() => {
 				switch (level) {
 					case "near":
 						return <AgentEnd agent={agent} does={does} />;
 					case "glance":
-						return <Glance agent={agent} room={room} />;
+						return <Glance agent={agent} />;
 					default:
 						return <Named agent={agent} does={does} />;
 				}
@@ -132,30 +164,45 @@ export const AgentOnMap = memo(function AgentOnMapView({ agent }: { readonly age
 	);
 });
 
-/** Who it is, what that does, and how far its plan is. */
-const Glance = memo(function GlanceView({ agent, room }: { readonly agent: Agent; readonly room: Room }) {
-	const { id, name, operator } = agent;
+/** Who it is, what it was asked to do where there is room for that, what came of it, and how far its plan is. */
+const LEAST = 2;
+const Glance = memo(function GlanceView({ agent }: { readonly agent: Agent }) {
+	const { id, name, operator, brief } = agent;
 	const does = useDoing(id);
-	const says = useSays(agent, does);
+	const told = useTold(agent) || plainWords(brief);
+	const came = useCame(agent, does);
+	const wide = useWide(id);
+	const high = useHigh(id);
+	// What lists its steps needs no bar of them, too.
+	const plan = agent.plan !== undefined && came !== "plan";
+	const said = { asked: told.length, came: linesFor(came, LEAST), plan };
+	const [asked = 0, left = 0] = useRoom(id, "0 0", (size, from) =>
+		glanceOn(size, from, { ...said, corner: measures().corners.card }),
+	)
+		.split(" ")
+		.map(Number);
 	return (
-		<div className={styles.glance}>
+		<div className={styles.glance} data-room={high} data-wide={flag(wide)}>
 			<GlanceFeed id={id} />
 			<span className={styles.top}>
 				<FaceOf id={id} tone={does.tone} />
+				<span className={styles.who}>
+					<strong className={styles.name}>{name}</strong>
+					{high === "full" ? (
+						<span className={styles.role} data-operator={flag(operator)}>
+							{roleOf(agent)}
+						</span>
+					) : null}
+				</span>
 				<StatusPill brief={true} does={does} id={id} now="" />
 			</span>
-			<strong className={styles.name}>{name}</strong>
-			{room === "full" ? (
-				<span className={styles.role} data-operator={flag(operator)}>
-					{roleOf(agent)}
+			{asked > 0 ? (
+				<span className={styles.told} data-comes="" style={{ WebkitLineClamp: asked }}>
+					{told}
 				</span>
 			) : null}
-			{room === "flat" ? null : (
-				<span className={styles.says} data-tone={does.tone}>
-					{says}
-				</span>
-			)}
-			<PlanBar agent={agent} />
+			{high === "flat" ? null : <CameOf agent={agent} came={came} does={does} lines={Math.max(1, left)} />}
+			{came === "plan" ? null : <PlanBar agent={agent} />}
 		</div>
 	);
 });
@@ -166,16 +213,17 @@ export const NoteOnMap = memo(function NoteOnMapView({ pin }: { readonly pin: Pi
 	return (
 		<Frame id={id} kind="pin" name={name} says="a note" tint={tint}>
 			{() => (
-				<div className={styles.note}>
-					<header>
-						<PinIcon kind={kind} />
-						<strong>{name}</strong>
-					</header>
+				<div className={styles.held}>
 					{level === "near" ? (
-						<div className={styles.text} data-kurowire-scrolls="" inert={true}>
-							<NotePlace pin={pin} />
-						</div>
-					) : null}
+						<>
+							<HeldHead id={id} isBrief={false} name={name} sign={<PinIcon kind={kind} />} />
+							<div className={styles.text} data-comes="" data-kurowire-scrolls="" inert={true}>
+								<NotePlace pin={pin} />
+							</div>
+						</>
+					) : (
+						<NoteHeld isBrief={level === "name"} pin={pin} />
+					)}
 				</div>
 			)}
 		</Frame>
@@ -199,19 +247,8 @@ export const CellOnMap = memo(
 				tone={does.tone}
 			>
 				{() => (
-					<div className={styles.many}>
-						<header>
-							<CellIcon />
-							<strong>{name}</strong>
-							{level === "name" || members.length === 0 ? null : (
-								<PillView brief={true} fresh={false} pill={pill} title={pill.word} />
-							)}
-						</header>
-						<ul>
-							{members.map((agent) => (
-								<Member agent={agent} key={agent.id} />
-							))}
-						</ul>
+					<div className={styles.held}>
+						<CellHeld corner="card" id={id} isBrief={level === "name"} members={members} name={name} />
 					</div>
 				)}
 			</Frame>
@@ -223,37 +260,15 @@ export const CellOnMap = memo(
 		before.members.every((agent, at) => agent === after.members[at]),
 );
 
-const Member = memo(function MemberView({ agent: { id, name } }: { readonly agent: Agent }) {
-	const does = useDoing(id);
-	return (
-		<li>
-			<FaceOf id={id} tone={does.tone} />
-			<span>{name}</span>
-			<StatusPill brief={true} does={does} id={id} now="" />
-		</li>
-	);
-});
-
 export const GroupOnMap = memo(
 	function GroupOnMapView({ group, notes }: GroupView) {
 		const { id, name, tint } = group;
+		const { level } = useLook(id);
 		return (
 			<Frame id={id} kind="group" name={name} says={`a group of ${counted(notes.length, "note")}`} tint={tint}>
 				{() => (
-					<div className={styles.many}>
-						<header>
-							<NotesIcon />
-							<strong>{name}</strong>
-							<small>{notes.length}</small>
-						</header>
-						<ul>
-							{notes.map((note) => (
-								<li key={note.id}>
-									<DescriptionIcon />
-									<span>{note.name}</span>
-								</li>
-							))}
-						</ul>
+					<div className={styles.held}>
+						<GroupHeld corner="card" id={id} isBrief={level === "name"} name={name} notes={notes} />
 					</div>
 				)}
 			</Frame>

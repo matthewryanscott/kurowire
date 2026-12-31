@@ -12,6 +12,7 @@ import { KuroWaiting } from "./kuro.tsx";
 import shared from "./kurowire.module.css";
 import { useKurowire } from "./kurowire.ts";
 import { ownFirst } from "./library.ts";
+import { isOfWord } from "./parts/composing.ts";
 import { byFinger } from "./press.ts";
 import plans from "./protocols.module.css";
 import { CORE, type Protocol, type Sector, type Settings } from "./shapes.ts";
@@ -149,7 +150,7 @@ export function Welcome({
 					data-kurowire-goal=""
 					onChange={(event) => setGoal(event.target.value)}
 					onKeyDown={(event) => {
-						if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+						if (event.key !== "Enter" || event.shiftKey || isOfWord(event)) {
 							return;
 						}
 						event.preventDefault();

@@ -7,6 +7,7 @@ import { type Placed, toShow } from "../geometry.ts";
 import type { Data } from "../kurowire.ts";
 import { beginOn, showAllOn, showOn } from "../phone/looks.ts";
 import { framed, framedOne, INSETS, isClear, NEAR } from "../stores/framing.ts";
+import { HALF } from "../stores/levels.ts";
 import { putCaret } from "./caret.ts";
 import { NO_INTENT } from "./focus.ts";
 import type { Scene } from "./scene.ts";
@@ -49,18 +50,19 @@ function begin(scene: Scene): void {
 	fitAll(scene, undefined, false);
 }
 
-/** Has `box` be in sight, near enough to be read: the view stays where it is as long as that will do. */
-function bringBox(scene: Scene, box: Placed): void {
+/** Has `box` be in sight, near enough: the view stays where it is as long as that will do, and as near as it is from `least` on. */
+function bringBox(scene: Scene, box: Placed, least: number): void {
 	const { camera, now } = scene;
 	if (now().isPhone) {
 		showOn(scene, box.id);
-	} else if (camera.value.zoom < NEAR || !isClear(box, camera.value, camera.size)) {
-		camera.glide(framedOne(box, camera.size, camera.value.zoom));
+	} else if (camera.value.zoom < least || !isClear(box, camera.value, camera.size)) {
+		const { zoom } = camera.value;
+		camera.glide(framedOne(box, camera.size, zoom, zoom < least ? NEAR : least));
 	}
 }
 
 export function viewOf(scene: Scene) {
-	const { boxes, camera, intent, now, setDialog, setFocused, setSector, setSelected } = scene;
+	const { boxes, camera, intent, now, setDialog, setFocused, setSector, setSelected, sight } = scene;
 	const agentAt = (id: string) => now().data.agents.find((agent) => agent.id === id);
 
 	/** The cell or the group that `id` is a row of. */
@@ -86,15 +88,15 @@ export function viewOf(scene: Scene) {
 	};
 
 	/** Brings the card of `at` into view as soon as it is there: for so many frames it is waited for. */
-	const bringIntoView = (sector: string, at: string, frames: number): void => {
+	const bringIntoView = (sector: string, at: string, least: number, frames = PATIENCE): void => {
 		const box = boxIn(sector, at);
 		if (box === undefined) {
 			if (frames > 0) {
-				requestAnimationFrame(() => bringIntoView(sector, at, frames - 1));
+				requestAnimationFrame(() => bringIntoView(sector, at, least, frames - 1));
 			}
 			return;
 		}
-		bringBox(scene, box);
+		bringBox(scene, box, least);
 	};
 
 	/** Unfolds the crews that any of `ids` went out of sight with, and answers whose they are. */
@@ -110,8 +112,8 @@ export function viewOf(scene: Scene) {
 		return over;
 	};
 
-	/** Shows sector `to`, and `at` on it when given. */
-	const show = (to: string, at?: string): void => {
+	/** Shows sector `to`, and `at` on it when given, at least so near. */
+	const show = (to: string, at?: string, least = NEAR): void => {
 		setFocused(undefined);
 		if (to !== now().sector) {
 			setSector(to);
@@ -130,8 +132,9 @@ export function viewOf(scene: Scene) {
 			readCell(cell, at);
 		}
 		setSelected(new Set([at]));
+		sight.choose(at);
 		// Once its card is there: a new one arrives with the grid's next state.
-		requestAnimationFrame(() => bringIntoView(to, at, PATIENCE));
+		requestAnimationFrame(() => bringIntoView(to, at, least));
 	};
 
 	/** Shows cards `ids` of sector `to`, all in one view, once they are there. */
@@ -169,8 +172,9 @@ export function viewOf(scene: Scene) {
 		}
 	};
 
-	/** The keys came to card `id`, by Tab: it is the one selected, and the view goes along. */
+	/** The keys came to card `id`, by Tab: it is the one selected, and the view goes along. What it holds comes with Enter. */
 	const reach = (id: string): void => {
+		sight.choose(undefined);
 		setSelected(new Set([id]));
 		goAlong(id);
 	};
@@ -208,7 +212,8 @@ export function viewOf(scene: Scene) {
 			setFocused(id);
 			return;
 		}
-		show(sector, id);
+		// Chosen, it has the field one writes in from there on.
+		show(sector, id, HALF);
 		putCaret(scene, id);
 	};
 

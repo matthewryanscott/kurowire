@@ -35,14 +35,14 @@ export const MapView = memo(function MapViewView({
 	const [hand] = useState(
 		() =>
 			new Hand(scene, {
-				open: (id) => {
+				open: (id, inIt) => {
 					if (scene.now().isPicking) {
 						hands.acts.select([id], true);
 						return;
 					}
 					// The keyboard comes with a tap on the box, never with the one that opens.
 					scene.intent.current = NO_INTENT;
-					hands.acts.focus(id);
+					hands.acts.focus(inIt ?? id);
 				},
 				lift: hands.lift,
 				hold: held.hold,

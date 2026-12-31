@@ -3,11 +3,12 @@
 
 import { memo, useMemo } from "react";
 import { RowView } from "../cards/rows.tsx";
-import { useKept } from "../cards/still.tsx";
+import { grownIn, useKept } from "../cards/still.tsx";
 import { endOfRows, type Row } from "../ends/shape.ts";
 import { Face } from "../glance/face.tsx";
 import { GlanceFeed } from "../glance/feed.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
+import { useQuestion } from "../glance/question.ts";
 import { QuestionIcon } from "../icons.tsx";
 import { type Doing, useStill } from "../kurowire.ts";
 import { StepsBar } from "../parts/steps-bar.tsx";
@@ -29,6 +30,7 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 	const { runs, main = "" } = status;
 	const all = useKept(id, status).kept?.rows ?? NO_ROWS;
 	const rows = useMemo(() => endOfRows(all, FITS).rows.map(plainly), [all]);
+	const grown = grownIn(rows);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const plan = usePlan(agent);
 	const asking = useAsking(id);
@@ -47,20 +49,23 @@ export const AgentEnd = memo(function AgentEndView({ agent, does }: { readonly a
 					</small>
 				</div>
 			)}
-			<div className={styles.words}>
+			<div className={styles.words} data-comes="">
 				<div data-kurowire-scrolls="" inert={true}>
 					{rows.map((row, at) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: only the end of them is shown, and nobody does anything in it.
-						<RowView at={where} grows={runs && at === rows.length - 1} key={at} row={row} />
+						<RowView at={where} grows={runs && at === grown} key={at} row={row} />
 					))}
 				</div>
 			</div>
-			{asking?.waits === true ? (
-				<p className={styles.asks}>
-					<QuestionIcon />
-					<span>{asking.words}</span>
-				</p>
-			) : null}
+			{asking?.waits === true ? <Asks agent={agent} does={does} /> : null}
 		</div>
 	);
 });
+
+/** What it asks, as its card says it from further away. */
+const Asks = ({ agent, does }: { readonly agent: Agent; readonly does: Doing }) => (
+	<p className={styles.asks}>
+		<QuestionIcon />
+		<span>{useQuestion(agent, does)}</span>
+	</p>
+);

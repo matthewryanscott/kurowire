@@ -5,7 +5,7 @@ import { useAction, useHeld, useHost } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { worded } from "../words.ts";
 import { Asking } from "./asking-contract.ts";
-import type { Asked, Matter, Reply, Said } from "./kept.ts";
+import { type Asked, type Matter, NOTHING, type Reply } from "./kept.ts";
 
 const ASKED = ["open", "closed"] as const;
 const NONE = { open: [], closed: [] } as const;
@@ -14,6 +14,13 @@ const NONE = { open: [], closed: [] } as const;
 export function useAsked(session: SessionId): { readonly open: readonly Asked[]; readonly closed: readonly Asked[] } {
 	const hold = useHeld(Asking, { session }, ASKED);
 	return hold.kind === "ready" ? hold.held.data : NONE;
+}
+
+const OPEN = ["open", "may"] as const;
+/** The same for a card that only says what is asked: what is open, and whether this person may answer it. */
+export function useOpenAsked(session: SessionId): { readonly open: readonly Asked[]; readonly may: boolean } {
+	const hold = useHeld(Asking, { session }, OPEN);
+	return hold.kind === "ready" ? hold.held.data : { open: NONE.open, may: false };
 }
 
 const BEGUN = ["drafts", "may"] as const;
@@ -36,8 +43,6 @@ type There = Reference<typeof Asking>;
 const PAUSE = 300;
 
 const same = (a: Reply | undefined, b: Reply) => JSON.stringify(a) === JSON.stringify(b);
-
-const NOTHING: Said = { picks: [], words: "" };
 
 /** What the person says to `asked`: as they fill it in here, else as it was `kept` by them, here or on another device. */
 export function useReply({ id, session }: Asked, matter: Matter, kept: Reply | undefined) {

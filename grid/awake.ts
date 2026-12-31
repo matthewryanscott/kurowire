@@ -2,18 +2,19 @@
 // process some minutes later. One that an agent works in is none of this: it stays.
 
 import { useEffect } from "react";
-import { writes } from "../writing.ts";
+import { answersPi, writes } from "../writing.ts";
 import type { Scene } from "./scene.ts";
 
 const LOOK_MS = 2000;
 /** How long nobody was with it. */
 const LEFT_MS = 12_000;
 
-/** Whether somebody is with the conversation on `card`: points at it, writes in it, or has words of it selected. */
+/** Whether somebody is with the conversation on `card`: points at it, writes in it or has begun to, or has words of it selected. */
 function isWith(card: HTMLElement): boolean {
 	const words = document.getSelection();
 	const at = words?.isCollapsed === false ? words.anchorNode : null;
-	return card.matches(":hover") || (writes() && card.contains(document.activeElement)) || card.contains(at);
+	const isWriting = (writes() && card.contains(document.activeElement)) || answersPi(card);
+	return card.matches(":hover") || isWriting || card.contains(at);
 }
 
 /** Whom somebody asked for, and since when nobody is with each. */

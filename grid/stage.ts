@@ -1,10 +1,16 @@
 // The stage: the endless plane the cards stand on. It follows the camera without React, takes the wheel, a trackpad's pinch and the space bar,
 // reaches the edges of its pane, and opens each sector with its cards well placed.
 
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { groupWith } from "../board.ts";
 import { type Camera, type Point, UNIT, zoomedTo } from "../geometry.ts";
 import { keyOf } from "../kept-key.ts";
+import type { Data } from "../kurowire.ts";
+import { isDown } from "../press.ts";
 import { useCamera } from "../stores/camera.ts";
+import { measure } from "../stores/measures.ts";
+import type { Cards } from "../stores/sight.ts";
 import { sure } from "../sure.ts";
 import { NONE, type Scene } from "./scene.ts";
 import type { View } from "./view.ts";
@@ -29,14 +35,36 @@ function measureNow({ stage, camera }: Pick<Scene, "stage" | "camera">): void {
 /** How often it is looked who comes into sight, while the view goes slowly. */
 const LOOK_MS = 120;
 
+/** Which cards hold several, and the one thing that is selected, with the card that it is or is a row of. */
+function cardsIn(data: Data, selected: ReadonlySet<string>): Cards {
+	const { agents, cells, groups, pins } = data;
+	const [id] = selected.size === 1 ? selected : [];
+	return {
+		several: new Set([...cells, ...groups].map((each) => each.id)),
+		pictures: new Set(pins.filter(({ kind }) => kind !== DocumentKind.name).map((each) => each.id)),
+		only:
+			id === undefined
+				? undefined
+				: { id, card: agents.find((agent) => agent.id === id)?.cell ?? groupWith(data, id)?.id ?? id },
+	};
+}
+
 /** Has the cards filled and cleared as the view rests, or goes slowly, and as they come, go or change their size. */
-export function useSight({ boxes, camera, sight, stage }: Scene): void {
+export function useSight({ boxes, camera, now, sight, stage }: Scene, selected: ReadonlySet<string> = NONE): void {
+	useLayoutEffect(() => {
+		// Told what is selected here: what `now` says of that is as it was before this drawing.
+		sight.goByCards(() => cardsIn(now().data, selected));
+		// One that is pressed may be carried yet: it is looked again as it is let go (`pointer.ts`).
+		if (!isDown()) {
+			sight.look();
+		}
+	}, [now, sight, selected]);
 	useLayoutEffect(() => {
 		let last = 0;
 		const onMove = () => {
-			const now = performance.now();
-			if (!camera.moving || (camera.isSlow && now - last >= LOOK_MS)) {
-				last = now;
+			const at = performance.now();
+			if (!camera.moving || (camera.isSlow && at - last >= LOOK_MS)) {
+				last = at;
 				sight.look();
 			}
 		};
@@ -71,22 +99,22 @@ export function useMeasured({ stage, camera, live }: Scene): void {
 		if (element === null) {
 			return;
 		}
-		const measure = new ResizeObserver(([entry]) => {
+		const sized = new ResizeObserver(([entry]) => {
 			if (entry !== undefined) {
 				camera.resize(entry.contentRect.width, entry.contentRect.height);
 			}
 		});
 		measureNow({ stage, camera });
-		measure.observe(element);
+		sized.observe(element);
 		return () => {
-			measure.disconnect();
+			sized.disconnect();
 			camera.stop();
 			live.stop();
 		};
 	}, [stage, camera, live]);
 }
 
-/** Has the world follow the camera: a pan is one style written. */
+/** Has the world follow the camera: a pan is one style written. What cards say from afar is measured as that rests, before it is looked at. */
 export function usePaintedWorld(world: Ref, { stage, camera }: Scene): void {
 	useLayoutEffect(() => {
 		const element = stage.current;
@@ -101,7 +129,13 @@ export function usePaintedWorld(world: Ref, { stage, camera }: Scene): void {
 			element.style.setProperty("background-position", `${-x * zoom}px ${-y * zoom}px`);
 		};
 		paint();
-		return camera.subscribe(paint);
+		measure(element);
+		const heard = [camera.subscribe(paint), camera.settles.subscribe(() => void measure(element))];
+		return () => {
+			for (const leave of heard) {
+				leave();
+			}
+		};
 	}, [world, stage, camera]);
 }
 

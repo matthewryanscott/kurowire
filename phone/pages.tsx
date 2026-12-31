@@ -1,9 +1,9 @@
 // What one sees inside of a card on a phone, as wide as that: a conversation with its box, who is in a cell, a note, the notes
 // of a group.
 
-import { AddIcon, CloseIcon, DescriptionIcon } from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, CloseIcon } from "@earendil-works/pi-roam/v1/web";
 import { Composer, type ComposerProps, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, memo, useEffect, useMemo, useState } from "react";
 import { AboveBoxOnly } from "../cards/above-box.tsx";
 import cards from "../cards/cards.module.css";
 import { Either } from "../cards/either.tsx";
@@ -12,12 +12,14 @@ import type { CellView } from "../cells/cell-card.tsx";
 import { giveAsOne } from "../cells/give.ts";
 import { GlanceFeed } from "../glance/feed.tsx";
 import glances from "../glance/glance.module.css";
+import { useBeginning } from "../glance/held.tsx";
 import { Job } from "../glance/job.tsx";
 import { stepOf, usePlan } from "../glance/plan.tsx";
 import type { GroupView } from "../groups/group-card.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
 import { NotePlace } from "../parts/note-place.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
 import { StepsBar } from "../parts/steps-bar.tsx";
 import { AnswerFoot } from "../questions/dock.tsx";
 import type { Agent, Pin } from "../shapes.ts";
@@ -30,6 +32,7 @@ import { useWriting, writesInBox } from "../writing.ts";
 import styles from "./inside.module.css";
 import type { Page } from "./order.ts";
 import type { Standing } from "./pager.tsx";
+import { isTold } from "./riding.ts";
 
 /** Its plan, in a line that opens all of it. While one writes it gives its room up. */
 const PlanStrip = memo(function PlanStripView({ agent }: { readonly agent: Agent }) {
@@ -158,30 +161,57 @@ function CellPage({ view: { cell, members } }: { readonly view: CellView }) {
 /** Files and what else a session's own box takes have nowhere to go there. */
 const NO_SLOTS: ComposerProps["slots"] = [];
 
-const NotePage = ({ pin }: { readonly pin: Pin }) => (
-	<div
-		className={`${cards.body} ${styles.note}`}
-		data-kurowire-rides=""
-		data-kurowire-scrolls=""
-		data-shows="shown"
-		data-tint={pin.tint}
-	>
-		<NotePlace pin={pin} />
-	</div>
-);
+function NotePage({ pin }: { readonly pin: Pin }) {
+	/** Whether the browser says nothing of a keyboard: then Done would lie under it. It stays where it is while one writes. */
+	const [isUntold] = useState(() => !isTold());
+	return (
+		<div
+			className={`${cards.body} ${styles.note}`}
+			data-kurowire-rides=""
+			data-kurowire-scrolls=""
+			data-shows="shown"
+			data-tint={pin.tint}
+			data-untold={flag(isUntold)}
+		>
+			<NotePlace pin={pin} />
+		</div>
+	);
+}
 
-/** Its notes in a list, or the one of them that is open. */
+/** All of a group's notes say so many lines together of what they begin with; one says two at least, and none more than eight. */
+const LINES = { all: 24, least: 2, most: 8 };
+const linesFor = (notes: number): number => Math.max(LINES.least, Math.min(LINES.most, Math.floor(LINES.all / notes)));
+
+const NoteRow = ({ note }: { readonly note: Pin }) => {
+	const { acts } = useStill();
+	const { id, kind, name, tint } = note;
+	return (
+		<div className={styles.noteRow} data-tint={tint}>
+			<Row
+				icon={<PinIcon kind={kind} />}
+				leads={true}
+				line={useBeginning(note)}
+				name={plainWords(name)}
+				onPress={() => acts.focus(id)}
+			/>
+		</div>
+	);
+};
+
+/** Its notes in a list, each with what it begins with, or the one of them that is open. */
 const GroupPage = ({ view, open }: { readonly view: GroupView; readonly open: string | undefined }) => {
 	const { group, notes } = view;
 	const { acts } = useStill();
 	const note = notes.find(({ id }) => id === open);
 	return note === undefined ? (
 		<div className={styles.plain}>
-			<Rows>
-				{notes.map(({ id, name }) => (
-					<Row icon={<DescriptionIcon />} key={id} leads={true} name={name} onPress={() => acts.focus(id)} />
-				))}
-			</Rows>
+			<div style={{ "--lines": linesFor(notes.length) } as CSSProperties}>
+				<Rows>
+					{notes.map((each) => (
+						<NoteRow key={each.id} note={each} />
+					))}
+				</Rows>
+			</div>
 		</div>
 	) : (
 		<>

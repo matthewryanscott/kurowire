@@ -177,6 +177,7 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.gone(form("Dee"));
 			await h.gone(`${card("Dee")}[data-tone="needs"]`);
 			await h.fit();
+			await h.click(card("Dee"));
 			await h.click(`${card("Dee")} [aria-label="Open Rings"]`);
 			await h.there(`${form("Dee")} a[href="https://example.com/rings"]`);
 			assert.match(await h.js(`document.querySelector(${JSON.stringify(form("Dee"))}).innerText`), /measures it/u);
@@ -475,6 +476,97 @@ describe("questions of agents", { skip: BROWSER_SKIP }, () => {
 			await h.click(`${HERE} [data-kurowire-skip]`);
 			await w.heard(sure(ids.get("Bob")), /neither a yes nor a no/u);
 			await h.gone(HERE);
+		});
+		it("wrote no error to the page", () => noErrors(h));
+	});
+
+	describe("on a card seen from afar on a desk", () => {
+		const PIER: Matter = {
+			about: "The piers",
+			questions: [
+				{
+					question: "Which pier opens first?",
+					because: "The other one has no light yet.",
+					choices: ["The north one", "The south one"],
+					suggested: ["The north one"],
+				},
+			],
+		};
+		const far = (name: string, what = "") => `${card(name)}[data-far="glance"] [data-kurowire-answers] ${what}`;
+		const north = (name: string) => far(name, `[data-kurowire-choice="The north one"]`);
+		const ids = new Map<string, SessionId>();
+		before(async () => {
+			await start();
+			for (const [name, matter] of [
+				["Ann", PIER],
+				["Bob", PIER],
+				["Cy", ROLES],
+				["Dee", RINGS],
+			] as const) {
+				ids.set(name, await asker(name, matter, "Thanks."));
+			}
+			await h.fit();
+			await h.away(card("Ann"), "glance");
+			// As near as a card still says what it says from afar.
+			while ((await h.box(card("Ann"))).width < 230) {
+				await h.gridKey("=");
+				await nap(450);
+			}
+			await h.there(far("Ann"));
+		});
+		after(close);
+
+		it("are answered right there: what is picked is seen, nothing is sent before Send, and the card stays as it is", async () => {
+			await h.there(text(far("Ann", "p"), "The other one has no light yet."));
+			await h.there(far("Ann", "[data-kurowire-send]:disabled"));
+			await h.click(north("Ann"));
+			await h.there(`${north("Ann")}[data-picked] input:checked`);
+			await h.click(north("Ann"));
+			await h.there(far("Ann", "[data-kurowire-send]:disabled"));
+			await h.click(north("Ann"));
+			await h.click(far("Ann", "[data-kurowire-send]:enabled"));
+			await w.heard(sure(ids.get("Ann")), /Which pier opens first\? The north one/u);
+			await h.gone(far("Ann"));
+			assert.equal(await h.has(`${card("Ann")}[data-selected]`), false);
+			assert.equal(await h.has(`${card("Ann")}[data-far="glance"]`), true);
+		});
+		it("are a press for nothing where the pointer carries the card on, or the view is still moving", async () => {
+			const from = await h.at(north("Bob"));
+			const was = await h.box(card("Bob"));
+			await h.drag(from, [
+				{ x: from.x + 12, y: from.y + 4 },
+				{ x: from.x + 48, y: from.y + 24 },
+			]);
+			await h.see(
+				`Math.abs(document.querySelector(${JSON.stringify(card("Bob"))}).getBoundingClientRect().left - ${was.left}) > 20`,
+			);
+			assert.equal(await h.has(`${north("Bob")}[data-picked]`), false);
+			await h.js(`(() => {
+				const stage = document.querySelector("[data-kurowire-stage]");
+				stage.dispatchEvent(new WheelEvent("wheel", { deltaX: 3, bubbles: true, cancelable: true }));
+				document.querySelector(${JSON.stringify(north("Bob"))}).click();
+			})()`);
+			await nap(300);
+			assert.equal(await h.has(`${north("Bob")}[data-picked]`), false);
+		});
+		it("are in the form beside it, too, with one's own words, and that has what was picked", async () => {
+			await h.click(north("Bob"));
+			await h.there(`${north("Bob")}[data-picked]`);
+			await h.click(far("Bob", "[data-kurowire-answer]"));
+			const here = "[data-kurowire-here] [data-kurowire-questions]";
+			await reads(here, "The north one");
+			await h.click(`${here} [data-kurowire-choice="The south one"]`);
+			// Both say the same, whichever one goes on in.
+			await h.there(`${far("Bob", `[data-kurowire-choice="The south one"]`)}[data-picked]`);
+			await h.key("Escape");
+			await h.gone(here);
+			await h.click(far("Bob", "[data-kurowire-send]:enabled"));
+			await w.heard(sure(ids.get("Bob")), /Which pier opens first\? The south one/u);
+		});
+		it("are its words alone where it asks several, and say where there is more to look at first", async () => {
+			await h.there(`${card("Cy")}[data-far="glance"] [data-kurowire-answer]`);
+			assert.equal(await h.has(far("Cy")), false);
+			await h.there(text(far("Dee", "[data-kurowire-answer]"), "More"));
 		});
 		it("wrote no error to the page", () => noErrors(h));
 	});

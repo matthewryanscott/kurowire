@@ -29,10 +29,13 @@ A file is about one thing, and says in its first lines which.
   stands: Chrome styles the whole page anew for each row that comes or goes. What such a row says is worked out for all of them
   together (`sheets/facts.ts`). Which of the first hints (`hints.tsx`) somebody has had is a preference of theirs in Pi
   (`seen-hints.ts`), not only the browser's: what a page inside another one keeps there goes as a phone's browser is quit.
-- **What is on a card** goes by how large it is on the screen and whether it is in sight (`stores/sight.ts`): all of it, a
-  glance, its name, or nothing. The card itself is one element that is always there, with its place, its name and its state,
-  so it can be seen, pressed, carried and read out without anything on it. All of it is decided as the view rests, from the
-  places Kurowire knows. A part that asks the page for something on a card has to reckon with a bare one.
+- **What is on a card** goes by how large it is on the screen (`stores/levels.ts`, one table for the desk and the phone) and
+  whether it is in sight (`stores/sight.ts`): all of it, a glance, its name, or nothing. Where one of these ends the next one
+  begins with letters of the same size, which the stylesheets work out from the card's width by the same numbers. The card itself
+  is one element that is always there, with its place, its name and its state, so it can be seen, pressed, carried and read out
+  without anything on it. All of it is decided as the view rests, from the places Kurowire knows. A part that asks the page for
+  something on a card has to reckon with a bare one. On a desk a card shows what it holds from where that can be read, and the one
+  that was pressed sooner (`SightStore.choose`); until its conversation is drawn it says what it said from afar.
 - **What a page is sent** as it opens is what stands on the grid now. What is past, all that went between the agents and the
   words of their tasks, is read where it is shown (`past.ts`): of a grid long in use that is most of it.
 - **How every agent does** comes from the project's list of its sessions, the one Pi's sidebar shows (`grid/watch.tsx`), and
@@ -44,6 +47,8 @@ A file is about one thing, and says in its first lines which.
   same of what it did so far, once a second and only to who looks (`ends/at-work.ts`). `cards/either.tsx` changes one for the
   other within one picture. What is drawn on a card or a row must hold nothing else of the session's own process:
   `test/looked-at.e2e.test.ts` finds what does.
+- **What a note begins with**, for a card seen from afar, is worked out on the server from the document's text and told to who
+  may read that (`starts/`), so no page loads a whole text to show its first lines. Only a card that has room for them asks.
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as

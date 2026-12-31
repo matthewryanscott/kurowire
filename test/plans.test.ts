@@ -7,6 +7,7 @@ import { Board, BoardV9, emptyBoard } from "../board.ts";
 import { cardOf } from "../dismissed.ts";
 import { standingOf } from "../glance/plans.ts";
 import { type Data, type Doing, doing } from "../kurowire.ts";
+import type { ByPi } from "../questions/by-pi.ts";
 import type { Agent, Plan } from "../shapes.ts";
 import { StatusStore } from "../stores/statuses.ts";
 import "./proof.ts";
@@ -81,6 +82,27 @@ describe("the state of one that rests", () => {
 		assert.deepEqual([word(), word(planAt(3)), word(planAt(1))], ["Done", "Done", "Answered"]);
 		// It has gone on to something else since, which had no plan.
 		assert.equal(word(planAt(1, { over: true })), "Done");
+	});
+	it("is that it needs one while what it asked by Pi's own way is open, whatever comes first of it", () => {
+		const statuses = new StatusStore();
+		const rests = { run: "idle", runs: false, reason: "", touchedAt: 50, answeredAt: 100, main: undefined } as const;
+		const data = { agents: [], tasks: [], questions: [], cells: [] } as unknown as Data;
+		const tones = () => ["ann", "bob"].map((one) => doing({ data, statuses }, one).tone);
+		statuses.set("ann", rests);
+		const asks = (words: string): ByPi => ({ words, rows: [] });
+		statuses.asked(
+			new Map([
+				["ann", asks("Asks you: What is it called?")],
+				["bob", asks("Asks you: Which one?")],
+			]),
+		);
+		statuses.set("bob", rests);
+		assert.deepEqual(tones(), ["needs", "needs"]);
+		assert.equal(doing({ data, statuses }, "ann").words, "Asks you: What is it called?");
+		// Its next run is what it does then.
+		statuses.set("bob", { ...rests, run: "working", runs: true });
+		statuses.asked(new Map([["bob", asks("Asks you: Which one?")]]));
+		assert.deepEqual(tones(), ["idle", "working"]);
 	});
 });
 

@@ -142,6 +142,70 @@ describe("a grid from afar", { skip: BROWSER_SKIP }, () => {
 		await h.key("Enter");
 		await h.see(`document.activeElement?.closest("[data-kurowire-card]")?.dataset.kurowireName === "A12"`);
 	});
+	const holds = (name: string) => `${card(name)}:not([data-far]) [data-composer-field]`;
+	const isFar = (name: string) => `${card(name)}[data-far="glance"]`;
+	/** Goes to `name`, and away from it to half the grid's own size. */
+	const halfAt = async (name: string) => {
+		await h.gridKey("Escape");
+		await h.gridKey("/");
+		await h.write(name);
+		await h.key("Enter");
+		await h.gridKey("0");
+		await nap(500);
+		for (const zoomsOut of ["-", "-", "-"]) {
+			await h.gridKey(zoomsOut);
+			await nap(450);
+		}
+	};
+	it("shows what it holds from half size on for the card one presses or goes to with Enter, and for no other", async () => {
+		await halfAt("A6");
+		// It was gone to, and is the one that is chosen.
+		await h.there(holds("A6"));
+		await h.there(isFar("A7"));
+		const { width } = await h.box(card("A7"));
+		const isAsLarge = async (name: string) => Math.abs((await h.box(card(name))).width - width) < 1;
+		await h.click(card("A7"));
+		await h.there(holds("A7"));
+		await h.there(isFar("A6"));
+		assert.ok(await isAsLarge("A7"));
+		// Carried, it is selected, and as it was.
+		const at = await h.at(card("A6"));
+		await h.drag(at, [{ x: at.x, y: at.y + 40 }]);
+		await h.there(`${isFar("A6")}[data-selected]`);
+		await h.there(isFar("A7"));
+		await h.gridKey("Enter");
+		await h.there(`${holds("A6")}:focus-within`);
+		assert.ok(await isAsLarge("A6"));
+		await h.gridKey("Escape");
+		await h.there(isFar("A6"));
+		await h.gridKey("z", { meta: true });
+	});
+	it("says what it said from afar until what it holds is there, and is never empty in between", async () => {
+		await halfAt("A2");
+		await h.gridKey("Escape");
+		await h.says(isFar("A2"), "Which one?");
+		await h.js(`(() => {
+			globalThis.said = [];
+			const look = () => {
+				said.push(document.querySelector(${JSON.stringify(`${card("A2")} [data-cover]`)}) === null);
+				if (said.length < 600) requestAnimationFrame(look);
+			};
+			look();
+		})()`);
+		await h.point({ ...(await h.at(card("A2"))), y: (await h.box(card("A2"))).bottom - 20 });
+		await h.there(holds("A2"));
+		await nap(200);
+		assert.deepEqual(await h.js("[...new Set(said)]"), [true]);
+		await halfAt("A6");
+		await h.gridKey("Escape");
+	});
+	it("opens large by a double click, though its first press has what it holds come there", async () => {
+		await h.there(`${card("A6")}[data-far="glance"]`);
+		await h.twice(card("A6"));
+		await h.there(LARGE);
+		await h.gridKey("Escape");
+		await h.gone(LARGE);
+	});
 	it("asks one question for how all of them do, and one more for who isn't in the project any longer", async () => {
 		await h.page.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: NOTES });
 		await h.page.browser.reload();

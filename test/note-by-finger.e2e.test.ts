@@ -162,10 +162,11 @@ describe("a note and a finger", { skip: BROWSER_SKIP }, () => {
 		await h.there(RING);
 		await lifts();
 		await grouped(3);
-		await shows(GROUP, 0.64);
+		// A group shows what lies in it from there on.
+		await shows(GROUP, 0.8);
 		// It shows what was put in: held on that text the group is lifted, and its rows are a step back.
 		const { left, top: high, width, height: tall } = await h.box(GROUP);
-		await h.fingers("touchStart", { x: left + width * 0.8, y: high + tall * 0.6 });
+		await h.fingers("touchStart", { x: left + width * 0.8, y: high + tall * 0.4 });
 		await nap(HELD);
 		await h.there(`${GROUP}[data-held]`);
 		await lifts();

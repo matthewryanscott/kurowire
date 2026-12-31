@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
-import { type Desk, desk } from "./desk.ts";
+import { type Desk, desk, WINDOW } from "./desk.ts";
 import { card, sectorRow, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { assign, call, type World } from "./kit.ts";
@@ -206,7 +206,7 @@ describe("the list of sectors", { skip: BROWSER_SKIP }, () => {
 			await h.js<string>(`document.querySelector('${sectorRow(LONG)} [title]').title`),
 			new RegExp(LONG, "u"),
 		);
-		await h.page.browser.size({ width: 1680, height: 980, phone: false });
+		await h.page.browser.size({ ...WINDOW, phone: false });
 	});
 	it("wrote no error to the page", () => noErrors(h));
 });

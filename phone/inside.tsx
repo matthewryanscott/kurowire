@@ -5,6 +5,7 @@ import { IconButton } from "@earendil-works/elanor-react";
 import { ArrowBackIcon } from "@earendil-works/pi-roam/v1/web";
 import { type PointerEvent, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { saysOf } from "../glance/says.ts";
 import { MoreVertIcon } from "../icons.tsx";
 import { useDoing, useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
@@ -18,7 +19,6 @@ import { cardOf, nameOf, type Page, placeIn } from "./order.ts";
 import { Pager } from "./pager.tsx";
 import { PageOf } from "./pages.tsx";
 import { isBackShown, type Place } from "./place.ts";
-import { saysOf } from "./says.ts";
 import { atCard } from "./sizes.ts";
 
 /** Where a card is on the screen, seen from the map. */
@@ -58,8 +58,11 @@ export function Inside({
 	const [shown, setShown] = useState(at);
 	/** Whether it is there since the page came: then it doesn't grow out of anything. */
 	const [isBegun, setBegun] = useState(at !== undefined);
+	/** Whether it is a note one opened in its group's list: the way back leads there first. One tapped on the map leads back to that. */
+	const [isListed, setListed] = useState(false);
 	if (at !== undefined && at !== shown) {
 		setShown(at);
+		setListed(shown !== undefined && order[placeIn(order, at)]?.id === shown);
 	}
 	const index = placeIn(order, shown);
 	// Somebody took it off the grid while one was on the way back into it.
@@ -71,6 +74,7 @@ export function Inside({
 			grows={!isBegun}
 			index={index}
 			isLeaving={at === undefined}
+			isListed={isListed}
 			onLeft={() => {
 				setBegun(false);
 				setShown(undefined);
@@ -88,6 +92,7 @@ function Layer({
 	shown,
 	grows,
 	isLeaving,
+	isListed,
 	onLeft,
 	onOpened,
 }: {
@@ -96,6 +101,7 @@ function Layer({
 	readonly shown: string;
 	readonly grows: boolean;
 	readonly isLeaving: boolean;
+	readonly isListed: boolean;
 	readonly onLeft: () => void;
 	readonly onOpened: (id: string) => void;
 }) {
@@ -146,8 +152,8 @@ function Layer({
 		};
 	}, [isLeaving]);
 	const here = order[index];
-	/** A note that is open in its group leads back to all of those first. */
-	const outer = here?.kind === "group" && here.id !== shown ? here : undefined;
+	/** A note that was opened in its group's list leads back to that first. */
+	const outer = here?.kind === "group" && here.id !== shown && isListed ? here : undefined;
 	const leave = () => acts.focus(outer?.id);
 	usePinchOut(layer, leave);
 	const onIndex = (to: number) => {

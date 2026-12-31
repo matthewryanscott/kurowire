@@ -43,6 +43,15 @@ export const ScopeMark = ({ scope }: { readonly scope: NoteScope }) => {
 		</span>
 	);
 };
+/** The same where there is room for its sign alone. */
+export const ScopeSign = ({ scope }: { readonly scope: NoteScope }) => {
+	const { label, hint, Icon } = SCOPES[scope];
+	return (
+		<span aria-label={label} className={styles.sign} data-kurowire-scope={scope} role="img" title={hint}>
+			<Icon />
+		</span>
+	);
+};
 
 /** As `ScopeMark`; a press on it says otherwise. */
 export const ScopeTag = memo(function ScopeTagView({ pin }: { readonly pin: Seen }) {

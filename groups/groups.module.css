@@ -3,10 +3,19 @@
 section.group {
 	--hue: var(--note);
 	--paper: var(--note-paper);
+	--corner: var(--kurowire-round-cell, 22px);
+	/* How thick its edge is, on which the sheets behind it stand (`stack.module.css`), and what is around that. */
+	--rim: calc(var(--edged) + var(--ringed, 0px));
+	--edged: 1.5px;
 	border-color: color-mix(in srgb, var(--note) 34%, var(--line));
 	background: var(--paper);
 }
+section.group[data-far] {
+	--edged: calc(1.5px * var(--kurowire-unzoom, 1));
+	--thin: calc(1px * var(--kurowire-unzoom, 1));
+}
 section.group:is([data-selected], [data-target]) {
+	--ringed: calc(1.5px * var(--kurowire-unzoom, 1));
 	border-color: var(--accent);
 }
 section.group[data-selected] {
@@ -15,6 +24,7 @@ section.group[data-selected] {
 		var(--lift-high);
 }
 section.group[data-target] {
+	--ringed: calc(3px * var(--kurowire-unzoom, 1));
 	box-shadow: 0 0 0 calc(3px * var(--kurowire-unzoom, 1)) var(--accent);
 }
 .group > .list {

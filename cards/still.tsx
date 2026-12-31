@@ -28,6 +28,7 @@ import { useGlimpse } from "../glance/ended.ts";
 import { Step } from "../glance/step.tsx";
 import { useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
+import { withAsked } from "../questions/by-pi.ts";
 import { QuestionDock } from "../questions/dock.tsx";
 import { backTo, useSide } from "../shown/side.ts";
 import { type Status, useStatus } from "../stores/statuses.ts";
@@ -63,8 +64,10 @@ export function useKept(id: SessionId, status: Status) {
 		setStood(next);
 	}
 	const now: Kept | undefined = status.runs ? (soFar ?? undefined) : end;
+	const stands = now ?? stood ?? last;
+	const { asks } = status;
 	return {
-		kept: now ?? stood ?? last,
+		kept: useMemo(() => stands && withAsked(stands, asks), [stands, asks]),
 		isOlder: now === undefined && state !== "new",
 		isNew: state === "new",
 		isLost: status.runs ? soFar === null : state === "lost",
@@ -173,8 +176,8 @@ export const StillConversation = memo(function StillConversationView({
 	);
 });
 
-/** Where its questions stand: a press there answers one. */
-const DOCK = "[data-kurowire-dock]";
+/** Where its questions stand, and what it asks by Pi's own way: a press there answers one. */
+const DOCK = "[data-kurowire-dock], [data-kurowire-rows] form";
 
 /** Whether the card `within` is on was pointed at, or had the keys, since it came: its last row shows only then. */
 function usePointed(within: RefObject<HTMLElement | null>): boolean {
@@ -198,6 +201,9 @@ function usePointed(within: RefObject<HTMLElement | null>): boolean {
 }
 
 const NO_ROWS: readonly Row[] = [];
+
+/** The last of `rows` that isn't a question by Pi's own way. */
+export const grownIn = (rows: readonly Row[]): number => rows.findLastIndex(({ kind }) => kind !== "request");
 
 /** When what row `row` says began; 0: how it ended has no time. */
 const sinceOf = (row: Row): number => {
@@ -277,6 +283,8 @@ function Rows({
 	const { rows: all = NO_ROWS, before = false, waits = [] } = kept ?? {};
 	const { rows, isCut } = useFilling(scroller, all, isAll);
 	const first = all.length - rows.length;
+	/** Which of them the agent writes at: what it asks may stand after that. */
+	const grown = grownIn(rows);
 	const keys = keysOf(all);
 	const where = useMemo(() => ({ session: id, conversation: main }), [id, main]);
 	const known = new Set([...waits, ...all].map((one) => ("text" in one ? one.text : "")));
@@ -298,7 +306,7 @@ function Rows({
 						</div>
 						{rows.map((row, n) => (
 							<div className={styles.row} data-alone={flag(isAlone(all, first + n))} key={keys[first + n]}>
-								<RowView at={where} grows={runs && n === rows.length - 1} row={row} />
+								<RowView at={where} grows={runs && n === grown} row={row} />
 							</div>
 						))}
 						{runs ? (

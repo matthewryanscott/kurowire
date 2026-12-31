@@ -29,6 +29,7 @@ import { serveLock } from "./server/lock.ts";
 import { serveRoles } from "./server/roles.ts";
 import { serveSettling } from "./server/settling.ts";
 import { serveWhereabouts } from "./server/whereabouts.ts";
+import { serveStarts } from "./starts/serve.ts";
 import { serveStore } from "./store.ts";
 
 export default defineFacet((host, self) => {
@@ -48,6 +49,7 @@ export default defineFacet((host, self) => {
 	serveRuns(host);
 	serveFormer(host);
 	serveLock(host);
+	serveStarts(host);
 	serveSettling(host);
 	serveWhereabouts(host);
 	serveRoleStore(host);

@@ -6,16 +6,19 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { End as KeptEnd } from "../ends/shape.ts";
 import { type Glimpse, NO_STEP, PAST, type Past } from "../glimpses.ts";
 import { useStill } from "../kurowire.ts";
-import type { Status } from "../stores/statuses.ts";
+import { startOf } from "../starts/words.ts";
+import { type Status, useStatus } from "../stores/statuses.ts";
 
-/** `of`: which end of it this was. */
-type End = Past & { readonly of: string };
+/** `of`: which end of it this was; `last`: how what it said last begins, in words. */
+type End = Past & { readonly of: string; readonly last: string };
+/** So many letters of that are kept: more have no room from afar. */
+const LAST = 400;
 /** One record a session. */
 export const Ended = plugin("pasevin.kurowire").pageSlot<End | null>("glimpse", {
 	initial: null,
 	stored: {
-		version: 2,
-		schema: nullable(obj({ of: str(), ...PAST })),
+		version: 3,
+		schema: nullable(obj({ of: str(), last: str(), ...PAST })),
 	},
 });
 
@@ -37,11 +40,13 @@ export function useTakenOver(id: SessionId, end: KeptEnd | undefined, status: St
 			return;
 		}
 		const { using, ...past } = end.past;
+		const said = end.rows.findLast((row) => row.kind === "said");
+		const last = said === undefined ? "" : startOf(said.text, LAST);
 		ended.set((before) =>
 			// Asked further back than what was read: the job stays the one known.
 			past.job === "" && before !== null
-				? { ...before, tokens: past.tokens, cost: past.cost, of }
-				: { ...past, using: [...using], of },
+				? { ...before, tokens: past.tokens, cost: past.cost, of, last }
+				: { ...past, using: [...using], of, last },
 		);
 		glimpses.forget(id);
 	}, [end, of, id, ended, glimpses]);
@@ -49,6 +54,13 @@ export function useTakenOver(id: SessionId, end: KeptEnd | undefined, status: St
 
 /** What one knows of a conversation nobody could read. */
 export const UNREAD: Past = { job: "", startedAt: 0, endedAt: 0, using: [], tokens: 0, cost: 0 };
+
+/** How what agent `id` said last begins. `""`: that isn't known, or nothing it says is for this person to read. */
+export function useLast(id: SessionId): string {
+	const { statuses } = useStill();
+	const [ended] = usePageSlot(Ended, id);
+	return useStatus(statuses, id).main === undefined ? "" : (ended?.last ?? "");
+}
 
 /** What is known of agent `id` in a glance: as it is followed, else as it last ended. */
 export function useGlimpse(id: SessionId): Glimpse {

@@ -26,7 +26,10 @@ question back, or leaves it. **A question that ends without an answer** says why
 you press OK: its agent took it back, its task was stopped or taken back, or its agent was dismissed. It leaves Pi's Inbox
 too.
 
-On a collapsed card, and on one seen from afar, press what the agent asks: the form opens beside the card.
+**From afar** on a desk, a question with something to pick has its answers right on the card, where all of it has room: pick one,
+see that it is picked, and press **Send**. Before that nothing is sent. **In your words**, or **More** where there is more to know
+first, opens the form beside the card. So does a press on the question itself where the card has no room for the answers, where
+the agent asks several things, and on a collapsed card.
 
 ## How it uses Pi
 

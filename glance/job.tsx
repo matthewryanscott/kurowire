@@ -32,15 +32,17 @@ const TOOLS: Readonly<Record<Using, readonly [ComponentType, string]>> = {
 	tool: [BuildIcon, "Other tools"],
 };
 
-/** What agent `agent` asks where it waits for that, else what it was asked to do: the task it is at or gets next, or what it was asked last; `""`: nothing yet. */
+/** What `agent` was asked to do: the task it is at or gets next, or what it was asked last; `""`: nothing yet. */
+export function useTold({ id }: Agent): string {
+	const { job } = useGlimpse(id);
+	const task = useTask(id);
+	return task === "" ? job : plainWords(task);
+}
+/** What `agent` asks where it waits for that, else what it was asked to do. */
 export function useJob(agent: Agent): string {
-	const glimpse = useGlimpse(agent.id);
-	const task = useTask(agent.id);
+	const told = useTold(agent);
 	const asking = useAsking(agent.id);
-	if (asking?.waits === true) {
-		return asking.words;
-	}
-	return task === "" ? glimpse.job : plainWords(task);
+	return asking?.waits === true ? asking.words : told;
 }
 
 /** What it was asked to do, behind the tools it does it with; before anything was asked, what it is there for. */

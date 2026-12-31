@@ -397,6 +397,8 @@ export class Hands {
 	}
 	/** Zooms out until card `what` has only so much on it as there is room for from there. */
 	async away(what: What, level: "glance" | "name" | "mark"): Promise<void> {
+		// One that comes near says what it said from afar until what it holds is there.
+		await nap(420);
 		for (let step = 0; !(await this.has(`${what}[data-far="${level}"]`)); step++) {
 			assert.ok(step < 12, `${what} is never seen as a ${level}`);
 			await this.gridKey("-");

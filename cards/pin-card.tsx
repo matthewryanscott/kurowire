@@ -1,23 +1,22 @@
 // The card of a note, or of another thing of the project.
 
 import { Menu } from "@earendil-works/elanor-react";
-import { DescriptionIcon, useKindIcon } from "@earendil-works/pi-roam/v1/web";
-import { createElement, memo } from "react";
+import { memo } from "react";
 import { useCollapsed } from "../collapsed.ts";
-import glances from "../glance/glance.module.css";
-import { NotesIcon } from "../icons.tsx";
+import held from "../glance/held.module.css";
+import { NoteHeld } from "../glance/held.tsx";
 import { useLook, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
 import { FromAfar } from "../parts/from-afar.tsx";
 import { NotePlace } from "../parts/note-place.tsx";
-import { ScopeMark, ScopeTag } from "../scope.tsx";
+import { PinIcon } from "../parts/pin-icon.tsx";
+import { ScopeSign, ScopeTag } from "../scope.tsx";
 import type { Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
 import styles from "./cards.module.css";
-import afar from "./pin-card.module.css";
 import { Afar, Near, Shell } from "./shell.tsx";
 
 export const PinCard = memo(function PinCardView({
@@ -43,11 +42,14 @@ export const PinCard = memo(function PinCardView({
 		<Shell
 			afar={(drags) => (
 				<Afar drags={drags}>
-					<FarPin isBrief={look.level === "name"} pin={pin} />
+					<FromAfar className={held.fills} id={id}>
+						<NoteHeld end={<ScopeSign scope={pin.scope} />} isBrief={look.level === "name"} pin={pin} />
+					</FromAfar>
 				</Afar>
 			)}
 			collapsed={collapsed}
 			id={id}
+			isReady={collapsed || shows === "shown"}
 			keeps={shows !== "none"}
 			kind="pin"
 			look={look}
@@ -91,31 +93,3 @@ export const PinCard = memo(function PinCardView({
 		/>
 	);
 });
-
-/** What kind of thing it is: a note's own icon, else the one Pi has for it. */
-export function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
-	const iconOf = useKindIcon();
-	return kind === "pi.markdown-documents.document" ? <DescriptionIcon /> : createElement(iconOf(kind));
-}
-
-/** `isBrief`: there is room for its name alone. */
-function FarPin({ pin: { name, scope }, isBrief }: { readonly pin: Pin; readonly isBrief: boolean }) {
-	if (isBrief) {
-		return (
-			<FromAfar className={glances.named}>
-				<strong>{name}</strong>
-			</FromAfar>
-		);
-	}
-	return (
-		<FromAfar className={afar.farPin}>
-			<div className={afar.farHead}>
-				<span className={afar.farNote}>
-					<NotesIcon />
-				</span>
-				<strong className={afar.farName}>{name}</strong>
-			</div>
-			<ScopeMark scope={scope} />
-		</FromAfar>
-	);
-}

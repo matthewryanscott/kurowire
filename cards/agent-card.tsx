@@ -23,6 +23,7 @@ import type { Agent } from "../shapes.ts";
 import { useAsked } from "../stores/awake.ts";
 import { useSize } from "../stores/boxes.ts";
 import { type Live, useLive } from "../stores/live.ts";
+import { useStatus } from "../stores/statuses.ts";
 import { Either } from "./either.tsx";
 import { Afar, type Drags, Near, Shell } from "./shell.tsx";
 import { Stubs } from "./stubs.tsx";
@@ -34,7 +35,7 @@ interface Shown {
 }
 
 export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent: Agent }) {
-	const { awake, boxes, live } = useStill();
+	const { awake, boxes, live, statuses } = useStill();
 	const { id, name } = agent;
 	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
@@ -42,6 +43,8 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 	const collapsed = useCollapsed({ id, kind: "agent" });
 	const does = useDoing(id);
 	const isAsked = useAsked(awake, id);
+	/** What one has begun to answer to a question by Pi's own way is kept in its field alone. In one of ours it is saved. */
+	const asksByPi = useStatus(statuses, id).asks !== undefined;
 	if (size === undefined) {
 		return null;
 	}
@@ -62,8 +65,9 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 			after={<Stubs of={id} sector={agent.sector} />}
 			collapsed={collapsed}
 			id={id}
+			isReady={collapsed || shows === "shown"}
 			// Still text is drawn again in no time.
-			keeps={shows !== "none" && isAsked}
+			keeps={shows !== "none" && (isAsked || asksByPi)}
 			kind="agent"
 			leads={agent.operator}
 			look={look}
@@ -71,6 +75,7 @@ export const AgentCard = memo(function AgentCardView({ agent }: { readonly agent
 			near={(drags) => <NearAgent agent={agent} collapsed={collapsed} does={does} drags={drags} shows={shows} />}
 			says={does.words}
 			size={size}
+			staysAfar={asksByPi}
 			tone={does.tone}
 		/>
 	);

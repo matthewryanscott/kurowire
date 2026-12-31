@@ -24,7 +24,7 @@ code for your phone to scan.
 | What you do | What comes of it |
 | --- | --- |
 | Move one finger | The map moves. Two fingers zoom it |
-| Tap a card | You are inside it. Swipe to the side for the next one: what you had begun to write waits for you |
+| Tap a card | You are inside it, and in a group in the note you tapped. Swipe to the side for the next one: what you had begun to write waits for you |
 | Hold a card | It lifts, and you can move it. Let go where it was, and you see what you can do with it |
 | Lay it on another card | Two notes become one card, an agent joins a cell, an operator leads it, a note is given to it |
 | Hold the ground | Something new, right there |
@@ -39,6 +39,9 @@ The first time, a finger of light shows you what yours can do. Each of these hin
 device you are.
 
 ![Three phones. Vera's card is held over the cell Rehearsal, and above it stands "Join Rehearsal". A thumb swipes from Vera's conversation to Ash's. The sheet with everything else is up, with a small map of the grid.](media/phone-thumb.webp)
+
+Come nearer, and a card says more: its name, then how its agent's answer begins, what it asks you or how far its plan is, then
+the end of its conversation. A note says how it begins, a group what lies in it, and a cell what each of its agents does.
 
 ## Inside a card
 

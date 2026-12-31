@@ -8,6 +8,7 @@ import { sure } from "../sure.ts";
 import { holdAt, holdsOf, Light, movesOf, play, putBack, swipesOf } from "./hinting.ts";
 import styles from "./hints.module.css";
 import { known, useKnown } from "./known.ts";
+import { isStill } from "./motion.ts";
 import { useOverFoot } from "./over-foot.ts";
 import { unpeek } from "./pager.tsx";
 import type { Hint } from "./seen-hints.ts";
@@ -114,8 +115,6 @@ function useDue({
 	}, [at, isInside, hasNext, isCalm, isEmpty]);
 	return [hint, setHint] as const;
 }
-
-const isStill = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Shows `hint` with the fingers `one` and `two`, and says `end` once it is over; answers what ends it before. */
 function show(hint: Hint, seen: Seen, [one, two]: readonly [Light, Light], end: () => void): () => void {

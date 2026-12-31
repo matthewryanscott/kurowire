@@ -1,0 +1,34 @@
+/* The edges of the two sheets behind a group (`stack.tsx`), on a desk and on a phone, near and from afar: each stands out by the
+   same part of the card, so they go along with it as one zooms. A phone lays its cards out as large as they are shown, and says so
+   with `--z`; a desk draws all of the grid smaller. */
+
+.stack {
+	/* How much higher each is than the one on it, 12 of the grid's units, and how much narrower at each side: they come out where
+	   the edge of the card is straight. */
+	--step: calc(12px * var(--z, 1));
+	--in: max(20px * var(--z, 1), var(--corner));
+	/* What they are of: a note's colour, or that of the group's tint. */
+	--of: var(--note);
+	position: absolute;
+	inset: auto 0 100%;
+	block-size: calc(2 * var(--step));
+	/* They stand on the card's own edge, and don't cover it. */
+	margin-block-end: var(--rim, 1px);
+}
+[data-tint] > .stack {
+	--of: var(--tinted);
+}
+.stack > i {
+	position: absolute;
+	inset: 0 calc(2 * var(--in));
+	box-sizing: border-box;
+	border: var(--thin, 1px) solid color-mix(in srgb, var(--of) 38%, var(--line));
+	border-block-end: 0;
+	border-radius: var(--corner) var(--corner) 0 0;
+	background: color-mix(in oklab, var(--of) 18%, var(--semantic-color-background-surface));
+}
+.stack > i + i {
+	inset: var(--step) var(--in) 0;
+	border-color: color-mix(in srgb, var(--of) 46%, var(--line));
+	background: color-mix(in oklab, var(--of) 13%, var(--semantic-color-background-surface));
+}

@@ -8,6 +8,7 @@ import { Defaults } from "../dialogs/defaults.tsx";
 import { Frame, Ways } from "../dialogs/frame.tsx";
 import { useLeaving } from "../dialogs/leaving.tsx";
 import shared from "../kurowire.module.css";
+import { isOfWord } from "../parts/composing.ts";
 import { usePhone } from "../phone/form.ts";
 import type { Role } from "../shapes.ts";
 import { SheetStep } from "../sheets/frame.tsx";
@@ -97,7 +98,7 @@ export function RolesPanel({
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const step = STEPS[event.key];
-		if (step !== undefined) {
+		if (step !== undefined && !isOfWord(event)) {
 			event.preventDefault();
 			const ids = [...begun.map(([id]) => id), ...shown.map(({ id }) => id)];
 			go(stepped(ids, open, step), true);

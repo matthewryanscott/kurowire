@@ -40,6 +40,10 @@ export function handsOf(scene: Scene, look: Acts["look"]) {
 		open: scene.setDialog,
 		focus: scene.setFocused,
 		show: view.show,
+		answer: ({ sector, id }) => {
+			view.show(sector, id);
+			putOnQuestion(scene, id);
+		},
 		remove: leaving.remove,
 		putOn: leaving.putOn,
 		putSessions: putSessionsOf(scene, view, steps, leaving),

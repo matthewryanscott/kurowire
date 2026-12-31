@@ -24,7 +24,7 @@ import { GridKind } from "../contract.ts";
 import { CORE } from "../shapes.ts";
 import { sure } from "../sure.ts";
 import { neon } from "../themes/neon.ts";
-import { type Desk, desk } from "./desk.ts";
+import { type Desk, desk, WINDOW } from "./desk.ts";
 import { card, dialog, field, found, item, onMessage, sectorRow, submit, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { call, gridAs, machineCopy, type World } from "./kit.ts";
@@ -441,7 +441,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 		it("says where one works that is taken off and kept, and has it back in its sector by undo", async () => {
 			const slow = await w.agent("Slow");
 			await h.fit();
-			await h.menuOn(card("Slow"));
+			await h.menuOn(`${card("Slow")} strong`);
 			await h.choose("Take off the grid");
 			await h.agree("remove");
 			await h.says("[data-kurowire-toast]", `Slow taken off the grid. Now working in ${blog.folder}`);
@@ -452,7 +452,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 		});
 		it("says why an undo is refused, never that it was done, and has it to take back still", async () => {
 			const slow = await w.agent("Slow");
-			await h.menuOn(card("Slow"));
+			await h.menuOn(`${card("Slow")} strong`);
 			await h.choose("Take off the grid");
 			await h.agree("remove");
 			await h.gone(card("Slow"));
@@ -487,7 +487,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.fit();
 			await h.click(card("Pat"));
 			await h.click(card("Quin"), { shift: true });
-			await h.menuOn(card("Quin"));
+			await h.menuOn(`${card("Quin")} strong`);
 			await h.choose("Take off the grid, keep the sessions");
 			await h.agree("remove");
 			await h.there(text("[data-kurowire-toast]", "2 agents taken off the grid"));
@@ -532,7 +532,7 @@ describe("putting a session on a grid", { skip: BROWSER_SKIP }, () => {
 			await h.click(text(`${dialog("existing")} button`, "Low"));
 			await h.says(CHANGES, "It moves from Blog to Shop");
 			await isInView("put-on");
-			await h.page.browser.size({ width: 1680, height: 980, phone: false });
+			await h.page.browser.size({ ...WINDOW, phone: false });
 		});
 		it("is deleted from its settings once one says so, having said what becomes of who is on it", async () => {
 			const { id, workdir } = await w.as(({ edit }, ctx) => edit.openSector({ name: "Payments" }, ctx));

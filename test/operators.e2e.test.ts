@@ -216,13 +216,14 @@ describe("an operator beside a person", { skip: BROWSER_SKIP }, () => {
 		await h.click(composer("Bob"));
 		await h.write("Half a th");
 		const was = await h.view();
-		assert.deepEqual(await show(["Ann"], { zoom: 1.2 }), [[false, "They are writing."]]);
+		// So near that who one writes to is out of view there.
+		assert.deepEqual(await show(["Ann"], { zoom: 2 }), [[false, "They are writing."]]);
 		assert.equal(await h.view(), was);
 		await says("Boss wants to show you Ann");
 		await h.shot("operator-offers");
 		await h.write("ought");
 		await h.click(button("Show"));
-		await h.see(`document.querySelector("[data-kurowire-zoom]").dataset.kurowireZoom === "120"`);
+		await h.see(`document.querySelector("[data-kurowire-zoom]").dataset.kurowireZoom === "200"`);
 		assert.equal(await caret(), "Bob", "the press on it took the caret");
 		await nap(400);
 		// What one writes next is still of that thought, and one is back where it stands.

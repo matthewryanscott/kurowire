@@ -5,8 +5,10 @@ import { after, before, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { agentTool, BACKGROUND_CONTEXT as context, type SessionId, Workspace } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
+import { EndStore } from "../ends/store.ts";
+import { sure } from "../sure.ts";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { card, STAGE, text } from "./elements.ts";
+import { card, composer, found, STAGE, text } from "./elements.ts";
 import { type Hands, noErrors } from "./hands.ts";
 import { script, type World } from "./kit.ts";
 
@@ -28,6 +30,9 @@ for (const phone of [false, true]) {
 		const still = (name: string) => `${phone ? HERE : card(name)} [data-way="still"]:not([data-behind])`;
 		const button = (name: string, words: string) => text(`${still(name)} button`, words);
 		const press = async (what: string) => (phone ? h.tap(await h.at(what)) : h.click(what));
+		/** Where it says how agent `name` does: in the head of its card, or in the bar of a phone. */
+		const state = (name: string) => (phone ? '[data-kurowire-bar] [data-place="0"]' : `${card(name)} header`);
+		const needsNobody = (name: string) => h.see(`!${found(state(name))}.textContent.includes("Needs you")`);
 		/** Goes to agent `name`: on a phone that is a step inside. */
 		const goTo = async (name: string) => {
 			if (!phone) {
@@ -70,6 +75,13 @@ for (const phone of [false, true]) {
 				assert.ok(tries < 100, "nobody is left alone");
 				await nap(200);
 			}
+			// Pi may write a question down only once the agent was done, and its end was said without it by then.
+			await w.asServer(async (ctx) => {
+				const session = ids.get("Ira") as SessionId;
+				const { ends, put } = await ctx.get(EndStore, {});
+				const { end } = sure((await ends.of.page({ session }, 1, ctx)).items[0]);
+				await put({ session, end: { ...end, rows: end.rows.filter(({ kind }) => kind !== "request") } }, ctx);
+			});
 			await h.page.open(addressOf(w));
 			await h.there(STAGE);
 			if (!phone) {
@@ -84,27 +96,63 @@ for (const phone of [false, true]) {
 			await h.there(`${still("Fay")} form textarea`);
 			await h.there(button("Fay", "Decline"));
 			await h.there(button("Fay", "Submit"));
+			await h.says(state("Fay"), "Needs you");
 			await goTo("Hal");
 			await h.says(still("Hal"), "Admin for an agent");
 			await h.says(still("Hal"), "To tidy up.");
 			await h.there(button("Hal", "Decline"));
 			await h.there(button("Hal", "Review"));
+			await h.says(state("Hal"), "Needs you");
 			// As long as it takes to start somebody, and more.
 			await nap(2000);
 			assert.equal(await running(), 0, "a look started somebody");
+		});
+		it("can be read there, too, where the agent was done before Pi wrote it down", async () => {
+			await goTo("Ira");
+			await h.says(still("Ira"), "Admin for an agent");
+			await h.there(button("Ira", "Decline"));
+			assert.equal(await running(), 0, "a look started somebody");
+		});
+		// A phone lets go of a card as one leaves it.
+		it("keeps what one has begun to answer as one zooms out, and as one writes to the agent", {
+			skip: phone,
+		}, async () => {
+			const field = `${still("Fay")} form textarea`;
+			const stands = () => h.js<string>(`document.querySelector(${JSON.stringify(field)})?.value ?? "no field"`);
+			await press(field);
+			await h.write("Captain ");
+			for (const level of ["glance", "name", "mark"] as const) {
+				await h.away(card("Fay"), level);
+			}
+			await h.fit();
+			await h.there(field);
+			assert.equal(await stands(), "Captain ");
+			// From afar what it asks is a button: it comes near, with the keys on Pi's form.
+			await h.away(card("Gus"), "glance");
+			await h.click(text(`${card("Gus")} [data-kurowire-answer]`, "Asks you: Which of the two?"));
+			await h.see(`document.activeElement?.closest('${card("Gus")} form') != null`);
+			await h.calm();
+			await h.there(field);
+			assert.equal(await stands(), "Captain ");
+			await press(`${composer("Fay")}:not([data-behind] *)`);
+			// As long as its own conversation takes to come.
+			await nap(3000);
+			assert.equal(await stands(), "Captain ");
 		});
 		it("is answered there in one's own words, and they get to the agent", async () => {
 			await goTo("Fay");
 			await press(`${still("Fay")} form textarea`);
 			await h.write("Nemo");
 			await press(button("Fay", "Submit"));
-			assert.match(await toldTo("Fay", /So be it/u), /Nemo/u);
-			await h.says(still("Fay"), "So be it.");
+			assert.match(await toldTo("Fay", /So be it/u), phone ? /Nemo/u : /Captain Nemo/u);
+			await h.says(phone ? still("Fay") : card("Fay"), "So be it.");
+			await needsNobody("Fay");
 		});
 		it("is declined there, and the agent hears of that", async () => {
 			await goTo("Gus");
 			await press(button("Gus", "Decline"));
 			assert.match(await toldTo("Gus", /So be it/u), /declined/u);
+			await needsNobody("Gus");
 		});
 		it("is given there where it is a right, and the agent goes on", async () => {
 			await goTo("Hal");

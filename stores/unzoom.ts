@@ -12,7 +12,11 @@ const STEP = Math.log(FINE);
 const UNDER_WAY = 1.12;
 const DIGITS = 3;
 
-/** How much larger than near something has to be drawn to look as large. */
+/** How much larger than near something has to be drawn at `zoom` to look as large. */
+export const unzoomAt = (zoom: number): string =>
+	Math.exp(Math.round(Math.log(1 / zoom) / STEP) * STEP).toFixed(DIGITS);
+
+/** The same, for what follows the view. */
 export class Unzoom extends Signal {
 	value = "1";
 
@@ -21,7 +25,7 @@ export class Unzoom extends Signal {
 		if (isUnderWay && Math.abs(Math.log(zoom * Number(this.value))) < Math.log(UNDER_WAY)) {
 			return;
 		}
-		const next = Math.exp(Math.round(Math.log(1 / zoom) / STEP) * STEP).toFixed(DIGITS);
+		const next = unzoomAt(zoom);
 		if (next !== this.value) {
 			this.value = next;
 			this.tell();

@@ -115,7 +115,7 @@ describe("the view, moved over what is on the grid", { skip: BROWSER_SKIP }, () 
 	it("tells it to the letters one sees from afar once the view rests, and not under way", async () => {
 		const first = await zoomedOut();
 		assert.equal(first.moving.letters, 0, "the letters came while the view still moved");
-		assert.ok(first.near < 0.5 && first.rests.size * first.near > 9, `${first.rests.size} at ${first.near}`);
+		assert.ok(first.near < 0.65 && first.rests.size * first.near > 9, `${first.rests.size} at ${first.near}`);
 		const { moving, rests, near } = await zoomedOut();
 		assert.equal(moving.letters, first.rests.letters, "they were laid out anew under way");
 		assert.ok(Math.abs(rests.letters * near - 1) < 0.04, `at ${near} they are told ${rests.letters}`);
