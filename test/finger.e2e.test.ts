@@ -213,11 +213,16 @@ describe("one finger on the grid", { skip: BROWSER_SKIP }, () => {
 		assert.deepEqual(await view(), was, `the grid moved, ${what}`);
 	};
 	it("scrolls the text it is on however near the card is, selected or not, at its end too, and moves the grid from afar", async () => {
-		// 100%, 80%, 64% and 51%: right before a card says it all in larger letters.
-		for (const step of ["0", "-", "-", "-"]) {
+		// 100% and 80%; at 64% and 51% it is there on the one that is selected.
+		for (const [step, both] of [
+			["0", true],
+			["-", true],
+			["-", false],
+			["-", false],
+		] as const) {
 			await h.gridKey(step);
 			await nap(420);
-			for (const isSelected of [false, true]) {
+			for (const isSelected of both ? [false, true] : [true]) {
 				await near(card("Ann"));
 				await selects(isSelected);
 				await readsOn(
