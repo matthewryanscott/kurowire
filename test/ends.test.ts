@@ -242,10 +242,7 @@ describe("what an agent came to last", () => {
 		const ann = await w.add("Ann", ["The parser counts twice."], { x: 0, y: 0 });
 		await w.tell(ann, "Look at the parser");
 		const end = await keptOnce(ann, /counts twice/u);
-		assert.deepEqual(end.rows.map(short), [
-			`${w.owner.name}: Look at the parser`,
-			"answers: The parser counts twice.",
-		]);
+		assert.deepEqual(end.rows.map(short), ["Ghost: Look at the parser", "answers: The parser counts twice."]);
 		assert.equal(end.past.job, "Look at the parser");
 		await stops();
 		const seen = await asOwner(async (root) => {

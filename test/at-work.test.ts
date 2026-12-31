@@ -97,7 +97,7 @@ describe("an agent at work", () => {
 			await watch.stop();
 			return [end, performance.now() - from] as const;
 		});
-		assert.deepEqual(last.rows.map(short), [`${w.owner.name}: Count`, `answers: ${LONG}`]);
+		assert.deepEqual(last.rows.map(short), ["Ghost: Count", `answers: ${LONG}`]);
 		const said = seen.map(({ rows }) => sure(rows.map(short).at(-1)).replace(/^says: /u, ""));
 		const parts = said.filter((words) => words.startsWith("word") && LONG.startsWith(words));
 		assert.ok(parts.length >= 2, `it came in ${parts.length} parts`);
