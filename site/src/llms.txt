@@ -51,7 +51,7 @@ The limits on merging, spawning and global notes are enforced. Not pushing is an
 - [Changelog](https://raw.githubusercontent.com/pasevin/kurowire/main/CHANGELOG.md)
 - [Source and issues](https://github.com/pasevin/kurowire)
 - [Package on npm](https://www.npmjs.com/package/kurowire)
-- [This website as Markdown]({{url}}index.md)
+- [This website as Markdown]({{url}}index.md), and [its page of the concepts]({{url}}concepts.md)
 
 ## Optional
 

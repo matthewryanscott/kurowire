@@ -1,4 +1,4 @@
-/* Why a grid (src/untie.ts): four steps beside one picture that stays. */
+/* Why a grid (src/untie.ts): three steps beside one picture that stays. */
 .why {
 	--stage: min(72vh, 42 * var(--unit));
 	display: grid;
@@ -10,7 +10,7 @@
 	display: grid;
 	align-content: center;
 	gap: 26px;
-	min-block-size: 100vh;
+	min-block-size: 66vh;
 }
 .why :is(h2, h3) {
 	font-family: "Dela Gothic One", sans-serif;
@@ -30,7 +30,6 @@
 	inset-block-start: calc(50vh - var(--stage) / 2);
 	align-self: start;
 	block-size: var(--stage);
-	margin-block-start: calc(50vh - var(--stage) / 2);
 	background: #e6e8eb;
 	box-shadow: 0 0 0 1px #24364a;
 }
@@ -43,9 +42,6 @@
 	.why .steps > div {
 		min-block-size: 0;
 		padding-block: 30px;
-	}
-	.stage {
-		margin-block-start: 0;
 	}
 }
 /* The picture stays above, the words go by below it. */
@@ -62,8 +58,8 @@
 		margin: 0 calc(var(--end) * -1) 0 -14px;
 	}
 	.why .steps > div {
-		min-block-size: 76vh;
+		min-block-size: 64vh;
 		align-content: end;
-		padding-block-end: 12vh;
+		padding-block-end: 9vh;
 	}
 }

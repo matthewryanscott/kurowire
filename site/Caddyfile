@@ -27,9 +27,9 @@
 		query v=*
 	}
 	header @versioned Cache-Control "public, max-age=31536000, immutable"
-	@page path / /index.html /index.md /style.css /app.js /llms.txt /robots.txt /sitemap.xml
+	@page path / /index.html /index.md /concepts /concepts.html /concepts.md /style.css /app.js /llms.txt /robots.txt /sitemap.xml
 	header @page Cache-Control "no-cache"
-	@words path /index.md /llms.txt
+	@words path /index.md /concepts.md /llms.txt
 	header @words Content-Type "text/markdown; charset=utf-8"
 
 	# Who asks for Markdown gets it: agents do.
@@ -41,6 +41,16 @@
 	}
 	header @markdown Content-Type "text/markdown; charset=utf-8"
 	rewrite @markdown /index.md
+	# The page of the concepts has its name without an ending.
+	header /concepts Vary Accept
+	header /concepts Link `</concepts.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="help"`
+	@concepts_markdown {
+		path /concepts
+		header Accept *text/markdown*
+	}
+	header @concepts_markdown Content-Type "text/markdown; charset=utf-8"
+	rewrite @concepts_markdown /concepts.md
+	rewrite /concepts /concepts.html
 
 	# Visits and presses, for an Umami of our own (src/insights.ts). The browser only ever talks to this site. What goes on is
 	# written here, from what is on these lists: no address, cookie or header of a visitor's own making gets through.

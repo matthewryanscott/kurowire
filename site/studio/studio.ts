@@ -17,7 +17,7 @@ import { modelsNamed, pluginCopy, world } from "../../test/kit.ts";
 import { neon } from "../../themes/neon.ts";
 import { MODELS, PROJECT } from "./cast.ts";
 import { Film, type Frame } from "./film.ts";
-import { type Act, wearsNext } from "./kit.ts";
+import { type Act, morning, wearsNext } from "./kit.ts";
 import { BY_HAND } from "./scenes/byhand.ts";
 import { CONCEPTS } from "./scenes/concepts.ts";
 import { CREW } from "./scenes/crew.ts";
@@ -64,12 +64,6 @@ async function main(): Promise<void> {
 		await rm(plugin, { recursive: true, force: true });
 		await rm(model, { recursive: true, force: true });
 	}
-}
-
-/** Where on earth it is between ten and eleven in the morning now: the clock on the films says so, whenever they are made. */
-function morning(): string {
-	const east = ((10 - new Date().getUTCHours() + 36) % 24) - 12;
-	return east === 0 ? "Etc/GMT" : `Etc/GMT${east > 0 ? "-" : "+"}${Math.abs(east)}`;
 }
 
 async function scene(name: string, plugin: string, model: string): Promise<void> {

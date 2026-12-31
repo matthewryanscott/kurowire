@@ -15,9 +15,10 @@
 	inline-size: 100%;
 	block-size: 100%;
 }
+/* At the left: at the right the app has buttons of its own. */
 .film button {
 	position: absolute;
-	inset: auto 14px 14px auto;
+	inset: auto auto 14px 14px;
 	padding: 6px 14px;
 	border: 1px solid #35506a;
 	background: rgb(5 7 11 / 86%);
@@ -33,8 +34,25 @@
 .film button:focus-visible {
 	opacity: 1;
 }
+/* While it plays: two small bars, for whoever looks for them. The word stays for whoever listens. */
+.film video[data-plays] + button {
+	overflow: hidden;
+	inset: auto auto 0 0;
+	inline-size: 44px;
+	block-size: 44px;
+	padding: 0;
+	border: 0;
+	background:
+		linear-gradient(var(--text) 0 0) 18px 50% / 3px 13px no-repeat,
+		linear-gradient(var(--text) 0 0) 24px 50% / 3px 13px no-repeat;
+	text-indent: 44px;
+	white-space: nowrap;
+}
 @media (hover: none) {
 	.film button {
 		opacity: 1;
+	}
+	.film video[data-plays] + button {
+		opacity: 0.55;
 	}
 }

@@ -175,6 +175,12 @@ export const opened = (stage: Stage, cards: number) =>
 
 // ---- The look, the keys and the view
 
+/** Where on earth it is between ten and eleven in the morning now: the clock on the films says so, whenever they are made. */
+export function morning(): string {
+	const east = ((10 - new Date().getUTCHours() + 36) % 24) - 12;
+	return east === 0 ? "Etc/GMT" : `Etc/GMT${east > 0 ? "-" : "+"}${Math.abs(east)}`;
+}
+
 /** Has the next page wear `theme` from its first frame on, as if somebody had worn it before. */
 export function wearsNext({ page }: Pick<Stage, "page">, theme: Theme): Promise<unknown> {
 	const worn: Worn = { id: theme.id, scheme: theme.day === undefined ? theme.scheme : null, sheet: sheetOf(theme) };
