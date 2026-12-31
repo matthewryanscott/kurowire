@@ -66,11 +66,10 @@
 	cursor: inherit;
 	opacity: 0;
 }
-/* What is picked is filled, as what sends it. */
+/* What is picked is filled, as what sends it. Its letters stay as they are: wider, they would push the next one on. */
 .choice[data-picked] {
 	border-color: var(--accent);
 	background: color-mix(in srgb, var(--accent) 26%, var(--semantic-color-background-surface));
-	font-weight: 600;
 }
 @media (hover: hover) {
 	.choice:hover {
@@ -135,8 +134,9 @@
 	color: var(--semantic-color-text-on-primary-fill);
 	font-weight: 600;
 }
+/* With nothing picked it is no more than its word, in the same place. */
 .send:disabled {
-	background: color-mix(in srgb, var(--quiet) 16%, transparent);
+	background: none;
 	color: var(--quiet);
 	cursor: default;
 }

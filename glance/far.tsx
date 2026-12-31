@@ -37,13 +37,16 @@ export const Named = memo(function NamedView({ agent, does }: { readonly agent: 
 	);
 });
 
+/** In so many lines what an agent is there for, before anything was asked of it. */
+const BRIEFLY = 2;
 /** A card from far away: the same, and what came of what it was asked, as much of it as its card has room for. */
 export const Far = memo(function FarView({ agent, does }: { readonly agent: Agent; readonly does: Doing }) {
 	const came = useCame(agent, does);
-	const job = (useJob(agent) || agent.brief || agent.role).length;
-	// A question says what it is about by itself.
-	const asked = came === "question" ? 0 : job;
-	const said = { asked, came: linesFor(came, 0), works: does.tone === "working" };
+	const job = useJob(agent);
+	// A question says what it is about by itself. What one is there for never changes: a line or two of it will do.
+	const asked = came === "question" ? 0 : (job || agent.brief || agent.role).length;
+	const most = job === "" ? { most: BRIEFLY } : {};
+	const said = { asked, ...most, came: linesFor(came, 0), works: does.tone === "working" };
 	const [has, lines, left, wordy] = useRoom(agent.id, "all 1 0 1", (size, from) =>
 		saysOn(size, from, { ...said, corner: measures().corners.card }),
 	).split(" ");

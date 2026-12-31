@@ -188,6 +188,8 @@ describe("the words on a card", () => {
 		// The first words of what it was asked say nothing: whole, or in two lines at least.
 		assert.deepEqual([atDesk(150 / CARD.w), atDesk(0.45)], ["all 0 5 0", "all 2 6 0"]);
 		assert.equal(atDesk(0.45, { works: true, came: 0, asked: 600 }), "all 6 0 0");
+		// What it is there for is said in short, however much that is.
+		assert.equal(saysOn(CARD, usual(0.45), { corner: 14, asked: 600, most: 2, came: 0, works: false }), "all 2 0 0");
 	});
 	it("are what came of it alone on a phone where there is room for one of both", () => {
 		assert.deepEqual(phone(100 / CARD.w), [0, 2]);

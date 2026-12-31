@@ -75,6 +75,11 @@
 	font-weight: 500;
 	text-overflow: ellipsis;
 }
+/* Beside what its agent said it is the lesser one. */
+[data-far] .name {
+	color: inherit;
+	font-weight: 400;
+}
 .time,
 .more {
 	flex: none;

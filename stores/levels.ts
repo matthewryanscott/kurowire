@@ -97,6 +97,8 @@ const linesOf = (letters: number, wide: number, each: number): number =>
 /** What an agent's card says from afar below its head, in letters: what it was asked, and how many lines what came of that may take. */
 export interface Said {
 	readonly asked: number;
+	/** In how many lines that may stand at most. */
+	readonly most?: number;
 	/** `FULL`: all that is left. */
 	readonly came: number;
 }
@@ -105,12 +107,15 @@ export const FULL = 24;
 /** What it was asked has so many lines where little came of it, and where a lot did: then it has a third of all. */
 const ASKED = { most: 6, few: 3 };
 /** How `lines` are shared: what came of it has most of them where that is a lot, else what was asked has what it needs. */
-function shared(lines: number, wide: number, { asked, came }: Said): readonly [asked: number, came: number] {
+function shared(
+	lines: number,
+	wide: number,
+	{ asked, most = ASKED.most, came }: Said,
+): readonly [asked: number, came: number] {
 	const all = Math.max(0, Math.floor(lines));
 	const needs = linesOf(asked, wide, LETTER);
 	const third = Math.min(ASKED.few, Math.max(1, Math.floor(all / ASKED.few)));
-	const most = came === FULL ? third : Math.min(ASKED.most, all - came);
-	const has = Math.min(needs, all, Math.max(0, most));
+	const has = Math.min(needs, all, most, Math.max(0, came === FULL ? third : all - came));
 	// The first words of a line say nothing: it is there whole, or in two lines at least.
 	const first = has === 1 && needs > 1 ? 0 : has;
 	return [first, Math.min(came, all - first)];

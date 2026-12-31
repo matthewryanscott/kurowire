@@ -19,6 +19,8 @@ The grid is a surface without edges. A project can have several grids.
   cell what each of its agents does, and a group what lies in it. Further out there is room for its face, a sign and its name,
   and furthest out it is its colour alone. There whoever needs you or failed is filled with a bright colour, all others aren't.
   Point at one for its name.
+- **A thick, bright edge** means there is something for you: somebody needs you or failed, or there is a new answer. Who simply
+  works has a thin one.
 - **Near** a card shows what it holds: its conversation, its text, its rows. It does so once that has letters as large as the
   card had from afar, a board and a widget from half the grid's own size on. **The card you press** shows it from there on,
   too, and so does the one you go to with Enter: write in it right there, without zooming in.
