@@ -101,6 +101,9 @@ export interface Bench {
 
 const LEFT_OUT = /\/(?:node_modules|\.git|site)$/u;
 
+/** The website isn't the plugin's, but one test is of what counts its visits, and one stops the page as its films do. */
+const OF_THE_SITE = ["site/collect.ts", "site/studio/inpage.ts"];
+
 /** A copy of the repository to run its suites in. */
 export function bench({ pi, counts }: Setup = {}): Bench {
 	const folder = mkdtempSync(join(tmpdir(), COPY));
@@ -115,8 +118,9 @@ export function bench({ pi, counts }: Setup = {}): Bench {
 	if (counts !== undefined) {
 		count(folder, counts);
 	}
-	// The website isn't the plugin's, but one test is of what counts its visits.
-	cpSync(join(REPO, "site/collect.ts"), join(folder, "site/collect.ts"));
+	for (const file of OF_THE_SITE) {
+		cpSync(join(REPO, file), join(folder, file));
+	}
 	return { folder, close: () => rmSync(folder, { recursive: true, force: true }) };
 }
 
