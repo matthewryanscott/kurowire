@@ -89,7 +89,7 @@
 	block-size: auto;
 }
 .head[data-holds][data-below]:not([data-alone]) {
-	block-size: calc(var(--edge) + 1.4375rem * var(--holds) + var(--named) * var(--called));
+	block-size: calc(var(--edge) + 1.55 * var(--name) + 3px * var(--holds) + var(--named) * var(--called));
 }
 .head[data-holds] > small {
 	font-size: calc((0.6875rem + 0.09375rem * var(--large)) * var(--holds));
@@ -246,8 +246,13 @@
 :is(.head, .called) > [data-kurowire-pill][data-new] {
 	inline-size: 0.6em;
 	block-size: 0.6em;
+	/* In the middle of where any other sign is. */
+	margin-inline: 0.325em;
 	border-radius: 50%;
-	background: var(--kurowire-glad, #37f5a0);
+	background: var(--glad);
+}
+.called > [data-kurowire-pill][data-new] {
+	margin-inline: 0.625em;
 }
 :is(.head, .called) > :where([data-kurowire-pill][data-new]) > svg,
 :is(.head, .called) > :where([data-kurowire-pill][data-new])::after {

@@ -162,6 +162,26 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says(NAME, "Ann");
 		await noErrors(h);
 	});
+	it("has all of the next talk in its place before one is there: as the finger is lifted nothing moves down", async () => {
+		await enters("Bob");
+		// Until the pages beside it are drawn.
+		await h.there("[data-kurowire-page][inert] [data-kurowire-rows]");
+		/** Where on the screen stands what Ann was asked first. */
+		const asked = () =>
+			h.js<number>(`(() => {
+				const rows = [...document.querySelectorAll("[data-kurowire-page] [data-kurowire-rows]")];
+				return rows.find((each) => each.textContent.includes("Build it")).children[1].getBoundingClientRect().top;
+			})()`);
+		const { top } = await h.box(HERE);
+		await h.swipe({ x: 50, y: top + 260 }, { x: 250 }, 14);
+		await h.see(`document.querySelector("[data-kurowire-pager]").scrollLeft < 200`);
+		const was = await asked();
+		await h.fingers("touchEnd");
+		await h.says(NAME, "Ann");
+		await nap(500);
+		assert.equal(await asked(), was);
+		await noErrors(h);
+	});
 	it("has the box stand clear of a keyboard, and at the foot again once that is gone", async () => {
 		await enters("Bob");
 		const box = `${HERE} [data-way]:not([data-behind]) [data-composer-field]`;

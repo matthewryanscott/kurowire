@@ -12,7 +12,7 @@ import { kurowireServer, type World, world } from "./kit.ts";
 import "./proof.ts";
 
 describe("what a text begins with", () => {
-	const says = (markdown: string, words: string) => assert.equal(startOf(markdown), words);
+	const says = (markdown: string, words: string) => assert.equal(startOf(markdown).replaceAll("\u00A0", " "), words);
 	it("is its words without the signs, and without the title: that is the note's name", () => {
 		says("# Roadmap\n\nFirst the **map**, then [the rest](https://x.y).", "First the map, then the rest.");
 		says("\n# Roadmap\n", "Roadmap");
@@ -20,8 +20,11 @@ describe("what a text begins with", () => {
 		says("", "");
 	});
 	it("has the entries of a list apart, and says which are done", () => {
-		says("# To do\n- [x] Draw it\n- [ ] Cut it\n1. Colour it", "✓ Draw it · Cut it · Colour it");
+		says("# To do\n- [x] Draw it\n- [ ] Cut it\n1. Colour it", "✓ Draw it · ☐ Cut it · Colour it");
 		says("Buy:\n* milk\n* bread\n\nThen come home.", "Buy: · milk · bread · Then come home.");
+	});
+	it("has no line begin with a dot, or end with the box of a task", () => {
+		assert.equal(startOf("- [ ] Draw it\n- [x] Cut it"), "☐\u00A0Draw it\u00A0· ✓\u00A0Cut it");
 	});
 	it("has a table's cells apart, and leaves out code", () => {
 		says("| Who | What |\n| --- | :---: |\n| Ann | the parser |", "Who · What · Ann · the parser");

@@ -502,6 +502,17 @@ button.asks {
 	background: linear-gradient(to right, transparent, var(--paper));
 	content: "";
 }
+/* On one high enough for that it goes on in a second and a third line. */
+.named[data-lines] > strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lines);
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+.named[data-lines] > strong::after {
+	display: none;
+}
 .named > span {
 	font-size: 1.18em;
 }
@@ -525,7 +536,7 @@ button.asks {
 	block-size: 0.7em;
 	padding: 0;
 	border-radius: 50%;
-	background: var(--kurowire-glad, #37f5a0);
+	background: var(--glad);
 }
 .named .pill[data-new]::after {
 	display: none;
@@ -550,13 +561,19 @@ button.asks {
 	opacity: 0.55;
 }
 .farIn .face {
-	display: grid;
 	flex: none;
+}
+/* On a narrow one its name stands below its face, and how it does is a sign beside that. */
+.farIn[data-has="narrow"] .face {
+	display: grid;
 	grid-template-areas:
-		"kuro who"
-		"pill pill";
+		"kuro pill"
+		"who who";
 	grid-template-columns: auto minmax(0, 1fr);
-	row-gap: 0.62em;
+	row-gap: 0.24em;
+}
+.farIn[data-has="narrow"] .pill {
+	justify-self: end;
 }
 .farIn .name {
 	font-size: var(--name);
@@ -570,6 +587,7 @@ button.asks {
 }
 .asked > .job {
 	-webkit-line-clamp: var(--lines);
+	color: var(--quiet);
 }
 /* Along the upper edge, before all else: it takes no room from what the card says. */
 .farIn > [data-kurowire-plan] {
@@ -584,15 +602,26 @@ button.asks {
 .farIn .crew {
 	pointer-events: none;
 }
-/* Its head alone: how it does stands under its name, beside its face. */
-.farIn[data-has="head"] .face {
-	grid-template-areas:
-		"kuro who"
-		"kuro pill";
-	column-gap: 0.55em;
-	row-gap: 0.24em;
+/* Its sign alone has no box, and a new answer is one dot. */
+.farIn .face > .pill[data-brief] {
+	min-inline-size: 0;
+	padding: 0;
+	background: none;
+	font-size: 1.2em;
 }
-.farIn[data-has="head"] :is(.under, .step, .foot) {
+.farIn .face > .pill[data-brief][data-new] {
+	inline-size: 0.6em;
+	block-size: 0.6em;
+	margin-inline: 0.325em;
+	border-radius: 50%;
+	background: var(--glad);
+}
+.farIn .face > .pill[data-brief][data-new] > *,
+.farIn .face > .pill[data-brief][data-new]::after {
+	display: none;
+}
+.farIn[data-has="narrow"] .under,
+.farIn:not([data-has="all"]) :is(.step, .foot) {
 	display: none;
 }
 

@@ -13,6 +13,8 @@
 	--good: var(--semantic-color-text-positive);
 	--warn: var(--semantic-color-text-warning);
 	--bad: var(--semantic-color-text-negative);
+	/* A new answer, as one dot: in the green of its face's eyes, which is lost on a light ground. */
+	--glad: light-dark(var(--good), var(--kurowire-glad, #37f5a0));
 	--quiet: var(--semantic-color-text-secondary);
 	--line: var(--kurowire-line, var(--semantic-color-border-secondary));
 	--paper: var(--semantic-color-background-surface);

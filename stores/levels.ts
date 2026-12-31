@@ -4,7 +4,6 @@
 // screen for letters of the usual size.
 
 import type { Box } from "../geometry.ts";
-import { sure } from "../sure.ts";
 
 /** `near`: what it holds; from afar, `glance`: who it is and what that does; `name`: that alone; `mark`: nothing but its colour. */
 export type Level = "near" | "glance" | "name" | "mark";
@@ -74,12 +73,14 @@ export function roomOn({ h }: Pick<Size, "h">, { zoom, letters }: Distance): Roo
 	return high < HIGH.more ? "low" : "full";
 }
 
-/** What is clear at each edge, and how much more of it a round corner takes. */
-const EDGE = { least: 6, of: 0.6 };
+/** What is clear at each edge: a part of how wide the card is, from 3 to 6; and how much more of it a round corner takes. */
+const EDGE = { part: 0.08, least: 3, most: 6, of: 0.6 };
 /** The least a corner is, where the theme has one. */
 const CORNER = 3;
-const edgeAt = (corner: number, zoom: number): number =>
-	EDGE.least + EDGE.of * Math.min(corner, Math.max(CORNER, corner * zoom));
+const edgeAt = (corner: number, w: number, { zoom, letters }: Distance): number => {
+	const clear = Math.min(EDGE.most, Math.max(EDGE.least, ((w * zoom) / letters) * EDGE.part));
+	return clear + EDGE.of * Math.min(corner, Math.max(CORNER, corner * zoom));
+};
 
 /** How wide a letter of a glance is, more or less: lines are counted before they are drawn, never measured. */
 const LETTER = 5.7;
@@ -102,7 +103,9 @@ function shared(lines: number, wide: number, { asked, came }: Said): readonly [a
 	const needs = linesOf(asked, wide, LETTER);
 	const third = Math.min(ASKED.few, Math.max(1, Math.floor(all / ASKED.few)));
 	const most = came === FULL ? third : Math.min(ASKED.most, all - came);
-	const first = Math.min(needs, all, Math.max(0, most));
+	const has = Math.min(needs, all, Math.max(0, most));
+	// The first words of a line say nothing: it is there whole, or in two lines at least.
+	const first = has === 1 && needs > 1 ? 0 : has;
 	return [first, Math.min(came, all - first)];
 }
 
@@ -120,7 +123,7 @@ export function glanceOn(
 	{ zoom, letters }: Distance,
 	{ corner, plan, asked, came }: Said & { readonly corner: number; readonly plan: boolean },
 ): string {
-	const edges = 2 * edgeAt(corner, zoom);
+	const edges = 2 * edgeAt(corner, w, { zoom, letters });
 	const isNarrow = (w * zoom) / letters < WIDE;
 	const beside = PHONE.beside + (isNarrow ? PHONE.narrow : 0) + (plan ? PHONE.plan : 0);
 	const lines = (h * zoom - edges - beside * letters) / (PHONE.line * letters);
@@ -128,37 +131,56 @@ export function glanceOn(
 }
 
 /**
- * What an agent's card says from afar on a desk, by how high it is: all of it, or its head alone, with how it does beside its face.
- * `beside`: how high that is without what it was asked, what came of that, and what is clear at its edges.
+ * What an agent's card has on a desk beside what it was asked and what came of that, by how large it is: its head and its foot; its head
+ * alone; or on a narrow one its face, and its name below that. `beside`: how high that is, with what is clear between them.
  */
-const DESK = [
-	{ has: "all", from: 140, beside: 100 },
-	{ has: "head", from: 0, beside: 52 },
-] as const;
+const DESK = {
+	all: { from: 120, beside: 76 },
+	low: { beside: 53 },
+	narrow: { beside: 61 },
+};
 /** How high a line is there, and with what is clear above it one more that says what the agent does this minute. */
 const DESK_LINE = 15.6;
 const STEP = 22;
-/** What it says, and in how many lines what it was asked and what came of that, as `all 2 5`. `works`: it says what it does now, too. */
+/** From so wide on how it does stands beside its name in a word, too. */
+const WORDY = 190;
+/**
+ * Which of these it has, in how many lines what it was asked and what came of that, and whether how it does has room for its word, as
+ * `all 2 5 1`. `works`: it says what it does now, too.
+ */
 export function saysOn(
 	{ w, h }: Size,
 	{ zoom, letters }: Distance,
 	{ corner, works, ...said }: Said & { readonly corner: number; readonly works: boolean },
 ): string {
 	const [high, wide] = [(h * zoom) / letters, (w * zoom) / letters];
-	const edges = (2 * edgeAt(corner, zoom)) / letters;
-	const { has, beside } = sure(DESK.find((each) => high >= each.from && (each.has === "head" || wide >= WIDE)));
-	const lines = (high - edges - beside - (works && has === "all" ? STEP : 0)) / DESK_LINE;
-	return [has, ...shared(lines, wide - edges, said)].join(" ");
+	const edges = (2 * edgeAt(corner, w, { zoom, letters })) / letters;
+	const isAll = high >= DESK.all.from && wide >= WIDE;
+	const has = (isAll && "all") || (wide < WIDE ? "narrow" : "low");
+	const lines = (high - edges - DESK[has].beside - (works && isAll ? STEP : 0)) / DESK_LINE;
+	return [has, ...shared(lines, wide - edges, said), Number(wide >= WORDY)].join(" ");
 }
 
 /**
  * What stands beside a name: its sign and what is at its end; or on a narrow card above it. How many lines it goes on for at most, how
- * wide one letter of it is for its size, and how high a line.
+ * wide one letter of it is for its size, how high a line, and its sign with what is clear below that. `small`: how large it is at most where it is alone, and `brief`: its lines then.
  */
-const NAME = { beside: 44, above: 20, most: 2, wide: 0.56, high: 1.25 };
+const NAME = { beside: 44, above: 1.55, most: 2, wide: 0.53, high: 1.25, small: 11, brief: 3, air: 2 };
 /** In how many lines a name of `letters` has room, `size` pixels large, in `wide`. */
 const namedIn = (letters: number, size: number, wide: number): number =>
 	Math.min(NAME.most, Math.max(1, linesOf(letters, wide, NAME.wide * size)));
+/** How large a name is where it stands below its sign: 11 up to 90 wide, and evenly to 13 at 130, as the stylesheets have it. */
+const sizeAt = (wide: number): number =>
+	NAME.small + 2 * Math.min(1, Math.max(0, (wide - FROM.glance.w) / (WIDE - FROM.glance.w)));
+/** How high its sign is with what is clear below it, and a name of so many lines below that. */
+const headAt = (wide: number, named: number): number => sizeAt(wide) * (NAME.above + named * NAME.high);
+/** In how many lines a name has room below its sign, where there is room for no more than that; 0: it goes beside that. */
+export function briefOn({ w, h }: Size, { zoom, letters }: Distance, corner: number): number {
+	// Its sign is as high as a line of it, with a little below.
+	const line = NAME.small * NAME.high;
+	const room = (h * zoom - 2 * edgeAt(corner, w, { zoom, letters })) / letters - line - NAME.air;
+	return Math.min(NAME.brief, Math.max(0, Math.floor(room / line)));
+}
 /** The name of a note, and what is clear between that and its words. */
 const NOTE = { name: 13, below: 6 };
 /** In how many lines a note's card says its name, of `name` letters, and what it begins with. */
@@ -167,13 +189,14 @@ export function noteOn(
 	{ zoom, letters }: Distance,
 	{ corner, name }: { readonly corner: number; readonly name: number },
 ): { readonly named: number; readonly lines: number } {
-	const edges = 2 * edgeAt(corner, zoom);
+	const edges = 2 * edgeAt(corner, w, { zoom, letters });
 	const wide = (w * zoom - edges) / letters;
 	const part = Math.min(1, Math.max(0, ((w * zoom) / letters - WIDE) / (READ - WIDE)));
 	const isNarrow = (w * zoom) / letters < WIDE;
-	const named = namedIn(name, NOTE.name, wide - (isNarrow ? 0 : NAME.beside));
+	const size = isNarrow ? sizeAt((w * zoom) / letters) : NOTE.name;
+	const named = namedIn(name, size, wide - (isNarrow ? 0 : NAME.beside));
 	const line = HOLDS.line.far + (HOLDS.line.near - HOLDS.line.far) * part;
-	const head = (isNarrow ? NAME.above : 0) + named * NOTE.name * NAME.high + NOTE.below;
+	const head = (isNarrow ? headAt((w * zoom) / letters, named) : named * size * NAME.high) + NOTE.below;
 	const room = (h * zoom - edges) / letters - head;
 	return { named, lines: Math.min(FULL, Math.max(0, Math.floor(room / line))) };
 }
@@ -189,9 +212,8 @@ export const STACK = 24;
  */
 const HOLDS = {
 	head: { far: 18, near: 29 },
-	/** How large its own name is, and what its sign takes above that on a narrow card. */
+	/** How large its own name is. */
 	called: { far: 13, near: 16.5 },
-	above: { far: 23, near: 23 },
 	clear: { far: 0, near: 6 },
 	name: { far: 15, near: 22 },
 	line: { far: 15, near: 17 },
@@ -206,13 +228,14 @@ const LOW = 240;
 /** What is clear below the last row. */
 const BELOW = 5;
 
-/** How far one face is from the next where a cell has those alone, how high a line of them is, how many there are, and what is above. */
-const FACES = { apart: 24, high: 22, lines: 2, below: 48 };
+/** How far one face is from the next where a cell has those alone, how high a line of them is, how many there are, and what is clear above. */
+const FACES = { apart: 24, high: 22, lines: 2, below: 9 };
 /** How many faces have room on a cell that has none for rows. */
 export function facesOn({ w, h }: Size, { zoom, letters }: Distance, corner: number): number {
-	const edges = 2 * edgeAt(corner, zoom);
+	const edges = 2 * edgeAt(corner, w, { zoom, letters });
 	const [wide, high] = [(w * zoom - edges) / letters, (h * zoom - edges) / letters];
-	const lines = Math.min(FACES.lines, Math.max(0, Math.floor((high - FACES.below) / FACES.high)));
+	const below = high - headAt((w * zoom) / letters, 1) - FACES.below;
+	const lines = Math.min(FACES.lines, Math.max(0, Math.floor(below / FACES.high)));
 	return lines * Math.floor(wide / FACES.apart);
 }
 
@@ -232,8 +255,9 @@ const BESIDE = 180;
 
 /**
  * How many of `many` rows a card shows, each whole and all as high, so that they fill it. Where not all have room the last place says
- * how many more there are, and where that left but one, none does. `name`: how many letters its own name has; that stands below its
- * sign where it `isNarrow`; there a cell shows all of its agents or none, as their faces have room. `corner`: the theme's own.
+ * how many more there are. `name`: how many letters its own name has, which comes before all
+ * of them, in two lines if it needs those; it stands below its sign where the card `isNarrow`. There a cell shows all of its agents
+ * or none, as their faces have room. `corner`: the theme's own.
  */
 export function rowsOn(
 	{ w, h }: Size,
@@ -257,26 +281,35 @@ export function rowsOn(
 	// Larger than the grid has it, all of it goes with the card once it is as large as it gets.
 	const by = Math.max(1, Math.min(zoom, wide / READ)) * letters;
 	const high = ({ far, near }: typeof FACE): number => (far + (near - far) * part) * by;
+	const edge = edgeAt(corner, w, { zoom, letters });
+	const called = isNarrow ? sizeAt(wide) * by : high(HOLDS.called);
+	const named = namedIn(name, called, w * zoom - 2 * edge - (isNarrow ? 0 : NAME.beside * by));
+	const sign = isNarrow ? (headAt(wide, 1) + NAME.air) * by : high(HOLDS.head);
 	const front = (h - (of === "notes" ? STACK : 0)) * zoom;
-	const edge = edgeAt(corner, zoom);
-	const called = high(HOLDS.called);
+	const room = front - edge - sign - (named - 1) * called * NAME.high - BELOW * by;
 	const { hit, read } = ROW[of];
-	const below = (named: number): Rows => {
-		const sign = isNarrow ? high(HOLDS.above) + called * NAME.high : high(HOLDS.head);
-		const room = front - edge - sign - (named - 1) * called * NAME.high - BELOW * by;
-		const isLower = Math.floor(room / high(read)) >= many || (h * READ) / w < LOW;
-		const fit = Math.floor(room / high(isLower ? read : hit));
-		// Never one more: that one has the room itself.
-		const few = fit > 2 && !(isNarrow && of === "agents") ? fit - 1 : 0;
-		const rows = fit >= many ? many : few;
-		const each = room / Math.max(1, rows < many ? rows + 1 : rows);
-		const fits = Math.floor((each - high(HOLDS.clear) - high(HOLDS.name)) / high(HOLDS.line));
-		const lines = Math.min(FULL, Math.max(0, fits));
-		return { named, rows, lines, isBeside: lines === 0 && of === "agents" && wide >= BESIDE };
-	};
-	const needs = namedIn(name, called, w * zoom - 2 * edge - (isNarrow ? 0 : NAME.beside * by));
-	const [whole, cut] = [below(needs), below(1)];
-	// A name's second line takes the room of nothing it is the name of: rather it is cut.
-	const shown = whole.rows < cut.rows ? cut : whole;
-	return shown.rows === 0 ? NO_ROWS : shown;
+	const isLower = Math.floor(room / high(read)) >= many || (h * READ) / w < LOW;
+	const rows = shownOf(many, Math.floor(room / high(isLower ? read : hit)), { of, isNarrow });
+	if (rows === 0) {
+		return NO_ROWS;
+	}
+	const each = room / (rows < many ? rows + 1 : rows);
+	const fits = Math.floor((each - high(HOLDS.clear) - high(HOLDS.name)) / high(HOLDS.line));
+	const lines = Math.min(FULL, Math.max(0, fits));
+	return { named, rows, lines, isBeside: lines === 0 && of === "agents" && wide >= BESIDE };
+}
+
+/** How many of `many` are shown where `fit` have room. Never all but one: that one has the room of the count itself. */
+function shownOf(
+	many: number,
+	fit: number,
+	{ of, isNarrow }: { readonly of: "notes" | "agents"; readonly isNarrow: boolean },
+): number {
+	if (fit >= many) {
+		return many;
+	}
+	if (isNarrow && of === "agents") {
+		return 0;
+	}
+	return fit > 1 ? fit - 1 : 0;
 }

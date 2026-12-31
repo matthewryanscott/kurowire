@@ -17,7 +17,7 @@
 	--said: calc((0.6875rem + 0.09375rem * var(--large)) * var(--grows));
 	--name: calc((0.6875rem + 0.125rem * var(--names)) * var(--grows));
 	/* What is clear at each edge: the rounder a corner is, the more. */
-	--edge: calc(6px * var(--grows) + 0.6 * var(--corner));
+	--edge: calc(clamp(3, var(--wide) * 0.08, 6) * 1px * var(--grows) + 0.6 * var(--corner));
 	box-sizing: border-box;
 	block-size: 100%;
 }

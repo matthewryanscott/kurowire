@@ -44,6 +44,25 @@ const NOTES = [
 	["Signs", `# Signs\n\n${answer(5)}`],
 	["Times", `# Times\n\n${answer(8)}`],
 ] as const;
+/** What lies in a group as one uses it: tasks, short words, some of them tinted, and one nobody has written in yet. */
+const NEXT: readonly (readonly [title: string, text: string, tint?: "pink" | "teal"])[] = [
+	[
+		"Late trains",
+		"# Late trains\n\n- [x] Ask the railway\n- [ ] 23:36 from the city\n- [ ] The night train on Fridays\n\nTwo minutes decide.",
+	],
+	[
+		"What the crew says about the signs",
+		"Readable from forty metres, in the rain too. At both piers the lamp hangs above them.",
+		"pink",
+	],
+	["Lamps", "Seven to change before the winter. Berth three first: it is dark there from four o'clock on."],
+	[
+		"Tickets",
+		"# Tickets\n\nOne ticket is good until the last boat is in. Children go free with whoever carries them.",
+		"teal",
+	],
+	["Ideas for the spring", ""],
+];
 const CELL = [
 	["Sol", "Researcher"],
 	["Wren", "Reviewer"],
@@ -85,14 +104,23 @@ async function small(): Promise<Open> {
 	const cell = await w.as(({ edit }, ctx) =>
 		edit.makeCell({ name: "Night watch", members: [], x: 1040, y: 0, goal, spawner: mira }, ctx),
 	);
-	await inTurn(CELL, ([who, role]) => add(who, { role, cell: cell.id }));
+	const crew: SessionId[] = [];
+	await inTurn(CELL, async ([who, role]) => {
+		crew.push(await add(who, { role, cell: cell.id }));
+	});
 	const notes: string[] = [];
 	await inTurn(NOTES, async ([title, text]) => {
 		const at = { x: 520 + notes.length * 420, y: 1080, w: 340, h: 300 };
 		notes.push((await w.as(({ edit }, ctx) => edit.addNote({ name: title, text, ...at }, ctx))).id);
 	});
+	const next: string[] = [];
+	await inTurn(NEXT, async ([title, text, tint]) => {
+		const at = { x: next.length * 420, y: 1660, w: 340, h: 300, ...(tint === undefined ? {} : { tint }) };
+		next.push((await w.as(({ edit }, ctx) => edit.addNote({ name: title, text, ...at }, ctx))).id);
+	});
 	await w.as(async ({ edit }, ctx) => {
 		await edit.groupNotes({ notes: notes.slice(1), name: "Reference" }, ctx);
+		await edit.groupNotes({ notes: next, name: "What comes next" }, ctx);
 		await edit.openSector({ name: "Night boats", kind: "shared" }, ctx);
 	});
 	const sector = (await w.settled("sectors", (all) => all.length > 1)).at(-1)?.id ?? "core";
@@ -103,6 +131,7 @@ async function small(): Promise<Open> {
 		[okoro, ASK],
 		[lune, PLAN],
 		[pia, job(4, 2)],
+		...crew.slice(0, 2).map((id, n) => [id, job(6 + n, 1)] as const),
 		[tomas, ON],
 	];
 	await inTurn(jobs, ([id, text]) => w.tell(id, text));

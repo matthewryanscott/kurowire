@@ -156,7 +156,8 @@ const cornerFault = ([was, now]: Pair): string | undefined =>
 		: undefined;
 /** What is on it keeps clear of its corner; a pixel less, as a line of letters is a little higher than they are. */
 const edgeFault = (one: Seen): string | undefined =>
-	one.sign !== null && Math.min(one.sign.x, one.sign.y) < 0.6 * one.corner + 5
+	one.sign !== null &&
+	Math.min(one.sign.x, one.sign.y) < 0.6 * one.corner + Math.min(6, Math.max(3, one.wide * 0.08)) - 1
 		? `its sign is ${px(one.sign.x)} and ${px(one.sign.y)} from the edges, with a corner of ${px(one.corner)}, ${where(one)}`
 		: undefined;
 /** What it holds is there whole, and fills it. */
@@ -343,7 +344,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			const some = seen.filter(({ rows }) => rows > 0);
 			for (const one of some) {
 				assert.equal(one.rows + one.more, NOTES.length, where(one));
-				assert.ok(one.rows > 1 && one.more !== 1, `one alone, or one more ${where(one)}`);
+				assert.notEqual(one.more, 1, `one more ${where(one)}`);
 			}
 			assert.ok(some.some(({ more }) => more > 0));
 			// On a desk one is near before all of them have room there.
@@ -351,8 +352,8 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				some.some(({ more }) => more === 0),
 				form === "phone",
 			);
-			// Wide enough for rows, and too low: how many they are stands beside its sign.
-			await looks(SHELF, [150 / 620]);
+			// Too low for any: how many they are stands beside its sign.
+			await looks(SHELF, [120 / 620]);
 			assert.match(await h.js<string>(`cardOf("Shelf").textContent`), /4 notes/u);
 		});
 		/** What stands below the names of what card `name` holds. */
@@ -373,7 +374,9 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			await h.see(`cardOf("Vera").querySelector('[data-step="next"]')?.textContent === "${STEPS[1]}"`);
 			// Who needs one says it in that colour, whatever else is said around it.
 			const colour = (name: string) =>
-				h.js<string>(`getComputedStyle(cardOf("${name}").querySelector("p[data-tone]")).color`);
+				h.js<string>(
+					`getComputedStyle(cardOf("${name}").querySelector("p[data-tone], [data-kurowire-answer]")).color`,
+				);
 			assert.notEqual(
 				await colour("Eve"),
 				await h.js(`getComputedStyle(cardOf("Eve").querySelector("strong")).color`),
@@ -389,13 +392,13 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				await h.see(`cardOf("Eve").textContent.includes(${JSON.stringify(words)})`);
 			}
 		});
-		it("has who is at work first among those in a cell", async () => {
+		it("has who is in a cell in the order it has near", async () => {
 			const names = () =>
 				h.js<string[]>(
 					`[...cardOf("Crew").querySelectorAll("li > strong > span:nth-child(2)")].map((each) => each.textContent)`,
 				);
 			await looks(CROWDS.second, [200 / 420]);
-			assert.deepEqual(await names(), ["Kit", ...CREW]);
+			assert.deepEqual(await names(), [...CREW, "Kit"]);
 		});
 		if (form !== "phone") {
 			return;
@@ -405,9 +408,9 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			h.at(text(`${STAGE} ${selector}`, words));
 		it("says what each agent of a cell does, or what it is", async () => {
 			await looks(CROWDS.second, [1]);
-			await h.see(`${saidOn("Crew")}[0] === "$ sleep 900"`);
+			await h.see(`${saidOn("Crew")}.at(-1) === "$ sleep 900"`);
 			assert.deepEqual(
-				(await h.js<string[]>(saidOn("Crew"))).slice(1),
+				(await h.js<string[]>(saidOn("Crew"))).slice(0, -1),
 				CREW.map(() => "Agent"),
 			);
 		});

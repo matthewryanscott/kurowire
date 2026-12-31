@@ -206,7 +206,7 @@
 	--words: calc((0.6875rem + 0.1875rem * var(--reads)) * var(--grows));
 	--name: calc((0.6875rem + 0.125rem * (var(--names) + var(--reads))) * var(--grows));
 	/* What is clear at each edge: the rounder a corner is, the more. */
-	--edge: calc(6px + 0.6 * var(--corner));
+	--edge: calc(clamp(3, var(--wide) * 0.08, 6) * 1px + 0.6 * var(--corner));
 }
 /* What Pi draws has sizes of its own, its words 16: they begin with the 11 of a glance at 200 wide, and have all of it at 420. */
 .words,
@@ -258,8 +258,9 @@
 .top > [data-kurowire-pill][data-new] {
 	inline-size: 0.6em;
 	block-size: 0.6em;
+	margin-inline: 0.325em;
 	border-radius: 50%;
-	background: var(--kurowire-glad, #37f5a0);
+	background: var(--glad);
 }
 .top > :where([data-kurowire-pill][data-new]) > svg,
 .top > :where([data-kurowire-pill][data-new])::after {

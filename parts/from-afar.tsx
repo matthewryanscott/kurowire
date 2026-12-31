@@ -16,8 +16,9 @@ export function FromAfar({
 }: {
 	readonly id: string;
 	readonly className?: string | undefined;
-	/** How much of it has room, for its stylesheet. */
+	/** How much of it has room, for its stylesheet: what is on it, and whether its name goes on in more than one line. */
 	readonly "data-has"?: string | undefined;
+	readonly "data-lines"?: string | undefined;
 	readonly children: ReactNode;
 }) {
 	const { boxes, camera } = useStill();

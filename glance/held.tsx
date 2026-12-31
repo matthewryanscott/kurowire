@@ -11,7 +11,7 @@ import { flag } from "../parts/flag.ts";
 import { PinIcon } from "../parts/pin-icon.tsx";
 import type { Agent, Pin } from "../shapes.ts";
 import { useStart } from "../starts/held.ts";
-import { facesOn, noteOn } from "../stores/levels.ts";
+import { briefOn, facesOn, noteOn, STACK } from "../stores/levels.ts";
 import { measures } from "../stores/measures.ts";
 import { counted, plainWords } from "../words.ts";
 import { FaceOf } from "./face.tsx";
@@ -28,6 +28,8 @@ export function HeldHead({
 	name,
 	sign,
 	isBrief,
+	corner = "card",
+	lower = 0,
 	isAlone = false,
 	named = 1,
 	holds = false,
@@ -38,9 +40,12 @@ export function HeldHead({
 	readonly sign: ReactNode;
 	/** Whether there is room for no more than its name. */
 	readonly isBrief: boolean;
+	readonly corner?: Held["corner"];
+	/** How much lower than its place the card is. */
+	readonly lower?: number;
 	/** Whether what it holds has no room below it. */
 	readonly isAlone?: boolean;
-	/** In how many lines its name stands beside its sign. */
+	/** In how many lines its name stands beside its sign. Where there is room for that alone it has as many as fit. */
 	readonly named?: number;
 	/** Whether it is over what the card holds: then it is larger than the names of that. */
 	readonly holds?: boolean;
@@ -48,9 +53,12 @@ export function HeldHead({
 	readonly children?: ReactNode;
 }) {
 	const isWide = useWide(id);
-	// As with large letters: too low for one below the other.
-	const isFlat = useHigh(id) === "flat" && !isBrief;
-	const end = isBrief || isFlat ? null : children;
+	const brief = useRoom(id, 1, ({ w, h }, from) => briefOn({ w, h: h - lower }, from, measures().corners[corner]));
+	const isLow = useHigh(id) === "flat";
+	// Too low for one below the other, as with large letters.
+	const isFlat = isBrief ? brief === 0 : isLow;
+	const end = isFlat ? null : children;
+	const lines = isBrief ? Math.max(1, brief) : named;
 	return (
 		<header
 			className={styles.head}
@@ -58,7 +66,7 @@ export function HeldHead({
 			data-below={flag((isAlone || !isWide) && !isFlat)}
 			data-holds={flag(holds)}
 			data-wraps={flag(named > 1 && isWide && !isFlat)}
-			style={{ "--named": named } as CSSProperties}
+			style={{ "--named": lines } as CSSProperties}
 		>
 			{sign}
 			<strong>{plainWords(name)}</strong>
@@ -82,6 +90,7 @@ export function NoteHeld({
 }) {
 	const { id, kind, name } = pin;
 	const isText = kind === DocumentKind.name;
+	const beside = isBrief ? null : end;
 	const [named = 1, lines = 0] = useRoom(id, "1 0", (size, from) => {
 		const has = noteOn(size, from, { corner: measures().corners[corner], name: name.length });
 		return `${has.named} ${has.lines}`;
@@ -90,8 +99,15 @@ export function NoteHeld({
 		.map(Number);
 	return (
 		<>
-			<HeldHead id={id} isBrief={isBrief} name={name} named={isText ? named : ALONE} sign={<PinIcon kind={kind} />}>
-				{end}
+			<HeldHead
+				corner={corner}
+				id={id}
+				isBrief={isBrief}
+				name={name}
+				named={isText ? named : ALONE}
+				sign={<PinIcon kind={kind} />}
+			>
+				{beside}
 			</HeldHead>
 			{isText && !isBrief && lines > 0 ? (
 				<div className={styles.begins} data-comes="" style={{ "--lines": lines } as CSSProperties}>
@@ -134,21 +150,21 @@ const Filling = ({
 	</ul>
 );
 
-/** A cell's name and who is in it, those first who need one: in rows, or by their faces alone where those have no room. */
+/** A cell's name and who is in it, in the order it has near: in rows, or by their faces alone where those have no room. */
 export function CellHeld({ id, name, isBrief, corner, members }: Held & { readonly members: readonly Agent[] }) {
 	const { named, rows, lines, isBeside } = useRows(id, { corner, name, of: "agents", many: members.length });
 	const ids = useMemo(() => members.map((agent) => agent.id), [members]);
 	const does = useCellDoing(ids);
 	const pill = cellPill(does, members.length);
+	// Where not all have room, who needs one or is at work is among them.
 	const inOrder = useByUrgency(ids);
 	const left = rows > 0 ? inOrder.slice(rows) : [];
 	const { tone } = useCellDoing(left);
-	const shown = inOrder
-		.slice(0, inOrder.length - left.length)
-		.flatMap((each) => members.find((agent) => agent.id === each) ?? []);
+	const shown = members.filter((agent) => !left.includes(agent.id));
 	return (
 		<>
 			<HeldHead
+				corner={corner}
 				holds={true}
 				id={id}
 				isAlone={rows === 0}
@@ -240,15 +256,17 @@ export function GroupHeld({ id, name, isBrief, corner, notes }: Held & { readonl
 	return (
 		<>
 			<HeldHead
+				corner={corner}
 				holds={true}
 				id={id}
 				isAlone={rows === 0}
 				isBrief={isBrief}
+				lower={STACK}
 				name={name}
 				named={named}
 				sign={<NotesIcon />}
 			>
-				<small>{rows === 0 ? counted(notes.length, "note") : notes.length}</small>
+				{isBrief ? null : <small>{rows === 0 ? counted(notes.length, "note") : notes.length}</small>}
 			</HeldHead>
 			{rows === 0 || isBrief ? null : (
 				<Filling lines={lines} of="notes">
