@@ -32,7 +32,7 @@ From one message to a project of months. From far away every card still says who
 - **Swipe from agent to agent.** Each one gets the whole screen.
 - **Smooth with 300 agents.** In case you’re crazy.
 
-[Kurowire on your phone](https://www.kurowire.com/docs/phone)
+[How to open it on your phone](https://www.kurowire.com/docs/phone)
 
 ## What you can do.
 
