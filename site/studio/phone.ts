@@ -17,6 +17,7 @@ import { sure } from "../../sure.ts";
 import { modelsNamed, pluginCopy, world } from "../../test/kit.ts";
 import { MODELS, PROJECT } from "./cast.ts";
 import { KEPT } from "./inpage.ts";
+import { morning } from "./kit.ts";
 import { inHand } from "./scenes/hand.ts";
 
 const OUT = fileURLToPath(new URL("../footage/phone/", import.meta.url));
@@ -85,6 +86,7 @@ async function open(browser: Browser, address: string, view: View, kept: Readonl
 		isMobile: phone,
 		hasTouch: phone,
 		colorScheme: "dark",
+		timezoneId: morning(),
 	});
 	await window.addInitScript(`Object.assign(localStorage, ${JSON.stringify(kept)})`);
 	const page = await window.newPage();
