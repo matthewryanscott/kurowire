@@ -164,12 +164,12 @@ export const running = (stage: Stage, ...names: string[]) =>
 		stage,
 		`${JSON.stringify(names)}.every((name) => /running|ran a|used/i.test(document.querySelector('[data-kurowire-name="' + name + '"] [data-kurowire-scrolls]')?.textContent ?? ""))`,
 	);
-/** Until so many conversations are there: a card that still opens is no picture to end on. */
+/** Until so many cards have on them what they hold, or what they say from afar: one that still opens is no picture to end on. */
 export const opened = (stage: Stage, cards: number) =>
 	stage.film.skipping(() =>
 		see(
 			stage,
-			`[...document.querySelectorAll("[data-kurowire-card]")].filter((card) => card.textContent.includes("Message Pi") || card.querySelector("[contenteditable], textarea")).length >= ${cards}`,
+			`[...document.querySelectorAll("[data-kurowire-card]")].filter((card) => card.textContent.includes("Message Pi") || card.querySelector("[contenteditable], textarea") || card.matches("[data-far]") && card.querySelector("header strong")).length >= ${cards}`,
 		),
 	);
 

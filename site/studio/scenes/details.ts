@@ -258,6 +258,8 @@ export const DETAILS: Readonly<Record<string, Act>> = {
 		await prompt(w, kaito, "Write down how the seat map works.");
 		await says(kaito, "One thing is open", w);
 		await look(stage, -120, -100, 1);
+		// What one presses in a conversation is there once somebody is with it.
+		await stage.page.browser.click(`${card("Kaito")} [data-composer-field]`);
 		const chip = `[...document.querySelectorAll('${card("Kaito")} [data-mention-open]')].find((each) => each.textContent.includes("seat-map"))`;
 		await see(stage, chip);
 		await stage.page.browser.evaluate(`${chip}.click()`);

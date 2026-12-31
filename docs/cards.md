@@ -5,7 +5,7 @@ description: "What a card shows, Kuro's seven faces, opening the files an agent 
 
 A card is one agent: its name and role, the mark of who makes its model, its state, its conversation, and a field to write in.
 
-![Four collapsed cards. An operator waits for three agents, and the lines to those at work are lit.](media/build.webp)
+![Four agents from afar. An operator waits for two of them, one of these for the fourth, and the lines between them are lit.](media/build.webp)
 
 ## Kuro, the face
 

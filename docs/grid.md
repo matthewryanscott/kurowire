@@ -3,7 +3,7 @@ title: The grid
 description: "Move, select, zoom and undo on the grid, and what asks before it takes something away."
 ---
 
-![The grid from afar: groups of cards side by side, each with its name and state in large letters.](media/scale.webp)
+![The grid from afar: an operator between four cells of six agents. Each card says who is on it and how they do.](media/scale.webp)
 
 The grid is a surface without edges. A project can have several grids.
 

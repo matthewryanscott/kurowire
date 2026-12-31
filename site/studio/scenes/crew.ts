@@ -61,6 +61,8 @@ export const CREW: Readonly<Record<string, Act>> = {
 			await film.skipping(() => see(stage, `${many("svg g[data-flowing]")} >= 1`));
 			await later(900);
 			await see(stage, `${many("svg g[data-flowing]")} >= 3`);
+			// The one that was written to would show its conversation, in letters nobody reads from here.
+			await key(stage, "Escape", "Escape", 0, 27);
 			await later(900);
 			await film.still("still-build");
 			await says(await idOf(w, "Nova"), "ready to merge", w);
