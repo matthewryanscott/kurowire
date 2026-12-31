@@ -17,6 +17,7 @@ export class GlimpseStore extends Signal {
 			before.now === next.now &&
 			before.stepAt === next.stepAt &&
 			before.inScript === next.inScript &&
+			before.said === next.said &&
 			before.job === next.job &&
 			before.startedAt === next.startedAt &&
 			before.endedAt === next.endedAt &&

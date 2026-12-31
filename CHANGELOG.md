@@ -5,10 +5,11 @@
 **Zoom out, and every card still has something to tell you.** On your phone and on your desk a card uses the room it has, nothing
 on it gets smaller as you come nearer, and what waits for you catches your eye first.
 
-- **A group of notes is a stack**, and says what lies in it: each note, with how it begins. On a phone, tap a note and you are in
-  it.
-- **An agent** shows how its answer begins, its plan while it works, or what it asks you. **A note** shows how it begins, **a cell**
-  what each of its agents does.
+- **A note from afar is still your page:** its headings, paragraphs, lists and ticks, with room to breathe and the first sentence a
+  little brighter. Where there is more, it fades out. **A group of notes is a stack**, and says what lies in it, a line for each.
+  On a phone, tap a note and you are in it.
+- **An agent** shows how its answer begins, its plan while it works and the last it said, or what it asks you. **A cell** shows who
+  is in it, and what each of them does.
 - **Answer right on the card.** On a desk, what an agent asks has its answers there, wherever they have room: pick one, then
   **Send**.
 - **Press a card to work in it**, from half size on. It shows its conversation, and you write in it without zooming in. All others

@@ -3,7 +3,8 @@
 import { type Doing, roleOf } from "../kurowire.ts";
 import { useAsking } from "../questions/here.tsx";
 import type { Agent } from "../shapes.ts";
-import { useGlimpse, useLast } from "./ended.ts";
+import { firstOf } from "../starts/blocks.ts";
+import { useGlimpse, useLastBlocks } from "./ended.ts";
 import { pillOf } from "./pill.tsx";
 
 /** Those that say something beyond the word for how it does. */
@@ -30,6 +31,6 @@ export const rests = ({ tone }: Doing): boolean => RESTS.has(tone);
 /** The same for one in a cell, beside its name and a sign of how it does: what it does, asks or waits on, else what it said last. */
 export function useSaysInRow(agent: Agent, does: Doing): string {
 	const says = useSays(agent, does);
-	const last = useLast(agent.id);
-	return rests(does) ? last || roleOf(agent) : says;
+	const last = useLastBlocks(agent.id);
+	return rests(does) ? firstOf(last) || roleOf(agent) : says;
 }

@@ -38,11 +38,28 @@ describe("a glimpse", () => {
 				now: "",
 				stepAt: 0,
 				inScript: false,
+				said: "",
 				tokens: 1200,
 				cost: 3,
 			},
 		);
 		assert.ok(!JSON.stringify(seen).includes("Done"));
+	});
+	it("says how what it said last of that begins while it works, and nothing it said before that", () => {
+		const said = (...words: string[]) => {
+			const answers = words.map((each, n) => answer([text(each), call(`c${n}`, "bash")], { at: 20_000 + n }));
+			const entries = [
+				input("Before.", GHOST, 1000),
+				answer([text("Old.")], { at: 2000 }),
+				input("Go", GHOST, 9000),
+			];
+			return glimpseOf(view([...entries, ...answers], { "pi.live": { run: {} } })).said;
+		};
+		assert.deepEqual(
+			[said(), said("First **the map**.", " "), said("First.", "Then.")],
+			["", "First **the map**.", "Then."],
+		);
+		assert.ok(said("Again and again. ".repeat(900)).length <= 301);
 	});
 	it("takes a task by its title, and keeps the job while answers and other agents' words come in", () => {
 		const seen = glimpseOf(

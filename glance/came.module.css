@@ -1,38 +1,45 @@
-/* What came of what an agent was asked, on a card seen from afar (`came.tsx`). Its letters are those of the glance it stands in. */
+/* What came of what an agent was asked, on a card seen from afar (`came.tsx`). Its letters are those of the glance it stands in. What
+   is clear above each is in `stores/levels.ts` (`AGENT`), too. */
 
-.came {
+.words {
 	display: -webkit-box;
-	flex: 0 1 auto;
+	flex: none;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: var(--lines);
-	min-block-size: 0;
+	margin-block-start: calc((6 + 4 * var(--large)) * var(--unit));
 	overflow: hidden;
-	color: color-mix(in srgb, var(--semantic-color-text-primary) 86%, var(--quiet));
-	overflow-wrap: anywhere;
-}
-/* Who needs one is the loudest on the grid: so are its words. */
-.came[data-tone="needs"] {
 	color: var(--warn);
 	font-weight: 500;
+	overflow-wrap: anywhere;
 }
-.came[data-tone="failed"] {
+.words[data-tone="failed"] {
 	color: var(--bad);
+	font-weight: 400;
 }
-.came[data-tone="quiet"] {
-	color: var(--quiet);
+/* Down to the foot, and it fades above that. */
+.answer {
+	--clears: calc(0.8 * var(--edge));
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	margin-block-start: calc((6 + 4 * var(--large)) * var(--unit));
+	min-block-size: 0;
 }
 .steps {
 	display: flex;
-	flex: 0 1 auto;
+	flex: none;
 	flex-direction: column;
-	min-block-size: 0;
-	overflow: hidden;
+	line-height: 1.75;
+}
+/* A list on the grid has nothing around it by itself. */
+.steps > :first-child {
+	margin-block-start: calc((6 + 4 * var(--large)) * var(--unit));
 }
 .steps > li {
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 0.5em;
+	gap: 0.7em;
 	color: var(--quiet);
 	white-space: nowrap;
 }
@@ -40,18 +47,19 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+/* A tick is as wide as the dot of the one it is at. */
 .steps > li > svg {
 	flex: none;
 	inline-size: 1.1em;
 	block-size: 1.1em;
+	margin-inline: -0.24em;
 }
 .steps > li > i {
 	flex: none;
 	box-sizing: border-box;
-	inline-size: 0.55em;
-	block-size: 0.55em;
-	margin-inline: 0.275em;
-	border: 0.12em solid color-mix(in srgb, var(--quiet) 60%, transparent);
+	inline-size: 0.62em;
+	block-size: 0.62em;
+	border: 0.1em solid color-mix(in srgb, var(--quiet) 70%, transparent);
 	border-radius: 50%;
 }
 .steps > li[data-step="next"] {
@@ -61,4 +69,13 @@
 .steps > li[data-step="next"] > i {
 	border-color: var(--accent);
 	background: var(--accent);
+}
+/* What it said last: two or three whole lines, and the last of them goes out softly. */
+.said {
+	--faded: 24;
+	--fades: color-mix(in srgb, var(--beneath, var(--paper)) 88%, transparent);
+	display: flex;
+	flex: none;
+	margin-block-start: calc((12 + 6 * var(--large)) * var(--unit));
+	max-block-size: calc(1.5em * var(--lines) + 3 * var(--thin));
 }

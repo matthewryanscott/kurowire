@@ -42,8 +42,9 @@ all of them; press again for the line. Each card stays as you left it, on your d
   says how long ago it was.
 - **"Answered"** instead of "Done" stands on a card whose agent answered while its plan isn't through.
 - **Done, it goes** a few seconds after the agent is through. For small things there is no plan, and nothing in its place.
-- **Elsewhere it is shorter:** from afar the steps around the one it is at, as many as have room; a bar on a collapsed card, in an
-  agent's row in a [cell](cells.md), and on the card of its [sector](sectors.md). Point at the row or at the bar for the steps.
+- **Elsewhere it is shorter:** from afar the steps around the one it is at, five at most, and where there is room the last its
+  agent said below them; a bar on a collapsed card, in an agent's row in a [cell](cells.md), and on the card of its
+  [sector](sectors.md). Point at the row or at the bar for the steps.
 
 The plan is the agent's. To have it do something else, tell it so.
 
@@ -87,13 +88,15 @@ To show what an agent said last without starting it, Kurowire keeps a copy of th
 - **How long:** until the agent's next answer, whose end takes its place. It goes with the session as that is deleted, and
   within ten minutes after the agent was taken off the grid.
 
-Your browser also remembers what each agent was last asked for, in one line, and how its last answer begins, at most 400 letters,
+Your browser also remembers what each agent was last asked for, in one line, and how its last answer begins, at most 1,200 letters,
 with its tools, its time and what it cost. A card seen from afar has that at once. It stays in that browser until you clear its
 data.
 
 ## How it uses Pi
 
 - **From Pi:** the conversation on a card, the field below it and the large view: they are the ones of a session in Pi. So is
-  everything that opens from a conversation: files, folders, pictures, steps and terminals.
-- **Kurowire adds:** the window over the grid in which those open, the face, the plan, the state in a word, the short view from afar, and folding.
+  everything that opens from a conversation: files, folders, pictures, steps and terminals. And its parser for Markdown, which
+  takes an answer apart for the short view from afar.
+- **Kurowire adds:** the window over the grid in which those open, the face, the plan, the state in a word, that short view, and
+  folding.
 - **Without Kurowire:** each session opens in Pi as always, with files beside its conversation.

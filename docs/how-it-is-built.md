@@ -48,7 +48,9 @@ A file is about one thing, and says in its first lines which.
   other within one picture. What is drawn on a card or a row must hold nothing else of the session's own process:
   `test/looked-at.e2e.test.ts` finds what does.
 - **What a note begins with**, for a card seen from afar, is worked out on the server from the document's text and told to who
-  may read that (`starts/`), so no page loads a whole text to show its first lines. Only a card that has room for them asks.
+  may read that (`starts/`), so no page loads a whole text to show its first lines. Only a card that has room for them asks. It is
+  Markdown still: the page takes it apart with Pi's own parser (`starts/blocks.ts`), an agent's answer as well, and sets as many
+  blocks of it as fill the card (`starts/setting.ts`). Where the text ends is the stylesheet's to find out: nothing is measured.
 - **What a conversation opens**: `shown/` gives the parts of Pi that show a file, a folder, steps or a terminal a window over the
   grid.
 - **Its look**: a stylesheet beside each part. What a theme may change there is a variable, `--kurowire-…`, with Pi's own look as

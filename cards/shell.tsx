@@ -14,7 +14,7 @@ import {
 } from "react";
 import type { Kind } from "../collapsed.ts";
 import { Hint } from "../controls/hint.tsx";
-import glances from "../glance/glance.module.css";
+import fars from "../glance/far.module.css";
 import { CollapseIcon, ExpandIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { flag } from "../parts/flag.ts";
@@ -240,7 +240,7 @@ function useReading(id: string, collapsed: boolean, near: boolean): void {
 
 /** What a card says from afar, in letters as large on the screen from anywhere. */
 export const Afar = ({ drags, children }: { readonly drags: Drags; readonly children: ReactNode }) => (
-	<div className={glances.far} {...drags}>
+	<div className={fars.far} {...drags}>
 		{children}
 	</div>
 );
