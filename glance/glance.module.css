@@ -500,7 +500,7 @@ button.asks {
 	inset-block: 0;
 	inset-inline-end: 0;
 	inline-size: 0.45em;
-	background: linear-gradient(to right, transparent, var(--ground, var(--paper)));
+	background: linear-gradient(to right, transparent, var(--beneath, var(--paper)));
 	content: "";
 }
 /* On one high enough for that it goes on in a second and a third line. */
@@ -527,7 +527,7 @@ button.asks {
 	inset-inline-end: var(--edge);
 	padding: 0 0 0 0.45em;
 	border-radius: 0;
-	background: linear-gradient(to right, transparent, var(--ground, var(--paper)) 0.4em);
+	background: linear-gradient(to right, transparent, var(--beneath, var(--paper)) 0.4em);
 	font-size: 1em;
 }
 /* A new answer is one dot there: beside a tick it is a smudge. */

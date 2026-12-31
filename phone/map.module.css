@@ -93,9 +93,9 @@
 	border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
 }
 .card[data-tone="needs"] {
-	--ground: color-mix(in srgb, var(--warn) 7%, var(--paper));
+	--beneath: color-mix(in srgb, var(--warn) 7%, var(--paper));
 	border-color: var(--warn);
-	background: var(--ground);
+	background: var(--beneath);
 }
 .card[data-tone="failed"] {
 	border-color: var(--bad);

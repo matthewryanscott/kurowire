@@ -281,7 +281,7 @@ export function nameOn(
 	const [wide, edge] = [(w * zoom) / letters, edgeAt(corner, w, { zoom, letters }) / letters];
 	const isBeside = how === "beside" || how === "beside both";
 	const taken = isBeside ? NAME[how === "beside" ? "sign" : "beside"] : 0;
-	const { by, said } = inWords(name, sizeAt(wide), wide - (how === "alone" ? BRIEF.beside : 2) * edge - taken);
+	const { by, said } = inWords(name, sizeAt(wide), wide - (how === "alone" ? BRIEF.beside : 2) * edge - taken - RIM);
 	return `${by.toFixed(2)} ${said}`;
 }
 /** In how many lines a name has room, `size` pixels large, in `wide`. */
@@ -298,6 +298,8 @@ const headAt = (wide: number, named: number): number => sizeAt(wide) * (NAME.abo
  * sign or its face takes above it, and what is clear below the last line, and on both sides of it as a part of an edge.
  */
 const BRIEF = { high: 1.15, most: 3, sign: 1.2, face: 1.65, below: 2.5, beside: 1.5 };
+/** What a card's own two edges take of its width. */
+const RIM = 2;
 /**
  * In how many lines a name has room there, below its `above`. 0: it goes beside that. Less than 0: in so many
  * without it, as it would be cut else and its sign `yields`, with nothing beside that.
@@ -317,7 +319,7 @@ export function briefOn(
 	const room = ((h * zoom) / letters - edge - BRIEF.below) / size;
 	const linesIn = (high: number): number => Math.min(BRIEF.most, Math.max(0, Math.floor(high / BRIEF.high)));
 	const [below, alone] = [linesIn(room - BRIEF[above]), linesIn(room)];
-	const needs = wrapped(name, (wide - BRIEF.beside * edge) / size);
+	const needs = wrapped(name, (wide - BRIEF.beside * edge - RIM) / size);
 	return yields && needs > below && alone > below ? -alone : below;
 }
 /** The name of a note, and what is clear between that and its words. */

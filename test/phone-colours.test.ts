@@ -113,7 +113,7 @@ const NOTE = '.card:is([data-kind="pin"], [data-kind="group"])';
 const mixes = {
 	forYou: line(".forYou", "background"),
 	next: line(".next", "background"),
-	asks: map('.card[data-tone="needs"]', "--ground"),
+	asks: map('.card[data-tone="needs"]', "--beneath"),
 	note: map(NOTE, "--paper"),
 	tinted: map(`${NOTE}[data-tint]`, "--paper"),
 	page: inside(".note", "--paper"),
