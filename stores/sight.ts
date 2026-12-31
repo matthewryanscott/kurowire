@@ -6,7 +6,8 @@
 import { useSyncExternalStore } from "react";
 import { type Box, centreOf, overlapping, type Placed } from "../geometry.ts";
 import type { CameraStore } from "./camera.ts";
-import { type Level, levelAtDesk } from "./levels.ts";
+import { type Level, levelAtDesk, levelOn } from "./levels.ts";
+import { measures } from "./measures.ts";
 import { Signal } from "./signal.ts";
 
 export interface Look {
@@ -17,8 +18,8 @@ export interface Look {
 
 /** What there is room for on a card of that size at `zoom`; `was`: what it had last. */
 export type Levels = (size: Pick<Box, "w" | "h">, zoom: number, was: Level | undefined) => Level;
-const atDesk: Levels = (size, zoom, was) => levelAtDesk(size, { zoom, letters: 1, was });
-const levelsAtDesk = () => atDesk;
+export const onPhone: Levels = (size, zoom, was) => levelOn(size, { zoom, letters: measures().letters, was });
+const atDesk: Levels = (size, zoom, was) => levelAtDesk(size, { zoom, letters: measures().letters, was });
 
 /** Each look is one object, so that who has it knows it again. */
 const looksOf = (level: Level): readonly [Look, Look] => [
@@ -58,7 +59,7 @@ export class SightStore extends Signal {
 	#isDear = false;
 	readonly #camera: CameraStore;
 	readonly #boxes: () => readonly Placed[];
-	#levels: () => Levels = levelsAtDesk;
+	#levels: Levels = atDesk;
 
 	/** `boxes`: where every card of the sector shown is now. */
 	constructor(camera: CameraStore, boxes: () => readonly Placed[]) {
@@ -67,8 +68,8 @@ export class SightStore extends Signal {
 		this.#boxes = boxes;
 	}
 
-	/** Says what there is room for on a card by `levels`, asked anew for each look; without it as on a desk. */
-	goBy(levels: () => Levels = levelsAtDesk): void {
+	/** Says what there is room for on a card by `levels`; without them as on a desk. */
+	goBy(levels: Levels = atDesk): void {
 		this.#levels = levels;
 	}
 
@@ -88,7 +89,7 @@ export class SightStore extends Signal {
 		const middle = centreOf(view);
 		const far = (box: Box) => Math.hypot(centreOf(box).x - middle.x, centreOf(box).y - middle.y);
 		const boxes = this.#boxes();
-		const level = this.#levels();
+		const level = this.#levels;
 		this.#forget(boxes);
 		this.#line = boxes
 			.map((box) => ({

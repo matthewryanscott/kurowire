@@ -4,8 +4,8 @@ import { Menu } from "@earendil-works/elanor-react";
 import { DescriptionIcon, useKindIcon } from "@earendil-works/pi-roam/v1/web";
 import { createElement, memo } from "react";
 import { useCollapsed } from "../collapsed.ts";
-import glances from "../glance/glance.module.css";
-import { NotesIcon } from "../icons.tsx";
+import { HeldHead } from "../glance/held.tsx";
+import { useHigh } from "../glance/room.ts";
 import { useLook, useStill } from "../kurowire.ts";
 import { PinItems } from "../menus.tsx";
 import { DotsMenu } from "../parts/dots-menu.tsx";
@@ -98,24 +98,17 @@ export function PinIcon({ kind }: { readonly kind: Pin["kind"] }) {
 	return kind === "pi.markdown-documents.document" ? <DescriptionIcon /> : createElement(iconOf(kind));
 }
 
-/** `isBrief`: there is room for its name alone. */
-function FarPin({ pin: { name, scope }, isBrief }: { readonly pin: Pin; readonly isBrief: boolean }) {
-	if (isBrief) {
-		return (
-			<FromAfar className={glances.named}>
-				<strong>{name}</strong>
-			</FromAfar>
-		);
-	}
+/** What it is and what it is called; `isBrief`: there is room for no more. Else who sees it, too. */
+function FarPin({ pin: { id, kind, name, scope }, isBrief }: { readonly pin: Pin; readonly isBrief: boolean }) {
+	const isHigh = useHigh(id) === "full";
 	return (
-		<FromAfar className={afar.farPin}>
-			<div className={afar.farHead}>
-				<span className={afar.farNote}>
-					<NotesIcon />
-				</span>
-				<strong className={afar.farName}>{name}</strong>
-			</div>
-			<ScopeMark scope={scope} />
+		<FromAfar id={id}>
+			<HeldHead id={id} isBrief={isBrief} name={name} sign={<PinIcon kind={kind} />} wraps={true} />
+			{isBrief || !isHigh ? null : (
+				<div className={afar.scope}>
+					<ScopeMark scope={scope} />
+				</div>
+			)}
 		</FromAfar>
 	);
 }

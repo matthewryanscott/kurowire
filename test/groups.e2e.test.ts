@@ -311,7 +311,7 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.says(dialog("delete-notes"), "Plan and Draft");
 		await h.key("Escape");
 	});
-	it("shows its list alone where it is narrow, a note over it with a way back, and from afar its name and how many", async () => {
+	it("shows its list alone where it is narrow, and a note over it with a way back", async () => {
 		await grouped("Plan", "Draft");
 		const corner = await h.at("[data-kurowire-group-corner]");
 		await h.there(OPEN);
@@ -323,10 +323,13 @@ describe("notes on one card, by hand", { skip: BROWSER_SKIP }, () => {
 		await h.gone(row("Plan"));
 		await h.click("[data-kurowire-group-back]");
 		await h.there(row("Plan"));
+	});
+	it("has its notes in rows from afar, and its name alone from further away", async () => {
+		await grouped("Plan", "Draft");
 		await h.away(GROUP, "glance");
-		assert.ok((await h.words(GROUP)).includes("Work2 notes"));
+		await h.says(`${GROUP} [data-comes]`, "PlanDraft");
 		await h.away(GROUP, "name");
-		assert.equal(await h.words(GROUP), "Work");
+		assert.equal(await h.has(`${GROUP} [data-comes]`), false);
 		await h.fit();
 	});
 	it("keeps what one writes in it while a note is put beside it", async () => {

@@ -462,12 +462,11 @@
 
 /* ---- From far away ---- */
 
-/* As an agent's card from there (`glance/glance.module.css`): who, how it does, and whom it holds, in letters that can be read. */
 .far {
+	--corner: var(--kurowire-round-cell, 22px);
 	--under: color-mix(in srgb, var(--hue) 9%, var(--paper));
 	position: absolute;
 	inset: 0;
-	container-type: size;
 	overflow: hidden;
 	border-radius: inherit;
 	background: var(--under);
@@ -477,99 +476,6 @@
 }
 .far:active {
 	cursor: grabbing;
-}
-.farIn {
-	display: grid;
-	grid-template-areas:
-		"tile who"
-		"pill pill"
-		"faces faces";
-	grid-template-columns: auto minmax(0, 1fr);
-	grid-template-rows: auto auto 1fr;
-	align-items: center;
-	box-sizing: border-box;
-	block-size: 100%;
-	gap: 0.6em 0.66em;
-	padding: 0.8em 0.9em;
-	font-size: clamp(24px, calc(9.5px * var(--kurowire-unzoom, 1)), 32px);
-}
-.farIn > .mark {
-	grid-area: tile;
-}
-.farWho {
-	display: flex;
-	grid-area: who;
-	flex-direction: column;
-	min-inline-size: 0;
-	line-height: 1.2;
-}
-.farWho > * {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-.farWho > strong {
-	font-size: 1.14em;
-	font-weight: 700;
-}
-.farWho > span {
-	color: var(--quiet);
-	font-size: 0.86em;
-}
-.faces {
-	position: relative;
-	display: flex;
-	grid-area: faces;
-	align-items: center;
-	align-self: end;
-	justify-self: start;
-	gap: 0.36em;
-	color: var(--quiet);
-}
-/* One line joins them here too, at their shoulders. */
-.faces::before {
-	position: absolute;
-	inset-block-start: 64%;
-	inset-inline: 0.5em;
-	block-size: 0.1em;
-	background: color-mix(in srgb, var(--hue) 45%, transparent);
-	content: "";
-}
-.faces > span {
-	position: relative;
-}
-/* How many more: the line ends before it. */
-.faces > :not(.farFace) {
-	margin-inline-start: -0.36em;
-	padding-inline-start: 0.36em;
-	background: var(--under);
-	font-size: 0.86em;
-}
-@container (height < 300px) {
-	.farIn {
-		row-gap: 0.44em;
-		padding-block: 0.68em;
-		font-size: clamp(22px, calc(8.6px * var(--kurowire-unzoom, 1)), 28px);
-	}
-}
-@container (height < 225px) {
-	.farIn {
-		grid-template-areas:
-			"tile who"
-			"tile pill";
-		grid-template-rows: auto auto;
-		align-content: center;
-		row-gap: 0.3em;
-	}
-	.farWho > span,
-	.faces {
-		display: none;
-	}
-}
-/* Five of them are as wide as the cell. */
-.farFace {
-	display: grid;
-	font-size: 0.6em;
 }
 /* What a group keeps from afar has its place and nothing else, as on a card (`cards.module.css`). */
 .cell[data-far] > :is(.body, .reader) {

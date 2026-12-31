@@ -4,6 +4,7 @@
 // screen for letters of the usual size.
 
 import type { Box } from "../geometry.ts";
+import { sure } from "../sure.ts";
 
 /** `near`: what it holds; from afar, `glance`: who it is and what that does; `name`: that alone; `mark`: nothing but its colour. */
 export type Level = "near" | "glance" | "name" | "mark";
@@ -89,6 +90,24 @@ const MOST = 6;
 export function linesOn({ h }: Pick<Size, "h">, { zoom, letters }: Distance, corner: number): number {
 	const room = h * zoom - 2 * edgeAt(corner, zoom) - BESIDE * letters;
 	return Math.min(MOST, Math.max(0, Math.floor(room / (LINE * letters))));
+}
+
+/**
+ * What an agent's card says from afar on a desk, by how high it is: all of it, with what it does just now; its head and its foot;
+ * or its head alone, how it does beside its face. `beside`: how high that is without what it was asked to do, which has the rest.
+ */
+const SAYS = [
+	{ has: "all", from: 143, beside: 142, most: 3 },
+	{ has: "foot", from: 99, beside: 105, most: 2 },
+	{ has: "head", from: 0, beside: 61, most: 3 },
+] as const;
+const DESK_LINE = 15.6;
+/** What it says, and in how many lines what it was asked to do, as `foot 2`. */
+export function saysOn({ w, h }: Size, { zoom, letters }: Distance): string {
+	const high = (h * zoom) / letters;
+	const isNarrow = (w * zoom) / letters < WIDE;
+	const { has, beside, most } = sure(SAYS.find((each) => high >= each.from && (each.has === "head" || !isNarrow)));
+	return `${has} ${Math.min(most, Math.max(0, Math.floor((high - beside) / DESK_LINE)))}`;
 }
 
 /** What is above the rows on a card, and how high each is, up to 260 wide and at 420: of notes, and of agents, for their faces. */

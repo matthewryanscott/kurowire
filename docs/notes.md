@@ -37,7 +37,8 @@ lifts, on its text too, and then drag it; what comes of it is said above your fi
   uplinks of both count for the group. If other agents see a note by that, or some no longer do, the message says who, and has
   Undo. Taken out again, a note has its own back. What it brought along stays with the group, so look at its uplinks. A global
   note stays global.
-- **Narrow**, a group shows its list, and the note over it with a way back. From afar it shows its name and how many there are.
+- **Narrow**, a group shows its list, and the note over it with a way back. From afar it shows its name and as many
+  of its notes as have room.
 - **Its name** comes from its first note. Double-click it, or right-click, **Rename…**. With a single note left there is no
   group any more.
 

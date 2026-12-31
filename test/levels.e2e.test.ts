@@ -40,12 +40,6 @@ const SQUARE = round({ ...flightPlan.corners, cell: "0px", card: "0px" });
 const ROUND = round({ ...flightPlan.corners, cell: "32px", card: "28px" });
 
 const WAY = [...ZOOMS, ...ZOOMS.toReversed()];
-/** What isn't built yet: it is run, and is no failure until then. */
-const TODO: Readonly<Record<string, string>> = {
-	tablet: "the desk's steps from afar come next",
-	desk: "the desk's steps from afar come next",
-};
-
 /** What stands on one card, in pixels of the screen. */
 interface Seen {
 	readonly zoom: number;
@@ -179,7 +173,6 @@ function faultsOf(name: string, seen: readonly Seen[]): readonly string[] {
 
 for (const form of ["phone", "tablet", "desk"] as const) {
 	describe(`a card as one zooms, on a ${form}`, { skip: BROWSER_SKIP }, () => {
-		const todo = TODO[form] ?? false;
 		let d: Desk;
 		let h: Hands;
 		const looks = async (
@@ -192,7 +185,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			return new Map(names.map((name, n) => [name as string, seen[n] as readonly Seen[]]));
 		};
 		/** As far as `form` shows from afar what this is about: on a desk a card is read at the grid's own size, from half of it on. */
-		const isAsked = ({ zoom }: Seen) => form === "phone" || zoom < 0.49;
+		const isAsked = ({ zoom }: Pick<Seen, "zoom">) => form === "phone" || zoom < 0.49;
 		const faultsIn = async (zooms: readonly number[]) => {
 			const all: string[] = [];
 			await inTurn(Object.values(CROWDS), async (crowd) => {
@@ -280,13 +273,11 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			return both;
 		};
 		const isSound = (faults: readonly string[]) => assert.equal(faults.length, 0, `\n${faults.join("\n")}\n`);
-		it("has letters that never shrink as it comes nearer, a corner that goes along, and nothing in that", {
-			todo,
-		}, async () => {
+		it("has letters that never shrink as it comes nearer, a corner that goes along, and nothing in that", async () => {
 			isSound((await there()).flatMap(([name, { near }]) => faultsOf(name, near.filter(isAsked))));
 			await noErrors(h);
 		});
-		it("is as even on its way away, and says as much for a little longer", { todo }, async () => {
+		it("is as even on its way away, and says as much for a little longer", async () => {
 			isSound(
 				(await there()).flatMap(([name, { near, away }]) => {
 					const later = near.filter(({ step }, n) => step !== away[n]?.step).length;
@@ -296,7 +287,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 				}),
 			);
 		});
-		it("keeps what is on it out of its corner, be that square or very round", { todo }, async () => {
+		it("keeps what is on it out of its corner, be that square or very round", async () => {
 			const some = ZOOMS.filter((_, n) => n % 3 === 0);
 			try {
 				await inTurn([SQUARE, ROUND], async (theme) => {
@@ -308,11 +299,13 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			}
 		});
 
-		if (form !== "phone") {
-			return;
-		}
 		it("shows of what a card holds whole rows only, and says how many more there are", async () => {
-			const [[, seen]] = [...(await looks(SHELF, ZOOMS))] as [[string, readonly Seen[]]];
+			const [[, seen]] = [
+				...(await looks(
+					SHELF,
+					ZOOMS.filter((zoom) => isAsked({ zoom })),
+				)),
+			] as [[string, readonly Seen[]]];
 			const some = seen.filter(({ rows }) => rows > 0);
 			for (const one of some) {
 				assert.equal(one.rows + one.more, NOTES.length, where(one));
@@ -321,7 +314,7 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			assert.ok(some.some(({ more }) => more > 0) && some.some(({ more }) => more === 0));
 			// Wide enough for rows, and too low: how many they are stands beside its sign.
 			await looks(SHELF, [150 / 620]);
-			await h.says(`${STAGE} [data-kurowire-name="Shelf"]`, "4 notes");
+			assert.match(await h.js<string>(`cardOf("Shelf").textContent`), /4 notes/u);
 		});
 		it("has who is at work first among those in a cell", async () => {
 			const names = () =>
@@ -331,6 +324,9 @@ for (const form of ["phone", "tablet", "desk"] as const) {
 			await looks(CROWDS.second, [200 / 420]);
 			assert.deepEqual(await names(), ["Kit", ...CREW]);
 		});
+		if (form !== "phone") {
+			return;
+		}
 		it("is as even with letters half as large again, and says less then", async () => {
 			const larger = (by: string) => h.js(`document.documentElement.style.setProperty("font-size", "${by}")`);
 			const some = ZOOMS.filter((_, n) => n % 2 === 0);

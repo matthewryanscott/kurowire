@@ -90,9 +90,7 @@ export const GroupCard = memo(function GroupCardView({ group, notes, target, bef
 			) : null}
 			{isPlain ? null : (
 				<>
-					{isNear ? null : (
-						<FarGroup group={group} isBrief={level === "name"} onGrab={onGrab} size={notes.length} />
-					)}
+					{isNear ? null : <FarGroup group={group} isBrief={level === "name"} notes={notes} onGrab={onGrab} />}
 					{mayEdit ? (
 						<Rim id={id} name={name}>
 							<div

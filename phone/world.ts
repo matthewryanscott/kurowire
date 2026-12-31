@@ -8,7 +8,8 @@ import { UNIT } from "../geometry.ts";
 import type { Scene } from "../grid/scene.ts";
 import { useMeasured, useSight } from "../grid/stage.ts";
 import type { BoxStore } from "../stores/boxes.ts";
-import { measure, onPhone } from "./measures.ts";
+import { measure } from "../stores/measures.ts";
+import { onPhone } from "../stores/sight.ts";
 
 type Ref = RefObject<HTMLElement | null>;
 
@@ -33,7 +34,7 @@ export function useMap(world: Ref, ground: Ref, scene: Scene): void {
 	// Before the first look: it goes by what there is room for here.
 	useLayoutEffect(() => {
 		camera.layOut(true);
-		sight.goBy(() => onPhone);
+		sight.goBy(onPhone);
 		return () => {
 			camera.layOut(false);
 			sight.goBy();

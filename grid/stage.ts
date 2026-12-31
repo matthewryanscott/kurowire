@@ -5,6 +5,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 
 import { type Camera, type Point, UNIT, zoomedTo } from "../geometry.ts";
 import { keyOf } from "../kept-key.ts";
 import { useCamera } from "../stores/camera.ts";
+import { measure } from "../stores/measures.ts";
 import { sure } from "../sure.ts";
 import { NONE, type Scene } from "./scene.ts";
 import type { View } from "./view.ts";
@@ -71,22 +72,22 @@ export function useMeasured({ stage, camera, live }: Scene): void {
 		if (element === null) {
 			return;
 		}
-		const measure = new ResizeObserver(([entry]) => {
+		const sized = new ResizeObserver(([entry]) => {
 			if (entry !== undefined) {
 				camera.resize(entry.contentRect.width, entry.contentRect.height);
 			}
 		});
 		measureNow({ stage, camera });
-		measure.observe(element);
+		sized.observe(element);
 		return () => {
-			measure.disconnect();
+			sized.disconnect();
 			camera.stop();
 			live.stop();
 		};
 	}, [stage, camera, live]);
 }
 
-/** Has the world follow the camera: a pan is one style written. */
+/** Has the world follow the camera: a pan is one style written. What cards say from afar is measured as that rests, before it is looked at. */
 export function usePaintedWorld(world: Ref, { stage, camera }: Scene): void {
 	useLayoutEffect(() => {
 		const element = stage.current;
@@ -101,7 +102,13 @@ export function usePaintedWorld(world: Ref, { stage, camera }: Scene): void {
 			element.style.setProperty("background-position", `${-x * zoom}px ${-y * zoom}px`);
 		};
 		paint();
-		return camera.subscribe(paint);
+		measure(element);
+		const heard = [camera.subscribe(paint), camera.rests.subscribe(() => void measure(element))];
+		return () => {
+			for (const leave of heard) {
+				leave();
+			}
+		};
 	}, [world, stage, camera]);
 }
 

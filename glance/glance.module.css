@@ -454,11 +454,10 @@ button.asks {
 
 /* ---- From far away ---- */
 
-/* Sized by the card, not by the page: a small one says less. */
 .far {
+	--corner: var(--kurowire-round-card, 14px);
 	position: absolute;
 	inset: 0;
-	container-type: size;
 	overflow: hidden;
 	border-radius: inherit;
 	background: var(--paper);
@@ -480,8 +479,8 @@ button.asks {
 	box-sizing: border-box;
 	block-size: 100%;
 	gap: 0.25em 1em;
-	padding: var(--edge, 0.42em) var(--edge, 0.5em) 0;
-	font-size: var(--small, calc(11px * var(--kurowire-unzoom, 1)));
+	padding: var(--edge) var(--edge) 0;
+	font-size: var(--name);
 	line-height: 1.2;
 }
 .named > :is(span, strong) {
@@ -513,12 +512,23 @@ button.asks {
 /* In the corner, whether its face stands beside it or its name, which it cuts. */
 .named .pill {
 	position: absolute;
-	inset-block-start: var(--edge, 0.33em);
-	inset-inline-end: var(--edge, 0.36em);
+	inset-block-start: var(--edge);
+	inset-inline-end: var(--edge);
 	padding: 0 0 0 0.45em;
 	border-radius: 0;
 	background: linear-gradient(to right, transparent, var(--paper) 0.4em);
 	font-size: 1em;
+}
+/* A new answer is one dot there: beside a tick it is a smudge. */
+.named .pill[data-new] {
+	inline-size: 0.7em;
+	block-size: 0.7em;
+	padding: 0;
+	border-radius: 50%;
+	background: var(--kurowire-glad, #37f5a0);
+}
+.named .pill[data-new]::after {
+	display: none;
 }
 /* As high as its face: an icon has air around it, which the ring of who runs hasn't. */
 .named .pill > svg {
@@ -526,15 +536,15 @@ button.asks {
 	block-size: 1.4em;
 	margin: -0.2em;
 }
-/* Never smaller on the screen than can be read, as long as the card holds it. */
+.named .pill[data-new] > svg {
+	display: none;
+}
 .farIn {
 	display: flex;
 	flex-direction: column;
-	box-sizing: border-box;
-	block-size: 100%;
 	gap: 0.62em;
-	padding: 0.95em;
-	font-size: clamp(27px, calc(10.5px * var(--kurowire-unzoom, 1)), 37px);
+	padding: var(--edge);
+	font-size: var(--words);
 }
 [data-tone="stopped"] > .far > .farIn {
 	opacity: 0.55;
@@ -546,26 +556,27 @@ button.asks {
 		"kuro who"
 		"pill pill";
 	grid-template-columns: auto minmax(0, 1fr);
-	row-gap: 0.7em;
+	row-gap: 0.62em;
 }
 .farIn .name {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	font-size: 1.2em;
-	line-height: 1.12;
-	white-space: normal;
+	font-size: var(--name);
+	line-height: 1.2;
 }
-.farIn .job {
+.farIn :is(.under, .role, .pill, .step) {
+	font-size: 1em;
+}
+.asked {
 	flex: none;
-	-webkit-line-clamp: 3;
+}
+.asked > .job {
+	-webkit-line-clamp: var(--lines);
 }
 /* Along the upper edge, before all else: it takes no room from what the card says. */
 .farIn > [data-kurowire-plan] {
 	--bar: 0.32em;
 	position: absolute;
 	inset-block-start: 0.36em;
-	inset-inline: 0.95em;
+	inset-inline: var(--edge);
 }
 .farIn .foot {
 	margin-block-start: auto;
@@ -573,45 +584,19 @@ button.asks {
 .farIn .crew {
 	pointer-events: none;
 }
-@container (height < 460px) {
-	.farIn .job {
-		-webkit-line-clamp: 1;
-	}
+.farIn[data-has="foot"] .step {
+	display: none;
 }
-/* The size an operator spawns: letters a little smaller, so the job still fits. */
-@container (height < 380px) {
-	.farIn {
-		font-size: clamp(27px, calc(10.5px * var(--kurowire-unzoom, 1)), 32px);
-	}
+/* Its head alone: how it does stands under its name, beside its face. */
+.farIn[data-has="head"] .face {
+	grid-template-areas:
+		"kuro who"
+		"kuro pill";
+	column-gap: 0.55em;
+	row-gap: 0.24em;
 }
-@container (height < 330px) {
-	.farIn .job {
-		display: none;
-	}
-}
-@container (height < 300px) {
-	.farIn {
-		justify-content: center;
-		padding: 0 0.6em;
-		font-size: clamp(20px, calc(9px * var(--kurowire-unzoom, 1)), 29px);
-	}
-	.farIn .face {
-		grid-template-areas:
-			"kuro who"
-			"kuro pill";
-		column-gap: 0.55em;
-		row-gap: 0.24em;
-	}
-	.farIn .pill {
-		margin: 0;
-	}
-	.farIn :is(.under, .job, .step, .foot) {
-		display: none;
-	}
-	.farIn .name {
-		-webkit-line-clamp: 1;
-		font-size: 1.08em;
-	}
+.farIn[data-has="head"] :is(.under, .step, .foot) {
+	display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

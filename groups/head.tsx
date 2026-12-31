@@ -3,7 +3,7 @@
 import { Menu } from "@earendil-works/elanor-react";
 import { type PointerEvent, useState } from "react";
 import cells from "../cells/cells.module.css";
-import glances from "../glance/glance.module.css";
+import { GroupHeld } from "../glance/held.tsx";
 import { NotesIcon } from "../icons.tsx";
 import { useStill } from "../kurowire.ts";
 import { GroupItems } from "../menus.tsx";
@@ -12,7 +12,7 @@ import { FromAfar } from "../parts/from-afar.tsx";
 import { Rename } from "../parts/rename.tsx";
 import { twiceIn } from "../press.ts";
 import { ScopeTag } from "../scope.tsx";
-import type { Group } from "../shapes.ts";
+import type { Group, Pin } from "../shapes.ts";
 import { counted, plainWords } from "../words.ts";
 import styles from "./groups.module.css";
 
@@ -76,23 +76,16 @@ function Name({ group: { id, name } }: { readonly group: Group }) {
 	);
 }
 
-/** As a cell is seen from there: what it is called, and how many are in it. `isBrief`: there is room for its name alone. */
-export const FarGroup = ({ group: { name }, size, isBrief, onGrab }: Shown & { readonly isBrief: boolean }) => (
+/** As a cell is seen from there: what it is called, and its notes. `isBrief`: there is room for its name alone. */
+export const FarGroup = ({
+	group: { id, name },
+	notes,
+	isBrief,
+	onGrab,
+}: Pick<Shown, "group" | "onGrab"> & { readonly notes: readonly Pin[]; readonly isBrief: boolean }) => (
 	<div className={`${cells.far} ${styles.far}`} onPointerDown={onGrab}>
-		{isBrief ? (
-			<FromAfar className={glances.named}>
-				<strong>{plainWords(name)}</strong>
-			</FromAfar>
-		) : (
-			<FromAfar className={cells.farIn}>
-				<span aria-hidden="true" className={cells.mark}>
-					<NotesIcon />
-				</span>
-				<div className={cells.farWho}>
-					<strong>{plainWords(name)}</strong>
-					<span>{counted(size, "note")}</span>
-				</div>
-			</FromAfar>
-		)}
+		<FromAfar id={id}>
+			<GroupHeld corner="cell" id={id} isBrief={isBrief} name={name} notes={notes} />
+		</FromAfar>
 	</div>
 );

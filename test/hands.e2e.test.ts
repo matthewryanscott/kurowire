@@ -1635,7 +1635,7 @@ describe("by hand", { skip: BROWSER_SKIP }, () => {
 				const cell = document.querySelector("${CELL}");
 				const box = cell.getBoundingClientRect();
 				const far = cell.querySelector('[class*="cells_far"]').getBoundingClientRect();
-				const out = [...cell.querySelectorAll('[class*="cells_far"] [class*="cells_faces"] > *')].filter((each) => each.checkVisibility() && each.getBoundingClientRect().bottom > far.bottom).map(() => "a face sticks out");
+				const out = [...cell.querySelectorAll('[class*="cells_far"] li')].filter((each) => each.checkVisibility() && each.getBoundingClientRect().bottom > far.bottom).map(() => "a row sticks out");
 				const drawn = [...cell.querySelectorAll("[data-kurowire-member]")].filter((each) => each.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })).map((each) => each.textContent);
 				return box.width > 0 ? [...out, ...drawn] : ["no cell"];
 			})()`);

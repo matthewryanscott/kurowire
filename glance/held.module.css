@@ -1,0 +1,145 @@
+/* A card that isn't an agent's, seen from afar (`held.tsx`), on a desk and on a phone. How large its letters are and what is clear
+   at its edges goes by how wide the card is on the screen: `--name`, `--words`, `--edge`, how far rows are apart (`--parts`), and
+   how much larger letters and rows are drawn (`--grows`, `--spreads`) come from what it stands in. */
+
+/* Its sign and its name beside each other, and at the end how many it holds or how they do. */
+.head {
+	display: grid;
+	flex: none;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-content: start;
+	align-items: center;
+	gap: 0.3em 0.5em;
+	box-sizing: border-box;
+	block-size: calc(var(--edge) + (1.375rem + 0.5rem * var(--parts)) * var(--spreads));
+	padding: var(--edge) var(--edge) 0;
+	font: var(--semantic-typography-ui-secondary);
+	font-size: var(--name);
+	font-weight: 650;
+	line-height: 1.25;
+}
+.head > svg {
+	inline-size: 1.25em;
+	block-size: 1.25em;
+	color: var(--hue, var(--note-sign, var(--note)));
+}
+.head > strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.head > small {
+	color: var(--quiet);
+	font-size: var(--words);
+	font-weight: 400;
+}
+/* How they do, in the last place. */
+.head > [data-kurowire-pill] {
+	grid-row: 1;
+	grid-column: 3;
+	padding: 0;
+}
+/* Too narrow for that, or alone there: the name below its sign, in two lines. */
+.head[data-below] {
+	block-size: auto;
+}
+.head[data-below] > strong {
+	display: -webkit-box;
+	grid-row: 2;
+	grid-column: 1 / -1;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
+.head[data-wraps] {
+	align-items: start;
+	block-size: auto;
+}
+.head[data-wraps] > strong {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
+/* ---- Who or what it holds ---- */
+
+.rows > li {
+	--row: 1.125rem;
+	--apart: 0.5rem;
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	block-size: calc((var(--row) + var(--apart) * var(--parts)) * var(--spreads));
+	padding: 0 var(--edge);
+	font: var(--semantic-typography-ui-secondary);
+	font-size: var(--words);
+	line-height: 1.25;
+}
+/* Agents are further apart, for their faces: as high as their rows allow. */
+.rows[data-of="agents"] > li {
+	--row: 1.25rem;
+	--apart: 0.75rem;
+}
+.rows > li > [data-kurowire-mood] {
+	font-size: calc(0.55em + 0.25em * var(--parts));
+}
+.rows > li > svg {
+	flex: none;
+	inline-size: 1.25em;
+	block-size: 1.25em;
+	color: var(--note-sign, var(--note));
+}
+.rows > li > span:nth-child(2) {
+	position: relative;
+	flex: 1;
+	overflow: hidden;
+	white-space: nowrap;
+}
+/* A long name ends softly: dots would take the place of two letters. */
+.rows > li > span:nth-child(2)::after {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	inline-size: 0.8em;
+	background: linear-gradient(to right, transparent, var(--under, var(--paper)));
+	content: "";
+}
+.rows > li[data-more] {
+	color: var(--quiet);
+}
+.rows > li[data-more][data-tone="needs"] {
+	color: var(--warn);
+}
+.rows > li[data-more][data-tone="failed"] {
+	color: var(--bad);
+}
+/* By their faces alone, in one line: who has no room there is in the next one, which isn't seen. */
+.faces {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	block-size: 2.2em;
+	gap: 1em 0.35em;
+	margin: 0.5em var(--edge) 0;
+	overflow: hidden;
+	font-size: calc(0.5625rem * var(--grows));
+}
+.faces > li > :not(:first-child) {
+	display: none;
+}
+
+/* A new answer is one dot, in the green of its face's eyes, until somebody has seen it: beside a tick it is a smudge at that size. */
+:is(.head, .rows > li) > [data-kurowire-pill][data-new] {
+	inline-size: 0.6em;
+	block-size: 0.6em;
+	border-radius: 50%;
+	background: var(--kurowire-glad, #37f5a0);
+}
+:is(.head, .rows > li) > :where([data-kurowire-pill][data-new]) > svg,
+:is(.head, .rows > li) > :where([data-kurowire-pill][data-new])::after {
+	display: none;
+}
