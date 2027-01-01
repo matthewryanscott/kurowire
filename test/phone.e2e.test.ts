@@ -112,6 +112,17 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		assert.equal(await h.has("[data-kurowire-rail]"), false, "the sectors at the side");
 		const [ann, bob] = [await h.box(onMap("Ann")), await h.box(onMap("Bob"))];
 		assert.ok(ann.left >= 0 && bob.right <= 390, JSON.stringify([ann, bob]));
+		assert.equal(
+			await h.js(`(() => {
+				const probe = document.createElement("span");
+				probe.style.animation = "pulse 1s infinite";
+				document.querySelector("[data-kurowire-stage]").append(probe);
+				const name = getComputedStyle(probe).animationName;
+				probe.remove();
+				return name;
+			})()`),
+			"none",
+		);
 		await h.shot("phone-map");
 		await noErrors(h);
 	});

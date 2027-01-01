@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Signal } from "./signal.ts";
 
 /** The most conversations kept loaded that show nothing now: one gone back to is there at once. */
-const KEPT_MAX = 10;
+const KEPT_MAX = globalThis.matchMedia?.("(pointer: coarse) and (max-width: 932px)").matches ? 1 : 10;
 
 /** How a card's conversation stands: not loaded, loaded but covered, or shown. */
 export type Live = "none" | "kept" | "shown";

@@ -8,6 +8,8 @@ your desk in the same moment. A tablet has the grid as a desk has it, with finge
 
 ![A grid on a desk, dimmed, and a phone before it with the same grid. Mika asks something: its card is bright on the desk, and on the phone it is open, with three answers to tap.](media/phone.webp)
 
+On a touch screen up to 932 pixels wide, the grid skips animations. If you open the grid at that size, it keeps only one hidden conversation loaded instead of ten. Your conversations stay saved.
+
 ## Open it on your phone
 
 Your Pi runs on your own machine, so your phone needs a way to it. Pi has one, and an owner of the Pi turns it on once:

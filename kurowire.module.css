@@ -286,3 +286,11 @@ body:has([data-kurowire-dialog]) {
 		content: "";
 	}
 }
+
+/* Keep the grid still on phones. Starting many animations together can exhaust layer memory. */
+@media (pointer: coarse) and (max-width: 932px) {
+	.kurowire [data-kurowire-stage] * {
+		/* biome-ignore lint/complexity/noImportantStyles: the phone limit must also stop animations set on individual cards. */
+		animation: none !important;
+	}
+}
