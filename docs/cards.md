@@ -63,6 +63,8 @@ in letters that can still be read, as long as there is room for it.
 
 ![A Markdown file open over the grid, drawn as Pi draws it, with a cross to close it.](media/file.webp)
 
+If you use an inline image plugin, it can show pictures in complete answers on a card. The plugin checks file access.
+
 Press a path in an agent's answer, and the file opens over the grid, as large as there is room: text, code, Markdown. A
 folder opens as a folder, and you can go on from there to a file in it. A picture fills the window. If there is no such
 file, it says so where you pressed.

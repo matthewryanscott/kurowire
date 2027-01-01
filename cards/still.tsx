@@ -108,7 +108,8 @@ export const StillConversation = memo(function StillConversationView({
 	}, [isLost, onLost]);
 	/** What a question says to look at first opens over the grid, asleep or not. */
 	const pressed = useRef<ReturnType<typeof backTo>>(undefined);
-	const side = useSide(acts, id, (status.main ?? "") as ConversationKey, pressed);
+	const conversation = main.kind === "ready" ? main.main : ((status.main ?? "") as ConversationKey);
+	const side = useSide(acts, id, conversation, pressed);
 	const onClick = ({ currentTarget, target }: MouseEvent<HTMLElement>) => {
 		const button = (target as Element).closest("button");
 		pressed.current = button === null ? undefined : backTo(button);
@@ -151,7 +152,7 @@ export const StillConversation = memo(function StillConversationView({
 					isAll={isAll}
 					isOlder={isOlder}
 					kept={kept}
-					main={status.main ?? ""}
+					main={conversation}
 					onAll={onAll}
 					runs={runs}
 					sent={sent}
@@ -159,19 +160,19 @@ export const StillConversation = memo(function StillConversationView({
 			)}
 			<SessionSideProvider value={side}>
 				<QuestionDock id={id} />
+				<AboveBox />
+				{may && main.kind === "ready" ? (
+					<Field
+						cost={cost}
+						id={id}
+						isPointed={isPointed}
+						main={main.main}
+						onSent={onSent}
+						stops={runs && mayStop}
+						tokens={tokens}
+					/>
+				) : null}
 			</SessionSideProvider>
-			<AboveBox />
-			{may && main.kind === "ready" ? (
-				<Field
-					cost={cost}
-					id={id}
-					isPointed={isPointed}
-					main={main.main}
-					onSent={onSent}
-					stops={runs && mayStop}
-					tokens={tokens}
-				/>
-			) : null}
 		</div>
 	);
 });
@@ -294,6 +295,9 @@ function Rows({
 				className={styles.scroller}
 				data-before={flag(before || isCut)}
 				data-kurowire-still=""
+				data-transcript={main || undefined}
+				data-transcript-scroller=""
+				data-transcript-session={id}
 				data-older={flag(isOlder)}
 				// It stands on its end: what comes above moves nothing.
 				onScroll={isCut ? onAll : undefined}

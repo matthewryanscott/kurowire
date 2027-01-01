@@ -145,6 +145,13 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await enters("Ann");
 		assert.notEqual(await address(), map);
 		await h.says(HERE, "All of it is built.");
+		const ann = (await w.agents()).find((agent) => agent.name === "Ann");
+		assert.ok(ann);
+		const still = `${HERE} [data-way="still"] [data-transcript-scroller][data-transcript-session="${ann.id}"][data-transcript="1"]`;
+		await h.says(
+			`${still} article[data-transcript-answer="final"] [data-transcript-markdown]`,
+			"All of it is built.",
+		);
 		await h.shot("phone-inside");
 		await h.page.open(await address());
 		await h.says(NAME, "Ann");
@@ -168,7 +175,7 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await h.says(HERE, "Read it twice.");
 		await h.shot("phone-written");
 		// Its conversation is Pi's own by now, whose list scrolls: a swipe that begins on it goes to the next all the same.
-		await h.there(`${HERE} [data-way]:not([data-behind]) [data-transcript-scroller]`);
+		await h.there(`${HERE} [data-way="alive"]:not([data-behind]) [data-transcript-scroller]`);
 		await h.swipe({ x: 60, y: from.y }, { x: 280 }, 14, true);
 		await h.says(NAME, "Ann");
 		await noErrors(h);

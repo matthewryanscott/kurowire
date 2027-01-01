@@ -190,12 +190,12 @@ const PARTS = {
 	inlineCode: CodeOrFile,
 };
 
-function Said({ text, at, final, grows }: Extract<Row, { kind: "said" }> & { readonly grows: boolean }) {
+function Said({ text, at, final, grows, more }: Extract<Row, { kind: "said" }> & { readonly grows: boolean }) {
 	const time = timeOf(at);
 	const copy = <CopyButton aria-label="Copy answer" density="compact" value={text} />;
 	return (
-		<article className={styles.answer}>
-			<div className={styles.prose}>
+		<article className={styles.answer} data-transcript-answer={final && !more ? "final" : "note"}>
+			<div className={styles.prose} data-transcript-markdown="">
 				<Markdown allowedTags={githubTags} breaks={true} components={PARTS} text={text} writing={grows} />
 			</div>
 			{final === true ? (
