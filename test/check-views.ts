@@ -17,7 +17,7 @@ try {
 	const plugin = mkdtempSync(join(tmpdir(), "kurowire-databases-"));
 	try {
 		// Only source files and the runtime dependencies. No development SDK or existing DB files.
-		const files = globSync("**/*.{ts,tsx,css}", {
+		const files = globSync("**/*.{ts,tsx,cts,css}", {
 			cwd: checkout,
 			exclude: ["node_modules/**", "test/**", "**/*.test.ts", ".git/**"],
 		});
