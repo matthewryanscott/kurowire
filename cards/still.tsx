@@ -5,8 +5,14 @@
 
 import { epochOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { SessionSideProvider, TranscriptColumn, useMarkRead } from "@earendil-works/pi-roam/v1/web/transcript";
+import {
+	SessionSideProvider,
+	ToolCards,
+	TranscriptColumn,
+	useMarkRead,
+} from "@earendil-works/pi-roam/v1/web/transcript";
 import {
 	createContext,
 	type FocusEvent,
@@ -43,6 +49,7 @@ import { Field } from "./still-field.tsx";
 
 /** So many letters fill a card of the usual size, and leave some to scroll to. */
 const A_CARD = 700;
+const RESULT_DWELL = 350;
 /** How many of them are drawn before anybody scrolls. All of a long answer is one to two thousand elements a card. */
 export const FillsContext = createContext(A_CARD);
 /** There is at least so much more than one sees. */
@@ -77,12 +84,14 @@ export function useKept(id: SessionId, status: Status) {
 
 /** The end of agent `id`'s conversation; `children`: what stands there while that isn't known. */
 export const StillConversation = memo(function StillConversationView({
+	showResults,
 	id,
 	isAll,
 	onAll,
 	onLost,
 	children,
 }: {
+	readonly showResults: boolean;
 	readonly id: SessionId;
 	/** Whether all of it is drawn: else what fills the card, until `onAll` is called. */
 	readonly isAll: boolean;
@@ -95,6 +104,23 @@ export const StillConversation = memo(function StillConversationView({
 	const status = useStatus(statuses, id);
 	const { runs } = status;
 	const { kept, isOlder, isNew, isLost, may, mayStop } = useKept(id, status);
+	// A preview keeps tool names, not outputs. Let Pi decide which calls have results and render them with the reader's access.
+	const cardsFor = useRegistry(ToolCards);
+	const withResult =
+		showResults &&
+		kept?.rows.some(
+			(row) =>
+				row.kind === "did" &&
+				[...row.tools, ...row.inside].some(({ tool }) => cardsFor?.get(tool)?.value.card.result !== undefined),
+		);
+	useEffect(() => {
+		if (!withResult) {
+			return;
+		}
+		// Pass over a card without starting its session.
+		const wait = setTimeout(() => void awake.ask(id), RESULT_DWELL);
+		return () => clearTimeout(wait);
+	}, [awake, id, withResult]);
 	const { cost, tokens } = useGlimpse(id);
 	const main = useMainConversation(id);
 	const talk = useRef<HTMLDivElement>(null);

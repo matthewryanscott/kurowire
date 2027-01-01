@@ -48,6 +48,8 @@ cell what each of its agents does.
 
 ## Inside a card
 
+Open a card and pause there to use interactive results from recent tool calls. The map stays a preview.
+
 An agent has the whole screen: its conversation and the box you write in. The arrow at the top leads back to the map, and so
 does the phone's own way back. **⋮** is what you can do with this card, and the line under it is the agent's plan.
 

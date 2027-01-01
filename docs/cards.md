@@ -21,6 +21,8 @@ Every card has the end of what was said, to be read on the grid, with the files 
 - **An agent that does nothing takes nothing:** Pi ends its process a few minutes after it is through, and looking at its card
   starts none, however many are on the grid. It wakes as you go to its field, or press **Show what was said before** above
   its last words, and is there within a second or so.
+- **Interactive results:** Select one card and pause there. If its recent steps include a tool that can show a result,
+  the card wakes so you can use it. For older results, open the earlier conversation or go to the writing field.
 - **At work**, what it says and does comes to its card once a second, and what it is at just now stands below. What you sent
   it meanwhile is there too, until it has read it. Press what it says to read along word by word.
 - **Three at most** are open like that at once, one on a phone. Go to a fourth, and the one you left longest ago has its last

@@ -22,6 +22,8 @@ An agent is a Pi session on a card: spawned, named, given a role, a model and an
 
 ## Driving it with verify
 
+- **Interactive results.** Run `verify prove "shows an interactive result on the chosen card on a phone"` and `verify prove "shows an interactive result on the chosen card on a desk"`. The result opens without a press in the field.
+
 Preconditions:
 
 - `verify doctor` is good. Each test opens a Pi of its own with an empty git project, a grid and scripted models.

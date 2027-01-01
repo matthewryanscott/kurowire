@@ -1,13 +1,16 @@
 // The grid on a phone: a map, and a card is a place one steps into. Runs with the browser tests:
 // PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, beforeEach, describe, it } from "node:test";
 import { setTimeout as nap } from "node:timers/promises";
 import { BROWSER_SKIP } from "@earendil-works/pi-roam/v1/testing";
 import { addressOf, type Desk, desk } from "./desk.ts";
-import { dialog, text, type What } from "./elements.ts";
+import { card, dialog, head, text, type What } from "./elements.ts";
 import { type Hands, noErrors, type Point } from "./hands.ts";
-import type { World } from "./kit.ts";
+import { call, type World } from "./kit.ts";
 
 const onMap = (name: string) => `[data-kurowire-stage] [data-kurowire-name="${name}"]`;
 /** The page one is on, inside. */
@@ -533,3 +536,61 @@ describe("the grid on a phone", { skip: BROWSER_SKIP }, () => {
 		await noErrors(h);
 	});
 });
+
+async function checkResult(phone: boolean, t: import("node:test").TestContext) {
+	const folder = await mkdtemp(join(tmpdir(), "kurowire-result-"));
+	t.after(() => rm(folder, { recursive: true, force: true }));
+	await writeFile(
+		join(folder, "plugin.json"),
+		JSON.stringify({
+			name: "test.results",
+			title: "Result",
+			version: "1.0.0",
+			description: "A result for a reader.",
+			requires: ["pi.transcript"],
+		}),
+	);
+	await writeFile(
+		join(folder, "web.tsx"),
+		`import {defineFacet} from '@earendil-works/pi-roam/v1';
+ import {toolCard} from '@earendil-works/pi-roam/v1/web/transcript';
+ export default defineFacet((host,self)=>{toolCard(self,'report_status',{hasResult:call=>call.status==='done',result:({call})=><button type="button" data-result-for={call.session} onClick={e=>e.currentTarget.textContent='Opened'}>Show report</button>})});`,
+	);
+	const d = await desk({ phone, more: [folder] });
+	t.after(d.close);
+	const { h, w } = d;
+	const ann = await w.add(
+		"Ann",
+		[call("report_status", { text: "Finished", state: "review", progress: 1 }), "Report ready."],
+		{ x: 0, y: 0 },
+	);
+	await w.tell(ann, "Report");
+	await w.heard(ann, /Report ready/u);
+	await w.add("Bob", [], { x: 520, y: 0 });
+	await h.page.open(addressOf(w));
+	await h.there(card("Ann"));
+	await nap(600);
+	assert.equal(await h.has("[data-result-for]"), false);
+	if (phone) {
+		await h.tap(await h.at(card("Ann")));
+	} else {
+		await h.click(head("Ann"));
+	}
+	const here = phone ? HERE : card("Ann");
+	await h.says(here, "Report ready.");
+	const button = `${here} [data-way="alive"]:not([data-behind]) [data-result-for="${ann}"]`;
+	for (let i = 0; i < 60 && !(await h.has(button)); i++) {
+		await nap(100);
+	}
+	assert.ok(await h.has(button), await h.words(here));
+	if (phone) {
+		await h.tap(await h.at(button));
+	} else {
+		await h.click(button);
+	}
+	await h.says(button, "Opened");
+	assert.equal(await h.has(`${card("Bob")} [data-way="alive"]`), false);
+	await noErrors(h);
+}
+it("shows an interactive result on the chosen card on a phone", { skip: BROWSER_SKIP }, (t) => checkResult(true, t));
+it("shows an interactive result on the chosen card on a desk", { skip: BROWSER_SKIP }, (t) => checkResult(false, t));

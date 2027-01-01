@@ -10,6 +10,7 @@ import { useStill } from "../kurowire.ts";
 import { isPressed } from "../press.ts";
 import { followEnd, moveBy, STANDS } from "../questions/place.ts";
 import { PATIENCE, useAsked } from "../stores/awake.ts";
+import { useNow } from "../stores/now.ts";
 import { useStatus } from "../stores/statuses.ts";
 import { answersPi, writesOnScreen } from "../writing.ts";
 import styles from "./cards.module.css";
@@ -149,7 +150,8 @@ export function Either({
 	readonly isSeen: boolean;
 	readonly children: ReactNode;
 }) {
-	const { awake, statuses } = useStill();
+	const { awake, statuses, now: gridNow } = useStill();
+	const chosen = useNow(gridNow, ({ selected }) => selected.size === 1 && selected.has(id));
 	const { runs } = useStatus(statuses, id);
 	const isAsked = useAsked(awake, id);
 	/** Its end can't be had: then it is alive, whatever that takes. */
@@ -256,7 +258,13 @@ export function Either({
 		>
 			{body(
 				"still",
-				<StillConversation id={id} isAll={isAll} onAll={onAll} onLost={onLost}>
+				<StillConversation
+					showResults={isSeen && chosen && !isComing}
+					id={id}
+					isAll={isAll}
+					onAll={onAll}
+					onLost={onLost}
+				>
 					{children}
 				</StillConversation>,
 			)}
