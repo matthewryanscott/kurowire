@@ -21,6 +21,7 @@ import {
 	union,
 } from "@earendil-works/pi-roam/v1";
 import { ThinkingLevel } from "@earendil-works/pi-roam/v1/harness";
+import { VIEW_KIND } from "./view-card.ts";
 
 /** What `schema` says, or `null`. */
 export const orNull = <S extends Parameters<typeof union>[0][number]>(schema: S) => union([schema, nul()]);
@@ -117,7 +118,7 @@ export type Agent = Static<typeof Agent>;
 export const NoteScope = oneOf("linked", "grid", "global");
 export type NoteScope = Static<typeof NoteScope>;
 
-/** A thing of the project shown on the grid: a note (a document), a board, a widget. */
+/** A thing of the project shown on the grid: a note (a document), a board, a widget or a View. */
 const PIN_V1 = {
 	id: Id,
 	thing: ThingId,
@@ -191,6 +192,7 @@ export type Regrouped = Static<typeof Regrouped>;
  */
 export const SHOWN_KINDS: Readonly<Record<string, readonly string[]>> = {
 	"pi.markdown-documents.document": ["read"],
+	[VIEW_KIND]: ["read"],
 	"pi.canvas.board": ["read", "view"],
 	"pi.html-widgets.widget": ["read", "state", "errors", "frames"],
 };

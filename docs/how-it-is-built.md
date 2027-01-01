@@ -65,6 +65,26 @@ A file is about one thing, and says in its first lines which.
 
 How to run and check changes is in the [README](https://github.com/pasevin/kurowire#work-on-it).
 
+## Check database View cards with both plugins
+
+This optional test runs the code in two local checkouts. Use trusted sources only. You need Node 26.15.1 or later, Git,
+and the dependencies installed in both checkouts, including the native bindings for DuckDB. The test uses the database
+checkout's Pi Roam SDK (tested on 1.12.0). Install a Chromium headless shell for the browser tests, or set `CHROMIUM_BIN`
+to its executable.
+
+From the Kurowire checkout, run:
+
+```sh
+node test/check-views.ts ../pi-roam-databases
+```
+
+Replace the argument if the database checkout is elsewhere. The test uses a temporary Pi with synthetic data and a copy
+of the database plugin with runtime dependencies only. It does not connect to a running Pi or open an existing database.
+
+Expect two passes, one for SQLite and one for DuckDB. Each test creates a View, pins it, opens it, revokes and restores
+access, then removes the query. It also checks that an uplink grants no data access, a separate grant lets an agent request
+an edit, one approval applies that edit only once, and the preview shows at most five rows.
+
 ## How these pages are built
 
 The pages are the Markdown files in `docs/`. `site/docs/` has a package of its own that builds them with

@@ -32,6 +32,7 @@ import type { Root } from "../root.ts";
 import { type Agent, type Cell, CORE, type Group, type Link, type Pin, type Sector, type Sponsor } from "../shapes.ts";
 import { boardOf, edit } from "../store.ts";
 import { sure } from "../sure.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { problemOf, worded } from "../words.ts";
 import { goneOf } from "./note-ends.ts";
 import { checkFolder, expect, type Left, recall, settle, settleEach, stateOf } from "./settling.ts";
@@ -430,7 +431,9 @@ export async function putBack(site: Site, actor: Actor, removed: Removed): Promi
 			(id) => setAway(place, id, true, root).catch(() => undefined),
 		);
 	const gone = await goneOf(removed.pins, root);
-	const pins = removed.pins.filter((pin) => !gone.includes(pin));
+	const pins = removed.pins
+		.filter((pin) => !gone.includes(pin))
+		.map((pin) => (pin.kind === VIEW_KIND ? { ...pin, name: "View" } : pin));
 	const ids = back.map(({ id }) => id);
 	try {
 		await putOn(site, actor, ids, (now) => restored(now, { ...removed, pins, agents: back }));

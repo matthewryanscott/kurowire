@@ -21,7 +21,7 @@ export function changedBy(tool: string, args: Readonly<Record<string, JsonValue>
 	if (looks === undefined ? name !== Workspace.name || !CHANGES.has(verb) : looks.includes(verb)) {
 		return undefined;
 	}
-	const thing = args.document ?? args.board ?? args.widget ?? args.thing;
+	const thing = args.document ?? args.board ?? args.widget ?? args.thing ?? args.view;
 	return typeof thing === "string" ? thing : undefined;
 }
 

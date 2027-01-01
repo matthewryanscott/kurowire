@@ -15,16 +15,21 @@ import {
 } from "../board.ts";
 import type { Agent, Desk, GlobalNote, NoteScope, Pin } from "../shapes.ts";
 import { sure } from "../sure.ts";
+import { VIEW_KIND } from "../view-card.ts";
 
 /** The most letters of a note's name that are kept, and of a brief that others are told. */
 const TITLE_MAX = 200;
 const BRIEF_SHOWN = 240;
 
 /** What Pi lets somebody open, by its id: of what kind each is, and what it is called now. */
-export type Known = Readonly<Record<string, { readonly kind: KindName; readonly name: string }>>;
+export type Known = Readonly<
+	Record<string, { readonly kind: KindName; readonly name: string; readonly ticks?: readonly string[] }>
+>;
 
-const knownAs = (known: Known | undefined, thing: string) =>
-	known !== undefined && Object.hasOwn(known, thing) ? known[thing] : undefined;
+const knownAs = (known: Known | undefined, thing: string) => {
+	const answer = known !== undefined && Object.hasOwn(known, thing) ? known[thing] : undefined;
+	return answer?.kind === VIEW_KIND && !answer.ticks?.includes("read") ? undefined : answer;
+};
 
 /** The global notes `things` somebody may open: one that was deleted, or is hidden where they are, is none to them. */
 export const globalsOf = (things: readonly ThingId[], known: Known): GlobalNote[] =>
@@ -39,7 +44,8 @@ export const pinsOf = (pins: readonly Pin[], globals: readonly ThingId[], known?
 		// Global when it was taken off, and no longer when it was put back.
 		const own: NoteScope = pin.scope === "global" ? "grid" : pin.scope;
 		const scope = globals.includes(pin.thing) ? "global" : own;
-		const name = (knownAs(known, pin.thing)?.name || pin.name).slice(0, TITLE_MAX);
+		const fallback = known !== undefined && pin.kind === VIEW_KIND ? "View unavailable" : pin.name;
+		const name = (knownAs(known, pin.thing)?.name || fallback).slice(0, TITLE_MAX);
 		return scope === pin.scope && name === pin.name ? pin : { ...pin, scope, name };
 	});
 
@@ -141,7 +147,7 @@ export const mayOf = (settings: Board["settings"]): Pick<Desk["may"], "spawn" | 
 /** The notes `me` sees on this grid, and the global ones that aren't on it. */
 function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: Known | undefined): Desk["notes"] {
 	const here = pinsOf(board.pins, globals, known)
-		.filter((pin) => known === undefined || knownAs(known, pin.thing) !== undefined)
+		.filter((pin) => pin.kind !== VIEW_KIND && (known === undefined || knownAs(known, pin.thing) !== undefined))
 		.map((pin) => ({ ...pin, scope: scopeIn(board, pin) }))
 		.map((pin) => ({ pin, linked: pinJoined(board, pin.id, me.id) }))
 		.filter(({ pin, linked }) => me.operator || linked || pin.scope !== "linked")
@@ -157,7 +163,7 @@ function notesFor(board: Board, me: Agent, globals: readonly ThingId[], known: K
 			...(tint === undefined ? {} : { tint }),
 		}));
 	const elsewhere = globalsOf(globals, known ?? {})
-		.filter(({ thing }) => !board.pins.some((pin) => pin.thing === thing))
+		.filter(({ thing, kind }) => kind !== VIEW_KIND && !board.pins.some((pin) => pin.thing === thing))
 		.map(({ thing, name, kind }) => ({
 			id: "",
 			thing,

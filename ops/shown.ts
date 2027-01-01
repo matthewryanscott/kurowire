@@ -24,6 +24,7 @@ import type { NoteChange } from "../note-methods.ts";
 import { type NoteScope, type Pin, SHOWN_KINDS } from "../shapes.ts";
 import { boardOf, edit, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { setScope, whyLocked } from "./notes.ts";
 import { type Actor, readySector, type Site } from "./site.ts";
 
@@ -61,9 +62,19 @@ export async function showThing(
 			"kurowire: this project has nothing by that id that you and the person you work for can open. What is in a session has to be moved to the project first",
 		);
 	}
-	const { kind, name } = theirs;
+	const { kind } = theirs;
+	if (
+		kind === VIEW_KIND &&
+		(actor.caller.kind !== "person" || !(theirs.ticks.includes("read") && own.ticks.includes("read")) || isGlobal)
+	) {
+		throw forbidden("kurowire: the View is not available in this project");
+	}
+	const name = kind === VIEW_KIND ? "View" : theirs.name;
 	if (!Object.hasOwn(SHOWN_KINDS, kind)) {
-		throw invalid("args", `kurowire: ${name} can't be shown on a grid: only documents, boards and widgets can`);
+		throw invalid(
+			"args",
+			`kurowire: ${name} can't be shown on a grid: agents can show only documents, boards and widgets`,
+		);
 	}
 	const isIt = (pin: Pin) => pin.thing === thing && pin.sector === sector;
 	const after = await edit(
@@ -112,7 +123,7 @@ export async function changeNote(site: Site, actor: Actor, id: string, change: C
 			? null
 			: await things.answerOf({ workspace: actor.from, thing, callerKey: callerKeyOf(actor.caller) }, root);
 	// One that is hidden from the operator is told apart from none by nobody.
-	if (thing === undefined || own === null) {
+	if (thing === undefined || own === null || (own.kind === VIEW_KIND && actor.caller.kind !== "person")) {
 		throw invalid("args", "kurowire: that note is not on the grid any more");
 	}
 	const rename = name === undefined ? undefined : await renaming(site, actor, { board, thing, name });
@@ -169,7 +180,10 @@ async function renaming(
 		await renameThing({ thing, name }, root);
 		await edit(
 			grid,
-			(now) => ({ ...now, pins: now.pins.map((pin) => (pin.thing === thing ? { ...pin, name } : pin)) }),
+			(now) => ({
+				...now,
+				pins: now.pins.map((pin) => (pin.thing === thing && pin.kind !== VIEW_KIND ? { ...pin, name } : pin)),
+			}),
 			root,
 		);
 	};

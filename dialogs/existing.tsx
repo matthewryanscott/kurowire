@@ -19,6 +19,7 @@ import shared from "../kurowire.module.css";
 import { type Dialog, useKurowire } from "../kurowire.ts";
 import { STEPS } from "../roles/list.tsx";
 import { SHOWN_KINDS } from "../shapes.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { counted } from "../words.ts";
 import styles from "./dialogs.module.css";
 import { Actions, Frame, Submit, useCalls, useCaretFirst } from "./frame.tsx";
@@ -136,6 +137,7 @@ export function ExistingDialog({
 						<PickRow key={thing.thing} onPick={() => void pin(thing)}>
 							<Icon />
 							<span>{thing.name}</span>
+							{thing.kind === VIEW_KIND ? <small>View</small> : null}
 						</PickRow>
 					);
 				})}
@@ -205,6 +207,13 @@ function useFound(query: string, any: boolean) {
 		name: info === undefined ? "this project" : names.place(info.kind, info.name),
 		sessions: rows.filter(isFree),
 		elsewhere: away.filter(isFree).slice(0, ELSEWHERE.listed),
-		things: all.filter((row) => row.from === null && SHOWN.has(row.kind) && !pinned.has(row.thing) && has(row)),
+		things: all.filter(
+			(row) =>
+				row.from === null &&
+				SHOWN.has(row.kind) &&
+				(row.kind !== VIEW_KIND || row.ticks.includes("read")) &&
+				!pinned.has(row.thing) &&
+				has(row),
+		),
 	};
 }

@@ -1,5 +1,7 @@
 // Words as they are said in many places: how many of something, what went wrong, what it cost, a long text in short.
 
+import { VIEW_KIND } from "./view-card.ts";
+
 /** `1 commit`, `2 commits`. */
 export const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
@@ -108,10 +110,11 @@ export const percent = (share: number): number => Math.round(share * WHOLE);
 
 const WORDS: Readonly<Record<string, string>> = {
 	"pi.markdown-documents.document": "note",
+	[VIEW_KIND]: "View",
 	"pi.canvas.board": "board",
 	"pi.html-widgets.widget": "widget",
 };
-/** What all of `pins` are: notes, boards or widgets; of several kinds, things. */
+/** What all of `pins` are: notes, boards, widgets or Views; of several kinds, things. */
 export const wordFor = (pins: readonly { readonly kind: string }[]): string => {
 	const words = new Set(pins.map(({ kind }) => WORDS[kind] ?? "thing"));
 	return words.size === 1 ? ([...words][0] ?? "thing") : "thing";

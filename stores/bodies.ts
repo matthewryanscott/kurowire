@@ -10,6 +10,7 @@ import { Signal } from "./signal.ts";
 interface Body {
 	readonly id: string;
 	readonly thing: ThingId;
+	readonly preview: boolean;
 	readonly element: HTMLElement;
 	/** The card it is on. */
 	place: HTMLElement | undefined;
@@ -19,7 +20,7 @@ interface Body {
 	back: { readonly hadCaret: boolean; readonly put: () => void } | undefined;
 }
 /** One to draw. */
-export type Drawn = Pick<Body, "id" | "thing" | "element">;
+export type Drawn = Pick<Body, "id" | "thing" | "element" | "preview">;
 
 export class BodyStore extends Signal {
 	readonly #bodies = new Map<string, Body>();
@@ -63,10 +64,10 @@ export class BodyStore extends Signal {
 	}
 
 	/** Shows note `id` in `place`, a card. */
-	enter(id: string, thing: ThingId, place: HTMLElement): void {
+	enter(id: string, thing: ThingId, place: HTMLElement, preview = false): void {
 		let body = this.#bodies.get(id);
-		if (body === undefined || body.thing !== thing) {
-			body = { id, thing, element: document.createElement("div"), place, under: [], back: undefined };
+		if (body === undefined || body.thing !== thing || body.preview !== preview) {
+			body = { id, thing, preview, element: document.createElement("div"), place, under: [], back: undefined };
 			body.element.dataset.kurowireNote = id;
 			this.#bodies.set(id, body);
 			this.#changed();

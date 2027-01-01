@@ -16,6 +16,7 @@ import type { Pin } from "../shapes.ts";
 import { useSize } from "../stores/boxes.ts";
 import { useLive } from "../stores/live.ts";
 import { useNow } from "../stores/now.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import styles from "./cards.module.css";
 import { Afar, Near, Shell } from "./shell.tsx";
 
@@ -29,6 +30,12 @@ export const PinCard = memo(function PinCardView({
 }) {
 	const { boxes, live, mayEdit, now } = useStill();
 	const { id, kind, name } = pin;
+	let tag = <ScopeTag pin={pin} />;
+	if (isOff) {
+		tag = <small data-kurowire-off="">Off the grid</small>;
+	} else if (kind === VIEW_KIND) {
+		tag = <small title="An uplink does not grant access to this View">People only</small>;
+	}
 	const size = useSize(boxes, id);
 	const shows = useLive(live, id);
 	const look = useLook(id);
@@ -43,7 +50,11 @@ export const PinCard = memo(function PinCardView({
 			afar={(drags) => (
 				<Afar drags={drags}>
 					<FromAfar className={held.fills} id={id}>
-						<NoteHeld end={<ScopeSign scope={pin.scope} />} isBrief={look.level === "name"} pin={pin} />
+						<NoteHeld
+							end={kind === VIEW_KIND ? null : <ScopeSign scope={pin.scope} />}
+							isBrief={look.level === "name"}
+							pin={pin}
+						/>
 					</FromAfar>
 				</Afar>
 			)}
@@ -66,7 +77,7 @@ export const PinCard = memo(function PinCardView({
 							</span>
 							<strong className={styles.name}>
 								<span>{name}</span>
-								{isOff ? <small data-kurowire-off="">Off the grid</small> : <ScopeTag pin={pin} />}
+								{tag}
 							</strong>
 						</>
 					}
@@ -85,7 +96,7 @@ export const PinCard = memo(function PinCardView({
 					{shows === "none" || collapsed ? null : <NotePlace pin={pin} />}
 				</Near>
 			)}
-			says="a note"
+			says={kind === VIEW_KIND ? "a database View" : "a note"}
 			size={size}
 			staysAfar={true}
 			tint={pin.tint}

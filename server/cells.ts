@@ -1,6 +1,7 @@
 // Cells and notes on a grid.
 
 import { invalid, type SessionId } from "@earendil-works/pi-roam/v1";
+import { Things } from "@earendil-works/pi-roam/v1/server";
 import { ledBy, withCell, withoutCells } from "../board/changes.ts";
 import { groupThere } from "../board/groups.ts";
 import { checkName, freeCell } from "../board/names.ts";
@@ -10,10 +11,12 @@ import { agentOf, type Board, cellOf, sectorOf } from "../board.ts";
 import { newId } from "../deliver.ts";
 import { deleteNotes, endsOf } from "../ops/note-ends.ts";
 import { addNote, setScope } from "../ops/notes.ts";
+import { showThing } from "../ops/shown.ts";
 import { actorKind } from "../ops/site.ts";
 import { CORE, type Pin } from "../shapes.ts";
 import { edit } from "../store.ts";
 import { sure } from "../sure.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { type Calls, type Members, placeOf, spotOf } from "./calls.ts";
 
 export const cellCalls = ({ grid, asked, changed, looks }: Calls) =>
@@ -84,7 +87,19 @@ export const cellCalls = ({ grid, asked, changed, looks }: Calls) =>
 				others: await setScope(site, actor, { id, scope, leave: leave ?? false }, ctx),
 			})),
 		pin: ({ scope, x, y, ...args }, ctx) =>
-			asked(ctx, async ({ root }) => {
+			asked(ctx, async (site, actor) => {
+				const { root } = site;
+				const kind = await (await root.get(Things, {})).kindOf({ thing: args.thing }, root);
+				if (kind !== null && kind !== args.kind) {
+					throw invalid("args", "kurowire: that thing does not match the card");
+				}
+				if (args.kind === VIEW_KIND) {
+					if (scope === "global") {
+						throw invalid("args", "kurowire: keep the View in its project");
+					}
+					const pin = await showThing(site, actor, { ...args, scope: scope ?? "grid", at: spotOf({ x, y }) });
+					return { id: pin.id };
+				}
 				const id = `pin-${newId()}`;
 				const isIt = (pin: Pin) => pin.thing === args.thing && pin.sector === args.sector;
 				const { pins } = await edit(

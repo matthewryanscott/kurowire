@@ -12,6 +12,7 @@ import { OPENS_SECTORS, PROTOCOLS, ROLES } from "../library.ts";
 import { modelNamed } from "../models.ts";
 import { sure } from "../sure.ts";
 import { sectorNamed } from "../tools/names.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { sorted } from "./lists.ts";
 import "./proof.ts";
 import { cameTo, type Stand } from "../board/answers.ts";
@@ -231,6 +232,19 @@ describe("a note", () => {
 		assert.deepEqual(told("Bob"), ["Plan: grid", "Draft: linked"]);
 		assert.deepEqual(told("Cy"), ["Plan: grid"]);
 		assert.equal(deskOf(on, "nobody"), null);
+	});
+	it("never treats a View uplink as permission to read", () => {
+		const kind = VIEW_KIND as KindName;
+		const view = pin("Spec", { kind, name: "Private title" });
+		const grid = { ...on, pins: [view] };
+		const as = (ticks: string[]) => ({ [view.thing]: { name: "Live title", kind, ticks } });
+		for (const who of ["Ann", "Boss"]) {
+			assert.deepEqual(told(who, [], as(["read"]), grid), []);
+			assert.deepEqual(told(who, [], as([]), grid), []);
+			assert.deepEqual(told(who, [], {}, grid), []);
+		}
+		assert.equal(pinsOf([view], [], as(["read"]))[0]?.name, "Live title");
+		assert.equal(pinsOf([view], [], {})[0]?.name, "View unavailable");
 	});
 	it("is seen by an operator in any case, with who else sees it", () => {
 		assert.deepEqual(told("Boss"), ["Spec: linked", "Plan: grid", "Draft: linked"]);

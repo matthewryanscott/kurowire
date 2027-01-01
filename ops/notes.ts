@@ -27,6 +27,7 @@ import type { Root } from "../root.ts";
 import type { NoteScope, Pin, Tint } from "../shapes.ts";
 import { boardOf, edit, everyBoard, GLOBALS_MAX, KurowireStore } from "../store.ts";
 import { sure } from "../sure.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { type Actor, actorKind, placeOfPi, type Site } from "./site.ts";
 
 interface NewNote {
@@ -128,7 +129,11 @@ export async function setScope(
 		await setGroupScope(site, id, scope);
 		return 0;
 	}
-	const thing = board.pins.find((pin) => pin.id === id)?.thing;
+	const shown = board.pins.find((pin) => pin.id === id);
+	if (scope === "global" && shown?.kind === VIEW_KIND) {
+		throw invalid("args", "kurowire: keep the View in its project");
+	}
+	const thing = shown?.thing;
 	if (thing === undefined) {
 		throw invalid("args", "kurowire: that note is not on the grid any more");
 	}

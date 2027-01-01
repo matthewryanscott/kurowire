@@ -216,6 +216,7 @@
 				"server.ts",
 				"worker.ts",
 				"web.tsx",
+				"test/view/{server.ts,web.tsx}",
 				"test/machine/{server,worker}.ts",
 				"test/machine/web.tsx",
 				".changeset/changelog.mjs",

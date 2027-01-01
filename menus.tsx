@@ -26,6 +26,7 @@ import { ScopeItems } from "./scope.tsx";
 import type { Agent, Cell, Group, Link, Pin } from "./shapes.ts";
 import { isAtWork, movedAtWork } from "./stake.ts";
 import { TintItems } from "./tints.tsx";
+import { VIEW_KIND } from "./view-card.ts";
 import { counted, wordFor } from "./words.ts";
 
 /** What an item says and does. */
@@ -243,27 +244,31 @@ export function PinItems({ pin, menu: M }: Of<{ readonly pin: Pin }>) {
 			<TintItems menu={M} of={those} />
 			<M.Separator />
 			{/* In a group that says who sees it, but for a global one. */}
-			{group === undefined || pin.scope === "global" ? (
+			{pin.kind !== VIEW_KIND && (group === undefined || pin.scope === "global") ? (
 				<>
 					<ScopeItems menu={M} pin={pin} />
 					<M.Separator />
 				</>
 			) : null}
 			<SectorItems from={pin.sector} ids={ids} menu={M} onMove={(sector) => acts.moveNotes(ids, sector)} />
-			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
-				{many === "" ? "Export" : `Export ${many.trim()}`}…
-			</M.Item>
+			{those.every((one) => one.kind === VIEW_KIND) ? null : (
+				<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids })}>
+					{many === "" ? "Export" : `Export ${many.trim()}`}…
+				</M.Item>
+			)}
 			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove(ids)}>
 				Take {many}off the grid…
 			</KeyItem>
-			<M.Item
-				className={styles.ends}
-				data-kurowire-delete-note=""
-				icon={<Does.Delete />}
-				onClick={() => acts.open({ kind: "deleteNotes", ids })}
-			>
-				Delete {those.length === 1 ? wordFor(those) : counted(those.length, wordFor(those))}…
-			</M.Item>
+			{those.some((one) => one.kind === VIEW_KIND) ? null : (
+				<M.Item
+					className={styles.ends}
+					data-kurowire-delete-note=""
+					icon={<Does.Delete />}
+					onClick={() => acts.open({ kind: "deleteNotes", ids })}
+				>
+					Delete {those.length === 1 ? wordFor(those) : counted(those.length, wordFor(those))}…
+				</M.Item>
+			)}
 		</>
 	);
 }
@@ -322,9 +327,11 @@ export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 				menu={M}
 				onMove={(sector) => acts.moveNotes([group.id], sector)}
 			/>
-			<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids: [group.id] })}>
-				Export…
-			</M.Item>
+			{notes.every((one) => one.kind === VIEW_KIND) ? null : (
+				<M.Item icon={<Does.Export />} onClick={() => acts.open({ kind: "export", ids: [group.id] })}>
+					Export…
+				</M.Item>
+			)}
 			<KeyItem menu={M} keys="ungroup" icon={<Does.Ungroup />} onClick={() => acts.ungroupNotes(group.id)}>
 				{isPhone ? (
 					<Said more={`Each ${wordFor(notes)} on a card of its own`} words="Ungroup" />
@@ -335,13 +342,15 @@ export function GroupItems({ group, menu: M }: Of<{ readonly group: Group }>) {
 			<KeyItem menu={M} keys="remove" icon={<Does.TakeOff />} onClick={() => acts.remove([group.id])}>
 				Take all of it off the grid…
 			</KeyItem>
-			<M.Item
-				className={styles.ends}
-				icon={<Does.Delete />}
-				onClick={() => acts.open({ kind: "deleteNotes", ids: group.notes })}
-			>
-				Delete {counted(notes.length, wordFor(notes))}…
-			</M.Item>
+			{notes.some((one) => one.kind === VIEW_KIND) ? null : (
+				<M.Item
+					className={styles.ends}
+					icon={<Does.Delete />}
+					onClick={() => acts.open({ kind: "deleteNotes", ids: group.notes })}
+				>
+					Delete {counted(notes.length, wordFor(notes))}…
+				</M.Item>
+			)}
 		</>
 	);
 }

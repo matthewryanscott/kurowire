@@ -106,9 +106,22 @@ An uplink to a note that everyone sees changes nothing about who sees it. It tel
 An agent is told a note's name and its group, not its text: it opens what it needs. To keep a global note out of one project, use **Hide**
 in that project's Settings in Pi.
 
+## Pin a database View
+
+Save a View in the same project as the grid. In the dock, choose **⋯ → Add something already here**. Search for its name and
+choose the row marked **View**. The card shows a limited preview. Choose **Go to it** in the card menu to open the full View.
+On a phone, choose **Open it in Pi**. **Take off the grid** removes only the card.
+
+**Only people can pin and read Views.** You need access to both the View and its source database. If the saved query goes
+away or you lose access, the results disappear. You can still take the card off the grid.
+
+**An uplink never grants data access.** Even an operator cannot pin or read a View. To let an agent run a saved query,
+grant it to the agent's session in the database. This does not give the agent access to the View itself.
+
 ## How it uses Pi
 
-- **From Pi:** the document, its editor, and the tools agents read and edit it with. Boards and widgets that stand on a grid
+- **From Pi:** a hosted View, when available. Its plugin supplies the preview. The grid keeps no query or results.
+  Pi also supplies the document, its editor, and the tools agents read and edit it with. Boards and widgets that stand on a grid
   are Pi's as well. For an export, Pi's own choice of a folder, on any of your machines, and its way to write a file there: you
   can put files where Pi lets you, and nowhere else.
 - **Kurowire adds:** a place on the grid, groups and tints, who is told of a note, and the lock on global notes. The lock holds

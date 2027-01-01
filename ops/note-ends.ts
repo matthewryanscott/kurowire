@@ -20,6 +20,7 @@ import type { Root } from "../root.ts";
 import type { NoteEnd } from "../seen.ts";
 import type { Pin } from "../shapes.ts";
 import { boardOf, everyBoard, KurowireStore } from "../store.ts";
+import { VIEW_KIND } from "../view-card.ts";
 import { takeOff } from "./notes.ts";
 import { handOf } from "./roles.ts";
 import type { Actor, Site } from "./site.ts";
@@ -71,6 +72,9 @@ async function whyNot(
 	{ pin, isGlobal }: { readonly pin: Pin; readonly isGlobal: boolean },
 	root: Root,
 ): Promise<string> {
+	if (pin.kind === VIEW_KIND) {
+		return "Take the View off the grid instead. To delete the View itself, open it in Pi";
+	}
 	if (actor.operator !== null && isGlobal && !board.settings.agentsEditGlobals) {
 		return "It is global, so agents in every project read it. Deleting it is the person's, or they let you, in the settings under Guardrails";
 	}
@@ -128,5 +132,5 @@ export async function deleteNotes(
 export async function goneOf(pins: readonly Pin[], root: Root): Promise<readonly Pin[]> {
 	const things = await root.get(Things, {});
 	const kinds = await Promise.all(pins.map(({ thing }) => things.kindOf({ thing }, root)));
-	return pins.filter((_pin, at) => kinds[at] === null);
+	return pins.filter((pin, at) => kinds[at] !== pin.kind);
 }
